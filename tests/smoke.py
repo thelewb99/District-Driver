@@ -30,6 +30,22 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
         click(f'[data-country="{country}"]')
         assert page.locator("[data-card] canvas").count() == 3
     click("[data-demo]")
+    click("[data-sub=performance]")
+    click("[data-part=brakes]")
+    plain = image("#carview")
+    click('[data-cycle="1"]')
+    assert "Drilled rotors" in page.locator(".inspectbar").inner_text()
+    assert image("#carview") != plain
+    click('[data-cycle="-1"]')
+    assert "Factory discs" in page.locator(".inspectbar").inner_text()
+    click("[data-part=intake]")
+    panel = image("#carview")
+    click('[data-cycle="-1"]')
+    assert "Cold air intake" in page.locator(".inspectbar").inner_text()
+    assert image("#carview") != panel
+    click("[data-inspect]")
+    assert page.locator(".views").is_visible()
+    click("[data-sub=kits]")
     stock = image("#carview")
     click('[data-kit="4"]')
     assert image("#carview") != stock

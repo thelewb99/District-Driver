@@ -26,3 +26,9 @@ Only the R33 uses an imported asset. The other 19 cars use procedural surfaces w
 - [Nissan Skyline GTR R33 by Black Snow](https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96), supplied as r33-district.glb under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The existing export has optimised data and reassigned materials. Runtime edits separate paint regions and wing surfaces, reshape panels and substitute rolling stock, exhaust and aero parts.
 - [Three.js r175](https://github.com/mrdoob/three.js/tree/r175) is bundled locally with GLTFLoader, RoomEnvironment and RoundedBoxGeometry. See [MIT licence](THREE-LICENSE.txt).
 - [Nissan Heritage](https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_gt-r_bcnr33.html), [Liberty Walk R33](https://libertywalk.co.jp/bodykit/gt-nissan-r33-gtr/), [GReddy Pandem](https://www.greddy.com/products/66920660) and [JUN BCNR33](https://www.junauto.co.jp/products/exterior/skyline_gtr_bcnr33/index.en.html) are reference sources. Further links appear in the catalogue. Reference photographs are excluded from the distribution.
+
+## Inspecting parts
+
+In Tuning or Body parts, select a category and use the arrows below the close-up to compare the options before buying. Full car switches back to the fitted exterior with preview changes. Inspection poses never carry into gameplay. The inspection.js module builds the brakes and illustrates internal assemblies. Internal cutaways are shared visual interpretations across the roster. ECU and other software changes are represented schematically.
+
+![Brake and filter close-ups](review/inspection.jpg)

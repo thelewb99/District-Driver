@@ -1,8 +1,9 @@
-const version = "drag-district-studio-1";
+const version = "drag-district-studio-2";
 const shell = [
   "./",
   "./index.html",
   "./studio.js",
+  "./inspection.js",
   "./three.js",
   "./manifest.webmanifest",
   "./icon.svg",

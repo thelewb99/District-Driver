@@ -1,3 +1,11 @@
+import {
+  tyreTread,
+  bench,
+  brakeAssembly,
+  cameraFor,
+  exposed,
+  isBench,
+} from "./inspection.js";
 import * as T from "./three.js";
 const PI = Math.PI,
   sides = [-1, 1],
@@ -8,7 +16,8 @@ let renderer,
   views = [],
   generation = 0;
 const camera = new T.PerspectiveCamera(26, 1, 0.05, 50);
-const orbit = { angle: 0.83, elevation: 0.18, zoom: 1 };
+const mainOrbit = { angle: 0.83, elevation: 0.18, zoom: 1 };
+
 const textures = {};
 function texture(kind) {
   if (textures[kind]) return textures[kind];
@@ -162,6 +171,13 @@ function build(config, base) {
   function material(k) {
     if (cache[k]) return cache[k];
     const fixed = {
+      tread: [0x353638, 0.08, 0.68],
+      ceramic: [0x41484e, 0.42, 0.57],
+      bronze: [0xd89446, 0.76, 0.31],
+      paper: [0xe6c791, 0, 0.8],
+      filter: [0xba1837, 0.08, 0.68],
+      porcelain: [0xa99a82, 0.07, 0.65],
+      anodised: [0x1758a2, 0.72, 0.22],
       rubber: [0x151619, 0, 0.83],
       black: [0x090a0e, 0.1, 0.54],
       chrome: [0xe3e8ec, 1, 0.15],
@@ -272,455 +288,479 @@ function build(config, base) {
   const drop =
     [0, 0.025, 0.036, 0.048, 0.057, 0.064, 0.08, 0.042][m.suspension] || 0;
   body.position.y = -drop - (skyline ? 0.017 : 0);
-  if (skyline) {
-    for (const { geo, key, name, original } of base) {
-      if (key === "wing" && m.spoiler !== 2) continue;
-      let k =
-        {
-          wing: "spoiler",
-          doors: "body",
-          trunk: "body",
-          trim: "black",
-          grille: "black",
-          reds: "red",
-          redgl: "red",
-          gray: "rubber",
-        }[key] || key;
-      if (/headlightglass/.test(name)) k = "lamp";
-      if (/taillightglass/.test(name)) k = "red";
-      if (/mirror/.test(name) && m.mirrors) continue;
-      let g = geo;
-      const front = /bumper_F/.test(name),
-        rear = /bumper_R/.test(name);
-      if (
-        (front && m.front) ||
-        (rear && m.rear) ||
-        (m.fenders &&
-          ["body", "front", "rear", "fenders", "skirts"].includes(k)) ||
-        (m.hood && k === "hood")
-      ) {
-        g = geo.clone();
-        const p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          let x = p.getX(i),
-            y = p.getY(i),
-            z = p.getZ(i);
-          const a = z < 0 ? 1 : 0,
-            dist = Math.abs(z - axles[a]);
-          if (m.fenders && y < 0.96)
-            x +=
-              Math.sign(x) *
-              flare(a) *
-              clamp((Math.abs(x) - 0.59) * 5, 0, 1) *
-              clamp((0.96 - y) * 4, 0, 1) *
-              clamp((0.83 - dist) * 3, 0, 1);
-          if (front || rear) {
-            let n = front ? m.front : m.rear,
-              t = clamp((0.62 - y) * 2.6, 0, 1);
-            if (n) {
-              z +=
-                (front ? 1 : -1) *
-                t *
-                (0.026 + 0.009 * n + 0.034 * Math.cos(x * (n + 3)));
-              y -= t * (front ? 0.047 : 0.016) * (0.8 + n * 0.1);
+  const focus = config.focus,
+    tools = { box, add };
+  const frame = cameraFor(focus, {
+    L,
+    W,
+    height,
+    R,
+    axles,
+    flare,
+    drop,
+    skyline,
+  });
+  if (isBench(focus)) bench(scene, tools, config);
+  else {
+    if (skyline) {
+      for (const { geo, key, name, original } of base) {
+        if (key === "wing" && m.spoiler !== 2) continue;
+        let k =
+          {
+            wing: "spoiler",
+            doors: "body",
+            trunk: "body",
+            trim: "black",
+            grille: "black",
+            reds: "red",
+            redgl: "red",
+            gray: "rubber",
+          }[key] || key;
+        if (/headlightglass/.test(name)) k = "lamp";
+        if (/taillightglass/.test(name)) k = "red";
+        if (/mirror/.test(name) && m.mirrors) continue;
+        let g = geo;
+        const front = /bumper_F/.test(name),
+          rear = /bumper_R/.test(name);
+        if (
+          (front && m.front) ||
+          (rear && m.rear) ||
+          (m.fenders &&
+            ["body", "front", "rear", "fenders", "skirts"].includes(k)) ||
+          (m.hood && k === "hood")
+        ) {
+          g = geo.clone();
+          const p = g.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            let x = p.getX(i),
+              y = p.getY(i),
+              z = p.getZ(i);
+            const a = z < 0 ? 1 : 0,
+              dist = Math.abs(z - axles[a]);
+            if (m.fenders && y < 0.96)
+              x +=
+                Math.sign(x) *
+                flare(a) *
+                clamp((Math.abs(x) - 0.59) * 5, 0, 1) *
+                clamp((0.96 - y) * 4, 0, 1) *
+                clamp((0.83 - dist) * 3, 0, 1);
+            if (front || rear) {
+              let n = front ? m.front : m.rear,
+                t = clamp((0.62 - y) * 2.6, 0, 1);
+              if (n) {
+                z +=
+                  (front ? 1 : -1) *
+                  t *
+                  (0.026 + 0.009 * n + 0.034 * Math.cos(x * (n + 3)));
+                y -= t * (front ? 0.047 : 0.016) * (0.8 + n * 0.1);
+              }
             }
+            if (k === "hood" && m.hood)
+              y +=
+                0.035 *
+                Math.sin(clamp((z - 0.8) / 1.3, 0, 1) * PI) *
+                clamp((0.56 - Math.abs(x)) * 5, 0, 1);
+            p.setXYZ(i, x, y, z);
           }
-          if (k === "hood" && m.hood)
-            y +=
-              0.035 *
-              Math.sin(clamp((z - 0.8) / 1.3, 0, 1) * PI) *
-              clamp((0.56 - Math.abs(x)) * 5, 0, 1);
-          p.setXYZ(i, x, y, z);
+          g.computeVertexNormals();
         }
-        g.computeVertexNormals();
+        let mat =
+          !original ||
+          k in colors ||
+          ["red", "lamp", "black", "chrome", "rubber"].includes(k)
+            ? material(k)
+            : original;
+        if (mat.map) {
+          if (g === geo) g = g.clone();
+          const uv = [],
+            p = g.attributes.position,
+            n = g.attributes.normal;
+          for (let i = 0; i < p.count; i++)
+            uv.push(
+              (Math.abs(n.getX(i)) > 0.65 ? p.getZ(i) : p.getX(i)) * 1.6,
+              (Math.abs(n.getY(i)) > 0.65 ? p.getZ(i) : p.getY(i)) * 1.6,
+            );
+          g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+        }
+        let obj = add(g, mat);
+        obj.userData.shared = g === geo;
+        obj.userData.original = mat === original;
       }
-      let mat =
-        !original ||
-        k in colors ||
-        ["red", "lamp", "black", "chrome", "rubber"].includes(k)
-          ? material(k)
-          : original;
-      if (mat.map) {
-        if (g === geo) g = g.clone();
-        const uv = [],
-          p = g.attributes.position,
-          n = g.attributes.normal;
-        for (let i = 0; i < p.count; i++)
-          uv.push(
-            (Math.abs(n.getX(i)) > 0.65 ? p.getZ(i) : p.getX(i)) * 1.6,
-            (Math.abs(n.getY(i)) > 0.65 ? p.getZ(i) : p.getY(i)) * 1.6,
-          );
-        g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    } else
+      coachwork({
+        spec,
+        id,
+        m,
+        L,
+        W,
+        height,
+        R,
+        axles,
+        box,
+        oval,
+        surface,
+        drop,
+      });
+    const lb = skyline && m.front === 5;
+    if (skyline) {
+      box("front", 0, lb ? 0.202 : 0.235, 2.164, 1.52, 0.091, 0.168, 0.043);
+      box("black", 0, 0.392, 2.218, 0.798, 0.251, 0.065, 0.045);
+      box("disc", 0, 0.374, 2.26, 0.627, 0.153, 0.025);
+      for (let i = -3; i <= 3; i++)
+        box("black", 0, 0.374 + i * 0.019, 2.275, 0.616, 0.008, 0.007);
+      for (const s of sides) {
+        box(
+          "front",
+          s * 0.49,
+          0.37,
+          2.158,
+          0.116,
+          0.294,
+          0.148,
+          0.04,
+        ).rotation.z = s * 0.21;
+        box(
+          "front",
+          s * 0.702,
+          0.239,
+          2.033,
+          0.283,
+          0.105,
+          0.372,
+          0.049,
+        ).rotation.y = s * 0.33;
       }
-      let obj = add(g, mat);
-      obj.userData.shared = g === geo;
-      obj.userData.original = mat === original;
     }
-  } else
-    coachwork({
-      spec,
-      id,
-      m,
-      L,
-      W,
-      height,
-      R,
-      axles,
-      box,
-      oval,
-      surface,
-      drop,
-    });
-  const lb = skyline && m.front === 5;
-  if (skyline) {
-    box("front", 0, lb ? 0.202 : 0.235, 2.164, 1.52, 0.091, 0.168, 0.043);
-    box("black", 0, 0.392, 2.218, 0.798, 0.251, 0.065, 0.045);
-    box("disc", 0, 0.374, 2.26, 0.627, 0.153, 0.025);
-    for (let i = -3; i <= 3; i++)
-      box("black", 0, 0.374 + i * 0.019, 2.275, 0.616, 0.008, 0.007);
     for (const s of sides) {
-      box(
-        "front",
-        s * 0.49,
-        0.37,
-        2.158,
-        0.116,
-        0.294,
-        0.148,
-        0.04,
-      ).rotation.z = s * 0.21;
-      box(
-        "front",
-        s * 0.702,
-        0.239,
-        2.033,
-        0.283,
-        0.105,
-        0.372,
-        0.049,
-      ).rotation.y = s * 0.33;
-    }
-  }
-  for (const s of sides) {
-    if (m.mirrors || !skyline) {
-      const z = skyline
-        ? 0.43
-        : L *
-            (1 -
-              2 *
-                ({
-                  mgb: 0.32,
-                  xk8: 0.345,
-                  corvette: 0.325,
-                  crz: 0.223,
-                  mini: 0.23,
-                }[id] || spec.w[0])) -
-          0.13;
-      box(
-        "black",
-        s * W * 0.97,
-        height * 0.707,
-        z,
-        0.17,
-        0.036,
-        0.06,
-      ).rotation.z = s * 0.28;
-      oval(
-        "mirror",
-        s * (W + 0.08),
-        height * 0.74,
-        z,
-        0.123,
-        0.068 - 0.009 * (m.mirrors || 0),
-        0.075 + 0.02 * (m.mirrors || 0),
-      );
-      oval(
-        "chrome",
-        s * (W + 0.08),
-        height * 0.74,
-        z - 0.05,
-        0.091,
-        0.043,
-        0.024,
-      );
-    }
-    if (m.skirts) {
-      const start = axles[1] + R,
-        end = axles[0] - R;
-      box(
-        "skirts",
-        s * (W - 0.02 + flare(0) * 0.52),
-        0.202,
-        (end + start) / 2,
-        0.105 + flare(0),
-        0.116 + 0.005 * m.skirts,
-        end - start,
-        0.032,
-      );
-      box(
-        "splitter",
-        s * (W + 0.012 + flare(0)),
-        0.141,
-        (end + start) / 2,
-        0.083,
-        0.028,
-        end - start + 0.04,
-      );
-    }
-    if (m.hood) {
-      const n = 2 + (m.hood % 4);
-      for (let i = 0; i < n; i++) {
-        let z = skyline ? 1.18 + i * 0.108 : L * 0.56 + i * 0.09;
-        let y = skyline
-          ? 0.971 - (z - 1.14) * 0.147
-          : sample(spec.b, (L - z) / length, 1) + 0.035;
+      if (m.mirrors || !skyline) {
+        const z = skyline
+          ? 0.43
+          : L *
+              (1 -
+                2 *
+                  ({
+                    mgb: 0.32,
+                    xk8: 0.345,
+                    corvette: 0.325,
+                    crz: 0.223,
+                    mini: 0.23,
+                  }[id] || spec.w[0])) -
+            0.13;
         box(
           "black",
-          s * (0.28 + 0.018 * m.hood),
-          y,
+          s * W * 0.97,
+          height * 0.707,
           z,
-          0.22,
+          0.17,
+          0.036,
+          0.06,
+        ).rotation.z = s * 0.28;
+        oval(
+          "mirror",
+          s * (W + 0.08),
+          height * 0.74,
+          z,
+          0.123,
+          0.068 - 0.009 * (m.mirrors || 0),
+          0.075 + 0.02 * (m.mirrors || 0),
+        );
+        oval(
+          "chrome",
+          s * (W + 0.08),
+          height * 0.74,
+          z - 0.05,
+          0.091,
+          0.043,
           0.024,
-          0.067,
-          0.01,
-        ).rotation.x = 0.23;
+        );
       }
-    }
-    if (lb) {
-      box("front", s * 0.711, 0.324, 2.108, 0.33, 0.285, 0.29, 0.071);
-      box("black", s * 0.709, 0.32, 2.252, 0.14, 0.19, 0.036);
-      for (let j = 0; j < 2; j++)
+      if (m.skirts) {
+        const start = axles[1] + R,
+          end = axles[0] - R;
+        box(
+          "skirts",
+          s * (W - 0.02 + flare(0) * 0.52),
+          0.202,
+          (end + start) / 2,
+          0.105 + flare(0),
+          0.116 + 0.005 * m.skirts,
+          end - start,
+          0.032,
+        );
         box(
           "splitter",
-          s * 0.853,
-          0.25 + j * 0.087,
-          2.19,
-          0.14,
-          0.022,
-          0.31,
-        ).rotation.x = 0.18;
-    }
-    for (const [a, z] of axles.entries()) {
-      const wide = flare(a);
-      if (wide) {
-        surface("fenders", 48, 7, (u, v) => {
-          const t = PI * (u * 1.24 - 0.12),
-            r = R + 0.02 + v * (lb ? 0.165 : 0.103);
-          return [
-            s * (W + wide + 0.019 - v * v * (wide + 0.072)),
-            0.352 + Math.sin(t) * r,
-            z + r * Math.cos(t),
-          ];
-        });
+          s * (W + 0.012 + flare(0)),
+          0.141,
+          (end + start) / 2,
+          0.083,
+          0.028,
+          end - start + 0.04,
+        );
       }
-      const wheel = new T.Group(),
-        cx = s * (W - 0.134 + wide),
-        face = s * 0.118;
-      scene.add(wheel);
-      wheel.position.set(cx, R, z);
-      rotors.push(wheel);
-      function disc(k, r, w, x, parent = wheel) {
-        let o = add(new T.CylinderGeometry(r, r, w, 48), k, x, 0, 0, parent);
-        o.rotation.z = PI / 2;
-        return o;
+      if (m.hood) {
+        const n = 2 + (m.hood % 4);
+        for (let i = 0; i < n; i++) {
+          let z = skyline ? 1.18 + i * 0.108 : L * 0.56 + i * 0.09;
+          let y = skyline
+            ? 0.971 - (z - 1.14) * 0.147
+            : sample(spec.b, (L - z) / length, 1) + 0.035;
+          box(
+            "black",
+            s * (0.28 + 0.018 * m.hood),
+            y,
+            z,
+            0.22,
+            0.024,
+            0.067,
+            0.01,
+          ).rotation.x = 0.23;
+        }
       }
-      const size = m.rimSize || 0,
-        rr = R * (0.656 + size * 0.041),
-        rub = R - rr;
-      const tireWidth = 0.218 + 0.007 * m.tyres;
-      disc("rubber", R - 0.013, tireWidth - 0.026, 0);
-      for (const d of sides) {
-        let ring = add(
-          new T.TorusGeometry(R - rub * 0.54, rub * 0.54, 12, 52),
-          "rubber",
-          d * (tireWidth / 2 - rub * 0.43),
+      if (lb) {
+        box("front", s * 0.711, 0.324, 2.108, 0.33, 0.285, 0.29, 0.071);
+        box("black", s * 0.709, 0.32, 2.252, 0.14, 0.19, 0.036);
+        for (let j = 0; j < 2; j++)
+          box(
+            "splitter",
+            s * 0.853,
+            0.25 + j * 0.087,
+            2.19,
+            0.14,
+            0.022,
+            0.31,
+          ).rotation.x = 0.18;
+      }
+      for (const [a, z] of axles.entries()) {
+        const wide = flare(a);
+        if (wide) {
+          surface("fenders", 48, 7, (u, v) => {
+            const t = PI * (u * 1.24 - 0.12),
+              r = R + 0.02 + v * (lb ? 0.165 : 0.103);
+            return [
+              s * (W + wide + 0.019 - v * v * (wide + 0.072)),
+              0.352 + Math.sin(t) * r,
+              z + r * Math.cos(t),
+            ];
+          });
+        }
+        const wheel = new T.Group(),
+          cx = s * (W - 0.134 + wide),
+          face = s * 0.118;
+        scene.add(wheel);
+        wheel.position.set(cx, R, z);
+        rotors.push(wheel);
+        function disc(k, r, w, x, parent = wheel) {
+          let o = add(new T.CylinderGeometry(r, r, w, 48), k, x, 0, 0, parent);
+          o.rotation.z = PI / 2;
+          return o;
+        }
+        const size = m.rimSize || 0,
+          rr = R * (0.656 + size * 0.041),
+          rub = R - rr;
+        const tireWidth = 0.218 + 0.007 * m.tyres;
+        disc("rubber", R - 0.013, tireWidth - 0.026, 0);
+        for (const d of sides) {
+          let ring = add(
+            new T.TorusGeometry(R - rub * 0.54, rub * 0.54, 12, 52),
+            "rubber",
+            d * (tireWidth / 2 - rub * 0.43),
+            0,
+            0,
+            wheel,
+          );
+          ring.rotation.y = PI / 2;
+          ring.scale.z = 0.88;
+        }
+        if (focus === "tyres" && a === 0 && s === 1)
+          tyreTread(wheel, tools, m.tyres, R, tireWidth);
+        else if (m.tyres < 4)
+          for (let j = 0; j < 3; j++)
+            disc("black", R + 0.001, 0.005, (j - 1) * 0.043);
+        disc("black", rr + 0.008, 0.012, face * 0.89);
+        const close = s === 1 && a === 0 && exposed(focus);
+        const carrier = new T.Group();
+        carrier.position.set(cx + face * 0.96, R, z);
+        carrier.rotation.y = s < 0 ? PI : 0;
+        scene.add(carrier);
+        brakeAssembly(carrier, tools, m, rr, close, focus === "pads");
+        wheel.visible = !close;
+        if (focus === "tyres") {
+          body.visible = false;
+          wheel.visible = a === 0 && s === 1;
+          carrier.visible = wheel.visible;
+        }
+        const ring = add(
+          new T.TorusGeometry(rr, 0.014, 9, 52),
+          "rim",
+          face,
           0,
           0,
           wheel,
         );
         ring.rotation.y = PI / 2;
-        ring.scale.z = 0.88;
+        disc("rim", 0.052, 0.052, face);
+        disc("black", 0.024, 0.056, face);
+        const n =
+          [
+            skyline ? 5 : Math.min(20, spec.sp),
+            6,
+            5,
+            5,
+            10,
+            6,
+            6,
+            12,
+            5,
+            10,
+            7,
+            8,
+            15,
+          ][m.wheels] || 5;
+        const twin = [3, 4, 6, 7, 10].includes(m.wheels);
+        for (let j = 0; j < n; j++)
+          for (let t of twin ? sides : [0]) {
+            let angle = (j * PI * 2) / n + t * 0.105,
+              slant = t * 0.12 + (m.wheels === 5 ? 0.18 : 0);
+            let spoke = box(
+              "rim",
+              face * 1.12,
+              rr * 0.55 * Math.cos(angle),
+              rr * 0.55 * Math.sin(angle),
+              0.027,
+              rr * 0.94,
+              twin ? 0.014 : m.wheels === 2 ? 0.063 : 0.038,
+              0.006,
+              wheel,
+            );
+            spoke.rotation.x = angle + slant;
+            spoke.userData.spoke = true;
+          }
       }
-      if (m.tyres < 4)
-        for (let j = 0; j < 3; j++)
-          disc("black", R + 0.001, 0.005, (j - 1) * 0.043);
-      disc("black", rr + 0.008, 0.012, face * 0.89);
-      disc("disc", rr * (0.69 + 0.026 * m.brakes), 0.012, face * 0.95);
-      box(
-        "caliper",
-        cx + face,
-        R,
-        z + 0.123,
-        0.044,
-        0.137,
-        0.066 + m.brakes * 0.003,
-        0.021,
-        scene,
-      );
-      const ring = add(
-        new T.TorusGeometry(rr, 0.014, 9, 52),
-        "rim",
-        face,
-        0,
-        0,
-        wheel,
-      );
-      ring.rotation.y = PI / 2;
-      disc("rim", 0.052, 0.052, face);
-      disc("black", 0.024, 0.056, face);
-      const n =
-        [
-          skyline ? 5 : Math.min(20, spec.sp),
-          6,
-          5,
-          5,
-          10,
-          6,
-          6,
-          12,
-          5,
-          10,
-          7,
-          8,
-          15,
-        ][m.wheels] || 5;
-      const twin = [3, 4, 6, 7, 10].includes(m.wheels);
-      for (let j = 0; j < n; j++)
-        for (let t of twin ? sides : [0]) {
-          let angle = (j * PI * 2) / n + t * 0.105,
-            slant = t * 0.12 + (m.wheels === 5 ? 0.18 : 0);
-          let spoke = box(
-            "rim",
-            face * 1.12,
-            rr * 0.55 * Math.cos(angle),
-            rr * 0.55 * Math.sin(angle),
-            0.027,
-            rr * 0.94,
-            twin ? 0.014 : m.wheels === 2 ? 0.063 : 0.038,
-            0.006,
-            wheel,
-          );
-          spoke.rotation.x = angle + slant;
-          spoke.userData.spoke = true;
-        }
     }
-  }
-  if (m.splitter || m.front) {
-    const n = m.splitter || 0;
-    surface(n ? "splitter" : "front", 36, 8, (u, v) => {
-      let x = (2 * u - 1) * (W + flare(0) + 0.012);
-      return [
-        x,
-        0.164 +
-          0.023 * Math.sin(v * PI * 2) +
-          0.057 * u ** 10 +
-          0.057 * (1 - u) ** 10,
-        L +
-          0.023 +
-          n * 0.017 -
-          0.16 * (2 * u - 1) ** 4 -
-          0.32 * Math.max(0, Math.cos(2 * PI * v)),
-      ];
-    });
-  }
-  if (m.diffuser || m.rear) {
-    box("diffuser", 0, 0.259, -L + 0.191, W * 1.56, 0.151, 0.389, 0.048);
-    for (let i = -2; i <= 2; i++)
-      box(
-        "diffuser",
-        i * 0.157,
-        0.189,
-        -L + 0.181,
-        0.02,
-        0.143,
-        0.26 + 0.034 * (m.diffuser || 0),
-      ).rotation.x = 0.18;
-  }
-  for (
-    let i = 0;
-    i < (m.exhaust === 5 ? 4 : [2, 3, 6].includes(m.exhaust) ? 1 : 2);
-    i++
-  ) {
-    const x = (i < 2 ? 1 : -1) * (0.416 + (i % 2) * 0.11),
-      radius = 0.044 + (m.exhaust || 0) * 0.003;
-    for (const inner of [false, true]) {
-      const tip = add(
-        new T.CylinderGeometry(radius - (inner ? 0.008 : 0), radius, 0.21, 28),
-        inner ? "black" : "chrome",
-        x,
-        0.336,
-        -L + 0.089 - (inner ? 0.003 : 0),
-      );
-      tip.rotation.x = PI / 2;
+    if (m.splitter || m.front) {
+      const n = m.splitter || 0;
+      surface(n ? "splitter" : "front", 36, 8, (u, v) => {
+        let x = (2 * u - 1) * (W + flare(0) + 0.012);
+        return [
+          x,
+          0.164 +
+            0.023 * Math.sin(v * PI * 2) +
+            0.057 * u ** 10 +
+            0.057 * (1 - u) ** 10,
+          L +
+            0.023 +
+            n * 0.017 -
+            0.16 * (2 * u - 1) ** 4 -
+            0.32 * Math.max(0, Math.cos(2 * PI * v)),
+        ];
+      });
     }
-  }
-  if (
-    (m.spoiler && !(skyline && m.spoiler === 2)) ||
-    ["celica", "mustang", "camaro"].includes(id)
-  ) {
-    const h = skyline
-        ? 0.996
-        : { celica: 0.983, mustang: 0.941, camaro: 0.874, mini: 1.019 }[id] ||
-          sample(spec.b, 0.94, 1),
-      t =
-        id === "mini"
-          ? 0.298
-          : m.spoiler === 5
-            ? 0.352
-            : skyline && m.spoiler === 2
-              ? 0.186
-              : 0.073 + m.spoiler * 0.036;
-    const span = W * (0.77 + m.spoiler * 0.048);
-    for (const s of sides) {
-      box(
-        "spoiler",
-        s * span * (m.spoiler === 5 ? 0.735 : 0.67),
-        h + t * 0.44,
-        -L + 0.24,
-        0.049,
-        t + 0.09,
-        0.203,
-        0.023,
-      ).rotation.x = -0.38;
-      if (t > 0.18 && m.spoiler !== 2)
+    if (m.diffuser || m.rear) {
+      box("diffuser", 0, 0.259, -L + 0.191, W * 1.56, 0.151, 0.389, 0.048);
+      for (let i = -2; i <= 2; i++)
+        box(
+          "diffuser",
+          i * 0.157,
+          0.189,
+          -L + 0.181,
+          0.02,
+          0.143,
+          0.26 + 0.034 * (m.diffuser || 0),
+        ).rotation.x = 0.18;
+    }
+    for (
+      let i = 0;
+      i < (m.exhaust === 5 ? 4 : [2, 3, 6].includes(m.exhaust) ? 1 : 2);
+      i++
+    ) {
+      const x = (i < 2 ? 1 : -1) * (0.416 + (i % 2) * 0.11),
+        radius = 0.044 + (m.exhaust || 0) * 0.003;
+      for (const inner of [false, true]) {
+        const tip = add(
+          new T.CylinderGeometry(
+            radius - (inner ? 0.008 : 0),
+            radius,
+            0.21,
+            28,
+          ),
+          inner ? "black" : "chrome",
+          x,
+          0.336,
+          -L + (skyline ? 0.089 : 0.013) - (inner ? 0.003 : 0),
+        );
+        tip.rotation.x = PI / 2;
+      }
+    }
+    if (
+      (m.spoiler && !(skyline && m.spoiler === 2)) ||
+      ["celica", "mustang", "camaro"].includes(id)
+    ) {
+      const h = skyline
+          ? 0.996
+          : { celica: 0.983, mustang: 0.941, camaro: 0.874, mini: 1.019 }[id] ||
+            sample(spec.b, 0.94, 1),
+        t =
+          id === "mini"
+            ? 0.298
+            : m.spoiler === 5
+              ? 0.352
+              : skyline && m.spoiler === 2
+                ? 0.186
+                : 0.073 + m.spoiler * 0.036;
+      const span = W * (0.77 + m.spoiler * 0.048);
+      for (const s of sides) {
         box(
           "spoiler",
-          s * span,
-          h + t,
-          -L + 0.126,
-          0.026,
-          0.166,
-          0.347,
-          0.013,
-        ).rotation.x = 0.14;
+          s * span * (m.spoiler === 5 ? 0.735 : 0.67),
+          h + t * 0.44,
+          -L + 0.24,
+          0.049,
+          t + 0.09,
+          0.203,
+          0.023,
+        ).rotation.x = -0.38;
+        if (t > 0.18 && m.spoiler !== 2)
+          box(
+            "spoiler",
+            s * span,
+            h + t,
+            -L + 0.126,
+            0.026,
+            0.166,
+            0.347,
+            0.013,
+          ).rotation.x = 0.14;
+      }
+      box(
+        "spoiler",
+        0,
+        h + t,
+        -L + 0.131,
+        span * 2,
+        0.046,
+        0.253,
+        0.021,
+      ).rotation.x = 0.11;
     }
-    box(
-      "spoiler",
+    let shadow = add(
+      new T.PlaneGeometry(width * 1.65, length * 1.38),
+      new T.MeshBasicMaterial({
+        map: texture("shadow"),
+        transparent: true,
+        depthWrite: false,
+      }),
       0,
-      h + t,
-      -L + 0.131,
-      span * 2,
-      0.046,
-      0.253,
-      0.021,
-    ).rotation.x = 0.11;
+      0.001,
+      0,
+      scene,
+    );
+    shadow.rotation.x = -PI / 2;
   }
-  let shadow = add(
-    new T.PlaneGeometry(width * 1.65, length * 1.38),
-    new T.MeshBasicMaterial({
-      map: texture("shadow"),
-      transparent: true,
-      depthWrite: false,
-    }),
-    0,
-    0.001,
-    0,
-    scene,
-  );
-  shadow.rotation.x = -PI / 2;
   return {
     scene,
     rotors,
+    frame,
+    focus,
     body,
     length,
     height,
@@ -749,11 +789,13 @@ function draw(view) {
     canvas.width = w;
     canvas.height = h;
   }
-  const { angle, elevation, zoom } = racing
-    ? { angle: -1.57, elevation: 0.064, zoom: 1 }
-    : role === "card"
-      ? { angle: 0.9, elevation: 0.17, zoom: 1 }
-      : orbit;
+  const { angle, elevation, zoom } = model.frame
+    ? view.inspection
+    : racing
+      ? { angle: -1.57, elevation: 0.064, zoom: 1 }
+      : role === "card"
+        ? { angle: 0.9, elevation: 0.17, zoom: 1 }
+        : mainOrbit;
   const { length, height, width, scene } = model;
   camera.aspect = w / h;
   camera.fov = racing ? 12 : 26;
@@ -770,7 +812,11 @@ function draw(view) {
       (racing ? 0.51 : 0.55)) /
       Math.tan((camera.fov * PI) / 360) +
     depth * 0.24;
-  const target = height * 0.49;
+  const [tx, ty, tz, spanY] = model.frame || [0, height * 0.49, 0];
+  if (model.frame)
+    distance =
+      (spanY * Math.max(1, 1.54 / camera.aspect)) /
+      (2 * Math.tan((camera.fov * PI) / 360));
   camera.position
     .set(
       Math.sin(angle) * Math.cos(elevation),
@@ -778,8 +824,8 @@ function draw(view) {
       Math.cos(angle) * Math.cos(elevation),
     )
     .multiplyScalar(distance / zoom);
-  camera.position.y += target;
-  camera.lookAt(0, target, 0);
+  camera.position.add(new T.Vector3(tx, ty, tz));
+  camera.lookAt(tx, ty, tz);
   renderer.setSize(w, h, false);
   const ctx = canvas.getContext("2d");
   if (!racing) {
@@ -840,6 +886,7 @@ function draw(view) {
   view.spin(0);
 }
 function controls(view) {
+  const orbit = view.inspection || mainOrbit;
   const el = view.canvas,
     points = new Map();
   let gap = 0;
@@ -863,10 +910,16 @@ function controls(view) {
       gap = next;
     } else {
       orbit.angle -= (e.clientX - prev.clientX) * 0.011;
+      if (view.inspection && !isBench(view.model.focus)) {
+        const home = view.model.frame[4];
+        orbit.angle = clamp(orbit.angle, home - 0.75, home + 0.75);
+      }
       orbit.elevation = clamp(
         orbit.elevation + (e.clientY - prev.clientY) * 0.008,
-        0.01,
-        1.56,
+        view.inspection ? -0.15 : 0.01,
+        view.inspection && !isBench(view.model.focus)
+          ? Math.min(1.56, view.model.frame[5] + 0.54)
+          : 1.56,
       );
     }
     draw(view);
@@ -878,6 +931,7 @@ function controls(view) {
   };
 }
 export function preset(key) {
+  const orbit = mainOrbit;
   [orbit.angle, orbit.elevation] = {
     front: [0.88, 0.22],
     rear: [2.35, 0.174],
@@ -918,9 +972,19 @@ export async function mount(configs) {
       views.push(view);
       if (!cached) {
         host.append("Loading " + id.toUpperCase() + "…");
-        const base = id === "r33" ? await source() : null;
+        const base =
+          id === "r33" && !isBench(config.focus) ? await source() : null;
         if (ticket !== generation) return;
         view.model = build(config, base);
+        if (view.model.frame) {
+          const oldView = old.find((v) => v.model?.focus === config.focus);
+          const [, , , , angle, elevation] = view.model.frame;
+          view.inspection = oldView?.inspection || {
+            angle,
+            elevation,
+            zoom: 1,
+          };
+        }
         if (role === "garage") controls(view);
       }
       host.replaceChildren(view.canvas);

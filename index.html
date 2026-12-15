@@ -1521,11 +1521,82 @@
           position: static;
         }
       }
+      .inspectbar {
+        position: relative;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin: 4px 8px 8px;
+        padding: 6px;
+        border: 1px solid #475666;
+        background: #09121ded;
+        border-radius: 12px;
+      }
+      .inspectbar div {
+        flex: 1;
+        min-width: 0;
+        text-align: left;
+      }
+      .inspectbar small {
+        display: block;
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.4px;
+        color: var(--lime);
+        text-transform: uppercase;
+      }
+      .inspectbar b {
+        display: block;
+        font-size: 13px;
+        line-height: 1.16;
+        margin-top: 3px;
+      }
+      .inspectbar button {
+        min-height: 44px;
+        min-width: 44px;
+        border-radius: 8px;
+        background: #243246;
+        color: white;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 5px;
+      }
+      .inspectbar [data-cycle] {
+        font-size: 24px;
+        line-height: 1;
+      }
+      .inspecting .model small,
+      .inspecting .credit,
+      .inspecting .orbitHint,
+      .inspecting .views {
+        display: none;
+      }
+      .inspecting .model h2 {
+        font-size: 15px;
+        margin: 0;
+      }
+      .inspecting .model {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .inspecting #carview {
+        height: clamp(200px, 32svh, 410px);
+      }
+      .inspecting {
+        background: radial-gradient(ellipse at center, #425971, #111c29 78%);
+      }
+      @media (max-width: 650px) {
+        .inspecting + .stats {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
     <script type="module">
+      import { labels } from "./inspection.js";
       import { mount, preset, roll } from "./studio.js";
 
       (() => {
@@ -2780,10 +2851,11 @@
             localStorage.setItem("dragDistrictV2", JSON.stringify(S));
           } catch (e) {
             if (!document.getElementById("save-warning")) {
-              const warning=document.createElement("div");
-              warning.id="save-warning";
-              warning.setAttribute("role","alert");
-              warning.textContent="Save unavailable. Keep this tab open and check browser storage.";
+              const warning = document.createElement("div");
+              warning.id = "save-warning";
+              warning.setAttribute("role", "alert");
+              warning.textContent =
+                "Save unavailable. Keep this tab open and check browser storage.";
               document.body.prepend(warning);
             }
           }
@@ -3534,6 +3606,34 @@
           if (demo) return "";
           return `<div class="foot"><span>DRAG DISTRICT • Auto-save on this device</span><button data-action="reset">Reset progress</button></div>`;
         }
+        let inspect = true;
+        function detailKey() {
+          return sub === "paint"
+            ? paintSelected
+            : sub === "body" || sub === "performance"
+              ? selected
+              : null;
+        }
+        function detailBar(p, mods) {
+          const k = detailKey();
+          if (!labels[k]) return "";
+          const i = mods[k],
+            paint = sub === "paint",
+            fitted = i === S.parts[k];
+          const status = paint
+            ? "Paint"
+            : fitted
+              ? "Fitted"
+              : S.owned[k].includes(i)
+                ? "Owned"
+                : money(p[4][i]) + " preview";
+          const arrows = !paint && p[3].length > 1;
+          return `<div class="inspectbar">
+          ${arrows ? '<button data-cycle="-1" aria-label="Previous part">‹</button>' : ""}
+          <div aria-live="polite"><small>${status} · ${labels[k]}</small><b>${paint ? paintParts.find((x) => x[0] === k)[1] : p[3][i]}</b></div>
+          ${arrows ? '<button data-cycle="1" aria-label="Next part">›</button>' : ""}
+          <button data-inspect="toggle">${inspect ? "Full car" : "Close-up"}</button></div>`;
+        }
         function previewConfig() {
           let mods = { ...S.parts },
             colors = { ...S.paint },
@@ -3588,6 +3688,7 @@
               {
                 ...config($("#carview"), "garage", S.carId, S),
                 ...previewConfig(),
+                focus: inspect ? detailKey() : null,
               },
             ]);
           if (tab === "race") {
@@ -3617,7 +3718,7 @@
           const p = parts.find((x) => x[0] === selected) || parts[0],
             { mods, colors, fin } = previewConfig(),
             pow = power();
-          return `<div class="garage"><div class="visual"><div class="panel"><div class="showcase"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo ↗</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div><div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : "Procedural 3D study"} · Approximate parts</div><div class="views">${[
+          return `<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo ↗</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : "Procedural 3D study"} · Approximate parts</div><div class="views">${[
             ["front", "Front ¾"],
             ["side", "Side"],
             ["rear", "Rear ¾"],
@@ -4060,7 +4161,31 @@
             startRace(+d.rival);
             return;
           }
+          if (d.inspect) {
+            inspect = !inspect;
+            render();
+            return;
+          }
+          if (d.cycle) {
+            const part = parts.find((p) => p[0] === selected);
+            const value =
+              (previewConfig().mods[selected] +
+                Number(d.cycle) +
+                part[3].length) %
+              part[3].length;
+            preview =
+              value === S.parts[selected]
+                ? null
+                : { type: "part", key: selected, value };
+            notice = "";
+            render();
+            return;
+          }
           if (d.view) {
+            if (inspect && labels[detailKey()]) {
+              inspect = false;
+              render();
+            }
             preset(d.view);
             return;
           }
@@ -4107,6 +4232,7 @@
             return;
           }
           if (d.sub) {
+            inspect = true;
             sub = d.sub;
             selected = parts.find((p) => p[2] === sub)?.[0] || selected;
             preview = null;
@@ -4115,6 +4241,7 @@
             return;
           }
           if (d.part) {
+            inspect = true;
             selected = d.part;
             preview = null;
             notice = "";
@@ -4122,6 +4249,7 @@
             return;
           }
           if (d.paintpart) {
+            inspect = true;
             paintSelected = d.paintpart;
             preview = null;
             notice = "";
@@ -4129,6 +4257,7 @@
             return;
           }
           if (d.preview) {
+            inspect = true;
             const [key, v] = d.preview.split(":");
             preview = { type: "part", key, value: +v };
             notice = "Preview only. Buy or equip to keep it.";
