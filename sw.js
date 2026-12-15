@@ -1,5 +1,59 @@
-const CACHE='drag-district-2-v1';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('drag-district-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;event.respondWith(fetch(event.request).catch(()=>caches.match(event.request).then(response=>response||(event.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));});
+const version = "drag-district-studio-1";
+const shell = [
+  "./",
+  "./index.html",
+  "./studio.js",
+  "./three.js",
+  "./manifest.webmanifest",
+  "./icon.svg",
+];
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(version);
+      await cache.addAll(
+        shell.map((url) => new Request(url, { cache: "reload" })),
+      );
+      await self.skipWaiting();
+    })(),
+  ),
+);
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys())
+        if (k.startsWith("drag-district-") && k !== version)
+          await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || req.headers.has("range")) return;
+  const path = new URL(req.url);
+  if (path.origin !== self.location.origin) return;
+  const mesh =
+    path.href === new URL("./r33-district.glb", self.location.href).href;
+  if (
+    !mesh &&
+    !shell.some((url) => new URL(url, self.location.href).href === path.href)
+  )
+    return;
+  e.respondWith(
+    (async () => {
+      const cache = await caches.open(version);
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      const response = await fetch(req);
+      if (mesh && response.ok && response.status === 200) {
+        try {
+          await cache.put(req, response.clone());
+        } catch (err) {
+          console.warn("Car cache unavailable", err);
+        }
+      }
+      return response;
+    })(),
+  );
+});
