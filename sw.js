@@ -1,8 +1,9 @@
-const version = "drag-district-studio-6";
+const version = "drag-district-studio-7";
 const shell = [
   "./",
   "./index.html",
   "./studio.js",
+  "./sculpt.js",
   "./software.js",
   "./coachwork.js",
   "./british.js",

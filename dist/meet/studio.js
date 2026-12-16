@@ -1,3 +1,4 @@
+import { sculpt } from "./sculpt.js";
 import { softwareRenderer } from "./software.js";
 import { coachwork, sample } from "./coachwork.js";
 import { coachwork as british } from "./british.js";
@@ -94,6 +95,7 @@ function setup() {
       alpha: true,
     });
     renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.77;
     const room = new T.RoomEnvironment(),
       pm = new T.PMREMGenerator(renderer);
     environment = pm.fromScene(room, 0.025).texture;
@@ -275,7 +277,7 @@ function build(config, base) {
       (!colors[k] && fin.body) ||
       "Gloss";
     const [metal, rough] = {
-      Gloss: [0.22, 0.18],
+      Gloss: [0.29, 0.24],
       Metallic: [0.72, 0.24],
       Pearl: [0.38, 0.23],
       Matte: [0.03, 0.89],
@@ -489,11 +491,14 @@ function build(config, base) {
         obj.userData.original = mat === original;
       }
     } else {
-      const shell = ["mini", "xk8", "vantage"].includes(id)
-        ? british
-        : ["mustang", "camaro", "crz", "clk"].includes(id)
-          ? sports
-          : coachwork;
+      const bespoke = ["crz", "mini", "mustang"].includes(id);
+      const shell = bespoke
+        ? sculpt
+        : ["xk8", "vantage"].includes(id)
+          ? british
+          : ["camaro", "clk"].includes(id)
+            ? sports
+            : coachwork;
       shell({
         add,
         material,
@@ -528,12 +533,12 @@ function build(config, base) {
             z = p.getZ(i),
             end = Math.sign(z);
           const edge = clamp((Math.abs(z) - L + 0.61) / 0.61, 0, 1);
-          const bow = id === "mini" || id === "mustang" ? 0.085 : 0.152;
+          const bow = bespoke ? 0.049 : 0.152;
           const center = end > 0 ? 0.416 : 0.514;
           const depth = bow * ((y - center) / 0.48) ** 2;
           p.setXYZ(
             i,
-            x * (1 - 0.065 * edge ** 2),
+            x * (1 - (bespoke ? 0.019 : 0.065) * edge ** 2),
             y + 0.05 * edge ** 2 * clamp(1 - y / 0.43, 0, 1),
             z - end * edge ** 1.6 * depth,
           );
@@ -1023,14 +1028,14 @@ function build(config, base) {
         (1 -
           2 *
             ({
-              mustang: 0.306,
+              mustang: 0.324,
               camaro: 0.262,
-              crz: 0.247,
+              crz: 0.268,
               clk: 0.304,
               rcz: 0.272,
               406: 0.296,
               laguna: 0.308,
-              mini: 0.26,
+              mini: 0.29,
               xk8: 0.339,
               alpine: 0.291,
               vantage: 0.342,
@@ -1834,19 +1839,23 @@ function build(config, base) {
         406: 0.074,
       };
       const extension =
-        !n && !m.diffuser && !m.rear && stockInset[id]
-          ? -stockInset[id]
-          : base
-            ? id === "350z"
-              ? 0.03
-              : id === "challenger"
-                ? 0.043
-                : id === "mgb"
-                  ? 0.038
-                  : 0
-            : m.diffuser || m.rear
-              ? -0.006
-              : -0.037;
+        is("crz", "mustang") && !m.diffuser && !m.rear
+          ? -0.015
+          : is("mini", "crz", "mustang")
+            ? 0.028
+            : !n && !m.diffuser && !m.rear && stockInset[id]
+              ? -stockInset[id]
+              : base
+                ? id === "350z"
+                  ? 0.03
+                  : id === "challenger"
+                    ? 0.043
+                    : id === "mgb"
+                      ? 0.038
+                      : 0
+                : m.diffuser || m.rear
+                  ? -0.006
+                  : -0.037;
       const r = n
         ? [0, 0.052, 0.064, 0.066, 0.056, 0.051, 0.065][n]
         : id === "alpine"
@@ -2119,7 +2128,7 @@ function draw(view) {
       span / camera.aspect,
       height * Math.cos(elevation) + depth * Math.sin(elevation),
     ) *
-      (racing ? 0.51 : 0.55)) /
+      (racing ? 0.56 : 0.55)) /
       Math.tan((camera.fov * PI) / 360) +
     depth * 0.24;
   const [tx, ty, tz, spanY] = model.frame || [0, height * 0.49, 0];
