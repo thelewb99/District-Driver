@@ -1,1 +1,24 @@
-{"name":"Drag District 2 – Custom Garage","short_name":"Drag District","id":"./","start_url":"./","scope":"./","display":"standalone","orientation":"portrait-primary","background_color":"#0b1017","theme_color":"#0b1017","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "Drag District \u00b7 3D Garage",
+  "short_name": "Drag District",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1017",
+  "theme_color": "#0b1017",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+import { softwareRenderer } from "./software.js";
+import { coachwork, sample } from "./coachwork.js";
+import { fit } from "./models.js";
 import {
   tyreTread,
   bench,
@@ -70,16 +73,40 @@ function texture(kind) {
 }
 function setup() {
   if (renderer) return;
-  renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  const room = new T.RoomEnvironment(),
-    pm = new T.PMREMGenerator(renderer);
-  environment = pm.fromScene(room, 0.025).texture;
-  room.dispose();
-  pm.dispose();
-  renderer.domElement.addEventListener("webglcontextrestored", () =>
-    location.reload(),
-  );
+  const canvas = document.createElement("canvas");
+  const fallback = () => {
+    renderer = softwareRenderer(document.createElement("canvas"));
+    document.documentElement.dataset.graphics = "software";
+    environment = null;
+  };
+  try {
+    const context = canvas.getContext("webgl2", {
+      antialias: true,
+      alpha: true,
+    });
+    if (!context) return fallback();
+    renderer = new T.WebGLRenderer({
+      canvas,
+      context,
+      antialias: true,
+      alpha: true,
+    });
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    const room = new T.RoomEnvironment(),
+      pm = new T.PMREMGenerator(renderer);
+    environment = pm.fromScene(room, 0.025).texture;
+    room.dispose();
+    pm.dispose();
+    document.documentElement.dataset.graphics = "webgl";
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      fallback();
+      views.forEach(draw);
+    });
+  } catch (e) {
+    console.warn("Switching to software 3D", e);
+    fallback();
+  }
 }
 async function source() {
   if (!skyline)
@@ -143,6 +170,44 @@ async function source() {
       });
   return skyline;
 }
+const shells = new Map();
+async function vehicleSource(id) {
+  if (id === "r33") return source();
+  if (!fit[id]) return null;
+  if (!shells.has(id))
+    shells.set(
+      id,
+      new T.GLTFLoader()
+        .loadAsync("./models/" + id + ".glb")
+        .then(({ scene }) => {
+          const meshes = [];
+          scene.updateMatrixWorld(true);
+          scene.traverse((o) => {
+            if (!o.isMesh) return;
+            const geo = o.geometry;
+            for (const attr of ["position", "normal"]) {
+              const a = geo.attributes[attr],
+                data = new Float32Array(a.count * 3);
+              for (let i = 0; i < a.count; i++) {
+                data[3 * i] = a.getX(i);
+                data[3 * i + 1] = a.getY(i);
+                data[3 * i + 2] = a.getZ(i);
+              }
+              geo.setAttribute(attr, new T.Float32BufferAttribute(data, 3));
+            }
+            geo.applyMatrix4(o.matrixWorld);
+            geo.computeBoundingSphere();
+            meshes.push({ geo, key: o.material.name, name: o.material.name });
+          });
+          return meshes;
+        })
+        .catch((err) => {
+          shells.delete(id);
+          throw err;
+        }),
+    );
+  return shells.get(id);
+}
 function build(config, base) {
   const { id, spec, mods: m, colors, fin, night } = config;
   const scene = new T.Scene(),
@@ -171,6 +236,7 @@ function build(config, base) {
   function material(k) {
     if (cache[k]) return cache[k];
     const fixed = {
+      lens: [0xb4c4d4, 0.28, 0.08],
       tread: [0x353638, 0.08, 0.68],
       ceramic: [0x41484e, 0.42, 0.57],
       bronze: [0xd89446, 0.76, 0.31],
@@ -186,7 +252,26 @@ function build(config, base) {
       lamp: [0xcbd8e8, 0.75, 0.16],
       amber: [0xff6611, 0.25, 0.3],
     };
-    const f = fin[k] || (!colors[k] && fin.body) || "Gloss";
+    const carbon =
+      (k === "roof" && m.roof) ||
+      (k === "mirror" && m.mirrors === 2) ||
+      (k === "hood" &&
+        ((id === "crz" && m.hood) ||
+          (id === "r33" ? [4, 6, 8].includes(m.hood) : m.hood === 2))) ||
+      (id === "r33" &&
+        ((k === "spoiler" && [1, 4, 7].includes(m.spoiler)) ||
+          (k === "splitter" && m.splitter === 6) ||
+          (k === "diffuser" && m.diffuser === 3))) ||
+      (k === "splitter" &&
+        (["alpine", "m3", "corvette"].includes(id) ||
+          (id === "vantage" && m.splitter === 2))) ||
+      (k === "skirts" && id === "alpine") ||
+      (k === "diffuser" && id === "vantage");
+    const f =
+      fin[k] ||
+      (carbon && "Woven carbon") ||
+      (!colors[k] && fin.body) ||
+      "Gloss";
     const [metal, rough] = {
       Gloss: [0.22, 0.18],
       Metallic: [0.72, 0.24],
@@ -208,6 +293,11 @@ function build(config, base) {
       roughness,
       side: T.DoubleSide,
     });
+    if (k === "lens") {
+      mat.transparent = true;
+      mat.opacity = 0.32;
+      mat.depthWrite = false;
+    }
     if (k === "glass") {
       mat.metalness = 0.48;
       mat.roughness = 0.115;
@@ -218,12 +308,9 @@ function build(config, base) {
       mat.emissive.set(color);
       mat.emissiveIntensity = night ? 1.6 : 0.12;
     }
-    if (
-      !fixed[k] &&
-      (/carbon|Brushed/.test(f) || (m.roof && k === "roof" && !fin.roof))
-    ) {
-      mat.map = texture(/carbon|Brushed/.test(f) ? f : "Woven carbon");
-      if (!f.includes("Brushed")) mat.color.set(0xffffff);
+    if (!fixed[k] && /carbon|Brushed/.test(f)) {
+      mat.map = texture(f);
+      if (!f.includes("Brushed")) mat.color.set(0xeaeaea);
     }
     if (!fixed[k] && ["Chameleon", "Pearl"].includes(f)) {
       mat.onBeforeCompile = (s) => {
@@ -273,17 +360,24 @@ function build(config, base) {
     return add(g, k);
   }
   const skyline = id === "r33";
-  const [length, width, height, wb, over, R] = skyline
+  const [length, width, height, wb, over, radius] = skyline
     ? [4.5, 1.78, 1.344, 2.59, 0.958, 0.342]
     : spec.d;
   const L = length / 2,
     W = width / 2,
-    axles = [L - over, L - over - wb];
+    axles = fit[id]?.slice(0, 2) || [L - over, L - over - wb],
+    R = fit[id]?.[3] || radius;
   const flare = (a) =>
     skyline
       ? [0, a ? 0.09 : 0.065, 0.125, 0.09][m.fenders] || 0
       : m.fenders
-        ? 0.075
+        ? m.fenders === 2
+          ? a
+            ? 0.115
+            : 0.091
+          : a
+            ? 0.072
+            : 0.052
         : 0;
   const drop =
     [0, 0.025, 0.036, 0.048, 0.057, 0.064, 0.08, 0.042][m.suspension] || 0;
@@ -302,8 +396,9 @@ function build(config, base) {
   });
   if (isBench(focus)) bench(scene, tools, config);
   else {
-    if (skyline) {
+    if (base) {
       for (const { geo, key, name, original } of base) {
+        if (key === "spoiler" && m.spoiler) continue;
         if (key === "wing" && m.spoiler !== 2) continue;
         let k =
           {
@@ -320,9 +415,10 @@ function build(config, base) {
         if (/taillightglass/.test(name)) k = "red";
         if (/mirror/.test(name) && m.mirrors) continue;
         let g = geo;
-        const front = /bumper_F/.test(name),
-          rear = /bumper_R/.test(name);
+        const front = key === "front" || /bumper_F/.test(name),
+          rear = key === "rear" || /bumper_R/.test(name);
         if (
+          (fit[id] && (m.front || m.rear || m.fenders)) ||
           (front && m.front) ||
           (rear && m.rear) ||
           (m.fenders &&
@@ -344,15 +440,18 @@ function build(config, base) {
                 clamp((Math.abs(x) - 0.59) * 5, 0, 1) *
                 clamp((0.96 - y) * 4, 0, 1) *
                 clamp((0.83 - dist) * 3, 0, 1);
-            if (front || rear) {
-              let n = front ? m.front : m.rear,
+            const atFront = fit[id] ? z > axles[0] : front;
+            if (fit[id] ? atFront || z < axles[1] : front || rear) {
+              let n = atFront ? m.front : m.rear,
                 t = clamp((0.62 - y) * 2.6, 0, 1);
               if (n) {
+                if (fit[id]) t *= clamp((Math.abs(z) - L + 0.52) * 3, 0, 1);
+                if (skyline && atFront) t *= 0.28;
                 z +=
-                  (front ? 1 : -1) *
+                  (atFront ? 1 : -1) *
                   t *
                   (0.026 + 0.009 * n + 0.034 * Math.cos(x * (n + 3)));
-                y -= t * (front ? 0.047 : 0.016) * (0.8 + n * 0.1);
+                y -= t * (atFront ? 0.047 : 0.016) * (0.8 + n * 0.1);
               }
             }
             if (k === "hood" && m.hood)
@@ -362,7 +461,8 @@ function build(config, base) {
                 clamp((0.56 - Math.abs(x)) * 5, 0, 1);
             p.setXYZ(i, x, y, z);
           }
-          g.computeVertexNormals();
+          if (!fit[id]) g.computeVertexNormals();
+          g.computeBoundingSphere();
         }
         let mat =
           !original ||
@@ -386,8 +486,13 @@ function build(config, base) {
         obj.userData.shared = g === geo;
         obj.userData.original = mat === original;
       }
-    } else
+    } else {
       coachwork({
+        add,
+        material,
+        body,
+        colors,
+        fin,
         spec,
         id,
         m,
@@ -401,185 +506,632 @@ function build(config, base) {
         surface,
         drop,
       });
-    const lb = skyline && m.front === 5;
-    if (skyline) {
-      box("front", 0, lb ? 0.202 : 0.235, 2.164, 1.52, 0.091, 0.168, 0.043);
-      box("black", 0, 0.392, 2.218, 0.798, 0.251, 0.065, 0.045);
-      box("disc", 0, 0.374, 2.26, 0.627, 0.153, 0.025);
-      for (let i = -3; i <= 3; i++)
-        box("black", 0, 0.374 + i * 0.019, 2.275, 0.616, 0.008, 0.007);
-      for (const s of sides) {
-        box(
-          "front",
-          s * 0.49,
-          0.37,
-          2.158,
-          0.116,
-          0.294,
-          0.148,
-          0.04,
-        ).rotation.z = s * 0.21;
-        box(
-          "front",
-          s * 0.702,
-          0.239,
-          2.033,
-          0.283,
-          0.105,
-          0.372,
-          0.049,
-        ).rotation.y = s * 0.33;
+      // Round the nose and tail as a unit so the inlaid lenses and grilles follow the shell.
+      for (const part of body.children) {
+        part.updateMatrix();
+        const g = part.geometry;
+        g.applyMatrix4(part.matrix);
+        part.position.set(0, 0, 0);
+        part.scale.setScalar(1);
+        part.rotation.set(0, 0, 0);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i),
+            y = p.getY(i),
+            z = p.getZ(i),
+            end = Math.sign(z);
+          const edge = clamp((Math.abs(z) - L + 0.61) / 0.61, 0, 1);
+          const bow = id === "mini" || id === "mustang" ? 0.085 : 0.152;
+          const center = end > 0 ? 0.416 : 0.514;
+          const depth = bow * ((y - center) / 0.48) ** 2;
+          p.setXYZ(
+            i,
+            x * (1 - 0.065 * edge ** 2),
+            y + 0.05 * edge ** 2 * clamp(1 - y / 0.43, 0, 1),
+            z - end * edge ** 1.6 * depth,
+          );
+        }
+        g.computeVertexNormals();
       }
     }
-    for (const s of sides) {
-      if (m.mirrors || !skyline) {
-        const z = skyline
-          ? 0.43
-          : L *
-              (1 -
-                2 *
-                  ({
-                    mgb: 0.32,
-                    xk8: 0.345,
-                    corvette: 0.325,
-                    crz: 0.223,
-                    mini: 0.23,
-                  }[id] || spec.w[0])) -
-            0.13;
-        box(
+    const lb = skyline && m.front === 5;
+    if (id === "tt") {
+      for (const sign of sides) {
+        surface("glass", 20, 8, (u, v) => {
+          const h = (1 - u ** 1.4) * 0.244;
+          return [
+            sign * (0.761 - 0.061 * u - 0.073 * v * (1 - u)),
+            1.002 + h * v + 0.033 * u,
+            -0.493 - u * 0.622 - v * 0.08 * (1 - u),
+          ];
+        });
+        surface("black", 2, 8, (u, v) => [
+          sign * (0.762 - 0.073 * v),
+          1.002 + 0.245 * v,
+          -0.493 - v * 0.08 + u * 0.046,
+        ]);
+      }
+    }
+    if (skyline) {
+      // Fair the lower fascia into the existing bumper. Each profile specifies
+      // the intercooler mouth, corner duct and taper rather than scaling a box.
+      const n = m.front || 0;
+      const [opening, duct, bottom, top, slant, lights, fins] = [
+        [0.397, 0.117, 0.269, 0.491, 0.015, 1, 0],
+        [0.416, 0.125, 0.246, 0.493, 0.033, 1, 1],
+        [0.466, 0.083, 0.239, 0.499, -0.028, 0, 3],
+        [0.392, 0.144, 0.251, 0.488, 0.074, 0, 2],
+        [0.457, 0.095, 0.235, 0.483, 0.044, 0, 0],
+        [0.437, 0.112, 0.234, 0.502, 0.049, 0, 2],
+        [0.434, 0.109, 0.245, 0.496, 0.015, 0, 3],
+        [0.385, 0.121, 0.264, 0.477, -0.022, 1, 1],
+        [0.437, 0.096, 0.25, 0.496, 0.063, 0, 0],
+        [0.388, 0.127, 0.238, 0.472, 0.012, 1, 2],
+        [0.412, 0.121, 0.263, 0.484, 0.031, 1, 1],
+      ][n];
+      const half = 0.867 + flare(0) * 0.835;
+      const lip = n ? 0.179 : 0.206;
+      const depth = (x, y) => {
+        const q = Math.abs(x) / half;
+        return (
+          2.262 +
+          (n ? 0.021 : 0) -
+          0.037 * q * q -
+          0.233 * q ** 9 -
+          0.07 * clamp((y - 0.455) / 0.102, 0, 1) ** 1.42 -
+          0.021 * clamp((lip + 0.033 - y) / 0.054, 0, 1) ** 2
+        );
+      };
+      surface("front", 88, 21, (u, v) => {
+        const q = u * 2 - 1,
+          x = half * q,
+          y = lip - 0.026 + v * (0.56 - lip) + 0.029 * q ** 6;
+        return [x, y, depth(x, y)];
+      });
+      const mouth = (k, xc, w, low, high, taper, offset, curve = 0.22) => {
+        surface(k, xc ? 24 : 38, 6, (u, v) => {
+          const q = u * 2 - 1;
+          const y =
+            (high + low) * 0.5 +
+            (v - 0.5) * (high - low) * (1 - q ** 8) ** curve;
+          const x = xc + q * (w + taper * (0.5 - v));
+          return [x, y, depth(x, y) + offset];
+        });
+      };
+      mouth(
+        "rubber",
+        0,
+        opening + 0.012,
+        bottom - 0.012,
+        top + 0.012,
+        slant,
+        0.005,
+      );
+      mouth("black", 0, opening, bottom, top, slant, 0.009);
+      const radWidth = opening - 0.063;
+      const radH = top - bottom - 0.036;
+      const radY = (top + bottom) * 0.5;
+      mouth(
+        n === 7 ? "black" : "disc",
+        0,
+        radWidth,
+        bottom + 0.021,
+        top - 0.018,
+        slant * 0.56,
+        0.013,
+        0.055,
+      );
+      for (let i = -4; i <= 4; i++) {
+        const y = radY + i * radH * 0.102;
+        mouth(
           "black",
-          s * W * 0.97,
-          height * 0.707,
-          z,
-          0.17,
-          0.036,
-          0.06,
-        ).rotation.z = s * 0.28;
-        oval(
-          "mirror",
-          s * (W + 0.08),
-          height * 0.74,
-          z,
-          0.123,
-          0.068 - 0.009 * (m.mirrors || 0),
-          0.075 + 0.02 * (m.mirrors || 0),
-        );
-        oval(
-          "chrome",
-          s * (W + 0.08),
-          height * 0.74,
-          z - 0.05,
-          0.091,
-          0.043,
-          0.024,
+          0,
+          radWidth - 0.015 - i * slant * 0.027,
+          y - 0.0028,
+          y + 0.0028,
+          0,
+          0.016,
+          0.076,
         );
       }
-      if (m.skirts) {
-        const start = axles[1] + R,
-          end = axles[0] - R;
-        box(
-          "skirts",
-          s * (W - 0.02 + flare(0) * 0.52),
-          0.202,
-          (end + start) / 2,
-          0.105 + flare(0),
-          0.116 + 0.005 * m.skirts,
-          end - start,
-          0.032,
+      for (const s of sides) {
+        const x = s * (0.659 + flare(0) * 0.68);
+        const lo = lb ? 0.237 : 0.286,
+          hi = lb ? 0.465 : 0.432;
+        mouth(
+          "rubber",
+          x,
+          duct + 0.009,
+          lo - 0.008,
+          hi + 0.008,
+          -slant,
+          0.006,
+          0.293,
         );
-        box(
-          "splitter",
-          s * (W + 0.012 + flare(0)),
-          0.141,
-          (end + start) / 2,
-          0.083,
-          0.028,
-          end - start + 0.04,
-        );
-      }
-      if (m.hood) {
-        const n = 2 + (m.hood % 4);
-        for (let i = 0; i < n; i++) {
-          let z = skyline ? 1.18 + i * 0.108 : L * 0.56 + i * 0.09;
-          let y = skyline
-            ? 0.971 - (z - 1.14) * 0.147
-            : sample(spec.b, (L - z) / length, 1) + 0.035;
-          box(
-            "black",
-            s * (0.28 + 0.018 * m.hood),
+        mouth("black", x, duct, lo, hi, -slant, 0.011, 0.293);
+        if (lights) {
+          const xx = x + s * 0.047;
+          oval(
+            "chrome",
+            xx,
+            0.36,
+            depth(xx, 0.36) + 0.011,
+            0.047,
+            0.047,
+            0.014,
+          );
+          oval("lamp", xx, 0.36, depth(xx, 0.36) + 0.021, 0.039, 0.039, 0.011);
+        }
+        for (let j = 0; j < fins; j++) {
+          const y = lo + ((hi - lo) * (j + 1)) / (fins + 1);
+          mouth(
+            "disc",
+            x + (lights ? -s * 0.039 : 0),
+            duct * (lights ? 0.43 : 0.81),
+            y - 0.005,
+            y + 0.005,
+            0,
+            0.017,
+          );
+        }
+        surface("front", 12, 8, (u, v) => {
+          const y = lip + v * (0.565 - lip);
+          return [
+            s * half * (1 + 0.018 * Math.sin(PI * u)),
             y,
-            z,
-            0.22,
-            0.024,
-            0.067,
-            0.01,
-          ).rotation.x = 0.23;
+            depth(half, y) - 0.298 * u,
+          ];
+        });
+        if (lb || n === 6) {
+          for (let j = 0; j < (lb ? 2 : 1); j++)
+            surface("splitter", 18, 3, (u, v) => {
+              const x = s * (0.719 + u * (half - 0.697) + 0.042 * v),
+                y = 0.224 + 0.097 * j + 0.082 * u * u;
+              return [x, y, depth(x, y) + 0.069 * v - 0.014];
+            });
         }
       }
-      if (lb) {
-        box("front", s * 0.711, 0.324, 2.108, 0.33, 0.285, 0.29, 0.071);
-        box("black", s * 0.709, 0.32, 2.252, 0.14, 0.19, 0.036);
-        for (let j = 0; j < 2; j++)
+    }
+    // Clamp fittings to the painted shell, including its modifications. The same
+    // anchors are used by the studio, the dealer cards and the race projection.
+    const hull = body.children.filter(
+      (o) =>
+        o.geometry &&
+        ["body", "hood", "front", "rear", "glass", "fenders"].some(
+          (k) => o.material === cache[k],
+        ),
+    );
+    function panelHeight(x, z, fallback) {
+      let highest = -Infinity;
+      for (const { geometry: g } of hull) {
+        const p = g.attributes.position,
+          ix = g.index?.array;
+        const count = ix?.length ?? p.count;
+        for (let i = 0; i < count; i += 3) {
+          const a = ix ? ix[i] : i,
+            b = ix ? ix[i + 1] : i + 1,
+            c = ix ? ix[i + 2] : i + 2;
+          const x0 = p.getX(a),
+            x1 = p.getX(b),
+            x2 = p.getX(c);
+          if (x < Math.min(x0, x1, x2) || x > Math.max(x0, x1, x2)) continue;
+          const z0 = p.getZ(a),
+            z1 = p.getZ(b),
+            z2 = p.getZ(c);
+          if (z < Math.min(z0, z1, z2) || z > Math.max(z0, z1, z2)) continue;
+          const det = (x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0);
+          if (Math.abs(det) < 1e-9) continue;
+          const bWeight = ((x - x0) * (z2 - z0) - (x2 - x0) * (z - z0)) / det;
+          const cWeight = ((x1 - x0) * (z - z0) - (x - x0) * (z1 - z0)) / det;
+          if (bWeight < 0 || cWeight < 0 || bWeight + cWeight > 1) continue;
+          highest = Math.max(
+            highest,
+            p.getY(a) * (1 - bWeight - cWeight) +
+              p.getY(b) * bWeight +
+              p.getY(c) * cWeight,
+          );
+        }
+      }
+      return highest > 0.46 ? highest : fallback;
+    }
+    const is = (...ids) => ids.includes(id);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    // Close the cut ends too, especially small wing uprights and end plates.
+    // Ear clipping preserves the negative space under swan-neck brackets.
+    function sweepPart(key, count, outline, fn) {
+      const n = outline.length;
+      const mesh = surface(key, count, n, (u, v) =>
+        fn(u, ...outline[Math.round(v * n) % n]),
+      );
+      const g = mesh.geometry,
+        idx = Array.from(g.index.array);
+      // Keep terminal faces hard-edged independently from the rounded flanks.
+      const positions = Array.from(g.attributes.position.array);
+      const uvs = Array.from(g.attributes.uv.array);
+      const left = positions.length / 3;
+      const right = left + n;
+      for (const end of [0, 1]) {
+        for (const q of outline) {
+          positions.push(...fn(end, ...q));
+          uvs.push(...q);
+        }
+      }
+      const area = (a, b, c) =>
+        (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      const root = [0, 0],
+        order = outline.map((p, i) => i);
+      const sign = Math.sign(
+        outline.reduce(
+          (sum, p, i) => sum + area(root, p, outline[(i + 1) % n]),
+          0,
+        ),
+      );
+      while (order.length > 2) {
+        const len = order.length;
+        let found = false;
+        for (let j = 0; j < len; j++) {
+          const a = order[(j + len - 1) % len],
+            b = order[j],
+            c = order[(j + 1) % len];
+          const A = outline[a],
+            B = outline[b],
+            C = outline[c];
+          if (sign * area(A, B, C) <= 0) continue;
+          if (
+            order.some(
+              (i) =>
+                i !== a &&
+                i !== b &&
+                i !== c &&
+                sign * area(A, B, outline[i]) >= 0 &&
+                sign * area(B, C, outline[i]) >= 0 &&
+                sign * area(C, A, outline[i]) >= 0,
+            )
+          )
+            continue;
+          idx.push(
+            left + a,
+            left + b,
+            left + c,
+            right + a,
+            right + c,
+            right + b,
+          );
+          order.splice(j, 1);
+          found = true;
+          break;
+        }
+        if (!found) break;
+      }
+      g.setIndex(idx);
+      g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+      g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+      g.deleteAttribute("normal");
+      g.computeVertexNormals();
+      return mesh;
+    }
+    // Curved sections use local chord and thickness, with closed leading and trailing edges.
+    const blade = [
+      [0, 0],
+      [0.018, 0.62],
+      [0.15, 1],
+      [0.83, 0.93],
+      [1, 0.36],
+      [1, 0],
+      [0.92, -0.31],
+      [0.05, -0.32],
+    ];
+    const [mirrorZ, mirrorY] = {
+      r33: [0.425, 0.997],
+      "350z": [0.235, 0.996],
+      m3: [0.567, 0.99],
+      e46: [0.54, 0.964],
+      celica: [0.575, 0.91],
+      challenger: [0.44, 1.024],
+      corvette: [0.063, 0.807],
+      tt: [0.399, 1.029],
+      mgb: [0.879, 0.889],
+    }[id] || [
+      L *
+        (1 -
+          2 *
+            ({
+              mustang: 0.306,
+              camaro: 0.262,
+              crz: 0.247,
+              clk: 0.304,
+              rcz: 0.272,
+              406: 0.296,
+              laguna: 0.308,
+              mini: 0.26,
+              xk8: 0.339,
+              alpine: 0.291,
+              vantage: 0.342,
+            }[id] || spec.w[0])) -
+        0.131,
+      height * (is("crz", "mini") ? 0.712 : 0.69),
+    ];
+    if (frame && isMirror(focus)) {
+      frame[0] = W + 0.033;
+      frame[1] = mirrorY + body.position.y;
+      frame[2] = mirrorZ;
+      frame[3] = 0.474;
+    }
+    function isMirror(k) {
+      return k === "mirror" || k === "mirrors";
+    }
+    if (m.hood && (skyline ? m.hood !== 6 : m.hood !== 2 && id !== "crz")) {
+      const scoop =
+        id === "mustang" ||
+        (skyline && [1, 3, 4].includes(m.hood)) ||
+        (!skyline && m.hood === 1);
+      const n = scoop ? 1 : skyline ? [0, 1, 4, 1, 1, 5, 0, 3, 3][m.hood] : 4;
+      const midZ =
+        L * (is("crz", "mini", "camaro") ? 0.745 : skyline ? 0.592 : 0.68);
+      const x = scoop ? 0.169 : skyline && m.hood === 5 ? 0.346 : 0.287;
+      const width = scoop ? 0.303 : 0.223;
+      const frontY = panelHeight(x, midZ + 0.225, 0.822);
+      const backY = panelHeight(x, midZ - 0.225, frontY + 0.052);
+      const midY = panelHeight(x, midZ, (backY + frontY) * 0.5);
+      const lift =
+        panelHeight(x - width * 0.45, midZ, midY) -
+        panelHeight(x + width * 0.45, midZ, midY);
+      const deck = (z, u) => {
+        const a = (z - midZ) / 0.225;
+        return (
+          midY +
+          (frontY - backY) * a * 0.5 +
+          ((frontY + backY) * 0.5 - midY) * a * a -
+          lift * (u - 0.5)
+        );
+      };
+      for (const s of sides)
+        for (let j = 0; j < n; j++) {
+          const z1 =
+            midZ + (j - (n - 1) * 0.5) * 0.102 + (scoop ? 0.16 : 0.039);
+          const len = scoop ? 0.382 : 0.083,
+            h = scoop ? 0.061 : 0.029;
+          const profile = [
+            [0, -0.024],
+            [0, 0.7],
+            [0.08, 0.95],
+            [0.28, 0.86],
+            [0.75, 0.22],
+            [1, -0.019 / h],
+          ];
+          sweepPart(scoop ? "hood" : "black", 12, profile, (u, t, r) => {
+            const z = z1 - len * t;
+            return [
+              s * (x + (u - 0.5) * width * (1 - 0.19 * t)),
+              deck(z, u) + r * h * (1 - (2 * u - 1) ** 6),
+              z,
+            ];
+          });
+          if (scoop)
+            surface("black", 10, 2, (u, v) => [
+              s * (x + (u - 0.5) * width * 0.94),
+              deck(z1, u) + (0.006 + 0.032 * v) * (1 - (2 * u - 1) ** 6),
+              z1 + 0.003,
+            ]);
+        }
+    }
+    for (const s of sides) {
+      if (m.mirrors || !base) {
+        const slim = m.mirrors === 2;
+        const mx = W + (slim ? 0.064 : 0.085),
+          my = mirrorY,
+          mz = mirrorZ;
+        const w = slim ? 0.102 : m.mirrors ? 0.13 : 0.117,
+          h = slim ? 0.042 : m.mirrors ? 0.052 : 0.065;
+        const len = slim ? 0.11 : m.mirrors ? 0.103 : 0.078;
+        box(
+          "black",
+          s * (W - 0.057),
+          my - 0.048,
+          mz,
+          0.294,
+          0.035,
+          0.053,
+        ).rotation.z = s * 0.37;
+        oval("mirror", s * mx, my, mz, w, h, len).rotation.y = -s * 0.14;
+        oval(
+          "black",
+          s * mx,
+          my,
+          mz - len * 0.57,
+          w * 0.89,
+          h * 0.84,
+          0.022,
+        ).rotation.y = -s * 0.14;
+        oval(
+          "chrome",
+          s * mx,
+          my,
+          mz - len * 0.69,
+          w * 0.833,
+          h * 0.756,
+          0.016,
+        ).rotation.y = -s * 0.14;
+        if (!m.mirrors && is("clk", "rcz", "laguna"))
           box(
-            "splitter",
-            s * 0.853,
-            0.25 + j * 0.087,
-            2.19,
-            0.14,
-            0.022,
-            0.31,
-          ).rotation.x = 0.18;
+            "lamp",
+            s * (mx + 0.043),
+            my,
+            mz + 0.064,
+            0.126,
+            0.009,
+            0.016,
+          ).rotation.y = s * 0.28;
+      }
+      if (m.skirts) {
+        const start = axles[1] + R + 0.035,
+          end = axles[0] - R - 0.035;
+        const [half, baseY] = {
+          "350z": [0.879, 0.147],
+          celica: [0.825, 0.153],
+          challenger: [0.855, 0.175],
+          e46: [0.806, 0.117],
+          m3: [0.879, 0.123],
+          tt: [0.883, 0.135],
+          corvette: [0.861, 0.107],
+          mgb: [0.707, 0.173],
+          r33: [0.863, 0.129],
+        }[id] || [W * 0.902, 0.119];
+        const n = m.skirts;
+        const race = skyline
+          ? [2, 4, 5, 6, 9, 10].includes(n)
+          : n === 2 ||
+            is("rcz", "alpine", "laguna") ||
+            (id === "350z" && n === 2);
+        const inset = id === "tt" || (skyline && [3, 7, 8].includes(n));
+        const lip = skyline
+          ? [
+              0, 0.015, 0.029, 0.021, 0.042, 0.062, 0.051, 0.026, 0.034, 0.025,
+              0.046, 0.038,
+            ][n]
+          : race
+            ? 0.044
+            : 0.026;
+        const span = (u) =>
+          half +
+          lip +
+          0.025 * (2 * u - 1) ** 2 +
+          lerp(flare(1), flare(0), u) * (0.25 + 0.63 * (2 * u - 1) ** 4);
+        const ridge = (u) =>
+          baseY +
+          (race ? 0.087 : 0.136) +
+          (0.04 + 0.012 * (n % 3)) * Math.max(0, 1 - u * 5) ** 2 +
+          0.026 * u ** 9;
+        sweepPart(
+          "skirts",
+          26,
+          [
+            [-0.131, 0],
+            [-0.064, 1],
+            [-0.026, 1.04],
+            [-0.005, 0.82],
+            [-0.012, 0.36],
+            [0.012, 0.12],
+            [0.009, 0],
+          ],
+          (u, dx, v) => [
+            s * (span(u) + dx),
+            lerp(baseY, ridge(u), v),
+            lerp(start, end, u),
+          ],
+        );
+        if (inset)
+          surface("black", 20, 3, (u, v) => {
+            const t = 0.027 + 0.51 * u;
+            return [
+              s * (span(t) - 0.003),
+              baseY + 0.051 + 0.048 * v * (1 - u),
+              lerp(start, end, t),
+            ];
+          });
+        if (race) {
+          sweepPart("splitter", 26, blade, (u, t, v) => [
+            s * (span(u) + 0.038 - 0.144 * t),
+            baseY + 0.021 * v + 0.037 * Math.exp(-u * 17),
+            lerp(start, end, u),
+          ]);
+          for (const endOffset of [0, 0.918]) {
+            if (endOffset && !skyline && n === 1) continue;
+            surface("splitter", 8, 3, (u, v) => {
+              const t = endOffset + 0.082 * u;
+              return [
+                s * (span(t) + 0.026),
+                baseY + 0.01 + v * 0.08 * (endOffset ? u : 1 - u),
+                lerp(start, end, t),
+              ];
+            });
+          }
+        }
       }
       for (const [a, z] of axles.entries()) {
         const wide = flare(a);
         if (wide) {
-          surface("fenders", 48, 7, (u, v) => {
-            const t = PI * (u * 1.24 - 0.12),
-              r = R + 0.02 + v * (lb ? 0.165 : 0.103);
+          const bolted = skyline ? m.fenders === 1 : m.fenders === 2;
+          const archWidth = lb ? 0.157 : bolted ? 0.092 : 0.121;
+          const overhang = Math.min(0.12, (L - Math.abs(z) - R - 0.037) * 0.5);
+          const arc = (u, v) => {
+            const t = PI * (u * 1.245 - 0.1225),
+              r = R + 0.021 + v * archWidth;
+            const fade = clamp(1 - (Math.abs(2 * u - 1) - 0.57) * 1.3, 0.33, 1);
+            const outer = W + wide + 0.012 - (1 - fade) * 0.052;
             return [
-              s * (W + wide + 0.019 - v * v * (wide + 0.072)),
-              0.352 + Math.sin(t) * r,
-              z + r * Math.cos(t),
+              s * (outer - v * v * (wide + 0.092) + Math.sin(v * PI) * 0.011),
+              R + 0.008 + Math.sin(t) * r,
+              z + Math.cos(t) * Math.min(r, R + 0.055 + overhang),
             ];
+          };
+          surface("fenders", 46, 7, arc);
+          surface("rubber", 46, 1, (u, v) => {
+            const p = arc(u, 0);
+            p[0] -= s * v * 0.076;
+            return p;
           });
+          if (bolted)
+            for (let i = 0; i < 11; i++) {
+              const p = arc(0.036 + i * 0.092, 0.31);
+              oval("disc", p[0], p[1], p[2], 0.007, 0.008, 0.008);
+            }
         }
+        // Construct the tyre and barrel from their actual cross sections. A solid
+        // cylinder here would conceal the rotor or push the caliper through the spokes.
         const wheel = new T.Group(),
-          cx = s * (W - 0.134 + wide),
-          face = s * 0.118;
-        scene.add(wheel);
-        wheel.position.set(cx, R, z);
-        rotors.push(wheel);
-        function disc(k, r, w, x, parent = wheel) {
-          let o = add(new T.CylinderGeometry(r, r, w, 48), k, x, 0, 0, parent);
-          o.rotation.z = PI / 2;
-          return o;
-        }
+          close = s === 1 && a === 0 && exposed(focus);
+        const detail =
+          a === 0 &&
+          s === 1 &&
+          ["wheels", "rimSize", "rim", "tyres", "fenders"].includes(focus);
         const size = m.rimSize || 0,
-          rr = R * (0.656 + size * 0.041),
-          rub = R - rr;
-        const tireWidth = 0.218 + 0.007 * m.tyres;
-        disc("rubber", R - 0.013, tireWidth - 0.026, 0);
-        for (const d of sides) {
-          let ring = add(
-            new T.TorusGeometry(R - rub * 0.54, rub * 0.54, 12, 52),
-            "rubber",
-            d * (tireWidth / 2 - rub * 0.43),
-            0,
-            0,
-            wheel,
-          );
-          ring.rotation.y = PI / 2;
-          ring.scale.z = 0.88;
-        }
-        if (focus === "tyres" && a === 0 && s === 1)
-          tyreTread(wheel, tools, m.tyres, R, tireWidth);
-        else if (m.tyres < 4)
-          for (let j = 0; j < 3; j++)
-            disc("black", R + 0.001, 0.005, (j - 1) * 0.043);
-        disc("black", rr + 0.008, 0.012, face * 0.89);
-        const close = s === 1 && a === 0 && exposed(focus);
+          design = m.wheels || 0;
+        const factory =
+          {
+            mgb: 14,
+            406: 16,
+            crz: 16,
+            celica: 17,
+            "350z": 18,
+            e46: 17,
+            tt: 17,
+            challenger: 17,
+            clk: 17,
+            rcz: 18,
+            laguna: 18,
+            xk8: 17,
+            m3: 18,
+            corvette: a ? 19 : 18,
+            alpine: 18,
+            vantage: 19,
+            r33: 17,
+          }[id] || 17;
+        const rr = Math.min(R - 0.045, (factory + size) * 0.0127);
+        const half =
+          ({
+            mgb: 0.086,
+            crz: 0.098,
+            406: 0.103,
+            corvette: a ? 0.14 : 0.12,
+            m3: a ? 0.13 : 0.12,
+          }[id] || 0.112) +
+          0.003 * (m.tyres || 0);
+        const cx =
+          s *
+          ((fit[id]?.[2] ?? W - 0.133) +
+            wide -
+            Math.max(0, half - 0.12) * 0.55);
+        const face = half - 0.004;
+        wheel.position.set(cx, R, z);
+        scene.add(wheel);
+        rotors.push(wheel);
         const carrier = new T.Group();
-        carrier.position.set(cx + face * 0.96, R, z);
+        carrier.position.set(
+          cx + s * (close ? face + 0.014 : face - 0.074),
+          R,
+          z,
+        );
         carrier.rotation.y = s < 0 ? PI : 0;
         scene.add(carrier);
         brakeAssembly(carrier, tools, m, rr, close, focus === "pads");
@@ -589,20 +1141,126 @@ function build(config, base) {
           wheel.visible = a === 0 && s === 1;
           carrier.visible = wheel.visible;
         }
-        const ring = add(
-          new T.TorusGeometry(rr, 0.014, 9, 52),
-          "rim",
-          face,
-          0,
-          0,
-          wheel,
+        if (close) {
+          frame[0] = cx + face + 0.022;
+          // An exposed hub still needs its upright and suspension load path.
+          const mount = (k, x, y, z, r, length, angle) => {
+            const obj = add(
+              new T.CylinderGeometry(r, r, length, 24),
+              k,
+              x,
+              y,
+              z,
+              carrier,
+            );
+            obj.rotation.z = angle;
+            return obj;
+          };
+          mount("black", -0.183, 0.206, -0.038, 0.043, 0.513, 0.142);
+          mount("chrome", -0.225, 0.456, -0.038, 0.025, 0.231, 0.142);
+          mount("disc", -0.098, -0.012, 0, 0.052, 0.182, PI / 2);
+          mount("rubber", -0.248, -0.111, 0, 0.038, 0.331, PI / 2 + 0.151);
+          for (let j = 0; j < 5; j++) {
+            const coil = add(
+              new T.TorusGeometry(0.087, 0.009, 6, 28),
+              m.suspension > 2 ? "anodised" : m.suspension ? "red" : "black",
+              -0.18 - j * 0.007,
+              0.179 + j * 0.051,
+              -0.036,
+              carrier,
+            );
+            coil.rotation.x = PI / 2;
+          }
+        }
+        if (!wheel.visible) continue;
+        const steps = detail ? 80 : 44;
+        // All profiles are axial offset, radial distance in metres. Revolve
+        // around the axle with one indexed draw per material.
+        function lathe(k, profile) {
+          const obj = surface(k, steps, profile.length - 1, (u, v) => {
+            const [d, r] = profile[Math.round(v * (profile.length - 1))];
+            return [d * s, r * Math.cos(2 * PI * u), r * Math.sin(2 * PI * u)];
+          });
+          wheel.add(obj);
+          return obj;
+        }
+        const shoulder = [
+          [-half + 0.01, rr - 0.003],
+          [-half, rr + 0.025],
+          [-half + 0.003, R - 0.021],
+          [-half + 0.012, R - 0.005],
+          [-half + 0.021, R],
+        ];
+        const tread = [...shoulder];
+        if (!detail && m.tyres < 4) {
+          for (let j = -1; j <= 1; j++) {
+            const at = j * half * 0.4;
+            tread.push(
+              [at - 0.005, R],
+              [at - 0.003, R - 0.009],
+              [at + 0.003, R - 0.009],
+              [at + 0.005, R],
+            );
+          }
+        }
+        if (focus === "tyres")
+          tread.push([-half * 0.75, R - 0.008], [half * 0.75, R - 0.008]);
+        tread.push(
+          ...shoulder
+            .slice()
+            .reverse()
+            .map(([x, r]) => [-x, r]),
         );
-        ring.rotation.y = PI / 2;
-        disc("rim", 0.052, 0.052, face);
-        disc("black", 0.024, 0.056, face);
+        lathe("rubber", tread);
+        if (detail && focus === "tyres")
+          tyreTread(wheel, tools, m.tyres || 0, R, 2 * half);
+        if (detail)
+          lathe("tread", [
+            [half - 0.001, rr + 0.014],
+            [half + 0.001, rr + 0.016],
+            [half - 0.001, rr + 0.019],
+          ]);
+        const deep = [2, 3, 4, 7, 11].includes(design);
+        lathe("black", [
+          [-half, rr],
+          [-half + 0.004, 0],
+          [face - 0.097, 0],
+          [face - 0.097, rr - 0.013],
+          [face - 0.04, rr - 0.013],
+        ]);
+        lathe("rim", [
+          [face - 0.044, rr - 0.012],
+          [face - 0.007, rr - 0.012],
+          [face + 0.002, rr - 0.006],
+          [face + 0.003, rr + 0.004],
+          [face - 0.008, rr + 0.011],
+          [face - 0.034, rr + 0.008],
+        ]);
+        if (deep)
+          lathe("chrome", [
+            [face - 0.033, rr - 0.013],
+            [face - 0.005, rr - 0.0125],
+            [face + 0.004, rr - 0.005],
+            [face + 0.004, rr + 0.001],
+          ]);
+        const hub = face - (deep ? 0.021 : 0.012);
+        lathe("rim", [
+          [hub - 0.032, 0],
+          [hub - 0.029, 0.057],
+          [hub - 0.011, 0.058],
+          [hub + 0.008, 0.048],
+          [hub + 0.009, 0],
+        ]);
+        lathe("black", [
+          [hub + 0.009, 0.024],
+          [hub + 0.011, 0.022],
+          [hub + 0.012, 0],
+        ]);
+        // Taper, sweep, dish and fork of each painted spoke vary by design.
+        const wire = !design && id === "mgb";
         const n =
           [
-            skyline ? 5 : Math.min(20, spec.sp),
+            skyline ? 5 : wire ? 28 : spec.sp,
             6,
             5,
             5,
@@ -615,135 +1273,533 @@ function build(config, base) {
             7,
             8,
             15,
-          ][m.wheels] || 5;
-        const twin = [3, 4, 6, 7, 10].includes(m.wheels);
-        for (let j = 0; j < n; j++)
-          for (let t of twin ? sides : [0]) {
-            let angle = (j * PI * 2) / n + t * 0.105,
-              slant = t * 0.12 + (m.wheels === 5 ? 0.18 : 0);
-            let spoke = box(
-              "rim",
-              face * 1.12,
-              rr * 0.55 * Math.cos(angle),
-              rr * 0.55 * Math.sin(angle),
-              0.027,
-              rr * 0.94,
-              twin ? 0.014 : m.wheels === 2 ? 0.063 : 0.038,
+          ][design] || 5;
+        const split = [3, 4, 6, 7, 10].includes(design) || wire;
+        const w = wire
+          ? 0.0025
+          : [
+              n > 7 ? 0.011 : 0.021,
+              0.024,
+              0.032,
+              0.012,
+              0.007,
+              0.016,
+              0.009,
               0.006,
-              wheel,
-            );
-            spoke.rotation.x = angle + slant;
-            spoke.userData.spoke = true;
+              0.026,
+              0.01,
+              0.009,
+              0.019,
+              0.008,
+            ][design];
+        const slant = [0, 0.03, 0, 0, 0, 0.14, 0, 0, 0.065, 0.038, 0, 0.07, 0][
+          design
+        ];
+        const coords = [],
+          indices = [],
+          uvs = [];
+        const profile = [
+          [0, 0.6],
+          [0.035, 1.26],
+          [0.24, 1],
+          [0.78, 0.77],
+          [0.95, 1.07],
+          [1, 1.36],
+        ];
+        for (let j = 0; j < n; j++)
+          for (const t of split ? sides : [0]) {
+            const start = coords.length / 3;
+            const cross = [
+              [1, -1],
+              [1, -0.26],
+              [0.77, 0],
+              [-0.77, 0],
+              [-1, -0.26],
+              [-1, -1],
+            ];
+            for (const [v, breadth] of profile) {
+              const r = 0.041 + v * (rr - 0.046);
+              const angle =
+                (2 * PI * j) / n +
+                slant * v +
+                t *
+                  (wire
+                    ? 0.28 * (2 * v - 1)
+                    : design === 6
+                      ? 0.015 / r
+                      : design === 7 || design === 4
+                        ? 0.18 * (v - 0.18)
+                        : 0.025 + 0.175 * v);
+              const d =
+                hub +
+                0.005 +
+                (face - hub - 0.005 - (deep ? 0.029 : 0)) * Math.sin(v * 1.5);
+              for (let q = 0; q < cross.length; q++) {
+                const [side, depth] = cross[q],
+                  offset = side * w * breadth;
+                const index = coords.length / 3,
+                  next =
+                    index + (q === cross.length - 1 ? 1 - cross.length : 1);
+                coords.push(
+                  s * (d + depth * (wire ? 0.004 : 0.016)),
+                  r * Math.cos(angle) - offset * Math.sin(angle),
+                  r * Math.sin(angle) + offset * Math.cos(angle),
+                );
+                uvs.push((q + 1) / cross.length, v);
+                if (index >= start + cross.length)
+                  indices.push(
+                    index,
+                    next,
+                    index - cross.length,
+                    next,
+                    next - cross.length,
+                    index - cross.length,
+                  );
+              }
+            }
           }
+        const geom = new T.BufferGeometry();
+        geom.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
+        geom.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+        add(geom, "rim", 0, 0, 0, wheel).userData.spoke = true;
+        if (detail) {
+          const bolts = ["mgb", "406", "celica", "mini"].includes(id) ? 4 : 5;
+          for (let j = 0; j < bolts; j++) {
+            const angle = (2 * PI * (j + 0.5)) / bolts;
+            for (const inset of [true, false]) {
+              const r = inset ? 0.009 : 0.006;
+              add(
+                new T.CylinderGeometry(r, r, 0.005, inset ? 16 : 6),
+                inset ? "black" : "chrome",
+                s * (hub + (inset ? 0.01 : 0.014)),
+                0.036 * Math.cos(angle),
+                0.036 * Math.sin(angle),
+                wheel,
+              ).rotation.z = PI / 2;
+            }
+          }
+        }
       }
     }
-    if (m.splitter || m.front) {
-      const n = m.splitter || 0;
-      surface(n ? "splitter" : "front", 36, 8, (u, v) => {
-        let x = (2 * u - 1) * (W + flare(0) + 0.012);
-        return [
-          x,
-          0.164 +
-            0.023 * Math.sin(v * PI * 2) +
-            0.057 * u ** 10 +
-            0.057 * (1 - u) ** 10,
-          L +
-            0.023 +
-            n * 0.017 -
-            0.16 * (2 * u - 1) ** 4 -
-            0.32 * Math.max(0, Math.cos(2 * PI * v)),
-        ];
-      });
+    if (m.splitter || (m.front && !skyline)) {
+      const n = m.splitter || 0,
+        b = m.front || 0;
+      const corner = id === "m3" && n === 1;
+      const street = !n || n === 1;
+      // Air dams meet the shell at different depths, especially the recessed
+      // Celica and MGB valances. The inward return always overlaps the floor.
+      const [inset, bow, baseY, half] = {
+        r33: [0.014, 0.232, 0.154, 0.872],
+        "350z": [0, 0.228, 0.182, 0.85],
+        celica: [0.081, 0.291, 0.177, 0.8],
+        challenger: [0.085, 0.228, 0.203, 0.928],
+        e46: [0.016, 0.261, 0.165, 0.835],
+        tt: [0.02, 0.338, 0.195, 0.863],
+        m3: [0.021, 0.262, 0.146, 0.868],
+        corvette: [0.012, 0.39, 0.117, 0.875],
+        mgb: [0.114, 0.207, 0.168, 0.698],
+      }[id] || [0.033, is("mustang", "mini") ? 0.246 : 0.352, 0.148, W * 0.91];
+      const y = baseY - (b && fit[id] ? 0.024 : 0) - (base ? 0 : 0.02);
+      const lip = skyline
+        ? [0, 0.031, 0.068, 0.091, 0.104, 0.135, 0.114, 0.058, 0.081, 0.042][n]
+        : street
+          ? 0.052
+          : 0.102;
+      const reach =
+        L - inset + lip + (b ? 0.061 : 0) + (base ? 0 : 0.036 + 0.027 * b);
+      const span = half + flare(0) + (street ? 0 : 0.019);
+      const height =
+        id === "mgb" ? 0.142 : id === "tt" ? 0.083 : n === 1 ? 0.051 : 0.031;
+      const apron = n ? "splitter" : "front";
+      const nose = (x) =>
+        reach -
+        bow * (0.31 * x * x + 0.69 * x ** 4) +
+        (b || n) * 0.0025 * Math.cos(x * PI * ((b % 3) + 1));
+      for (const s of sides) {
+        const start = corner ? 0.482 : 0;
+        sweepPart(apron, 30, blade, (u, t, v) => {
+          const x = lerp(start, 1, u),
+            tip = x ** 7;
+          return [
+            s * span * x,
+            y + height * v + 0.026 * tip + (0.02 + 0.028 * t) * t,
+            nose(x) - 0.308 * t,
+          ];
+        });
+        if (id === "mgb" || id === "tt" || b) {
+          const cap = id === "mgb" ? 0.18 : id === "tt" ? 0.09 : 0.075;
+          surface(b ? "front" : apron, 26, 3, (u, v) => {
+            const x = lerp(start, 0.972, u);
+            return [
+              s * span * x,
+              y + 0.01 + v * cap + 0.026 * x ** 7,
+              nose(x) - 0.12 + v * 0.018,
+            ];
+          });
+        }
+        if (id === "tt" || (id === "mgb" && n === 2)) {
+          for (let j = 0; j < 2; j++)
+            box(
+              "black",
+              s * 0.425,
+              y + 0.04 + j * 0.026,
+              nose(0.5) - 0.085,
+              0.19,
+              0.013,
+              0.081,
+              0.004,
+            ).rotation.y = s * 0.26;
+        }
+        if (
+          (skyline && [3, 4, 5, 6, 8].includes(n)) ||
+          (!skyline && !street && !is("mgb", "m3"))
+        ) {
+          surface(apron, 12, 3, (u, v) => [
+            s * (span - 0.014 + 0.01 * v),
+            y + 0.019 + v * (0.083 + 0.014 * (n % 3)) * Math.sin(PI * u * 0.9),
+            nose(0.994) - 0.31 * u,
+          ]);
+        }
+        if (skyline && [3, 5, 6].includes(n)) {
+          const strut = add(
+            new T.CylinderGeometry(0.006, 0.006, 0.191, 10),
+            "chrome",
+            s * 0.348,
+            y + 0.107,
+            reach - 0.099,
+          );
+          strut.rotation.x = -0.622;
+        }
+      }
     }
+    const [rearInset, baseY, rearSweep] = {
+      challenger: [0.198, 0.274, 0.124],
+      celica: [0.102, 0.239, 0.223],
+      "350z": [0.065, 0.193, 0.162],
+      tt: [0.104, 0.211, 0.23],
+      m3: [0.063, 0.22, 0.21],
+      e46: [0.099, 0.22, 0.178],
+      corvette: [0.157, 0.243, 0.149],
+      mgb: [0.173, 0.292, 0.155],
+      r33: [0.085, 0.215, 0.188],
+    }[id] || [-0.007, 0.139, 0.168];
+    const valanceZ = (x) =>
+      -L +
+      rearInset +
+      rearSweep * (Math.abs(x) / W) ** 3 -
+      (base ? 0.013 : 0.036) * Math.min(m.rear || 0, 2);
     if (m.diffuser || m.rear) {
-      box("diffuser", 0, 0.259, -L + 0.191, W * 1.56, 0.151, 0.389, 0.048);
-      for (let i = -2; i <= 2; i++)
-        box(
-          "diffuser",
-          i * 0.157,
-          0.189,
-          -L + 0.181,
-          0.02,
-          0.143,
-          0.26 + 0.034 * (m.diffuser || 0),
-        ).rotation.x = 0.18;
-    }
-    for (
-      let i = 0;
-      i < (m.exhaust === 5 ? 4 : [2, 3, 6].includes(m.exhaust) ? 1 : 2);
-      i++
-    ) {
-      const x = (i < 2 ? 1 : -1) * (0.416 + (i % 2) * 0.11),
-        radius = 0.044 + (m.exhaust || 0) * 0.003;
-      for (const inner of [false, true]) {
-        const tip = add(
-          new T.CylinderGeometry(
-            radius - (inner ? 0.008 : 0),
-            radius,
-            0.21,
-            28,
-          ),
-          inner ? "black" : "chrome",
-          x,
-          0.336,
-          -L + (skyline ? 0.089 : 0.013) - (inner ? 0.003 : 0),
+      const n = m.diffuser || 0,
+        b = m.rear || 0;
+      const race = n >= 2 || (skyline && n === 1);
+      const corners = (id === "rcz" && n === 1) || (skyline && b === 6);
+      const half = W * (b ? 0.873 : n === 1 ? 0.772 : 0.871) + flare(1) * 0.69;
+      const reach = skyline
+        ? 0.018 + 0.019 * n + 0.007 * b
+        : race
+          ? 0.055
+          : 0.029;
+      const colour = n ? "diffuser" : "rear";
+      for (const s of sides) {
+        sweepPart(
+          colour,
+          26,
+          [
+            [0, 0],
+            [0, 0.06],
+            [0.035, 0.083],
+            [0.128, 0.087],
+            [0.332, 0.068],
+            [0.343, -0.054],
+            [0.09, -0.022],
+          ],
+          (u, d, h) => {
+            const x = lerp(corners ? 0.58 : 0, 1, u) * half;
+            return [
+              s * x,
+              baseY + h + (x / half) ** 6 * 0.045,
+              valanceZ(x) - reach + d,
+            ];
+          },
         );
-        tip.rotation.x = PI / 2;
+        if (!corners && (n || b > 1)) {
+          const count = race ? 3 + (n % 2) : 2;
+          for (let j = 0; j < count; j++) {
+            const x = ((j + 0.5) * 0.82 * half) / count;
+            sweepPart(
+              "diffuser",
+              6,
+              [
+                [0, 0.01],
+                [0.01, 0.026],
+                [0.25, 0.008],
+                [0.31, -0.078],
+                [0.04, -0.078],
+                [0, -0.026],
+              ],
+              (u, d, h) => [
+                s * (x + u * 0.012 + (1 - d / 0.31) * x * 0.057),
+                baseY + h + 0.024 * (x / half) ** 6,
+                valanceZ(x) - reach + d - 0.015,
+              ],
+            );
+          }
+        }
+      }
+    }
+    {
+      // Exhaust exits follow each bumper, with a silencer and inner return
+      // extending forward so no loose tips float behind the car.
+      const n = m.exhaust || 0;
+      const [locations, stockY] = {
+        challenger: [[0.575, -0.575], 0.312],
+        celica: [[0.459], 0.277],
+        corvette: [[0.058, 0.173, -0.058, -0.173], 0.273],
+        m3: [[0.24, 0.337, -0.24, -0.337], 0.285],
+        e46: [[0.304, 0.401, -0.304, -0.401], 0.266],
+        tt: [[0.543, -0.543], 0.269],
+        "350z": [[0.542, -0.542], 0.23],
+        mgb: [[0.306], 0.259],
+        vantage: [[0.575, -0.575], 0.24],
+        alpine: [[0], 0.245],
+        mini: [[0.051, -0.051], 0.245],
+        r33: [[0.422, 0.523], 0.319],
+        mustang: [[0.572, -0.572], 0.237],
+        camaro: [[0.527, -0.527], 0.237],
+        xk8: [[0.555, -0.555], 0.231],
+        rcz: [[0.452, 0.551], 0.241],
+      }[id] || [[0.428, 0.522], 0.233];
+      const tips = n
+        ? [
+            null,
+            [0.414, 0.527],
+            [0.458],
+            [0.451],
+            [0.53, -0.53],
+            [0.42, 0.544, -0.42, -0.544],
+            [0.442],
+          ][n]
+        : locations;
+      const y =
+        stockY -
+        (m.rear ? 0.016 : 0) +
+        (m.diffuser ? 0.018 : 0) +
+        (base ? 0 : 0.009);
+      const extension = base
+        ? id === "350z"
+          ? 0.03
+          : id === "challenger"
+            ? 0.043
+            : id === "mgb"
+              ? 0.038
+              : 0
+        : m.diffuser || m.rear
+          ? -0.006
+          : -0.037;
+      const r = n
+        ? [0, 0.052, 0.064, 0.066, 0.056, 0.051, 0.065][n]
+        : id === "alpine"
+          ? 0.061
+          : 0.043;
+      if (focus === "exhaust" && frame) {
+        frame[0] =
+          tips.length === 1
+            ? tips[0]
+            : tips.at(-1) < 0
+              ? 0
+              : (tips[0] + tips[1]) * 0.5;
+        frame[1] = y + body.position.y;
+        frame[2] = valanceZ(tips[0]);
+        frame[3] =
+          tips.at(-1) < 0 ? Math.max(0.51, Math.max(...tips) * 1.7) : 0.473;
+        frame[4] = tips.at(-1) < 0 ? 2.945 : 2.73;
+      }
+      for (const x of tips) {
+        const end =
+          valanceZ(x) -
+          extension -
+          (m.diffuser ? 0.092 : m.rear ? 0.071 : 0.055) -
+          (n === 6 ? 0.039 : 0);
+        const sleeve = (k, rad, len, from, open) => {
+          const tip = add(
+            new T.CylinderGeometry(rad, rad, len, 28, 1, open),
+            k,
+            x,
+            y,
+            end + from + len * 0.5,
+          );
+          tip.rotation.x = PI / 2;
+          return tip;
+        };
+        sleeve("disc", r * 1.2, 0.298, 0.133, false);
+        sleeve(n === 6 ? "ceramic" : "chrome", r, 0.225, 0, true);
+        sleeve("black", r * 0.881, 0.094, 0.007, false);
+        add(
+          new T.TorusGeometry(r - 0.003, 0.004, 6, 32),
+          n === 3 ? "anodised" : "chrome",
+          x,
+          y,
+          end,
+        );
+        if (n === 3) sleeve("anodised", r + 0.001, 0.022, 0.003, true);
       }
     }
     if (
       (m.spoiler && !(skyline && m.spoiler === 2)) ||
-      ["celica", "mustang", "camaro"].includes(id)
+      is("mustang", "camaro")
     ) {
-      const h = skyline
-          ? 0.996
-          : { celica: 0.983, mustang: 0.941, camaro: 0.874, mini: 1.019 }[id] ||
-            sample(spec.b, 0.94, 1),
-        t =
-          id === "mini"
-            ? 0.298
-            : m.spoiler === 5
-              ? 0.352
-              : skyline && m.spoiler === 2
-                ? 0.186
-                : 0.073 + m.spoiler * 0.036;
-      const span = W * (0.77 + m.spoiler * 0.048);
-      for (const s of sides) {
-        box(
+      const n = m.spoiler || 0;
+      const low = skyline
+        ? [6, 7].includes(n)
+        : n === 1 && !is("350z", "mustang", "crz", "mini");
+      const swan = !skyline && (n === 3 || (id === "mini" && n === 1));
+      const tall = swan || (skyline && n === 5) || (id === "350z" && n === 2);
+      const seatZ =
+        -L +
+        ({
+          mgb: 0.36,
+          challenger: 0.263,
+          celica: 0.32,
+          crz: 0.25,
+          mini: 0.244,
+          "350z": 0.334,
+        }[id] || 0.297);
+      const half =
+        (W + flare(1) * 0.32) *
+        (low
+          ? 0.734
+          : tall
+            ? id === "mini" && n === 1
+              ? 0.915
+              : 1.03
+            : !n
+              ? 0.684
+              : n === 2
+                ? 0.948
+                : 0.862);
+      const post = half * (tall ? 0.53 : 0.679);
+      const h = panelHeight(post, seatZ, height * 0.716);
+      const center = panelHeight(0, seatZ, h);
+      const rise = low
+        ? 0.052
+        : skyline
+          ? [0, 0.149, 0, 0.195, 0.195, 0.334, 0.058, 0.058][n]
+          : tall
+            ? id === "mini" && n === 1
+              ? 0.231
+              : 0.273
+            : !n
+              ? 0.072
+              : n === 2
+                ? 0.195
+                : is("350z", "crz")
+                  ? 0.169
+                  : 0.142;
+      const chord = low ? 0.164 : tall ? 0.302 : 0.22;
+      const y = Math.max(center, h) + rise;
+      const z = seatZ - (low ? 0.024 : tall ? 0.177 : 0.117);
+      const camber = (x) => 0.035 * x * x;
+      sweepPart("spoiler", 38, blade, (u, t, v) => {
+        const x = u * 2 - 1;
+        const edge = low ? 1 - x ** 8 : 1 - 0.05 * x ** 8;
+        return [
+          x * half,
+          y + 0.033 * v * edge + (t - 0.5) * 0.04 + camber(x) * (low ? -1 : 1),
+          z + (0.5 - t) * chord + 0.066 * x * x,
+        ];
+      });
+      if (low) {
+        sweepPart(
           "spoiler",
-          s * span * (m.spoiler === 5 ? 0.735 : 0.67),
-          h + t * 0.44,
-          -L + 0.24,
-          0.049,
-          t + 0.09,
-          0.203,
-          0.023,
-        ).rotation.x = -0.38;
-        if (t > 0.18 && m.spoiler !== 2)
+          28,
+          [
+            [0, 0],
+            [0.09, 0.013],
+            [0.13, -0.093],
+            [0, -0.079],
+          ],
+          (u, d, h1) => {
+            const x = u * 2 - 1;
+            return [
+              x * half,
+              y + h1 - camber(x),
+              z + 0.088 - d + 0.066 * x * x,
+            ];
+          },
+        );
+      } else
+        for (const s of sides) {
+          const top = y + camber(post / half) + 0.016;
+          const target = z + 0.066 * (post / half) ** 2;
+          const thick = tall ? 0.03 : 0.047;
           box(
-            "spoiler",
-            s * span,
-            h + t,
-            -L + 0.126,
-            0.026,
-            0.166,
-            0.347,
-            0.013,
-          ).rotation.x = 0.14;
-      }
-      box(
-        "spoiler",
-        0,
-        h + t,
-        -L + 0.131,
-        span * 2,
-        0.046,
-        0.253,
-        0.021,
-      ).rotation.x = 0.11;
+            tall ? "black" : "spoiler",
+            s * post,
+            h - 0.004,
+            seatZ,
+            0.104,
+            0.045,
+            0.147,
+            0.016,
+          );
+          const outline = swan
+            ? [
+                [0.064, 0],
+                [0.07, 0.13],
+                [0.046, 1.06],
+                [-0.048, 1.21],
+                [-0.11, 1.21],
+                [-0.115, 0.964],
+                [-0.072, 0.942],
+                [-0.068, 1.087],
+                [-0.013, 1.023],
+                [-0.058, 0.022],
+              ]
+            : [
+                [0.085, -0.07],
+                [0.061, 0.16],
+                [0.074, 0.96],
+                [-0.043, 1.03],
+                [-0.027, 0.74],
+                [-0.064, -0.06],
+              ];
+          sweepPart(tall ? "black" : "spoiler", 3, outline, (u, d, v) => [
+            s * (post + thick * (u - 0.5)),
+            lerp(h - 0.023, top, v),
+            lerp(seatZ, swan ? target + 0.093 : target, Math.min(1, v)) + d,
+          ]);
+          if (
+            tall ||
+            (skyline && [3, 4].includes(n)) ||
+            (!skyline && n === 2)
+          ) {
+            sweepPart(
+              "spoiler",
+              3,
+              [
+                [0.52, -0.041],
+                [0.491, 0.061],
+                [0.247, 0.095],
+                [-0.554, 0.135],
+                [-0.55, -0.049],
+                [-0.329, -0.077],
+              ],
+              (u, q, d) => [
+                s * (half + 0.018 * (u - 0.5)),
+                y + camber(1) + d,
+                z + 0.066 + chord * q,
+              ],
+            );
+          }
+        }
     }
-    let shadow = add(
-      new T.PlaneGeometry(width * 1.65, length * 1.38),
+    const shadow = add(
+      new T.PlaneGeometry(
+        focus === "tyres" ? 0.71 : width * 1.65,
+        focus === "tyres" ? 1.1 : length * 1.38,
+      ),
       new T.MeshBasicMaterial({
         map: texture("shadow"),
         transparent: true,
@@ -755,6 +1811,11 @@ function build(config, base) {
       scene,
     );
     shadow.rotation.x = -PI / 2;
+    if (focus === "tyres") {
+      const front = rotors.find((r) => r.visible);
+      shadow.position.x = front.position.x;
+      shadow.position.z = front.position.z;
+    }
   }
   return {
     scene,
@@ -781,7 +1842,10 @@ function draw(view) {
   const { canvas, model, role } = view;
   if (!model || !canvas.isConnected) return;
   const racing = role === "player" || role === "rival";
-  const scale = Math.min(devicePixelRatio, racing ? 1.5 : 2),
+  const scale = Math.min(
+      devicePixelRatio,
+      racing ? 1.5 : renderer.software ? 1.4 : 2,
+    ),
     w = Math.round(canvas.clientWidth * scale),
     h = Math.round(canvas.clientHeight * scale);
   if (!w || !h) return;
@@ -922,12 +1986,22 @@ function controls(view) {
           : 1.56,
       );
     }
-    draw(view);
+    schedule();
   };
+  let pending = false;
+  const schedule = () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      draw(view);
+    });
+  };
+  el.onpointercancel = el.onpointerup = (e) => points.delete(e.pointerId);
   el.onwheel = (e) => {
     e.preventDefault();
     orbit.zoom = clamp(orbit.zoom - e.deltaY * 0.001, 0.7, 2.8);
-    draw(view);
+    schedule();
   };
 }
 export function preset(key) {
@@ -972,8 +2046,7 @@ export async function mount(configs) {
       views.push(view);
       if (!cached) {
         host.append("Loading " + id.toUpperCase() + "…");
-        const base =
-          id === "r33" && !isBench(config.focus) ? await source() : null;
+        const base = !isBench(config.focus) ? await vehicleSource(id) : null;
         if (ticket !== generation) return;
         view.model = build(config, base);
         if (view.model.frame) {
@@ -995,7 +2068,9 @@ export async function mount(configs) {
     old.forEach((v) => {
       if (!views.includes(v)) v.model?.dispose();
     });
-    await Promise.all(jobs);
+    const results = await Promise.allSettled(jobs);
+    const failed = results.find((r) => r.status === "rejected");
+    if (failed) throw failed.reason;
     return ticket === generation;
   } catch (e) {
     console.error(e);
@@ -1019,502 +2094,4 @@ export function roll(time, player, ai) {
     if (v.model) {
       v.spin?.((v.role === "player" ? player : ai) * 29);
     }
-}
-// Hermite lofts through each car's measured stations. t runs from nose to tail.
-function sample(points, t, k) {
-  let i = points.findIndex((p) => p[0] >= t);
-  if (i <= 0) return points[i === 0 ? 0 : points.length - 1][k];
-  let a = points[i - 1],
-    b = points[i],
-    prev = points[Math.max(0, i - 2)],
-    next = points[Math.min(points.length - 1, i + 1)];
-  let dt = b[0] - a[0],
-    u = (t - a[0]) / dt;
-  return (
-    a[k] +
-    (b[k] - a[k]) * u * u * (3 - 2 * u) +
-    dt *
-      u *
-      (1 - u) *
-      (((1 - u) * (b[k] - prev[k])) / (b[0] - prev[0]) -
-        (u * (next[k] - a[k])) / (next[0] - a[0]))
-  );
-}
-function coachwork({
-  spec,
-  id,
-  m,
-  L,
-  W,
-  height,
-  R,
-  axles,
-  box,
-  oval,
-  surface,
-  drop,
-}) {
-  const { lamp, tail, grille } = spec;
-  // Nose, deck, rear shoulder, windscreen foot, A pillar, rear roof, quarter, rear screen foot.
-  const [nose, deck, shoulder, foot, aPillar, roofEnd, last, rearFoot] = {
-    mustang: [0.79, 0.929, 0.93, 0.305, 0.453, 0.598, 0.704, 0.811],
-    camaro: [0.65, 0.865, 0.904, 0.221, 0.438, 0.549, 0.688, 0.897],
-    challenger: [0.924, 1.036, 1.04, 0.325, 0.456, 0.621, 0.714, 0.817],
-    celica: [0.727, 0.975, 1.005, 0.241, 0.448, 0.572, 0.744, 0.889],
-    "350z": [0.671, 0.883, 1.01, 0.318, 0.458, 0.551, 0.698, 0.885],
-    crz: [0.771, 1.09, 1.073, 0.218, 0.432, 0.546, 0.79, 0.966],
-    e46: [0.799, 0.957, 0.952, 0.305, 0.427, 0.616, 0.744, 0.831],
-    tt: [0.704, 0.874, 0.966, 0.264, 0.446, 0.574, 0.733, 0.907],
-    clk: [0.796, 0.939, 0.962, 0.323, 0.466, 0.614, 0.768, 0.839],
-    rcz: [0.663, 0.904, 0.986, 0.268, 0.43, 0.572, 0.731, 0.861],
-    406: [0.771, 0.932, 0.932, 0.294, 0.456, 0.624, 0.749, 0.819],
-    laguna: [0.754, 0.936, 1.024, 0.309, 0.471, 0.605, 0.762, 0.874],
-    mini: [0.831, 0.985, 1.009, 0.231, 0.346, 0.634, 0.723, 0.831],
-    xk8: [0.65, 0.816, 0.872, 0.344, 0.479, 0.601, 0.73, 0.804],
-    mgb: [0.748, 0.802, 0.846, 0.319, 0.393, 0.623, 0.737, 0.874],
-    corvette: [0.615, 0.893, 0.902, 0.319, 0.464, 0.578, 0.673, 0.852],
-    m3: [0.808, 0.962, 1.012, 0.31, 0.439, 0.597, 0.74, 0.817],
-    alpine: [0.674, 0.861, 0.894, 0.293, 0.442, 0.587, 0.708, 0.869],
-    vantage: [0.683, 0.896, 0.957, 0.333, 0.459, 0.582, 0.727, 0.847],
-  }[id];
-  const b = spec.b.map(([t, h, x]) => [
-    t,
-    t < 0.3
-      ? h + (nose - spec.b[0][1]) * (1 - t / 0.3)
-      : t < 0.52
-        ? h
-        : sample(
-            [
-              [0.52, sample(spec.b, 0.52, 1)],
-              [0.82, shoulder],
-              [0.951, deck + 0.03],
-              [1, deck],
-            ],
-            t,
-            1,
-          ),
-    Math.max(x, t < 0.5 ? 0.81 : 0.851),
-  ]);
-  const peak = (aPillar + roofEnd) / 2,
-    roofStart = aPillar;
-  const c = [
-    [foot, sample(b, foot, 1), 0.84],
-    [aPillar, height - 0.082, 0.679],
-    [peak, height - 0.039, 0.66],
-    [roofEnd, height - 0.074, 0.68],
-    [rearFoot, sample(b, rearFoot, 1), 0.87],
-  ];
-  const first = foot;
-  const z = (t) => L * (1 - 2 * t),
-    belt = (t) => sample(b, t, 1),
-    width = (t) => W * sample(b, t, 2);
-  const vintage = id === "mgb",
-    muscle = id === "challenger";
-  function side(t, v, s) {
-    const delta = Math.min(...axles.map((a) => Math.abs(z(t) - a)));
-    const arch = R + 0.039,
-      base = 0.155 - (m.skirts ? 0.036 : 0);
-    let bottom =
-      delta < arch ? R + drop + Math.sqrt(arch ** 2 - delta ** 2) : base;
-    if (delta >= arch && delta < arch + 0.04)
-      bottom += (R + drop - base) * (1 - (delta - arch) / 0.04);
-    let x =
-      width(t) *
-        (1 - 0.058 * v ** 5 - 0.086 * (1 - v) ** 8 + 0.024 * Math.sin(v * PI)) +
-      (m.fenders ? 0.076 : 0) * clamp(1 - delta, 0, 1);
-    return [s * x, bottom + (belt(t) - bottom) * v, z(t)];
-  }
-  for (let s of sides) {
-    for (let [lo, hi, k] of [
-      [0, 0.105, "front"],
-      [0.105, 0.87, "body"],
-      [0.87, 1, "rear"],
-    ]) {
-      surface(k, Math.ceil(180 * (hi - lo)), 12, (u, v) =>
-        side(lo + (hi - lo) * u, v, s),
-      );
-    }
-    // Side glazing tapers at the windscreen base and rear pillar.
-    const glassPoint = (t, v) => {
-      let top = Math.max(belt(t), sample(c, t, 1)),
-        h = top - belt(t);
-      return [
-        s *
-          (width(t) * 0.942 * (1 - v) +
-            W * sample(c, t, 2) * v +
-            0.019 * Math.sin(PI * v)),
-        belt(t) + h * v,
-        z(t),
-      ];
-    };
-    surface("body", 54, 12, (u, v) =>
-      glassPoint(foot + (rearFoot - foot) * u, v),
-    );
-    const edge = (u, v) => {
-      const from = foot + 0.014 + (roofStart - foot) * v * 0.92,
-        to = last - (last - roofEnd) * v * 0.88;
-      const t = from + u * (to - from);
-      const p = glassPoint(t, 0.077 + 0.804 * v);
-      p[0] += s * 0.009;
-      return p;
-    };
-    surface("glass", 48, 14, edge);
-    for (const y of [0, 0.98])
-      surface(vintage || id === "clk" ? "chrome" : "black", 42, 2, (u, v) => {
-        let p = edge(u, y + 0.02 * v);
-        p[0] += s * 0.004;
-        return p;
-      });
-    if (id !== "clk")
-      surface("black", 3, 10, (u, v) => {
-        const t = roofEnd - 0.021 + 0.011 * u - v * 0.024;
-        let p = glassPoint(t, 0.08 + v * 0.834);
-        p[0] += 0.014 * s;
-        return p;
-      });
-    for (let t of [first + 0.024, roofEnd - 0.013]) {
-      surface("black", 2, 12, (u, v) => {
-        let p = side(t + u * 0.0014, 0.06 + v * 0.94, s);
-        p[0] += 0.002 * s;
-        return p;
-      });
-    }
-    box(
-      "chrome",
-      s * width(roofEnd - 0.052) * 1.015,
-      belt(roofEnd - 0.052) - 0.103,
-      z(roofEnd - 0.052),
-      0.022,
-      0.03,
-      0.142,
-    );
-    if (["e46", "mgb", "406", "mustang"].includes(id))
-      surface(vintage ? "chrome" : "black", 50, 2, (u, v) => {
-        let p = side(0.04 + u * 0.92, 0.82 + v * 0.027, s);
-        p[0] += 0.006 * s;
-        return p;
-      });
-    if (
-      ["350z", "mustang", "corvette", "alpine", "vantage", "m3"].includes(id)
-    ) {
-      const t = id === "mustang" ? 0.66 : 0.33;
-      oval(
-        "black",
-        s * width(t) * 1.01,
-        belt(t) - 0.201,
-        z(t),
-        0.013,
-        0.045,
-        0.146,
-      );
-    }
-  }
-  for (const [a, d, k] of [
-    [0, first, "hood"],
-    [first, 1, "body"],
-  ]) {
-    surface(k, 64, 24, (u, v) => {
-      let t = a + (d - a) * u,
-        x = v * 2 - 1;
-      return [
-        x * width(t) * 0.942,
-        belt(t) + (1 - x * x) * (0.036 + (m.hood ? 0.046 : 0)),
-        z(t),
-      ];
-    });
-  }
-  for (const [a, d, k] of [
-    [c[0][0], roofStart, "glass"],
-    [roofStart, roofEnd, "roof"],
-    [roofEnd, c[c.length - 1][0], "glass"],
-  ]) {
-    surface(k, 28, 26, (u, v) => {
-      let t = a + u * (d - a),
-        x = 2 * v - 1;
-      let h = sample(c, t, 1) + 0.039 * (1 - x * x);
-      if (id === "rcz") h -= 0.036 * Math.exp(-20 * x * x);
-      return [W * sample(c, t, 2) * x, h, z(t)];
-    });
-  }
-  for (let end of [0, 1]) {
-    let s = end ? -1 : 1,
-      n = end ? m.rear : m.front;
-    surface(end ? "rear" : "front", 32, 14, (u, v) => {
-      let p = side(end, v, 1),
-        x = 2 * u - 1;
-      const lip = 0.05 * Math.sin(v * PI * 2) * Math.abs(x) ** 2 * (1 - x * x);
-      return [
-        p[0] * x,
-        p[1] + (1 - x * x) * 0.036 * v,
-        s * (L + (0.047 + n * 0.063) * (1 - x * x) * (1 - v ** 5) + lip),
-      ];
-    });
-    box(
-      "black",
-      0,
-      0.263,
-      s * (L + 0.029 + n * 0.066),
-      width(end) * 1.38,
-      0.126,
-      0.052,
-      0.048,
-    );
-    if (vintage)
-      box("chrome", 0, 0.353, s * (L + 0.071), 1.41, 0.081, 0.097, 0.034);
-  }
-  for (const sign of sides) {
-    for (const [from, to] of [
-      [foot, roofStart],
-      [roofEnd, rearFoot],
-    ]) {
-      surface(id === "rcz" ? "chrome" : "body", 20, 3, (u, v) => {
-        let t = from + (to - from) * u,
-          x = sign * (0.91 + 0.09 * v);
-        return [
-          W * sample(c, t, 2) * x,
-          sample(c, t, 1) + 0.039 * (1 - x * x) + 0.006,
-          z(t),
-        ];
-      });
-    }
-    box(
-      "black",
-      sign * width(0) * 0.73,
-      0.31,
-      L + 0.027,
-      0.236,
-      0.115,
-      0.055,
-      0.027,
-    );
-    oval("lamp", sign * width(0) * 0.72, 0.31, L + 0.061, 0.046, 0.044, 0.021);
-  }
-  if (["camaro", "350z", "celica", "corvette", "alpine"].includes(id)) {
-    box("black", 0, 0.347, L + 0.044, 0.922, 0.201, 0.089, 0.052);
-    for (let i = -2; i <= 2; i++)
-      box("disc", 0, 0.348 + i * 0.035, L + 0.089, 0.831, 0.009, 0.009);
-  }
-  if (id === "crz") {
-    box("glass", 0, deck - 0.083, -L - 0.053, 1.12, 0.212, 0.034, 0.016);
-    box("black", 0, deck + 0.012, -L - 0.053, 1.42, 0.038, 0.093);
-  }
-  if (id === "mustang" || id === "camaro" || muscle) {
-    box(
-      "black",
-      0,
-      deck - 0.088,
-      -L - 0.027,
-      width(1) * 1.79,
-      0.214,
-      0.039,
-      0.018,
-    );
-  }
-  if (id === "mini") {
-    box("roof", 0, height - 0.059, -0.26, 1.188, 0.073, 0.978, 0.036);
-  }
-  const y = belt(0) - 0.113;
-  const [gw, gh, gy] = {
-    kidney: [0.233, 0.133, y],
-    singleframe: [0.727, 0.436, 0.48],
-    wide: [1.34, 0.19, y],
-    shield: [0.77, 0.332, 0.43],
-    merc: [0.582, 0.232, y - 0.044],
-    classic: [0.812, 0.204, y],
-    oval: [0.599, 0.162, 0.434],
-    mini: [0.599, 0.232, y - 0.068],
-    aston: [0.872, 0.26, 0.446],
-    peugeot: [0.944, 0.225, 0.416],
-    low: [0.786, 0.156, 0.354],
-    slot: [0.566, 0.131, y],
-  }[grille];
-  for (let pos of grille === "kidney" ? [-0.132, 0.132] : [0]) {
-    box("chrome", pos, gy, L + 0.045, gw + 0.025, gh + 0.024, 0.044, 0.059);
-    box("black", pos, gy, L + 0.068, gw, gh, 0.046, 0.058);
-    if (grille === "kidney")
-      for (let i = -3; i <= 3; i++)
-        box("disc", pos + i * 0.025, gy, L + 0.092, 0.009, gh * 0.8, 0.008);
-    else if (!muscle)
-      for (let i = -1; i <= 1; i++)
-        box(
-          "disc",
-          pos,
-          gy + i * gh * 0.214,
-          L + 0.093,
-          gw * 0.88,
-          0.008,
-          0.009,
-        );
-  }
-  if (grille === "merc") {
-    const circle = oval("chrome", 0, gy, L + 0.11, 0.079, 0.079, 0.017);
-    oval("black", 0, gy, L + 0.123, 0.068, 0.068, 0.011);
-    for (let i = 0; i < 3; i++) {
-      let a = (i * PI * 2) / 3;
-      box(
-        "chrome",
-        0.034 * Math.sin(a),
-        gy + 0.034 * Math.cos(a),
-        L + 0.139,
-        0.013,
-        0.071,
-        0.009,
-      ).rotation.z = -a;
-    }
-  }
-  for (let s of sides) {
-    const four = ["four", "twinoval"].includes(lamp),
-      round = four || ["round", "oval"].includes(lamp);
-    if (round) {
-      for (let j = 0; j < (four ? 2 : 1); j++) {
-        const x = s * (width(0) * 0.83 - j * 0.195),
-          hy =
-            y +
-            (vintage ? 0.074 : 0) +
-            (id === "alpine" ? 0.058 - j * 0.105 : 0);
-        const rx = lamp === "oval" ? 0.16 : 0.095,
-          ry = lamp === "twinoval" ? 0.111 : 0.083;
-        oval("chrome", x, hy, L + 0.051, rx + 0.011, ry + 0.011, 0.044);
-        oval("lamp", x, hy, L + 0.077, rx, ry, 0.038);
-      }
-    } else {
-      let stretch =
-        lamp === "vertical"
-          ? 0.59
-          : lamp === "sweep"
-            ? 0.34
-            : lamp === "needle"
-              ? 0.27
-              : 0.154;
-      for (let k of ["black", "lamp"]) {
-        surface(k, 20, 8, (u, v) => {
-          const t = (u * stretch) / (2 * L),
-            f = (k === "black" ? 1 : 0.79) * (1 - 0.3 * u);
-          let x =
-            width(t) * (0.676 + u * 0.142 + (v - 0.5) * (0.512 - 0.4 * u) * f);
-          return [
-            s * x,
-            belt(t) -
-              0.105 +
-              0.139 * Math.sin(PI * 0.5 * u ** 0.39) +
-              0.029 * (1 - v) +
-              (k === "lamp" ? 0.008 : 0),
-            L - u * stretch + (k === "lamp" ? 0.01 : 0) + 0.042 * (1 - v),
-          ];
-        });
-      }
-      if (["vertical", "sweep", "needle"].includes(lamp)) {
-        const xx = width(0) * 0.733;
-        const lens = oval(
-          "black",
-          s * xx,
-          y + 0.052,
-          L + 0.014,
-          0.177,
-          0.066,
-          0.049,
-        );
-        lens.rotation.z = s * 0.29;
-        for (const j of [-1, 1])
-          oval(
-            "lamp",
-            s * (xx + 0.068 * j),
-            y + 0.052 + j * 0.018,
-            L + 0.049,
-            0.062,
-            0.037,
-            0.017,
-          );
-      }
-    }
-    if (
-      !round &&
-      ["bmwold", "bmwnew", "edge", "camaro", "slim"].includes(lamp)
-    ) {
-      const center = width(0) * 0.703;
-      box(
-        "black",
-        s * center,
-        y + 0.02,
-        L + 0.033,
-        width(0) * 0.492,
-        0.13,
-        0.051,
-        0.036,
-      );
-      for (let j of [-1, 1]) {
-        oval(
-          "chrome",
-          s * (center + 0.079 * j),
-          y + 0.026,
-          L + 0.055,
-          0.075,
-          0.052,
-          0.027,
-        );
-        oval(
-          "lamp",
-          s * (center + 0.079 * j),
-          y + 0.026,
-          L + 0.072,
-          0.056,
-          0.042,
-          0.021,
-        );
-      }
-    }
-    const hy = belt(1) - 0.104;
-    if (tail !== "four" && tail !== "triple") {
-      const len = tail === "tall" ? 0.043 : tail === "needle" ? 0.126 : 0.085;
-      surface("red", 14, 7, (u, v) => {
-        let t = 1 - u * len,
-          p = side(t, 0.76 + v * 0.17, s);
-        p[0] += 0.008 * s;
-        p[1] =
-          hy +
-          (v - 0.5) * (tail === "tall" ? 0.243 : 0.115) * (1 - u) +
-          u * 0.079;
-        return p;
-      });
-    }
-    if (tail === "four" || tail === "triple")
-      for (let j = 0; j < (tail === "four" ? 2 : 3); j++) {
-        const four = tail === "four";
-        oval(
-          "red",
-          s * (width(1) * 0.84 - j * (four ? 0.2 : 0.092)),
-          hy,
-          -L - 0.035,
-          four ? 0.089 : 0.034,
-          0.086,
-          0.032,
-        );
-      }
-    else {
-      const tall = tail === "tall",
-        bar = tail === "bar";
-      box(
-        "red",
-        s * width(1) * (bar ? 0.46 : tall ? 0.85 : 0.665),
-        hy,
-        -L - 0.033,
-        width(1) * (bar ? 0.93 : tall ? 0.199 : 0.495),
-        tall ? 0.263 : tail === "needle" ? 0.065 : 0.133,
-        0.073,
-        0.031,
-      );
-      if (tail === "l" || tail === "triangle")
-        box(
-          "red",
-          s * width(1) * 0.82,
-          hy - 0.053,
-          -L - 0.017,
-          0.138,
-          0.145,
-          0.063,
-        );
-    }
-  }
-  box("black", 0, belt(1) - 0.268, -L - 0.055, 0.449, 0.109, 0.03);
-  box("rubber", 0, 0.185, 0, W * 1.58, 0.076, L * 1.86);
 }

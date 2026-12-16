@@ -13,8 +13,8 @@
       content="black-translucent"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icon.svg" />
-    <title>Drag District 2 — Custom Garage</title>
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <title>Drag District · 3D Garage</title>
     <style>
       * {
         box-sizing: border-box;
@@ -1592,10 +1592,27 @@
         }
       }
     </style>
+    <style>
+      a {color:var(--lime); text-underline-offset:2px}
+      .vehicle-actions,.tryrow {display:flex;align-items:stretch;gap:8px}
+      .vehicle-actions button {flex:1;min-width:0;padding:10px 4px;font-size:13px;line-height:1.25}
+      .tryrow button {padding:10px 9px;font-size:13px;line-height:1.3}
+      .tryrow .trial {flex:1;max-width:320px;border-color:#617d37;background:#1c2c20}
+      .trial span {color:var(--lime);margin-right:4px}
+      .trial b,.views button[aria-pressed=true] {color:var(--lime)}
+      .countryrow.origins {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+      .origins button {font-size:clamp(10px,3vw,14px);padding:7px 0}
+      .origins button span {display:block;font-size:17px;margin-bottom:2px}
+      .origins button.active {background:#24341c}
+      .pagecount {align-self:center;padding:0 10px;color:#b4c6d9;font-size:13px}
+      .showcase.afterhours {background:radial-gradient(ellipse at 55% 64%,#803ad94a,transparent 57%),linear-gradient(#070914,#121932 57%,#323952 58%,#090b1c 85%)}
+      @media(max-width:375px){.tryrow button{font-size:12px;padding:8px 5px}.trial b{display:none}}
+    </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
     <script type="module">
+      import { attribution } from "./models.js";
       import { labels } from "./inspection.js";
       import { mount, preset, roll } from "./studio.js";
 
@@ -2439,6 +2456,20 @@
             ],
           ],
         ];
+        // Keep the catalogue indices stable for parts bought in older versions.
+        const studioParts = {
+          front: ["Street bumper", "Circuit bumper"],
+          rear: ["Street valance", "Circuit valance"],
+          hood: ["Raised intake", "Woven carbon bonnet", "Louvred bonnet"],
+          spoiler: ["Ducktail lip", "GT wing", "Swan-neck wing"],
+          roof: ["Carbon roof"],
+          skirts: ["Lowered sills", "Finned side skirts"],
+          splitter: ["Street lip", "Track splitter"],
+          diffuser: ["Street diffuser", "Race diffuser"],
+          mirrors: ["Aero mirrors", "Carbon mirrors"],
+          fenders: ["Flared arches", "Riveted wide arches"],
+          exhaust: ["Sports tips","Single outlet","Titanium single","Twin race tips","Quad outlets","Drag exit"],
+        };
         const getCar = (id) =>
           vehicles.find((v) => v[0] === id) ||
           vehicles.find((v) => v[0] === "r33");
@@ -2496,8 +2527,26 @@
               }
               set[key] = n;
             }
-            ks.push([name, "Model-specific documented parts", set, url]);
+            ks.push([name, Object.keys(set).map(k => ({hood:"bonnet",fenders:"arches"})[k] || k).join(" · "), set, url]);
           }
+          // These custom designs exist only in game. A branded package keeps
+          // its own component list and never borrows a product name for them.
+          const custom = {};
+          for (const [key, options] of Object.entries(studioParts)) {
+            const items = body[key];
+            if (!items || (key === "hood" && ["crz","mustang"].includes(id))) continue;
+            const prices = {front:305,rear:285,skirts:160,hood:355,spoiler:215,
+              roof:295,splitter:105,diffuser:160,mirrors:85,fenders:390,exhaust:95};
+            for (let i=items.length; i<=options.length; i++) {
+              items.push([options[i-1], prices[key]+(i-1)*85, i, -1]);
+              (custom[key] ||= []).push(i);
+            }
+          }
+          const pack = (selection, useLast) => Object.fromEntries(
+            selection.filter(k=>custom[k]).map(k=>[k,custom[k][useLast ? custom[k].length-1 : 0]])
+          );
+          ks.push(["District Street", "Custom road trim", pack(["front","rear","skirts","splitter","mirrors","spoiler","exhaust"],false), null],
+            ["District Circuit", "Wide arches and track aero", pack(["front","rear","hood","roof","skirts","splitter","diffuser","mirrors","fenders","spoiler","exhaust"],true), null]);
           const performance = skylineParts
             .filter((p) => p[2] === "performance")
             .map((p) => [
@@ -2506,7 +2555,7 @@
               p[2],
               p[3].map((name, i) =>
                 i === 0
-                  ? "Factory"
+                  ? ({brakes:"Factory discs", intake:"Standard airbox", tyres:"Road tyres", pads:"Stock street", suspension:"Factory height", wheels:"Factory wheels"})[p[0]] || "Factory"
                   : p[0] === "engine"
                     ? [
                         "Factory",
@@ -2832,12 +2881,24 @@
             tab = "start";
           }
         }
-        for (const [id, build] of Object.entries(S.builds || {})) {
+        // Migrate each car independently, including partial saves without finishes.
+        for (const [id, savedBuild] of Object.entries(S.builds || {})) {
+          if (!vehicles.some(v=>v[0]===id)) continue;
           const stock = newBuild(id);
+          const build = S.builds[id] = {...stock, ...savedBuild};
           build.paint = { ...stock.paint, ...build.paint };
           build.parts = { ...stock.parts, ...build.parts };
           build.owned = { ...stock.owned, ...build.owned };
+          build.finish ||= {};
+          build.finishOwned ||= [];
+          build.paintOwned ||= [];
+          for (const [key,,,options] of vehicleCatalog(id).parts) {
+            const valid = n => Number.isInteger(n) && n>=0 && n<options.length;
+            if (!valid(build.parts[key])) build.parts[key] = stock.parts[key];
+            build.owned[key]=[...new Set([...stock.owned[key],...(Array.isArray(build.owned[key])?build.owned[key].filter(valid):[]),build.parts[key]])];
+          }
         }
+        if (S.carId && (!S.builds[S.carId] || !vehicles.some(v=>v[0]===S.carId))) S.carId=null;
 
         if (S.carId) {
           activateCatalog(S.carId);
@@ -2876,7 +2937,7 @@
           );
         }
         const hex = (s) => (/^#[0-9a-f]{6}$/i.test(s || "") ? s : "#a4adba");
-        // Original low-poly R33-inspired mesh. Orthographic 3D renderer, no external assets.
+        // Finish names are also stored in existing careers.
         const materials = [
           "Gloss",
           "Metallic",
@@ -3555,28 +3616,37 @@
             ref: "https://www.automobilesreview.com/pictures/aston-martin/v8-vantage-2005/wallpaper-02.html",
           },
         };
+        let nightStudio = false;
         function carCard(v, starter = false) {
           let owned = !!S.builds[v[0]],
             active = S.carId === v[0],
             locked = S.tier < v[6],
-            a = vehicleCatalog(v[0]),
-            stock = newBuild(v[0]);
-          return `<article class="vehicle"><div class="vehicleimage" data-card="${v[0]}"></div><div class="vehiclebody"><small>${countryFlags[v[1]]} ${v[1]} · ${v[3]}</small><h3>${v[2]}</h3><p>${v[4]} hp approx. · ${a.kits.length} aero ${a.kits.length === 1 ? "range" : "ranges"} · <a style="color:var(--lime)" href="${modelSpecs[v[0]].ref}" target="_blank" rel="noopener noreferrer">Photo ↗</a></p>${starter ? `<button class="primary" data-starter="${v[0]}">CHOOSE STARTER · FREE</button>` : `<button class="primary" data-vehicle="${v[0]}" ${active || locked || (!owned && S.cash < v[5]) ? "disabled" : ""}>${active ? "ACTIVE CAR" : owned ? "DRIVE CAR" : locked ? "UNLOCK AT " + v[6] + " RIVAL WINS" : money(v[5]) + " · BUY"}</button>`}</div></article>`;
+            a = vehicleCatalog(v[0]);
+          const primary = starter
+            ? `<button class="primary" data-starter="${v[0]}">Choose free</button>`
+            : !S.carId ? "" : `<button class="primary" data-vehicle="${v[0]}" ${active || (!owned && (locked || S.cash<v[5])) ? "disabled" : ""}>${active ? "Active" : owned ? "Drive car" : locked ? "Beat " + v[6] + (v[6]===1?" rival":" rivals") : "Buy · "+money(v[5])}</button>`;
+          return `<article class="vehicle">
+            <div class="vehicleimage" data-card="${v[0]}" aria-label="${v[2]}"></div>
+            <div class="vehiclebody">
+              <small>${countryFlags[v[1]]} ${v[3]}</small>
+              <h3>${v[2]}</h3>
+              <p>${v[4]} hp stock &nbsp;·&nbsp; ${a.kits.length} packages &nbsp;·&nbsp; <a href="${modelSpecs[v[0]].ref}" target="_blank" rel="noopener noreferrer">Photo →</a></p>
+              <div class="vehicle-actions"><button class="secondary" data-demo="${v[0]}">Test drive</button>${primary}</div>
+            </div>
+          </article>`;
         }
         const demoButton =
-          '<button class="secondary" style="width:100%;margin:10px 0" data-demo="1">R33 · Try the garage and race without saving</button>';
+          '<button class="secondary trial" data-demo="1"><span>R33</span> Try the Skyline GT-R <b>→</b></button>';
         function startUI() {
-          return `<div class="panel section"><div class="kicker">CHOOSE YOUR ORIGIN</div><h2>Where does your story begin?</h2><p>Pick a country, then choose one free starter coupé. Your first build has £1,800 for tuning.</p>${demoButton}<div class="countryrow">${Object.keys(
-            countryFlags,
-          )
-            .map(
-              (c) =>
-                `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}">${countryFlags[c]} ${c}</button>`,
-            )
-            .join("")}</div><div class="vehiclegrid">${vehicles
-            .filter((v) => v[1] === country && v[6] === 0)
-            .map((v) => carCard(v, true))
-            .join("")}</div></div>`;
+          return `<div class="panel section origin">
+            <div class="kicker">01 &nbsp; / &nbsp; CHOOSE YOUR ORIGIN</div>
+            <h2>Pick your first car</h2>
+            <p>Your starter is free. Spend your £1,800 on upgrades. Test drives won’t touch your save.</p>
+            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 20 cars →</button></div>
+            <div class="countryrow origins">${Object.keys(countryFlags).map(c =>
+              `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}" aria-pressed="${country===c}"><span>${countryFlags[c]}</span>${c}</button>`).join("")}</div>
+            <div class="vehiclegrid">${vehicles.filter(v => v[1] === country && v[6] === 0)
+              .map(v => carCard(v,true)).join("")}</div></div>`;
         }
         function dealerUI() {
           const list = vehicles
@@ -3590,21 +3660,21 @@
             dealerPage,
             Math.max(0, Math.ceil(list.length / 5) - 1),
           );
-          return `<div class="panel section"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>Find your next build</h2><p>Buy cars with race winnings. Each keeps its own parts, paint and tuning. Switch owned cars free. Prices are game money.</p>${demoButton}<div class="countryrow">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}">${countryFlags[c] || "🌐"} ${c}</button>`).join("")}</div><div class="vehiclegrid">${list
+          return `<div class="panel section"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Find your next build" : "Test the full collection"}</h2><p>${S.carId ? "Each car keeps its own parts, paint and tuning. Test drives use temporary credit." : "Pick a country and try any car with £75,000 in temporary credit. Your test build disappears when you exit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}">${countryFlags[c] || "🌐"} ${c}</button>`).join("")}</div><div class="vehiclegrid">${list
             .slice(dealerPage * 5, dealerPage * 5 + 5)
             .map((v) => carCard(v))
             .join(
               "",
-            )}</div>${list.length > 5 ? `<div class="countryrow"><button class="secondary" data-dealerpage="-1" ${dealerPage === 0 ? "disabled" : ""}>PREV</button><button class="secondary" data-dealerpage="1" ${dealerPage * 5 + 5 >= list.length ? "disabled" : ""}>NEXT</button></div>` : ""}</div>`;
+            )}</div>${list.length > 5 ? `<div class="countryrow"><button class="secondary" data-dealerpage="-1" ${dealerPage === 0 ? "disabled" : ""}>Prev</button><span class="pagecount">${dealerPage+1} / ${Math.ceil(list.length/5)}</span><button class="secondary" data-dealerpage="1" ${dealerPage * 5 + 5 >= list.length ? "disabled" : ""}>Next</button></div>` : ""}</div>`;
         }
         function header() {
           if (demo)
-            return `<div class="top"><div><div class="kicker">R33 TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
-          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
+            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
+          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
         }
         function footer() {
-          if (demo) return "";
-          return `<div class="foot"><span>DRAG DISTRICT • Auto-save on this device</span><button data-action="reset">Reset progress</button></div>`;
+          if (demo || !S.carId) return "";
+          return `<div class="foot"><span>DRAG DISTRICT • Saves on this device</span><button data-action="reset">Reset progress</button></div>`;
         }
         let inspect = true;
         function detailKey() {
@@ -3679,7 +3749,7 @@
             mods: { ...build.parts },
             colors: { ...build.paint },
             fin: { ...build.finish },
-            night: tab === "race" && race.night,
+            night: tab === "race" ? race.night : role === "garage" && nightStudio,
           };
         }
         function updateModel() {
@@ -3718,7 +3788,7 @@
           const p = parts.find((x) => x[0] === selected) || parts[0],
             { mods, colors, fin } = previewConfig(),
             pow = power();
-          return `<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo ↗</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : "Procedural 3D study"} · Approximate parts</div><div class="views">${[
+          return `<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
             ["front", "Front ¾"],
             ["side", "Side"],
             ["rear", "Rear ¾"],
@@ -3727,7 +3797,7 @@
             .map(([k, l]) => `<button data-view="${k}">${l}</button>`)
             .join(
               "",
-            )}</div></div><div class="stats"><div class="stat"><small>Power</small><b>${Math.round(horsepower())} hp</b></div><div class="stat"><small>Fitted mods</small><b>${fitted.length}</b></div><div class="stat"><small>Race wins</small><b>${S.wins}</b></div></div></div></div><div class="panel section shop"><div class="spread"><h3>THE CUSTOM SHOP</h3><span class="tag">${parts.reduce((n, p) => n + p[3].length, 0)} PARTS</span></div><details class="fitted"><summary>Fitted parts · ${fitted.length}</summary>${fitted.map(([key, label, , names]) => `<div>${label} · ${names[S.parts[key]]}</div>`).join("") || "Standard specification"}</details><div class="subtabs">${[
+            )}<button data-light="toggle" aria-pressed="${nightStudio}">${nightStudio ? "☀ Day" : "☾ Night"}</button></div></div><div class="stats"><div class="stat"><small>Power</small><b>${Math.round(horsepower())} hp</b></div><div class="stat"><small>Fitted mods</small><b>${fitted.length}</b></div><div class="stat"><small>Race wins</small><b>${S.wins}</b></div></div></div></div><div class="panel section shop"><div class="spread"><h3>THE CUSTOM SHOP</h3><span class="tag">${parts.reduce((n, p) => n + p[3].length, 0)} PARTS</span></div><details class="fitted"><summary>Fitted parts · ${fitted.length}</summary>${fitted.map(([key, label, , names]) => `<div>${label} · ${names[S.parts[key]]}</div>`).join("") || "Standard specification"}</details><div class="subtabs">${[
             ["kits", "Full kits"],
             ["body", "Body parts"],
             ["performance", "Tuning"],
@@ -3739,9 +3809,9 @@
             )
             .join("")}</div>${
             sub === "kits"
-              ? `<p>Mix and match full kits or fit parts separately. Check the linked manufacturer references. In-game models approximate real products; some historical parts are discontinued. Prices are game credits.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).length} supported part categories · <a style="color:var(--lime)" href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Product reference ↗</a></small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
+              ? `<p>Tap a kit to preview. Only the listed parts change. District designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).map(k=>parts.find(p=>p[0]===k)[1]).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
               : sub === "paint"
-                ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" ? "" : "disabled"}>${preview?.type === "paint" && S.paintOwned.includes(paintSelected + preview.value) ? "Equip" : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div>${paintSelected !== "body" ? `<button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Body match · free</button>` : ""}`
+                ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" ? "" : "disabled"}>${preview?.type === "paint" && S.paintOwned.includes(paintSelected + preview.value) ? "Equip" : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
                 : `<div class="category">${parts
                     .filter((x) => x[2] === sub)
                     .map(
@@ -3763,10 +3833,13 @@
           return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>Beat each rival to unlock the next. Losing costs nothing, so practise your shifts. Replay defeated rivals any time to earn cash for your custom builds.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(b.reward)}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
         }
         function profile() {
-          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div><p>Four boost bars: tap 16 times before the launch timer expires. During the race, hit the shift button in the green zone to gain speed. Amber holds speed; red or a missed shift loses speed. Each rival is faster, so tune your car and improve your timing.</p><button class="primary" data-action="race">RACE NEXT RIVAL</button></div>`;
+          const stock = newBuild(S.carId);
+          const fitted = parts.filter(([key])=>S.parts[key]!==stock.parts[key]);
+          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div><p>Tap 16 times during the countdown to fill the four boost bars. Shift in green to gain speed. Amber holds your speed. Red or a missed shift slows you down. Each rival is faster, so tune your car and improve your timing.</p><button class="primary" data-action="race">RACE NEXT RIVAL</button></div>`;
         }
         function render() {
           cancelAnimationFrame(paintFrame);
+          document.body.dataset.screen = tab;
           const prev = $(".shop"),
             oldScroll = prev?.querySelector(".category")?.scrollTop || 0;
           $("#app").innerHTML =
@@ -3788,7 +3861,18 @@
           if (tab === "race") updateRaceUI();
           const ready = updateModel();
           const cat = $(".shop .category");
-          if (cat) cat.scrollTop = oldScroll;
+          if (cat) {
+            cat.scrollTop = oldScroll;
+            const item = cat.querySelector(".active");
+            if (item && (item.offsetTop - cat.offsetTop < cat.scrollTop ||
+            item.offsetTop - cat.offsetTop + item.offsetHeight > cat.scrollTop + cat.clientHeight))
+              cat.scrollTop = Math.max(0,item.offsetTop - cat.offsetTop - 5);
+          }
+          const activeCountry = $(".countryrow .active");
+          if (activeCountry) {
+            const row = activeCountry.parentElement;
+            row.scrollLeft = Math.max(0,activeCountry.offsetLeft-row.offsetLeft-(row.clientWidth-activeCountry.offsetWidth)/2);
+          }
           return ready;
         }
         async function startRace(index = Math.min(S.tier, 11)) {
@@ -3934,8 +4018,11 @@
               race.window = false;
               race.hit = false;
             }
-            const ramp = 0.57 + 0.43 * Math.min(1, e / 5);
-            race.speed = clamp((race.base + race.delta) * ramp, 0.55, 1.48);
+            // Both cars leave from rest. Tyre and transmission upgrades shorten the launch.
+            const ramp = 1 - Math.exp(-e / 2.4);
+            const launch = 1 - Math.exp(-e / (2.4 - 0.05*race.boost -
+              0.036*(S.parts.tyres || 0) - 0.024*(S.parts.gearbox || 0)));
+            race.speed = clamp(race.base + race.delta, 0.55, 1.48) * launch;
             race.aiSpeed = (race.bot.speed + 0.012 * Math.sin(e * 1.5)) * ramp;
             race.roadOffset += race.speed * dt * 1250;
             const old = race.distance,
@@ -4104,17 +4191,26 @@
             location.reload();
             return;
           }
+          if (d.browse) {
+            tab = d.browse;
+            dealerCountry = "All";
+            dealerPage = 0;
+            render();
+            window.scrollTo(0,0);
+            return;
+          }
           if (d.demo && !demo) {
             demo = true;
-            activateCatalog("r33");
+            const testId = d.demo === "1" ? "r33" : d.demo;
+            activateCatalog(testId);
             S = {
               ...fresh(),
               cash: 75000,
-              tier: 8,
+              tier: 0,
               carId: null,
-              builds: { r33: newBuild("r33") },
+              builds: { [testId]: newBuild(testId) },
             };
-            equipCar("r33");
+            equipCar(testId);
             notice = "Test drive · changes stay in this session only.";
             render();
             window.scrollTo(0, 0);
@@ -4145,7 +4241,7 @@
             render();
             return;
           }
-          if (d.vehicle && tab === "dealer") {
+          if (d.vehicle && tab === "dealer" && S.carId) {
             const v = getCar(d.vehicle);
             if (!S.builds[v[0]]) {
               if (S.cash < v[5] || S.tier < v[6]) return;
@@ -4178,6 +4274,11 @@
                 ? null
                 : { type: "part", key: selected, value };
             notice = "";
+            render();
+            return;
+          }
+          if (d.light) {
+            nightStudio = !nightStudio;
             render();
             return;
           }
@@ -4290,7 +4391,7 @@
           }
           switch (d.action) {
             case "race":
-              startRace();
+              startRace(tab === "result" && !race.win ? race.tier : undefined);
               break;
             case "finishbuy":
               if (preview?.type !== "finish") return;
@@ -4324,7 +4425,7 @@
               showNotice("Paint applied.");
               break;
             case "paintreset":
-              S.paint[paintSelected] = basePaint[paintSelected];
+              S.paint[paintSelected] = newBuild(S.carId).paint[paintSelected];
               delete S.finish[paintSelected];
               preview = null;
               save();
@@ -4391,6 +4492,14 @@
         });
         $("#app").addEventListener("change", (e) => {
           if (e.target.id === "customcolor") render();
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (tab !== "race" || !race || race.loading || race.finish) return;
+          cancelAnimationFrame(raf);
+          if (!document.hidden) {
+            lastFrame = performance.now();
+            raf = requestAnimationFrame(frame);
+          }
         });
         window.addEventListener("keydown", (e) => {
           if (tab === "race" && e.code === "Space") {

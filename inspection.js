@@ -56,9 +56,9 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
     ];
   if (internal.has(k))
     return {
-      intake: [0.32, 0.24, 0.11, 0.72, 0.25, 1.04],
+      intake: [0.329, 0.251, 0.16, 0.621, 0.25, 1.04],
       engine: [0, 0.2, 0, 1.18, 0.48, 0.91],
-      turbo: [0.29, 0.25, -0.15, 0.77, 0.51, 0.82],
+      turbo: [0.32, 0.251, -0.176, 0.582, 0.33, 1.02],
       suspension: [0, 0, 0, 0.98, 0.39, 0.18],
       gearbox: [0, 0, 0, 0.77, 0.35, 0.55],
       weight: [0, 0.13, 0, 1.62, 0.62, 0.5],
@@ -281,26 +281,32 @@ export function bench(scene, tools, config) {
           0.091 * Math.cos(a),
         );
       });
-      for (let i = 1; i < points.length; i++) {
-        const p = points[i - 1],
-          q = points[i],
-          mid = p.clone().lerp(q, 0.5);
-        let seg = cylinder(
-          n > 2 ? "anodised" : n ? "red" : "black",
-          mid.x,
-          mid.y,
-          mid.z,
-          0.011,
-          p.distanceTo(q) + 0.004,
-          "y",
-          0.011,
-          8,
-        );
-        seg.quaternion.setFromUnitVectors(
-          new T.Vector3(0, 1, 0),
-          q.clone().sub(p).normalize(),
-        );
+      // One continuous helical surface keeps the spring to one draw call.
+      const xyz = [],
+        indices = [];
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        for (let j = 0; j < 10; j++) {
+          const q = (j * tau) / 10;
+          const radial = 1 + (0.011 * Math.cos(q)) / 0.091;
+          xyz.push(p.x * radial, p.y + 0.011 * Math.sin(q), p.z * radial);
+          const a = i * 10 + j,
+            b = i * 10 + ((j + 1) % 10);
+          if (i > 0) indices.push(a, b, a - 10, b, b - 10, a - 10);
+        }
       }
+      const helix = new T.BufferGeometry();
+      helix.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+      helix.setIndex(indices);
+      helix.computeVertexNormals();
+      tools.add(
+        helix,
+        n > 2 ? "anodised" : n ? "red" : "black",
+        0,
+        0,
+        0,
+        stand,
+      );
     }
     if (n > 2)
       for (let i = 0; i < 3; i++)
@@ -401,70 +407,274 @@ export function bench(scene, tools, config) {
   block("black", 0, 0.235, 0.459, 1.21, 0.106, 0.092);
   for (let j = 0; j < 35; j++)
     block("disc", -0.56 + j * 0.033, 0.289, 0.459, 0.012, 0.008, 0.07, 0.002);
-  const engine = m.engine || 0;
-  block("disc", -0.153, 0.17, 0, 0.572, 0.262, 0.795, 0.053);
-  for (let i = 0; i < 2; i++) {
-    const x = -0.279 + i * 0.198;
-    block(
-      engine >= 2 ? "anodised" : id === "r33" ? "red" : "black",
-      x,
-      0.331,
-      -0.035,
-      0.17,
-      0.113,
-      0.689,
-      0.04,
-    );
-    for (let j = 0; j < 6; j++)
-      cylinder(
+  // These are mechanical cutaways, not factory engine scans. Bank count,
+  // cylinder count, placement and induction follow the selected car.
+  const engine = m.engine || 0,
+    turbo = m.turbo || 0;
+  const is = (...ids) => ids.includes(id);
+  const v8 = is("mustang", "camaro", "m3", "xk8", "corvette", "vantage");
+  const v6 = is("challenger", "350z", "clk", "406");
+  const straightSix = is("r33", "e46");
+  const vee = v8 || v6;
+  const inlineFour = !vee && !straightSix;
+  const cylinders = v8 ? 8 : v6 || straightSix ? 6 : 4;
+  const transverse = (inlineFour && id !== "mgb") || id === "406";
+  const core = new T.Group();
+  stand.add(core);
+  core.position.set(-0.179, 0.195, -0.006);
+  if (transverse) core.rotation.y = Math.PI / 2;
+  const { block: part, cylinder: bore, loop: bead } = toolkit(core, tools);
+  const len = straightSix ? 0.747 : v8 ? 0.656 : 0.551;
+  const wide = vee ? 0.562 : 0.391;
+  const count = vee ? cylinders / 2 : cylinders;
+  const colour =
+    engine >= 5
+      ? "bronze"
+      : engine >= 2
+        ? "anodised"
+        : is("r33", "corvette")
+          ? "filter"
+          : is("mgb", "350z", "e46", "tt")
+            ? "disc"
+            : "black";
+  part("disc", 0, -0.033, 0, wide, 0.242, len, 0.043);
+  part("ceramic", 0, -0.119, 0, wide + 0.022, 0.074, len + 0.025, 0.03);
+  const pos = (j) => ((j + 0.5) / count - 0.5) * (len - 0.052);
+  const span = vee ? 0.208 : 0.103;
+  for (const side of [-1, 1]) {
+    const x = span * side;
+    part("rubber", x, 0.086, 0, 0.201, 0.063, len - 0.016, 0.023).rotation.z =
+      vee ? -side * 0.36 : 0;
+    part(colour, x, 0.139, 0, 0.185, 0.113, len - 0.029, 0.036).rotation.z = vee
+      ? -side * 0.36
+      : 0;
+    for (let j = 0; j < count; j++) {
+      const z = pos(j);
+      bore(
         "chrome",
-        x,
-        0.392,
-        -0.304 + j * 0.104,
-        0.011,
+        x + side * 0.047,
+        0.195 - (vee ? 0.018 : 0),
+        z,
+        0.009,
         0.012,
         "y",
-        0.011,
+        0.009,
         6,
       );
+      if (vee) {
+        part("rubber", x - side * 0.047, 0.214, z, 0.048, 0.033, 0.051, 0.012);
+        bore("chrome", side * 0.102, 0.173, z, 0.033, 0.122, "x");
+      }
+    }
+    part(
+      engine > 1 ? "chrome" : "ceramic",
+      x,
+      0.196,
+      0,
+      0.012,
+      0.009,
+      len - 0.118,
+      0.004,
+    );
   }
-  for (let i = 0; i < 5; i++)
-    block("chrome", -0.18, 0.391, -0.16 + i * 0.05, 0.042, 0.008, 0.023);
-  block("rubber", -0.153, 0.289, 0.312, 0.422, 0.137, 0.147, 0.043);
-  for (let j = 0; j < engine; j++)
-    block("bronze", -0.309 + j * 0.055, 0.36, 0.315, 0.019, 0.017, 0.11);
-  const turbo = m.turbo || 0;
-  const twins = id === "r33" && turbo < 4;
+  if (vee) {
+    part(
+      engine > 2 ? "chrome" : "ceramic",
+      0,
+      0.188,
+      0,
+      0.148,
+      0.121,
+      len - 0.103,
+      0.052,
+    );
+    for (let j = 0; j < count; j++) {
+      part(
+        engine > 3 ? "anodised" : "disc",
+        0,
+        0.246,
+        pos(j),
+        0.166,
+        0.018,
+        0.023,
+        0.007,
+      );
+    }
+  } else {
+    part("rubber", 0, 0.174, 0, 0.078, 0.042, len - 0.081);
+    for (let j = 0; j < count; j++)
+      part("ceramic", 0, 0.197, pos(j), 0.054, 0.022, 0.041, 0.007);
+    if (id === "mgb") {
+      bore("chrome", 0, 0.222, -0.096, 0.081, 0.036);
+      bore("black", 0, 0.247, -0.096, 0.023, 0.021);
+    }
+  }
+  bore("black", -span, 0.212, -len * 0.326, 0.036, 0.039);
+  bead("chrome", -span, 0.231, -len * 0.326, 0.029, 0.002, "y");
+  part("amber", -span, 0.233, -len * 0.326, 0.035, 0.006, 0.008, 0.002);
+  for (const x of [-0.093, 0.087]) {
+    bore("black", x, 0.012, len * 0.5, 0.078, 0.043, "z");
+    bead("disc", x, 0.012, len * 0.5 + 0.024, 0.054, 0.008, "z");
+    bore("chrome", x, 0.012, len * 0.5 + 0.024, 0.013, 0.014, "z", 0.013, 6);
+  }
+  if (engine) {
+    const rail = engine >= 4 ? "bronze" : "disc";
+    part(rail, 0, 0.087, -len * 0.5 - 0.017, wide * 0.89, 0.073, 0.058, 0.013);
+    for (let j = 0; j < engine; j++) {
+      const dx = (j - 0.5 * (engine - 1)) * 0.052;
+      part(
+        engine === 1 ? "amber" : "anodised",
+        dx,
+        0.131,
+        -len * 0.5 - 0.017,
+        0.025,
+        0.032,
+        0.041,
+        0.004,
+      );
+    }
+    if (engine >= 3) {
+      bore("disc", 0, 0.27, 0.128, 0.014, 0.78, "x");
+      for (const s of [-1, 1]) {
+        bore("bronze", s * 0.345, 0.27, 0.128, 0.021, 0.051, "x");
+        bore("rubber", s * 0.371, 0.159, 0.128, 0.022, 0.242);
+      }
+    }
+  }
+  // Coolant reservoir and wiring occupy the free corner of the cutaway.
+  block("ceramic", -0.581, 0.154, 0.27, 0.159, 0.174, 0.23, 0.025);
+  block("black", -0.581, 0.246, 0.27, 0.17, 0.038, 0.241, 0.012);
+  for (const s of [-1, 1]) {
+    cylinder(
+      s < 0 ? "filter" : "disc",
+      -0.581,
+      0.277,
+      0.27 + s * 0.081,
+      0.022,
+      0.031,
+    );
+    cylinder(
+      "chrome",
+      -0.581,
+      0.294,
+      0.27 + s * 0.081,
+      0.011,
+      0.01,
+      "y",
+      0.011,
+      6,
+    );
+  }
+  block("porcelain", 0.579, 0.148, 0.256, 0.103, 0.161, 0.161, 0.026);
+  cylinder("anodised", 0.579, 0.24, 0.256, 0.041, 0.029);
+  const twins = id === "r33" && turbo < 4 && engine < 5;
+  const supercharger =
+    turbo === 4 && is("mustang", "350z", "e46", "corvette", "m3");
   const boosted =
-    twins ||
-    id === "r33" ||
-    turbo >= 4 ||
-    ["tt", "laguna", "rcz", "mini", "alpine"].includes(id);
-  if (boosted)
+    id === "r33" || turbo >= 4 || is("tt", "laguna", "rcz", "mini", "alpine");
+  cylinder("disc", 0.189, 0.183, -0.243, 0.05, 0.419, "x");
+  if (supercharger) {
+    block("disc", 0.321, 0.213, -0.211, 0.298, 0.15, 0.323, 0.038);
+    for (let j = 0; j < 2; j++) {
+      const x = 0.26 + j * 0.116;
+      cylinder("chrome", x, 0.27, -0.22, 0.078, 0.312, "z");
+      cylinder("black", x, 0.27, -0.048, 0.056, 0.032, "z");
+      loop("bronze", x, 0.27, -0.031, 0.041, 0.006, "z");
+      cylinder("chrome", x, 0.27, -0.023, 0.012, 0.023, "z", 0.012, 6);
+    }
+    for (let j = 0; j < 7; j++)
+      block(
+        "disc",
+        0.317,
+        0.343,
+        -0.351 + j * 0.043,
+        0.201,
+        0.018,
+        0.02,
+        0.007,
+      );
+  } else if (boosted) {
     for (let i = 0; i < (twins ? 2 : 1); i++) {
-      let x = twins ? 0.224 + i * 0.22 : 0.337,
-        r = (twins ? 0.073 : 0.112) + turbo * 0.005;
-      loop("disc", x, 0.251, -0.207, r, 0.036, "y");
-      cylinder("black", x, 0.247, -0.207, r * 0.76, 0.049);
-      for (let j = 0; j < 10; j++) {
-        const a = (tau * j) / 10;
+      const x = twins ? 0.227 + i * 0.222 : 0.337;
+      const r = (twins ? 0.071 : 0.098) + turbo * 0.005;
+      const z = -0.228;
+      cylinder("ceramic", x, 0.179, z, r + 0.016, 0.121);
+      loop(turbo === 6 ? "bronze" : "disc", x, 0.251, z, r, 0.032, "y");
+      loop("chrome", x, 0.271, z, r - 0.023, 0.007, "y");
+      cylinder("black", x, 0.248, z, r * 0.802, 0.043);
+      for (let j = 0; j < 10 + turbo; j++) {
+        const a = (tau * j) / (10 + turbo);
         block(
           "chrome",
-          x + Math.cos(a) * r * 0.36,
-          0.273,
-          -0.207 + Math.sin(a) * r * 0.36,
-          r * 0.69,
-          0.023,
-          0.009,
+          x + Math.cos(a) * r * 0.398,
+          0.274,
+          z + Math.sin(a) * r * 0.398,
+          r * 0.655,
+          0.021,
+          0.008,
           0.003,
-        ).rotation.y = -a + 0.33;
+        ).rotation.y = -a + 0.49;
       }
-      cylinder("chrome", x, 0.288, -0.207, 0.019, 0.031);
+      cylinder("chrome", x, 0.291, z, 0.018, 0.028);
+      cylinder("bronze", x, 0.308, z, 0.009, 0.014, "y", 0.009, 6);
+      cylinder("disc", x - 0.6 * r, 0.232, z + 0.093, r * 0.365, 0.195, "z");
+      cylinder(
+        turbo >= 2 ? "anodised" : "rubber",
+        x - 0.6 * r,
+        0.232,
+        z + 0.185,
+        r * 0.391,
+        0.046,
+        "z",
+      );
     }
-  else
-    for (let i = 0; i < 4; i++)
-      cylinder("disc", 0.146 + i * 0.085, 0.226, -0.244, 0.032, 0.265, "z");
-  cylinder("rubber", 0.343, 0.259, -0.025, 0.057, 0.246, "z");
+  } else {
+    const n = vee ? count : Math.min(6, cylinders);
+    for (let i = 0; i < n; i++) {
+      const x = 0.169 + 0.306 * ((i + 0.5) / n);
+      const r = Math.min(0.045, 0.138 / n) + turbo * 0.003;
+      cylinder(
+        turbo === 2 ? "bronze" : "disc",
+        x,
+        0.223,
+        -0.242,
+        r,
+        0.239,
+        "z",
+      );
+      loop("chrome", x, 0.223, -0.116, r, 0.006, "z");
+    }
+    cylinder(
+      turbo === 1 ? "anodised" : "black",
+      0.314,
+      0.218,
+      -0.128,
+      0.052,
+      0.361,
+      "x",
+    );
+    if (turbo === 3) {
+      cylinder("anodised", 0.314, 0.304, -0.214, 0.018, 0.353, "x");
+      for (let i = 0; i < n; i++)
+        cylinder(
+          "bronze",
+          0.169 + 0.306 * ((i + 0.5) / n),
+          0.27,
+          -0.214,
+          0.015,
+          0.074,
+        );
+    }
+  }
+  cylinder(
+    turbo > 4 ? "anodised" : "rubber",
+    0.343,
+    0.259,
+    -0.025,
+    0.057,
+    0.246,
+    "z",
+  );
   for (let i = 0; i < 5; i++)
     cylinder("chrome", 0.343, 0.259, -0.072 + i * 0.031, 0.061, 0.009, "z");
   const f = m.intake || 0;

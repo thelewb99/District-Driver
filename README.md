@@ -1,25 +1,25 @@
-# Drag District · 3D garage preview
+# Drag District
 
-Run `python3 -m http.server 8080` in the project directory and open http://localhost:8080. A static host can serve the directory as-is over HTTPS. The game requires WebGL 2. The GLB, renderer and material textures use no paid services or external runtime requests.
+[Play Drag District](https://district-driver.onrender.com) on a phone or desktop. Choose a free starter from five countries and spend £1,800 on upgrades. Select **All 20 cars** or **Cars** to visit the dealership. Each test drive gives you £75,000 of temporary credit. Exit or reload to return to your own career.
 
-Select **R33 · Try the garage and race without saving** on the country screen or in Cars. Test credit disappears when you exit or reload. A regular career continues to use the origin's dragDistrictV2 local storage key. Buying a part commits it to the active vehicle. Preview changes are discarded when a race starts.
+## Driving and building
 
-## Render checks
+- Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
+- Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
+- Tap 16 times before launch for full boost. Tap again when the needle reaches the green zone for each shift. On desktop use Space. Beat all 12 rivals to complete the ladder.
+- Saves use dragDistrictV2 in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
 
-![R33 comparison](review/r33.jpg)
+## Vehicle gallery
 
-The modified car has a Liberty Walk-inspired package, six-spoke alloys, a two-step rim increase, lowered suspension, metallic blue paint, gold rims and a woven carbon bonnet. The screenshot series uses a test career in Chromium at 390 × 844. The showroom and race use saved parts. One WebGL context draws each view, and the race caches the lit side projection with a separate spoke layer. The launch timer waits for both cars.
+![All 20 cars in the WebGL garage](review/roster.jpg)
 
-![Roster studies](review/roster.jpg)
-
-Only the R33 uses an imported asset. The other 19 cars use procedural surfaces with individual body profiles, dimensions, greenhouse stations and feature selections. These are development models. They still need more accurate glass, panel transitions, lights, fascia and trim. The source R33 already carries modified bodywork. The factory option retains some of that styling. Wheel designs, materials and add-on parts are approximations. Kit and component names from the existing catalogue need further part-by-part fitment review. Avoid treating them as an ordering guide.
+Nine cars use adapted GLBs and eleven use hand-built surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
 ## Development
 
-- index.html contains the game, catalogue, save migration, controls and race simulation.
-- studio.js owns the shared 3D build, orbit controls, materials and track projections.
-- sw.js caches the app shell and the model on demand. Change the cache version with each release.
-- tests/smoke.py uses Python Playwright. Install Playwright and its Chromium browser, then run `python tests/smoke.py`. Set CHROMIUM to an installed browser path if needed. This uses an isolated browser profile. Run a physical iPhone Safari performance and touch pass before release.
+Run `python3 -m http.server 8080` and visit http://localhost:8080. The game is static and self-contained. A software renderer handles browsers without WebGL 2. On HTTPS or localhost the service worker caches the shell and downloaded car files. Bump the version in sw.js whenever changing the shell.
+
+With Python Playwright and Chromium installed run `python3 tests/smoke.py` and `python3 tests/dealership.py`. Set CHROMIUM for a custom browser executable. Both use isolated profiles.
 
 ## Credits and references
 
@@ -32,3 +32,16 @@ Only the R33 uses an imported asset. The other 19 cars use procedural surfaces w
 In Tuning or Body parts, select a category and use the arrows below the close-up to compare the options before buying. Full car switches back to the fitted exterior with preview changes. Inspection poses never carry into gameplay. The inspection.js module builds the brakes and illustrates internal assemblies. Internal cutaways are shared visual interpretations across the roster. ECU and other software changes are represented schematically.
 
 ![Brake and filter close-ups](review/inspection.jpg)
+
+## Additional models
+
+These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) assets include original source metadata. Adaptations include mesh cleanup, scaling, replacement wheels, paint regions and trim.
+
+- [TT by David_Holiday](https://sketchfab.com/3d-models/audi-tt-unmarked-unit-e2845188a708499fb44a8e5918bbbdd6)
+- [350Z by David_Holiday](https://sketchfab.com/3d-models/nissan-350z-18c081f765854d249bb8dc580a1e9f7c)
+- [CELICA by iammoney45](https://sketchfab.com/3d-models/2002-toyota-celica-9cb69481170c498b8c97d40e6d54ce13)
+- [CHALLENGER by ChristopherLivett](https://sketchfab.com/3d-models/cobra-kai-2009-dodge-challenger-e974ee4648df43d2846cb39179e8e3b8)
+- [E46 by Márcio Meireles](https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497)
+- [MGB by Ulysse Mauger](https://sketchfab.com/3d-models/mgb-gt-e2b15244d80d405bbbc4fefbc00d36f6)
+- [CORVETTE by SamTrav](https://sketchfab.com/3d-models/c6-corvette-90ec23ca50104ad5946377518ec6eeca)
+- [M3 by David_Holiday](https://sketchfab.com/3d-models/bmw-m3-e92-5d5d35f670b9460bbd7fbd725f0bd114)

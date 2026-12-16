@@ -1,12 +1,16 @@
-const version = "drag-district-studio-2";
+const version = "drag-district-studio-5";
 const shell = [
   "./",
   "./index.html",
   "./studio.js",
+  "./software.js",
+  "./coachwork.js",
+  "./models.js",
   "./inspection.js",
   "./three.js",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./icon-192.png",
 ];
 self.addEventListener("install", (e) =>
   e.waitUntil(
@@ -35,6 +39,7 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   const mesh =
+    path.pathname.endsWith(".glb") ||
     path.href === new URL("./r33-district.glb", self.location.href).href;
   if (
     !mesh &&
