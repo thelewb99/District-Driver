@@ -9,6 +9,14 @@
 - Tap 16 times before launch for full boost. Tap again when the needle reaches the green zone for each shift. On desktop use Space. Beat all 12 rivals to complete the ladder.
 - Saves use dragDistrictV2 in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
 
+## Underground meets
+
+Win a race to get your first invite from the defeated driver. After that the next invite arrives after two to four wins. Join from the results or garage before the next launch. Fitted parts and paint count towards your opening score and crowd size. Hold the rev button or Space, then release inside the moving green target. Each of five attempts earns £1, £5 or £10. A strict first place earns a 5% speed boost for the next race. Launching uses it even if you quit afterwards. Meets, wins and scores are tracked in Stats.
+
+A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
+
+![C2 meet after five revs](review/meet.png)
+
 ## Vehicle gallery
 
 ![All 20 cars in the WebGL garage](review/roster.jpg)

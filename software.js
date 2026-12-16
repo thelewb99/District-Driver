@@ -169,12 +169,27 @@ export function softwareRenderer(canvas) {
               const k = at * 4;
               let brightness = 1;
               if (map) {
-                const s = q * v[a + 6] + u * v[b + 6] + t * v[c + 6],
-                  f = q * v[a + 7] + u * v[b + 7] + t * v[c + 7];
+                const basic = m.isMeshBasicMaterial;
+                // Perspective-correct the large garage wall and floor textures.
+                const k0 = 1 + (2 * camera.near) / (camera.far - camera.near);
+                const A = basic ? (q * (k0 - v[a + 2])) / (k0 - z) : q,
+                  B = basic ? (u * (k0 - v[b + 2])) / (k0 - z) : u,
+                  C = 1 - A - B;
+                const s = A * v[a + 6] + B * v[b + 6] + C * v[c + 6],
+                  f =
+                    (A * v[a + 7] + B * v[b + 7] + C * v[c + 7]) *
+                    (basic && m.map.flipY ? -1 : 1);
                 const r =
                   4 *
                   (Math.floor((s - Math.floor(s)) * map.w) +
                     map.w * Math.floor((f - Math.floor(f)) * map.h));
+                if (basic) {
+                  out[k] = map.data[r];
+                  out[k + 1] = map.data[r + 1];
+                  out[k + 2] = map.data[r + 2];
+                  out[k + 3] = 255;
+                  continue;
+                }
                 brightness = 0.06 + map.data[r] / 255;
               }
               const alpha = out[k + 3] ? opacity : 1;
@@ -191,7 +206,12 @@ export function softwareRenderer(canvas) {
       }
       scene.traverseVisible((o) => {
         if (!o.isMesh || !o.layers.test(camera.layers)) return;
-        if (o.material.isMeshBasicMaterial && o.material.map) shadow = o;
+        if (
+          o.material.isMeshBasicMaterial &&
+          o.material.map &&
+          o.material.transparent
+        )
+          shadow = o;
         else if (o.material.transparent) transparent.push(o);
         else mesh(o);
       });

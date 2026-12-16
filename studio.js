@@ -1,5 +1,7 @@
 import { softwareRenderer } from "./software.js";
 import { coachwork, sample } from "./coachwork.js";
+import { coachwork as british } from "./british.js";
+import { coachwork as sports } from "./sport.js";
 import { fit } from "./models.js";
 import {
   tyreTread,
@@ -487,7 +489,12 @@ function build(config, base) {
         obj.userData.original = mat === original;
       }
     } else {
-      coachwork({
+      const shell = ["mini", "xk8", "vantage"].includes(id)
+        ? british
+        : ["mustang", "camaro", "crz", "clk"].includes(id)
+          ? sports
+          : coachwork;
+      shell({
         add,
         material,
         body,
@@ -535,6 +542,186 @@ function build(config, base) {
       }
     }
     const lb = skyline && m.front === 5;
+    // Door reveals sampled against the two imported shells.
+    if (id === "tt" || id === "350z") {
+      const line =
+        id === "tt"
+          ? [
+              [0.7512, 0.948, 0.664],
+              [0.8005, 0.9176, 0.675],
+              [0.8411, 0.8871, 0.686],
+              [0.8622, 0.8567, 0.697],
+              [0.878, 0.8263, 0.708],
+              [0.8817, 0.7959, 0.719],
+              [0.8858, 0.7654, 0.73],
+              [0.8899, 0.735, 0.741],
+              [0.8934, 0.704, 0.7426],
+              [0.8953, 0.673, 0.7443],
+              [0.8969, 0.642, 0.7459],
+              [0.8978, 0.611, 0.7475],
+              [0.8987, 0.58, 0.7492],
+              [0.9, 0.549, 0.7508],
+              [0.9019, 0.518, 0.7525],
+              [0.9038, 0.487, 0.7541],
+              [0.9063, 0.456, 0.7557],
+              [0.9074, 0.425, 0.7574],
+              [0.9086, 0.394, 0.759],
+              [0.9086, 0.3673, 0.74],
+              [0.9078, 0.3407, 0.721],
+              [0.9064, 0.314, 0.702],
+              [0.9077, 0.3139, 0.6683],
+              [0.909, 0.3138, 0.6346],
+              [0.9103, 0.3137, 0.6009],
+              [0.9114, 0.3135, 0.5673],
+              [0.9109, 0.3134, 0.5336],
+              [0.9104, 0.3133, 0.4999],
+              [0.91, 0.3132, 0.4662],
+              [0.9095, 0.3131, 0.4325],
+              [0.909, 0.313, 0.3988],
+              [0.9085, 0.3129, 0.3651],
+              [0.9081, 0.3127, 0.3315],
+              [0.9076, 0.3126, 0.2978],
+              [0.9071, 0.3125, 0.2641],
+              [0.9066, 0.3124, 0.2304],
+              [0.9056, 0.3123, 0.1967],
+              [0.9046, 0.3122, 0.163],
+              [0.9036, 0.3121, 0.1293],
+              [0.9026, 0.3119, 0.0957],
+              [0.9022, 0.3118, 0.062],
+              [0.9018, 0.3117, 0.0283],
+              [0.9014, 0.3116, -0.0054],
+              [0.901, 0.3115, -0.0391],
+              [0.9006, 0.3114, -0.0728],
+              [0.9002, 0.3113, -0.1065],
+              [0.8998, 0.3111, -0.1401],
+              [0.8994, 0.311, -0.1738],
+              [0.899, 0.3109, -0.2075],
+              [0.8986, 0.3108, -0.2412],
+              [0.8982, 0.3107, -0.2749],
+              [0.8978, 0.3106, -0.3086],
+              [0.8975, 0.3105, -0.3423],
+              [0.8971, 0.3103, -0.3759],
+              [0.8967, 0.3102, -0.4096],
+              [0.8963, 0.3101, -0.4433],
+              [0.8959, 0.31, -0.477],
+              [0.898, 0.3212, -0.5022],
+              [0.9001, 0.3325, -0.5275],
+              [0.9022, 0.3438, -0.5527],
+              [0.9044, 0.355, -0.578],
+              [0.9089, 0.3869, -0.5861],
+              [0.9109, 0.4187, -0.5943],
+              [0.9035, 0.4506, -0.6024],
+              [0.8917, 0.4824, -0.6106],
+              [0.8894, 0.5143, -0.6187],
+              [0.8887, 0.5461, -0.6269],
+              [0.8877, 0.578, -0.635],
+              [0.8868, 0.6114, -0.6379],
+              [0.8862, 0.6449, -0.6407],
+              [0.8854, 0.6783, -0.6436],
+              [0.8841, 0.7117, -0.6464],
+              [0.8825, 0.7451, -0.6493],
+              [0.8807, 0.7786, -0.6521],
+              [0.8773, 0.812, -0.655],
+              [0.8743, 0.8415, -0.6497],
+              [0.8616, 0.871, -0.6443],
+              [0.8358, 0.9005, -0.639],
+              [0.8087, 0.93, -0.6337],
+              [0.775, 0.9595, -0.6283],
+            ]
+          : [
+              [0.7839, 0.928, 0.554],
+              [0.7955, 0.9033, 0.57],
+              [0.8062, 0.8786, 0.586],
+              [0.8168, 0.8539, 0.602],
+              [0.8283, 0.8291, 0.618],
+              [0.8389, 0.8044, 0.634],
+              [0.8482, 0.7797, 0.65],
+              [0.8577, 0.755, 0.666],
+              [0.8661, 0.7234, 0.6657],
+              [0.8745, 0.6918, 0.6653],
+              [0.8763, 0.6603, 0.665],
+              [0.8775, 0.6287, 0.6647],
+              [0.8781, 0.5971, 0.6643],
+              [0.8785, 0.5655, 0.664],
+              [0.8779, 0.5339, 0.6637],
+              [0.8775, 0.5023, 0.6633],
+              [0.876, 0.4708, 0.663],
+              [0.8746, 0.4392, 0.6627],
+              [0.8708, 0.4076, 0.6623],
+              [0.867, 0.376, 0.662],
+              [0.8682, 0.3577, 0.6367],
+              [0.8667, 0.3393, 0.6113],
+              [0.8573, 0.321, 0.586],
+              [0.8584, 0.321, 0.5524],
+              [0.8592, 0.3211, 0.5187],
+              [0.8599, 0.3211, 0.4851],
+              [0.8607, 0.3211, 0.4514],
+              [0.8613, 0.3212, 0.4178],
+              [0.862, 0.3212, 0.3841],
+              [0.8627, 0.3212, 0.3505],
+              [0.8634, 0.3213, 0.3168],
+              [0.864, 0.3213, 0.2832],
+              [0.8646, 0.3213, 0.2495],
+              [0.8652, 0.3214, 0.2159],
+              [0.8656, 0.3214, 0.1823],
+              [0.8657, 0.3214, 0.1486],
+              [0.8659, 0.3215, 0.115],
+              [0.866, 0.3215, 0.0813],
+              [0.8664, 0.3215, 0.0477],
+              [0.8665, 0.3215, 0.014],
+              [0.8666, 0.3216, -0.0196],
+              [0.8666, 0.3216, -0.0533],
+              [0.8664, 0.3216, -0.0869],
+              [0.866, 0.3217, -0.1205],
+              [0.8657, 0.3217, -0.1542],
+              [0.8654, 0.3217, -0.1878],
+              [0.865, 0.3218, -0.2215],
+              [0.8644, 0.3218, -0.2551],
+              [0.8638, 0.3218, -0.2888],
+              [0.8631, 0.3219, -0.3224],
+              [0.863, 0.3219, -0.3561],
+              [0.8734, 0.3219, -0.3897],
+              [0.8729, 0.322, -0.4234],
+              [0.8716, 0.322, -0.457],
+              [0.8732, 0.336, -0.4837],
+              [0.8746, 0.35, -0.5103],
+              [0.876, 0.364, -0.537],
+              [0.8804, 0.3952, -0.5475],
+              [0.8826, 0.4264, -0.5579],
+              [0.8848, 0.4575, -0.5684],
+              [0.8791, 0.4887, -0.5788],
+              [0.8866, 0.5199, -0.5893],
+              [0.887, 0.5511, -0.5997],
+              [0.8863, 0.5823, -0.6102],
+              [0.8857, 0.6135, -0.6206],
+              [0.8838, 0.6446, -0.6311],
+              [0.8811, 0.6758, -0.6415],
+              [0.8776, 0.707, -0.652],
+              [0.8307, 0.7409, -0.6513],
+              [0.8127, 0.7747, -0.6506],
+              [0.7961, 0.8086, -0.6499],
+              [0.7832, 0.8424, -0.6491],
+              [0.7744, 0.8763, -0.6484],
+              [0.7656, 0.9101, -0.6477],
+            ];
+      for (const sign of sides)
+        surface("rubber", line.length - 1, 1, (u, v) => {
+          const i = Math.round(u * (line.length - 1)),
+            [x, y, z] = line[i];
+          const a = line[Math.max(0, i - 1)],
+            b = line[Math.min(line.length - 1, i + 1)];
+          const dy = b[1] - a[1],
+            dz = b[2] - a[2],
+            r = ((v - 0.5) * 0.006) / Math.hypot(dy, dz);
+          const axle = z < 0 ? 1 : 0;
+          const offset =
+            flare(axle) *
+            clamp((x - 0.59) * 5, 0, 1) *
+            clamp((0.96 - y) * 4, 0, 1) *
+            clamp((0.83 - Math.abs(z - axles[axle])) * 3, 0, 1);
+          return [sign * (x + 0.004 + offset), y + dz * r, z - dy * r];
+        });
+    }
     if (id === "tt") {
       for (const sign of sides) {
         surface("glass", 20, 8, (u, v) => {
@@ -1258,9 +1445,32 @@ function build(config, base) {
         ]);
         // Taper, sweep, dish and fork of each painted spoke vary by design.
         const wire = !design && id === "mgb";
+        // Stock wheel patterns: count, spoke half-width, sweep and optional fork.
+        const stock =
+          !design &&
+          {
+            mini: [8, 0.019, 0.026],
+            xk8: [10, 0.014, -0.041],
+            vantage: [7, 0.011, 0.02, 0.126],
+            mustang: [5, 0.034, 0.012],
+            camaro: [5, 0.031, 0.137],
+            challenger: [5, 0.028, 0, 0.113],
+            crz: [5, 0.014, 0.093, 0.201],
+            celica: [6, 0.021, 0.032],
+            "350z": [6, 0.025, 0.015],
+            e46: [7, 0.011, 0.013, 0.124],
+            m3: [5, 0.014, 0.004, 0.175],
+            tt: [9, 0.015, 0.023],
+            clk: [7, 0.022, 0.057],
+            rcz: [5, 0.014, 0.16, 0.249],
+            laguna: [10, 0.016, 0.13],
+            406: [6, 0.028, 0.003],
+            alpine: [8, 0.009, 0.097, 0.14],
+            corvette: [5, 0.024, -0.07],
+          }[id];
         const n =
           [
-            skyline ? 5 : wire ? 28 : spec.sp,
+            skyline ? 5 : wire ? 28 : stock?.[0] || spec.sp,
             6,
             5,
             5,
@@ -1274,11 +1484,11 @@ function build(config, base) {
             8,
             15,
           ][design] || 5;
-        const split = [3, 4, 6, 7, 10].includes(design) || wire;
+        const split = [3, 4, 6, 7, 10].includes(design) || wire || stock?.[3];
         const w = wire
           ? 0.0025
           : [
-              n > 7 ? 0.011 : 0.021,
+              stock?.[1] || (n > 7 ? 0.011 : 0.021),
               0.024,
               0.032,
               0.012,
@@ -1292,9 +1502,21 @@ function build(config, base) {
               0.019,
               0.008,
             ][design];
-        const slant = [0, 0.03, 0, 0, 0, 0.14, 0, 0, 0.065, 0.038, 0, 0.07, 0][
-          design
-        ];
+        const slant = [
+          stock?.[2] || 0,
+          0.03,
+          0,
+          0,
+          0,
+          0.14,
+          0,
+          0,
+          0.065,
+          0.038,
+          0,
+          0.07,
+          0,
+        ][design];
         const coords = [],
           indices = [],
           uvs = [];
@@ -1325,18 +1547,34 @@ function build(config, base) {
                 t *
                   (wire
                     ? 0.28 * (2 * v - 1)
-                    : design === 6
-                      ? 0.015 / r
-                      : design === 7 || design === 4
-                        ? 0.18 * (v - 0.18)
-                        : 0.025 + 0.175 * v);
+                    : stock?.[3]
+                      ? 0.024 + stock[3] * v ** 1.35
+                      : design === 6
+                        ? 0.015 / r
+                        : design === 7 || design === 4
+                          ? 0.18 * (v - 0.18)
+                          : 0.025 + 0.175 * v);
               const d =
                 hub +
                 0.005 +
                 (face - hub - 0.005 - (deep ? 0.029 : 0)) * Math.sin(v * 1.5);
               for (let q = 0; q < cross.length; q++) {
                 const [side, depth] = cross[q],
-                  offset = side * w * breadth;
+                  offset =
+                    side *
+                    w *
+                    breadth *
+                    (!stock
+                      ? 1
+                      : id === "mustang"
+                        ? 0.65 + 0.46 * Math.sin(PI * v)
+                        : id === "mini" || id === "406"
+                          ? 0.73 + 0.72 * v
+                          : id === "crz" || id === "rcz"
+                            ? 1.09 + 0.4 * Math.sin(v * PI)
+                            : id === "camaro"
+                              ? 1.31 - 0.48 * v
+                              : 1);
                 const index = coords.length / 3,
                   next =
                     index + (q === cross.length - 1 ? 1 - cross.length : 1);
@@ -1587,17 +1825,28 @@ function build(config, base) {
         (m.rear ? 0.016 : 0) +
         (m.diffuser ? 0.018 : 0) +
         (base ? 0 : 0.009);
-      const extension = base
-        ? id === "350z"
-          ? 0.03
-          : id === "challenger"
-            ? 0.043
-            : id === "mgb"
-              ? 0.038
-              : 0
-        : m.diffuser || m.rear
-          ? -0.006
-          : -0.037;
+      const stockInset = {
+        tt: 0.072,
+        xk8: 0.134,
+        vantage: 0.106,
+        rcz: 0.102,
+        laguna: 0.104,
+        406: 0.074,
+      };
+      const extension =
+        !n && !m.diffuser && !m.rear && stockInset[id]
+          ? -stockInset[id]
+          : base
+            ? id === "350z"
+              ? 0.03
+              : id === "challenger"
+                ? 0.043
+                : id === "mgb"
+                  ? 0.038
+                  : 0
+            : m.diffuser || m.rear
+              ? -0.006
+              : -0.037;
       const r = n
         ? [0, 0.052, 0.064, 0.066, 0.056, 0.051, 0.065][n]
         : id === "alpine"
@@ -1646,10 +1895,7 @@ function build(config, base) {
         if (n === 3) sleeve("anodised", r + 0.001, 0.022, 0.003, true);
       }
     }
-    if (
-      (m.spoiler && !(skyline && m.spoiler === 2)) ||
-      is("mustang", "camaro")
-    ) {
+    if (m.spoiler && !(skyline && m.spoiler === 2)) {
       const n = m.spoiler || 0;
       const low = skyline
         ? [6, 7].includes(n)
@@ -1858,11 +2104,11 @@ function draw(view) {
     : racing
       ? { angle: -1.57, elevation: 0.064, zoom: 1 }
       : role === "card"
-        ? { angle: 0.9, elevation: 0.17, zoom: 1 }
+        ? { angle: 0.817, elevation: 0.183, zoom: 1.033 }
         : mainOrbit;
   const { length, height, width, scene } = model;
   camera.aspect = w / h;
-  camera.fov = racing ? 12 : 26;
+  camera.fov = racing ? 12 : role === "card" ? 19 : 26;
   camera.updateProjectionMatrix();
   const span =
     length * Math.abs(Math.sin(angle)) + width * Math.abs(Math.cos(angle));
@@ -2094,4 +2340,84 @@ export function roll(time, player, ai) {
     if (v.model) {
       v.spin?.((v.role === "player" ? player : ai) * 29);
     }
+}
+
+// Use the garage's renderer and exact fitted meshes, with independent scene ownership.
+export async function meetStage(canvas, builds, carpark, addCrowd) {
+  await mount([]);
+  setup();
+  const [driver, ...parked] = await Promise.all(
+    builds.map(async (c) =>
+      build({ ...c, night: true }, await vehicleSource(c.id)),
+    ),
+  );
+  const scene = driver.scene;
+  const rig = new T.Group();
+  for (const child of [...scene.children])
+    if (child.isMesh || child.isGroup) rig.add(child);
+  scene.add(rig);
+  const park = new T.Group();
+  scene.add(park);
+  carpark(park);
+  const update = addCrowd(park);
+  parked.forEach((model, i) => {
+    const root = new T.Group();
+    for (const child of [...model.scene.children])
+      if (child.isMesh || child.isGroup) root.add(child);
+    root.position.set(...(i ? [2.68, 0, -0.16] : [-2.68, 0, -0.16]));
+    root.rotation.y = i ? -0.176 : 0.176;
+    scene.add(root);
+  });
+  const cam = new T.PerspectiveCamera(34, 1, 0.08, 52);
+  const c = canvas.getContext("2d");
+  scene.environmentIntensity = 1.04;
+  const fill = new T.DirectionalLight(0xdaeeff, 1.12);
+  fill.position.set(3, 4, 1);
+  scene.add(fill);
+  let last = -1;
+  return {
+    draw(t, count, rev) {
+      if (t - last < (renderer.software ? 0.105 : 0.032)) return;
+      last = t;
+      const w = Math.round(
+          Math.min(
+            canvas.clientWidth * Math.min(devicePixelRatio, 1.5),
+            renderer.software ? 445 : 960,
+          ),
+        ),
+        h = Math.round((w * canvas.clientHeight) / canvas.clientWidth);
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const a = Math.min(t / 3.6, 1),
+        left = (1 - a) ** 2;
+      rig.position.z = 5.2 * left;
+      rig.position.x = -1.45 * left ** 2;
+      rig.rotation.y = -0.355 * left;
+      rig.rotation.x = -0.009 * Math.sin(PI * a);
+      driver.body.rotation.z = 0.004 * rev * Math.sin(72 * t);
+      for (const wheel of driver.rotors)
+        wheel.rotation.x = rig.position.z / driver.R;
+      update(t, count, rev);
+      cam.aspect = w / h;
+      cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
+      cam.position.set(-0.94 * left, 1.24 + 0.26 * left, 9.65 + 3.3 * left);
+      cam.lookAt(rig.position.x * 0.8, 1.42 - 0.25 * left, rig.position.z);
+      cam.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      renderer.render(scene, cam);
+      c.clearRect(0, 0, w, h);
+      c.drawImage(renderer.domElement, 0, 0);
+    },
+    dispose() {
+      const maps = new Set();
+      park.traverse((o) => {
+        if (o.material?.map) maps.add(o.material.map);
+      });
+      maps.forEach((m) => m.dispose());
+      driver.dispose();
+    },
+  };
 }

@@ -1608,10 +1608,34 @@
       .showcase.afterhours {background:radial-gradient(ellipse at 55% 64%,#803ad94a,transparent 57%),linear-gradient(#070914,#121932 57%,#323952 58%,#090b1c 85%)}
       @media(max-width:375px){.tryrow button{font-size:12px;padding:8px 5px}.trial b{display:none}}
     </style>
-  </head>
+  <style>
+.invite{padding:15px;background:linear-gradient(110deg,#123246,#19233a);border:1px solid #31667d;border-radius:13px;margin:14px auto;max-width:440px;text-align:left}
+.invite p{margin:7px 0 12px;color:#e3f2fb}
+.invite .primary{background:#79e3ff;box-shadow:0 3px #357992;font-size:15px}
+.basement{max-width:790px;margin:0 auto;overflow:hidden}
+.meetHead,.meetLine,.board{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meetHead{padding:15px}.meetHead h2{margin:3px 0;font-size:21px}
+.meetHead button{padding:9px;font-size:12px}
+.meetView{position:relative;background:#101115}
+.meetView canvas{display:block;width:100%;aspect-ratio:1.62}
+#arrival{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 10px;background:#060d18db;border-radius:6px;text-align:center;width:max-content;max-width:90%}
+.meetBody{padding:14px;max-width:550px;margin:auto}
+.board{font-size:12px;text-align:center;color:var(--muted)}
+.board div{flex:1}.board strong{display:block;color:white;font-size:17px}.board .mine strong,#tips,.meetEnd b{color:var(--lime)}
+.meetLine{font-size:13px;margin:13px 0}
+#play{border-top:1px solid var(--line)}
+#tach{position:relative;height:23px;background:linear-gradient(90deg,#3d5266 0%,#475466 86%,#a9364a 96%);border-radius:6px}
+#zone,#tach i{position:absolute;inset-block:0;width:18.4%;background:var(--lime);border-radius:4px}
+#tach i{inset-block:-4px;width:5px;background:white;box-shadow:0 0 5px #000;transform:translateX(-50%)}
+#call,.meetEnd{text-align:center;font-size:13px;margin:14px 0}
+.meetEnd b{font-size:22px}#rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
+#leave{width:100%;margin-top:10px}
+</style>
+</head>
   <body>
     <main class="wrap" id="app"></main>
     <script type="module">
+      import { startMeet, styleScore } from "./meet.js";
       import { attribution } from "./models.js";
       import { labels } from "./inspection.js";
       import { mount, preset, roll } from "./studio.js";
@@ -2717,7 +2741,7 @@
           name,
           car: cars[i],
           speed: 0.935 + i * 0.038,
-          reward: 500 + i * 250,
+          reward: 425 + i * 210,
           color: palette[(i + 3) % palette.length],
         }));
         const basePaint = {
@@ -2736,7 +2760,9 @@
           glass: "#293e53",
           fenders: null,
         };
+        const racePay = index => Math.round(bots[index].reward*(index<S.tier?.67:1));
         const fresh = () => ({
+          invite:null, lastInvite:-1, meetBoost:false, meets:0, meetWins:0, meetBest:0,
           cash: 1800,
           tier: 0,
           wins: 0,
@@ -3780,6 +3806,28 @@
           );
         }
 
+        function inviteCard(){
+          if(!Number.isInteger(S.invite)||!bots[S.invite])return "";
+          return `<aside class="invite"><div class="kicker">MESSAGE FROM ${bots[S.invite].name.toUpperCase()}</div><p>“You got me on the strip. Fancy bringing that ${getCar(S.carId)[2]} down to C2? There’s a meet tonight.”</p><button class="primary" data-meet="join">JOIN THE MEET →</button><button class="secondary" data-meet="skip">Skip this meet</button></aside>`
+        }
+        function enterMeet(){
+          if(!Number.isInteger(S.invite)||tab==="meet")return;
+          const name=bots[S.invite].name;
+          tab="meet";preview=null;
+          document.body.dataset.screen=tab;
+          window.scrollTo(0,0);
+          const ids=["350z","tt","celica"].filter(id=>id!==S.carId).slice(0,2);
+          const builds=[config(null,"meet",S.carId,S),...ids.map(id=>{
+            const other=newBuild(id);other.paint.body="#e4e9ee";
+            return config(null,"meet",id,other)
+          })];
+          startMeet({host:$("#app"),builds,name,style:styleScore(S,newBuild(S.carId)),tier:Math.max(0,S.tier-1),
+            onReady(){S.invite=null;S.meets++;save()},
+            pay(amount){S.cash+=amount;save()},
+            finish(win,score){S.meetBest=Math.max(S.meetBest,score);if(win){S.meetWins++;S.meetBoost=true}save()},
+            leave(){tab="garage";notice=S.meetBoost?"Crowd boost ready · +5% speed on your next run.":"";render();window.scrollTo(0,0)}
+          })
+        }
         function garage() {
           const stockParts = newBuild(S.carId).parts;
           const fitted = parts.filter(
@@ -3788,7 +3836,7 @@
           const p = parts.find((x) => x[0] === selected) || parts[0],
             { mods, colors, fin } = previewConfig(),
             pow = power();
-          return `<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
+          return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
             ["front", "Front ¾"],
             ["side", "Side"],
             ["rear", "Rear ¾"],
@@ -3827,15 +3875,15 @@
                       return `<div class="option ${preview?.type === "part" && preview.key === p[0] && preview.value === i ? "previewing" : ""}"><div><b>${label}</b><small>${i === stockParts[p[0]] ? "Factory fitment" : p[2] === "body" && p[0] !== "exhaust" ? "Visual approximation" : `+${(p[5][i] * 100).toFixed(1)} performance points`}</small></div><div style="display:flex;gap:5px;align-items:center">${equipped ? "" : `<button class="secondary" style="padding:10px;font-size:11px" data-preview="${p[0]}:${i}">View</button>`}<button class="buy ${equipped ? "equipped" : owned ? "owned" : ""}" data-buy="${p[0]}:${i}" ${equipped ? "disabled" : ""}>${equipped ? "Fitted" : owned ? "Equip" : money(p[4][i])}</button></div></div>`;
                     })
                     .join("")}</div>`
-          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">NEXT RIVAL ${Math.min(S.tier + 1, 12)}/12</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(bots[Math.min(S.tier, 11)].reward)}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
+          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">NEXT RIVAL ${Math.min(S.tier + 1, 12)}/12</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}${S.meetBoost?" · +5% crowd boost":""}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
         }
         function opponents() {
-          return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>Beat each rival to unlock the next. Losing costs nothing, so practise your shifts. Replay defeated rivals any time to earn cash for your custom builds.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(b.reward)}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
+          return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>Beat each rival to unlock the next. Losing costs nothing, so practise your shifts. Replay defeated rivals any time to earn cash for your custom builds.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(racePay(i))}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
         }
         function profile() {
           const stock = newBuild(S.carId);
           const fitted = parts.filter(([key])=>S.parts[key]!==stock.parts[key]);
-          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div><p>Tap 16 times during the countdown to fill the four boost bars. Shift in green to gain speed. Amber holds your speed. Red or a missed shift slows you down. Each rival is faster, so tune your car and improve your timing.</p><button class="primary" data-action="race">RACE NEXT RIVAL</button></div>`;
+          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><p>Meets attended ${S.meets} · Meet wins ${S.meetWins} · Best ${S.meetBest} pts</p><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div><p>Tap 16 times during the countdown to fill the four boost bars. Shift in green to gain speed. Amber holds your speed. Red or a missed shift slows you down. Each rival is faster, so tune your car and improve your timing.</p><button class="primary" data-action="race">RACE NEXT RIVAL</button></div>`;
         }
         function render() {
           cancelAnimationFrame(paintFrame);
@@ -3882,7 +3930,7 @@
           const bot = bots[index];
           race = {
             bot,
-            tier: index,
+            tier: index, payout:racePay(index), crowdBoost:S.meetBoost,
             night: (S.wins + S.losses) % 2 === 1,
             roadOffset: 0,
             phase: "boost",
@@ -3925,7 +3973,7 @@
           raf = requestAnimationFrame(frame);
         }
         function raceUI() {
-          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>QUARTER-MILE STYLE</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / LAUNCH BOOST</div><h2 id="raceTitle">TAP FAST!</h2><p id="raceHint">16 taps fill all four boost bars. More boost = a faster launch.</p><div id="boostUI"><div class="boosts">${[1, 2, 3, 4].map((i) => `<div class="boost" id="b${i}">BOOST ${i}</div>`).join("")}</div><div class="timerbar"><i id="launchbar" style="width:100%"></i></div></div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>GREEN = SPEED UP</span></div></div><button class="tap" id="tap">TAP FOR BOOST</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
+          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>${race.crowdBoost ? "CROWD BOOST +5%" : "QUARTER-MILE STYLE"}</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / LAUNCH BOOST</div><h2 id="raceTitle">TAP FAST!</h2><p id="raceHint">16 taps fill all four boost bars. More boost = a faster launch.</p><div id="boostUI"><div class="boosts">${[1, 2, 3, 4].map((i) => `<div class="boost" id="b${i}">BOOST ${i}</div>`).join("")}</div><div class="timerbar"><i id="launchbar" style="width:100%"></i></div></div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>GREEN = SPEED UP</span></div></div><button class="tap" id="tap">TAP FOR BOOST</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
         }
         const DIST = 43,
           LAUNCH = 4;
@@ -3933,6 +3981,7 @@
         function go() {
           if (race.phase !== "boost") return;
           race.phase = "run";
+          if(race.crowdBoost || S.invite!==null){S.meetBoost=false;S.invite=null;save()}
           race.boost = Math.floor(race.taps / 4);
           race.delta = race.boost * 0.026;
           race.feedback = `${race.boost}/4 BOOST · GO!`;
@@ -4022,7 +4071,7 @@
             const ramp = 1 - Math.exp(-e / 2.4);
             const launch = 1 - Math.exp(-e / (2.4 - 0.05*race.boost -
               0.036*(S.parts.tyres || 0) - 0.024*(S.parts.gearbox || 0)));
-            race.speed = clamp(race.base + race.delta, 0.55, 1.48) * launch;
+            race.speed = clamp(race.base + race.delta, 0.55, 1.48) * launch * (race.crowdBoost ? 1.05 : 1);
             race.aiSpeed = (race.bot.speed + 0.012 * Math.sin(e * 1.5)) * ramp;
             race.roadOffset += race.speed * dt * 1250;
             const old = race.distance,
@@ -4166,8 +4215,12 @@
           race.win = win;
           cancelAnimationFrame(raf);
           if (win) {
-            S.cash += race.bot.reward;
+            S.cash += race.payout;
             S.wins++;
+            const gap = S.wins-S.lastInvite;
+            if(S.lastInvite<0 || gap>=4 || (gap>=2 && Math.random()<.42)){
+              S.invite=race.tier;S.lastInvite=S.wins;
+            }
             if (race.tier === S.tier) S.tier = Math.min(12, S.tier + 1);
             S.best =
               S.best === null ? race.elapsed : Math.min(S.best, race.elapsed);
@@ -4177,7 +4230,7 @@
           render();
         }
         function resultUI() {
-          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.bot.reward) : "£0"}</div><p>${race.win ? (S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p><div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div><button class="primary" data-action="race">${race.win ? "RACE NEXT RIVAL" : "TRY AGAIN"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
+          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div><button class="primary" data-action="race">${race.win ? "RACE NEXT RIVAL" : "TRY AGAIN"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
         }
         function showNotice(s) {
           notice = s;
@@ -4187,6 +4240,9 @@
           const b = e.target.closest("button");
           if (!b || b.disabled || b.id === "tap") return;
           const d = b.dataset;
+          if(tab==="meet")return;
+          if(d.meet==="join"){enterMeet();return}
+          if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
             location.reload();
             return;
@@ -4433,7 +4489,7 @@
               break;
             case "quit":
               if (
-                confirm("Quit this race? No cash or loss will be recorded.")
+                confirm(`Quit this race? No cash or loss will be recorded.${race.crowdBoost && race.phase==="run"?" Your crowd boost has been used.":""}`)
               ) {
                 cancelAnimationFrame(raf);
                 tab = "garage";

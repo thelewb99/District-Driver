@@ -1,0 +1,4581 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1119" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <title>Drag District · 3D Garage</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --bg: #0b1119;
+        --panel: #131d29;
+        --line: #293747;
+        --ink: #f0f6fc;
+        --muted: #9baec0;
+        --lime: #b8fa53;
+        --amber: #ffbf4c;
+        --red: #ff5e70;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 50% 0, #223348 0, transparent 52%),
+          var(--bg);
+        color: var(--ink);
+        font:
+          14px system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          Segoe UI,
+          sans-serif;
+        min-height: 100dvh;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--lime);
+        outline-offset: 3px;
+      }
+      .wrap {
+        max-width: 1050px;
+        margin: auto;
+        padding: 20px 16px 32px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .brand {
+        font-size: clamp(22px, 4vw, 32px);
+        font-weight: 1000;
+        font-style: italic;
+        letter-spacing: -1.8px;
+        line-height: 0.95;
+      }
+      .brand span {
+        color: var(--lime);
+      }
+      .kicker {
+        font-size: 10px;
+        letter-spacing: 2px;
+        color: var(--muted);
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+      .wallet {
+        border: 1px solid var(--line);
+        background: #111b26;
+        padding: 9px 13px;
+        border-radius: 12px;
+        text-align: right;
+        min-width: 108px;
+      }
+      .wallet strong {
+        font-size: 22px;
+        color: var(--lime);
+        font-variant-numeric: tabular-nums;
+      }
+      .wallet small {
+        display: block;
+        font-size: 10px;
+        color: var(--muted);
+        letter-spacing: 1px;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        background: #101923;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 5px;
+        margin-bottom: 14px;
+      }
+      .tabs button {
+        flex: 1;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        font-weight: 800;
+        color: var(--muted);
+        padding: 11px 5px;
+        white-space: nowrap;
+      }
+      .tabs button.active {
+        background: #293747;
+        color: white;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        background: linear-gradient(155deg, #192635, #111923);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .garage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+        gap: 14px;
+      }
+      .showcase {
+        position: relative;
+        background: radial-gradient(
+          ellipse at 50% 45%,
+          #31455a,
+          #121d2a 65%,
+          #0c131d
+        );
+        min-height: 245px;
+        overflow: hidden;
+      }
+      .showcase:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 59px,
+            #8ca2b010 60px 61px
+          ),
+          linear-gradient(0deg, #0a111b 0 15%, transparent 45%);
+        pointer-events: none;
+      }
+      .showcase svg {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: auto;
+        margin-top: 16px;
+      }
+      .model {
+        padding: 18px 18px 0;
+        position: relative;
+        z-index: 1;
+      }
+      .model h2 {
+        margin: 0;
+        font-size: 22px;
+        font-style: italic;
+        letter-spacing: -0.6px;
+      }
+      .model small {
+        color: var(--muted);
+      }
+      .tag {
+        display: inline-block;
+        border: 1px solid #51633c;
+        border-radius: 5px;
+        padding: 3px 7px;
+        color: var(--lime);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding: 14px;
+      }
+      .stat {
+        padding: 10px;
+        background: #0e1721;
+        border: 1px solid #273544;
+        border-radius: 10px;
+      }
+      .stat small {
+        display: block;
+        color: var(--muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+      }
+      .stat b {
+        font-size: 20px;
+        font-style: italic;
+      }
+      .bar {
+        height: 4px;
+        background: #263747;
+        border-radius: 5px;
+        margin-top: 7px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--lime);
+        border-radius: 5px;
+      }
+      .section {
+        padding: 16px;
+      }
+      .section h2,
+      .section h3 {
+        margin: 0 0 8px;
+      }
+      .section h3 {
+        font-size: 16px;
+      }
+      .section p {
+        color: var(--muted);
+        line-height: 1.45;
+        margin: 5px 0 12px;
+      }
+      .subtabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .subtabs button {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #101923;
+        color: var(--muted);
+        padding: 9px 8px;
+        flex: 1;
+        font-weight: 750;
+        font-size: 12px;
+      }
+      .subtabs button.active {
+        color: var(--lime);
+        border-color: #7aab39;
+        background: #25331c;
+      }
+      .category {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        max-height: 260px;
+        overflow: auto;
+        padding: 2px 3px 8px 0;
+      }
+      .part {
+        border: 1px solid var(--line);
+        background: #101923;
+        border-radius: 9px;
+        padding: 9px;
+        text-align: left;
+        min-width: 0;
+      }
+      .part.active {
+        border-color: var(--lime);
+        background: #23301e;
+      }
+      .part b {
+        display: block;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .part small {
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .part.active small {
+        color: #c1d3a8;
+      }
+      .options {
+        display: grid;
+        gap: 7px;
+        margin-top: 12px;
+      }
+      .option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #101923;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 10px;
+      }
+      .option b {
+        font-size: 12px;
+        display: block;
+      }
+      .option small {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .buy {
+        border: 0;
+        background: var(--lime);
+        color: #15200c;
+        font-weight: 900;
+        padding: 8px 10px;
+        border-radius: 7px;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .buy.equipped {
+        background: #273544;
+        color: #9daebc;
+        opacity: 1;
+      }
+      .buy.owned {
+        background: #314450;
+        color: #e4f0fa;
+      }
+      .primary {
+        background: var(--lime);
+        border: 0;
+        color: #111a0a;
+        font-weight: 1000;
+        font-size: 15px;
+        letter-spacing: 0.5px;
+        padding: 15px 18px;
+        border-radius: 10px;
+        width: 100%;
+        box-shadow: 0 3px 0 #6a972d;
+      }
+      .primary:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #6a972d;
+      }
+      .secondary {
+        background: #1c2937;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 12px;
+        font-weight: 800;
+      }
+      .next {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        margin-top: 14px;
+      }
+      .next p {
+        margin: 4px 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .next .primary {
+        width: auto;
+        min-width: 120px;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 7px;
+        margin: 13px 0;
+      }
+      .swatch {
+        aspect-ratio: 1;
+        border: 2px solid #ffffff22;
+        border-radius: 8px;
+        min-width: 0;
+      }
+      .swatch.active {
+        outline: 2px solid var(--lime);
+        outline-offset: 2px;
+      }
+      .paintrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .paintrow input {
+        width: 42px;
+        height: 38px;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+      .paintrow small {
+        color: var(--muted);
+      }
+      .notice {
+        min-height: 18px;
+        margin: 10px 0 0;
+        font-size: 12px;
+        color: var(--lime);
+      }
+      .oppgrid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .opp {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 13px;
+        background: #101923;
+        position: relative;
+        overflow: hidden;
+      }
+      .opp.active {
+        border-color: var(--lime);
+        background: #1c2c20;
+      }
+      .opp.locked {
+        opacity: 0.48;
+      }
+      .opp h3 {
+        margin: 8px 0 3px;
+        font-size: 15px;
+      }
+      .opp small {
+        color: var(--muted);
+      }
+      .opp .num {
+        font-weight: 1000;
+        font-style: italic;
+        font-size: 28px;
+        line-height: 1;
+        color: #526578;
+      }
+      .opp.active .num {
+        color: var(--lime);
+      }
+      .opp .reward {
+        margin-top: 10px;
+        font-weight: 900;
+        color: var(--lime);
+      }
+      .racehead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 16px;
+        gap: 8px;
+      }
+      .racehead .big {
+        font-size: 25px;
+        font-weight: 1000;
+        font-style: italic;
+        font-variant-numeric: tabular-nums;
+      }
+      .racehead small {
+        display: block;
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      .racehead .center {
+        text-align: center;
+      }
+      .racehead .right {
+        text-align: right;
+      }
+      .track {
+        position: relative;
+        height: 222px;
+        background: linear-gradient(
+          #102132 0 18%,
+          #172531 18% 23%,
+          #222c36 23% 94%,
+          #0b1119 94%
+        );
+        overflow: hidden;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .track:before {
+        content: "";
+        position: absolute;
+        inset: 18% 0 77%;
+        background: repeating-linear-gradient(
+          90deg,
+          #b5f154 0 9px,
+          #293747 9px 18px
+        );
+        opacity: 0.3;
+      }
+      .lane {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 76px;
+        top: 40px;
+      }
+      .lane.two {
+        top: 126px;
+      }
+      .lane:after {
+        content: "";
+        position: absolute;
+        bottom: -3px;
+        height: 2px;
+        left: 0;
+        right: 0;
+        background: repeating-linear-gradient(
+          90deg,
+          #99a9bb55 0 28px,
+          transparent 28px 54px
+        );
+        background-position: var(--road, 0px) 0;
+      }
+      .racer {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: clamp(100px, 24%, 190px);
+        will-change: transform;
+        z-index: 2;
+      }
+      .racer svg {
+        width: 100%;
+        display: block;
+      }
+      .driver {
+        position: absolute;
+        top: 0;
+        left: 9px;
+        background: #0b1119c9;
+        border-radius: 4px;
+        padding: 3px 6px;
+        font-size: 9px;
+        font-weight: 900;
+        white-space: nowrap;
+        color: #dce8f5;
+        z-index: 3;
+      }
+      .driver.you {
+        color: var(--lime);
+      }
+      .finish {
+        position: absolute;
+        right: 8px;
+        top: 23%;
+        bottom: 6%;
+        width: 12px;
+        background: repeating-conic-gradient(#dde4ed 0% 25%, #18212b 0% 50%)
+          0/12px 12px;
+        opacity: 0.85;
+      }
+      .racebody {
+        padding: 17px;
+        max-width: 650px;
+        margin: auto;
+      }
+      .phase {
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        color: var(--lime);
+        text-transform: uppercase;
+      }
+      .racebody h2 {
+        margin: 4px 0 5px;
+        font-size: 25px;
+        font-style: italic;
+        letter-spacing: -0.7px;
+      }
+      .racebody p {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+      .boosts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .boost {
+        height: 29px;
+        background: #293747;
+        border-radius: 5px;
+        transform: skew(-8deg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 900;
+        color: #8293a4;
+      }
+      .boost.on {
+        background: var(--lime);
+        color: #17230c;
+        box-shadow: 0 0 13px #a2ff4566;
+      }
+      .timerbar {
+        height: 6px;
+        background: #253545;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      .timerbar i {
+        display: block;
+        background: var(--lime);
+        height: 100%;
+        transition: width 0.1s linear;
+      }
+      .meter {
+        height: 38px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        border: 2px solid #607080;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 14px 0 9px;
+        background: #c44254;
+      }
+      .meter .amberzone {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 27%;
+        right: 27%;
+        background: #dca941;
+      }
+      .meter .greenzone {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: #9be746;
+        left: 44%;
+        right: 44%;
+      }
+      .needle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: white;
+        left: 0;
+        box-shadow: 0 0 6px #000;
+        z-index: 3;
+        transform: translateX(-50%);
+      }
+      .meter.waiting {
+        opacity: 0.38;
+      }
+      .tap {
+        width: 100%;
+        border: 0;
+        background: var(--lime);
+        color: #111b0a;
+        font-size: 23px;
+        font-style: italic;
+        letter-spacing: 1px;
+        font-weight: 1000;
+        border-radius: 13px;
+        min-height: 78px;
+        box-shadow: 0 5px 0 #628e2c;
+        user-select: none;
+        touch-action: none;
+      }
+      .tap:active {
+        transform: translateY(3px);
+        box-shadow: 0 2px 0 #628e2c;
+      }
+      .tap.wait {
+        background: #344556;
+        color: #c3cfd9;
+        box-shadow: 0 5px 0 #18212c;
+      }
+      .tap.amber {
+        background: var(--amber);
+        box-shadow: 0 5px 0 #8d6726;
+      }
+      .tap.red {
+        background: var(--red);
+        box-shadow: 0 5px 0 #8d3541;
+      }
+      .feedback {
+        min-height: 23px;
+        font-weight: 900;
+        margin: 12px 0 0;
+        text-align: center;
+        letter-spacing: 0.6px;
+      }
+      .green {
+        color: var(--lime);
+      }
+      .ambertext {
+        color: var(--amber);
+      }
+      .redtext {
+        color: var(--red);
+      }
+      .progress {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin-top: 13px;
+      }
+      .progress small {
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .progress .bar {
+        height: 6px;
+      }
+      .progress .ai i {
+        background: #ff8b70;
+      }
+      .result {
+        text-align: center;
+        padding: 25px 16px;
+      }
+      .result h1 {
+        font-size: clamp(40px, 10vw, 65px);
+        font-weight: 1000;
+        font-style: italic;
+        letter-spacing: -3px;
+        margin: 3px 0;
+      }
+      .result p {
+        color: var(--muted);
+        margin: 8px 0 16px;
+      }
+      .result .primary {
+        max-width: 440px;
+      }
+      .result .secondary {
+        display: block;
+        width: 100%;
+        max-width: 440px;
+        margin: 10px auto;
+      }
+      .rewardbig {
+        font-size: 34px;
+        color: var(--lime);
+        font-weight: 1000;
+      }
+      .scoregrid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 18px auto;
+        max-width: 440px;
+      }
+      .scoregrid .stat {
+        padding: 12px 5px;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 11px;
+        gap: 8px;
+      }
+      .foot button {
+        border: 0;
+        background: none;
+        color: var(--muted);
+        text-decoration: underline;
+        font-size: 11px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 650px) {
+        .wrap {
+          padding: 14px 11px 22px;
+        }
+        .garage {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .showcase {
+          min-height: 0;
+        }
+        .showcase svg {
+          margin-top: 0;
+        }
+        .stats {
+          padding: 10px;
+        }
+        .section {
+          padding: 13px;
+        }
+        .category {
+          max-height: 230px;
+        }
+        .oppgrid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .next {
+          margin-top: 10px;
+        }
+        .racehead {
+          padding: 12px;
+        }
+        .racehead .big {
+          font-size: 21px;
+        }
+        .track {
+          height: 204px;
+        }
+        .lane {
+          top: 33px;
+        }
+        .lane.two {
+          top: 116px;
+        }
+        .racebody {
+          padding: 13px;
+        }
+        .tap {
+          min-height: 72px;
+        }
+        .foot {
+          font-size: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          scroll-behavior: auto !important;
+          transition: none !important;
+        }
+      }
+      body {
+        background: #0b1017;
+      }
+      .wrap {
+        max-width: 1000px;
+        padding-top: max(15px, env(safe-area-inset-top));
+        padding-bottom: max(24px, env(safe-area-inset-bottom));
+      }
+      .garage {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+      .visual {
+        position: sticky;
+        top: 8px;
+        z-index: 4;
+      }
+      .raceNext {
+        grid-column: 1/-1;
+      }
+      .showcase {
+        background: radial-gradient(
+          ellipse at 50% 65%,
+          #465567,
+          #1c2734 48%,
+          #0b1018 78%
+        );
+        min-height: 0;
+      }
+      .showcase:before {
+        background:
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 78px,
+            #c8d6e20b 79px 80px
+          ),
+          linear-gradient(0deg, #0b111b 0 9%, transparent 42%);
+      }
+      .showcase svg {
+        margin-top: 0;
+        max-height: 280px;
+      }
+      #carview {
+        touch-action: none;
+        user-select: none;
+        cursor: grab;
+        position: relative;
+      }
+      #carview:active {
+        cursor: grabbing;
+      }
+      .orbitHint {
+        text-align: center;
+        position: relative;
+        color: #9daabd;
+        font-size: 11px;
+        margin: -7px 0 7px;
+      }
+      .views {
+        display: flex;
+        gap: 5px;
+        padding: 0 10px 10px;
+        position: relative;
+      }
+      .views button {
+        flex: 1;
+        border: 1px solid #435161;
+        border-radius: 7px;
+        background: #172332;
+        padding: 9px 2px;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .spread {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+      }
+      .kitgrid,
+      .finishgrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        margin: 10px 0;
+      }
+      .kitgrid .part {
+        min-height: 62px;
+      }
+      .finishgrid .part {
+        min-height: 47px;
+      }
+      .subtabs button {
+        min-width: 0;
+        padding: 9px 3px;
+        font-size: 11px;
+      }
+      .swatches {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 5px;
+      }
+      .swatch {
+        border-radius: 5px;
+      }
+      .previewing {
+        border-color: var(--lime);
+      }
+      .category .part {
+        min-height: 48px;
+      }
+      .buy {
+        min-height: 40px;
+      }
+      .stat b {
+        font-size: 18px;
+      }
+      .model h2 {
+        font-size: 20px;
+      }
+      .racer svg {
+        overflow: visible;
+      }
+      .racer {
+        width: clamp(96px, 27%, 190px);
+      }
+      .notice {
+        min-height: 24px;
+      }
+      .shop .option {
+        margin-top: 6px;
+      }
+      .showcase .model {
+        padding: 12px 14px 0;
+      }
+      @media (max-width: 650px) {
+        .wrap {
+          padding-left: 9px;
+          padding-right: 9px;
+        }
+        .garage {
+          grid-template-columns: 1fr;
+          gap: 9px;
+        }
+        .visual {
+          top: 0;
+          background: #0b1017;
+          border-radius: 14px;
+          box-shadow: 0 7px 13px #0008;
+        }
+        .showcase svg {
+          max-height: clamp(125px, 26vh, 230px);
+        }
+        .showcase .model h2 {
+          font-size: 17px;
+        }
+        .showcase .model small {
+          font-size: 10px;
+        }
+        .showcase .model {
+          padding: 8px 10px 0;
+        }
+        .showcase .tag {
+          font-size: 8px;
+        }
+        .stats {
+          padding: 6px;
+          gap: 5px;
+        }
+        .stat {
+          padding: 6px 8px;
+        }
+        .stat b {
+          font-size: 15px;
+        }
+        .views {
+          padding: 0 7px 6px;
+        }
+        .views button {
+          padding: 7px 2px;
+        }
+        .orbitHint {
+          margin: -4px 0 4px;
+        }
+        .shop {
+          padding: 12px;
+        }
+        .swatches {
+          grid-template-columns: repeat(8, 1fr);
+        }
+        .raceNext {
+          margin-top: 0;
+        }
+        .tabs {
+          margin-bottom: 8px;
+        }
+        .top {
+          margin-bottom: 10px;
+        }
+        .category {
+          max-height: 180px;
+        }
+        .tap {
+          min-height: 84px;
+        }
+        .racebody {
+          padding-bottom: 20px;
+        }
+        .kitgrid .part {
+          min-height: 55px;
+        }
+        .racer svg {
+          height: auto;
+        }
+        .brand {
+          font-size: 24px;
+        }
+      }
+      /* V2.2: side-scrolling dragstrip, speed-dependent parallax and alternate lighting. */
+      .track {
+        isolation: isolate;
+        background: #252c32;
+        --rush: 0;
+        --finish: 0;
+        --road: 0px;
+        --far: 0px;
+        --mid: 0px;
+        --near: 0px;
+        --sky1: #4387c0;
+        --sky2: #d6e8ed;
+        --hill: #587d83;
+        --fence: #c0c7c7;
+        --asphalt: #4b5057;
+        --stripe: #e4e7e3;
+        --lamp: #5f6d77;
+      }
+      .track.night {
+        --sky1: #070c21;
+        --sky2: #25304a;
+        --hill: #111b31;
+        --fence: #788393;
+        --asphalt: #272d38;
+        --stripe: #c2d7e4;
+        --lamp: #ffe9b8;
+      }
+      .track:before {
+        display: none;
+      }
+      .track-sky,
+      .track-hills,
+      .track-stands,
+      .track-fence,
+      .track-lights,
+      .track-asphalt,
+      .speed-streaks {
+        position: absolute;
+        pointer-events: none;
+        left: 0;
+        right: 0;
+      }
+      .track-sky {
+        top: 0;
+        height: 31%;
+        background: linear-gradient(var(--sky1), var(--sky2));
+        overflow: hidden;
+      }
+      .track-sky i {
+        position: absolute;
+        left: 13%;
+        top: 8%;
+        width: 25px;
+        height: 25px;
+        border-radius: 50%;
+        background: #fff5d0;
+        box-shadow: 0 0 18px #fff2a4;
+      }
+      .night .track-sky i {
+        background: #dae7ff;
+        box-shadow: 0 0 15px #b5d5ff66;
+        width: 17px;
+        height: 17px;
+      }
+      .track-hills {
+        top: 9%;
+        height: 23%;
+        background: var(--hill);
+        mask-image: repeating-linear-gradient(
+          155deg,
+          transparent 0 11px,
+          #000 12px 25px,
+          #000 25px 58px,
+          transparent 59px 80px
+        );
+        mask-size: 160px 100%;
+        mask-position: var(--far) 0;
+        -webkit-mask-image: repeating-linear-gradient(
+          155deg,
+          transparent 0 11px,
+          #000 12px 25px,
+          #000 25px 58px,
+          transparent 59px 80px
+        );
+        -webkit-mask-size: 160px 100%;
+        -webkit-mask-position: var(--far) 0;
+      }
+      .track-stands {
+        top: 15%;
+        height: 15%;
+        background: repeating-linear-gradient(
+          90deg,
+          #233244 0 15px,
+          #9ca9b0 15px 19px,
+          #526173 19px 50px,
+          #34465b 50px 75px
+        );
+        background-size: 150px 100%;
+        background-position: var(--mid) 0;
+        border-top: 3px solid #b3c3d0;
+        opacity: 0.86;
+      }
+      .track-fence {
+        top: 24%;
+        height: 7%;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 10px,
+            var(--fence) 10px 12px
+          ),
+          linear-gradient(
+            transparent 42%,
+            var(--fence) 42% 51%,
+            transparent 51%
+          );
+        background-position: var(--near) 0;
+        border-bottom: 4px solid #c6c9cc;
+      }
+      .track-lights {
+        top: 2%;
+        height: 28%;
+        background: repeating-linear-gradient(
+          90deg,
+          transparent 0 117px,
+          #6d7a87 117px 120px,
+          transparent 120px 240px
+        );
+        background-position: var(--mid) 0;
+      }
+      .track-lights:before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 5px;
+        background: repeating-linear-gradient(
+          90deg,
+          transparent 0 109px,
+          var(--lamp) 109px 128px,
+          transparent 128px 240px
+        );
+        background-position: var(--mid) 0;
+      }
+      .night .track-lights:before {
+        filter: drop-shadow(0 0 7px #fff4ca);
+        height: 6px;
+      }
+      .night .track-stands {
+        filter: brightness(0.55);
+      }
+      .track-asphalt {
+        top: 30%;
+        bottom: 0;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            #ffffff06 0 40px,
+            #0000000c 40px 80px,
+            transparent 80px 160px
+          ),
+          linear-gradient(#0004, transparent 25%, #0003 65%, #0007),
+          var(--asphalt);
+        background-position:
+          var(--road) 0,
+          0 0,
+          0 0;
+        border-top: 3px solid var(--stripe);
+      }
+      .track-asphalt:after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 5px;
+        height: 4px;
+        background: repeating-linear-gradient(
+          90deg,
+          #fff 0 25px,
+          #c83f48 25px 50px
+        );
+        background-position: var(--road) 0;
+      }
+      .track-label {
+        position: absolute;
+        z-index: 4;
+        left: 8px;
+        top: 5px;
+        font-size: 9px;
+        letter-spacing: 0.8px;
+        font-weight: 900;
+        color: white;
+        background: #111c2cc7;
+        border-radius: 4px;
+        padding: 3px 7px;
+        text-shadow: 0 1px 3px #000;
+      }
+      .track .lane {
+        top: 31%;
+        height: 33%;
+        z-index: 2;
+      }
+      .track .lane.two {
+        top: 64%;
+        height: 31%;
+      }
+      .track .lane:after {
+        bottom: 0;
+        height: 3px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--stripe) 0 55px,
+          transparent 55px 110px
+        );
+        background-position: var(--road) 0;
+        opacity: 0.8;
+      }
+      .track .racer {
+        width: clamp(115px, 33%, 220px);
+        bottom: -9px;
+        z-index: 3;
+        filter: drop-shadow(0 4px 3px #0007);
+      }
+      .track .racer .driver {
+        top: 2px;
+      }
+      .night .racer:after {
+        content: "";
+        position: absolute;
+        left: 86%;
+        top: 47%;
+        width: 50%;
+        height: 26%;
+        clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 66%);
+        background: linear-gradient(90deg, #e7f5ff82, transparent);
+        z-index: -1;
+      }
+      .speed-streaks {
+        top: 31%;
+        bottom: 5%;
+        z-index: 1;
+        opacity: var(--rush);
+        background:
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 130px,
+            #e9f6ff44 130px 190px,
+            transparent 190px 320px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 50px,
+            #ffffff1a 50px 110px,
+            transparent 110px 240px
+          );
+        background-size:
+          320px 1px,
+          240px 1px;
+        background-repeat: repeat-x, repeat-x;
+        background-position:
+          var(--road) 24%,
+          var(--near) 84%;
+        filter: blur(0.7px);
+      }
+      .track .finish {
+        z-index: 1;
+        top: 30%;
+        bottom: 0;
+        right: calc(-15px + var(--finish) * 43%);
+        opacity: var(--finish);
+        width: 16px;
+      }
+      .meter .amberzone {
+        left: 35%;
+        right: 35%;
+      }
+      .meter .greenzone {
+        box-shadow: 0 0 9px #b9ff4c;
+      }
+      .meter .needle {
+        width: 3px;
+      }
+      @media (max-width: 600px) {
+        .track .racer {
+          bottom: -5px;
+        }
+        .track .lane {
+          top: 30%;
+          height: 34%;
+        }
+        .track .lane.two {
+          top: 64%;
+          height: 32%;
+        }
+      }
+      .countryrow {
+        display: flex;
+        gap: 6px;
+        overflow: auto;
+        margin: 12px 0;
+      }
+      .countryrow button {
+        white-space: nowrap;
+        padding: 10px;
+      }
+      .countryrow .active {
+        border-color: var(--lime);
+        color: var(--lime);
+      }
+      .vehiclegrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .vehicle {
+        background: #111c28;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .vehicleimage {
+        background: radial-gradient(ellipse at 50% 45%, #394a5c, #151e2a 75%);
+        padding: 2px;
+      }
+      .vehicleimage svg {
+        display: block;
+        width: 100%;
+      }
+      .vehiclebody {
+        padding: 12px;
+      }
+      .vehiclebody small,
+      .vehiclebody p {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .vehiclebody h3 {
+        margin: 5px 0;
+      }
+      .vehiclebody button {
+        width: 100%;
+        font-size: 12px;
+      }
+      .tabs button {
+        min-width: 0;
+        font-size: 12px;
+      }
+      .vehiclebody p {
+        margin: 5px 0 10px;
+      }
+      @media (max-width: 480px) {
+        .vehiclegrid {
+          grid-template-columns: 1fr;
+        }
+        .vehicleimage svg {
+          max-height: 160px;
+        }
+      }
+    </style>
+    <style>
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #carview {
+        height: clamp(190px, 54vw, 380px);
+        touch-action: none;
+      }
+      .vehicleimage {
+        height: clamp(145px, 46vw, 208px);
+      }
+      .racer .unit {
+        aspect-ratio: 2.48;
+        position: relative;
+      }
+      .racer .driver {
+        z-index: 3;
+        top: -10px;
+      }
+      .night .unit:after {
+        content: "";
+        position: absolute;
+        left: 93%;
+        bottom: 29%;
+        width: 56%;
+        height: 30%;
+        background: linear-gradient(90deg, #e9fcffad, transparent);
+        clip-path: polygon(0 0, 100% 10%, 100% 100%, 0 18%);
+      }
+      .credit {
+        position: relative;
+        color: #adbdce;
+        font-size: 10px;
+        line-height: 1.45;
+        text-align: center;
+        padding: 8px;
+      }
+      .credit a {
+        color: var(--lime);
+      }
+      #carview,
+      .vehicleimage {
+        display: grid;
+        place-items: center;
+        color: #cee0ec;
+        font-size: 12px;
+        grid-template: 100% / 100%;
+      }
+      #carview canvas {
+        touch-action: none;
+      }
+      .showcase {
+        background:
+          radial-gradient(ellipse at 50% 73%, #71819866, transparent 65%),
+          linear-gradient(
+            #0c121b,
+            #334256 57%,
+            #536478 58%,
+            #182534 85%,
+            #111c29
+          );
+      }
+      details.fitted {
+        font-size: 12px;
+        color: #b4c6d9;
+        margin: 10px 0;
+        line-height: 1.8;
+      }
+      details.fitted summary {
+        cursor: pointer;
+      }
+      @media (max-width: 700px) and (max-height: 760px) {
+        #carview {
+          height: 26svh;
+        }
+        .visual .stats,
+        .visual .orbitHint {
+          display: none;
+        }
+        .visual .model small {
+          display: none;
+        }
+        .credit {
+          font-size: 9px;
+          padding: 3px;
+        }
+      }
+      @media (max-height: 540px) {
+        .garage .visual {
+          position: static;
+        }
+      }
+      .inspectbar {
+        position: relative;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin: 4px 8px 8px;
+        padding: 6px;
+        border: 1px solid #475666;
+        background: #09121ded;
+        border-radius: 12px;
+      }
+      .inspectbar div {
+        flex: 1;
+        min-width: 0;
+        text-align: left;
+      }
+      .inspectbar small {
+        display: block;
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.4px;
+        color: var(--lime);
+        text-transform: uppercase;
+      }
+      .inspectbar b {
+        display: block;
+        font-size: 13px;
+        line-height: 1.16;
+        margin-top: 3px;
+      }
+      .inspectbar button {
+        min-height: 44px;
+        min-width: 44px;
+        border-radius: 8px;
+        background: #243246;
+        color: white;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 5px;
+      }
+      .inspectbar [data-cycle] {
+        font-size: 24px;
+        line-height: 1;
+      }
+      .inspecting .model small,
+      .inspecting .credit,
+      .inspecting .orbitHint,
+      .inspecting .views {
+        display: none;
+      }
+      .inspecting .model h2 {
+        font-size: 15px;
+        margin: 0;
+      }
+      .inspecting .model {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .inspecting #carview {
+        height: clamp(200px, 32svh, 410px);
+      }
+      .inspecting {
+        background: radial-gradient(ellipse at center, #425971, #111c29 78%);
+      }
+      @media (max-width: 650px) {
+        .inspecting + .stats {
+          display: none;
+        }
+      }
+    </style>
+    <style>
+      a {color:var(--lime); text-underline-offset:2px}
+      .vehicle-actions,.tryrow {display:flex;align-items:stretch;gap:8px}
+      .vehicle-actions button {flex:1;min-width:0;padding:10px 4px;font-size:13px;line-height:1.25}
+      .tryrow button {padding:10px 9px;font-size:13px;line-height:1.3}
+      .tryrow .trial {flex:1;max-width:320px;border-color:#617d37;background:#1c2c20}
+      .trial span {color:var(--lime);margin-right:4px}
+      .trial b,.views button[aria-pressed=true] {color:var(--lime)}
+      .countryrow.origins {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+      .origins button {font-size:clamp(10px,3vw,14px);padding:7px 0}
+      .origins button span {display:block;font-size:17px;margin-bottom:2px}
+      .origins button.active {background:#24341c}
+      .pagecount {align-self:center;padding:0 10px;color:#b4c6d9;font-size:13px}
+      .showcase.afterhours {background:radial-gradient(ellipse at 55% 64%,#803ad94a,transparent 57%),linear-gradient(#070914,#121932 57%,#323952 58%,#090b1c 85%)}
+      @media(max-width:375px){.tryrow button{font-size:12px;padding:8px 5px}.trial b{display:none}}
+    </style>
+  <style>
+.invite{padding:15px;background:linear-gradient(110deg,#123246,#19233a);border:1px solid #31667d;border-radius:13px;margin:14px auto;max-width:440px;text-align:left}
+.invite p{margin:7px 0 12px;color:#e3f2fb}
+.invite .primary{background:#79e3ff;box-shadow:0 3px #357992;font-size:15px}
+.basement{max-width:790px;margin:0 auto;overflow:hidden}
+.meetHead,.meetLine,.board{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meetHead{padding:15px}.meetHead h2{margin:3px 0;font-size:21px}
+.meetHead button{padding:9px;font-size:12px}
+.meetView{position:relative;background:#101115}
+.meetView canvas{display:block;width:100%;aspect-ratio:1.62}
+#arrival{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 10px;background:#060d18db;border-radius:6px;text-align:center;width:max-content;max-width:90%}
+.meetBody{padding:14px;max-width:550px;margin:auto}
+.board{font-size:12px;text-align:center;color:var(--muted)}
+.board div{flex:1}.board strong{display:block;color:white;font-size:17px}.board .mine strong,#tips,.meetEnd b{color:var(--lime)}
+.meetLine{font-size:13px;margin:13px 0}
+#play{border-top:1px solid var(--line)}
+#tach{position:relative;height:23px;background:linear-gradient(90deg,#3d5266 0%,#475466 86%,#a9364a 96%);border-radius:6px}
+#zone,#tach i{position:absolute;inset-block:0;width:18.4%;background:var(--lime);border-radius:4px}
+#tach i{inset-block:-4px;width:5px;background:white;box-shadow:0 0 5px #000;transform:translateX(-50%)}
+#call,.meetEnd{text-align:center;font-size:13px;margin:14px 0}
+.meetEnd b{font-size:22px}#rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
+#leave{width:100%;margin-top:10px}
+</style>
+</head>
+  <body>
+    <main class="wrap" id="app"></main>
+    <script type="module">
+      import { startMeet, styleScore } from "./meet.js";
+      import { attribution } from "./models.js";
+      import { labels } from "./inspection.js";
+      import { mount, preset, roll } from "./studio.js";
+
+      (() => {
+        "use strict";
+        const $ = (s) => document.querySelector(s),
+          money = (n) => "£" + Math.round(n).toLocaleString("en-GB"),
+          clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+        const catalog = [
+          [
+            "engine",
+            "Engine",
+            "performance",
+            "RB26-inspired stock|ECU remap|Stage 1 forged|Stage 2 forged|2.8 stroker|Single turbo build|Fully built race RB",
+            "0,350,650,1100,1800,2700,4200",
+            0.15,
+          ],
+          [
+            "turbo",
+            "Turbo",
+            "performance",
+            "Factory twin turbo|N1-style twins|Hybrid twins|High-flow twins|Single conversion|Big single|Drag turbo",
+            "0,300,650,1050,1650,2500,3800",
+            0.12,
+          ],
+          [
+            "gearbox",
+            "Transmission",
+            "performance",
+            "Factory 5-speed|Short shifter|Close ratio|Reinforced 6-speed|Dog box|Sequential|Drag transmission",
+            "0,250,550,900,1400,2100,3200",
+            0.08,
+          ],
+          [
+            "wheels",
+            "Wheels",
+            "performance",
+            "Factory GT-R|TE37-style six spoke|Work Meister-style|SSR Professor-style|BBS LM-style mesh|Advan RG-style|RPF1-style|BBS RS-style|OZ five spoke|RAYS CE28-style|Rotiform-style|Deep dish forged|Multi-spoke motorsport",
+            "0,180,250,300,350,400,450,500,600,700,800,950,1100",
+            0.028,
+          ],
+          [
+            "brakes",
+            "Brakes",
+            "performance",
+            "Factory discs|Drilled rotors|Slotted rotors|Brembo-style 4 pot|AP Racing-style 6 pot|Big brake kit|Two-piece floating|Carbon ceramic",
+            "0,100,160,230,350,500,700,1000",
+            0.015,
+          ],
+          [
+            "pads",
+            "Brake pads",
+            "performance",
+            "Stock street|Low dust ceramic|Fast road|Ferodo-style sport|Track compound|Endurance compound|Race compound|Carbon race",
+            "0,70,110,160,220,320,450,650",
+            0.012,
+          ],
+          [
+            "suspension",
+            "Suspension",
+            "performance",
+            "Factory height|Sport springs|Tein-style springs|BC-style coilovers|KW-style coilovers|Track setup|Air ride slammed|Drag setup",
+            "0,120,180,280,400,550,700,850",
+            0.038,
+          ],
+          [
+            "tyres",
+            "Tyres",
+            "performance",
+            "Road tyres|Performance road|Pilot Sport-style|Semi-slick|Track slick|Drag radial",
+            "0,160,250,400,600,900",
+            0.075,
+          ],
+          [
+            "front",
+            "Front bumper",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,140,190,230,300,360,440,510,580,720",
+            0.007,
+          ],
+          [
+            "rear",
+            "Rear bumper",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,140,190,230,300,360,440,510,580,720",
+            0.007,
+          ],
+          [
+            "hood",
+            "Bonnet / hood",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9|legacy-10",
+            "0,100,150,190,230,280,330,400,480,570,690",
+            0.007,
+          ],
+          [
+            "spoiler",
+            "Spoiler",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9|legacy-10|legacy-11",
+            "0,75,120,170,230,280,350,410,480,550,650,800",
+            0.007,
+          ],
+          [
+            "roof",
+            "Roof",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7",
+            "0,70,110,170,230,300,390,500",
+            0.007,
+          ],
+          [
+            "skirts",
+            "Side skirts",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,90,130,180,240,300,360,430,500,650",
+            0.007,
+          ],
+          [
+            "splitter",
+            "Front splitter",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,65,100,145,190,240,300,370,450,550",
+            0.007,
+          ],
+          [
+            "diffuser",
+            "Rear diffuser",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,65,100,145,190,240,300,370,450,550",
+            0.007,
+          ],
+          [
+            "mirrors",
+            "Wing mirrors",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,45,75,110,150,195,240,300,360,450",
+            0.004,
+          ],
+          [
+            "fenders",
+            "Widebody / fenders",
+            "body",
+            "legacy-0|legacy-1|legacy-2|legacy-3|legacy-4|legacy-5|legacy-6|legacy-7|legacy-8|legacy-9",
+            "0,100,160,240,330,430,540,650,780,950",
+            0.009,
+          ],
+          [
+            "exhaust",
+            "Exhaust",
+            "body",
+            "Factory twin-tip|Nismo-style|HKS-style single|Tomei-style titanium|Dual race tips|Quad tips|Drag exit",
+            "0,60,110,170,240,320,450",
+            0.014,
+          ],
+        ];
+        catalog.push(
+          [
+            "rimSize",
+            "Rim diameter",
+            "performance",
+            "Standard|+1 inch|+2 inches|+3 inches",
+            "0,120,240,380",
+            0,
+          ],
+          [
+            "weight",
+            "Weight reduction",
+            "performance",
+            "Standard|Lightweight seats|Interior strip|Competition shell",
+            "0,300,850,1600",
+            0.048,
+          ],
+          [
+            "intake",
+            "Air intake",
+            "performance",
+            "Standard|Panel filter|Cold air intake",
+            "0,125,320",
+            0.022,
+          ],
+        );
+
+        const verifiedBody = {
+          front: [
+            ["Factory GT-R", 0, 0, 0],
+            ["Nismo BCNR33 front bumper", 140, 1, 1],
+            ["Top Secret G-FORCE front bumper", 190, 2, 2],
+            ["VeilSide C-I front bumper", 230, 3, 3],
+            ["Pandem front bumper + lip", 300, 4, 4],
+            ["LB-Silhouette WORKS front bumper", 360, 5, 5],
+            ["Garage Active FRP front bumper", 440, 6, -1],
+            ["Do-Luck aero front bumper", 510, 7, -1],
+            ["Abflug aero front bumper", 580, 8, -1],
+            ["JUN front bumper spoiler", 720, 9, -1],
+            ["GReddy front bumper spoiler", 450, 6, -1],
+          ],
+          rear: [
+            ["Factory GT-R", 0, 0, 0],
+            ["Nismo BCNR33 rear bumper", 140, 1, 1],
+            ["VeilSide C-I rear bumper", 230, 3, 3],
+            ["LB-Silhouette WORKS rear bumper", 360, 5, 5],
+            ["Do-Luck aero rear bumper", 440, 6, -1],
+            ["Abflug aero rear bumper", 510, 7, -1],
+            ["JUN rear mud guards", 190, 2, -1],
+          ],
+          hood: [
+            ["Factory smooth", 0, 0, 0],
+            ["Carbonetics 400R-style bonnet", 100, 1, -1],
+            ["Top Secret G-FORCE vented bonnet", 150, 2, 2],
+            ["VeilSide C-I FRP bonnet", 190, 3, 3],
+            ["VeilSide C-I carbon bonnet", 250, 3, -1],
+            ["LB-Silhouette WORKS bonnet", 280, 5, 5],
+            ["Garage Active dry-carbon bonnet", 330, 0, -1],
+            ["JUN aero bonnet", 400, 4, -1],
+            ["Seibon JU-style carbon bonnet", 480, 4, -1],
+          ],
+          spoiler: [
+            ["No wing", 0, 0, 0],
+            ["Nismo carbon rear spoiler", 170, 3, 3],
+            ["Factory GT-R wing", 120, 2, 2],
+            ["VeilSide C-I FRP rear wing", 230, 4, -1],
+            ["VeilSide C-I carbon/FRP rear wing", 280, 4, -1],
+            ["LB-Silhouette WORKS rear wing", 350, 6, 6],
+            ["Garage Active FRP wing flap", 410, 2, -1],
+            ["Garage Active carbon wing flap", 480, 2, -1],
+          ],
+          roof: [
+            ["Factory roof", 0, 0, 0],
+            ["Garage Active dry-carbon roof panel", 300, 0, -1],
+          ],
+          skirts: [
+            ["Factory", 0, 0, 0],
+            ["Nismo BCNR33 side skirt set", 90, 1, 1],
+            ["Top Secret G-FORCE side steps", 130, 2, 2],
+            ["VeilSide C-I side skirts", 180, 3, 3],
+            ["Pandem side skirts", 240, 4, 4],
+            ["LB-Silhouette WORKS side skirts", 300, 5, 5],
+            ["Garage Active FRP side skirts", 360, 6, -1],
+            ["Do-Luck aero side skirts", 430, 7, -1],
+            ["Abflug aero side steps", 500, 8, -1],
+            ["JUN side steps", 650, 9, -1],
+            ["GReddy FRP side skirts", 350, 6, -1],
+            ["Nismo 400R-style side skirts", 180, 1, -1],
+          ],
+          splitter: [
+            ["None", 0, 0, 0],
+            ["OEM lip", 65, 1, 1],
+            ["Nismo front under spoiler", 100, 2, 2],
+            ["Top Secret G-FORCE front under panel", 145, 3, -1],
+            ["Pandem front splitter", 190, 4, 4],
+            ["LB-Silhouette WORKS front diffuser", 240, 5, 5],
+            ["Garage Active carbon front under diffuser", 300, 6, -1],
+            ["VeilSide E-I front lip", 370, 2, -1],
+            ["JUN front lip spoiler", 450, 3, -1],
+            ["GReddy urethane front skirt", 220, 2, -1],
+          ],
+          diffuser: [
+            ["None", 0, 0, 0],
+            ["Top Secret Rear Under Diffuser Pro", 185, 4, -1],
+            ["LB-Silhouette WORKS rear diffuser", 240, 5, 5],
+            ["Garage Active carbon rear under diffuser", 300, 6, -1],
+          ],
+          mirrors: [
+            ["Factory", 0, 0, 0],
+            ["Ganador aero mirrors", 75, 2, 2],
+            ["Garage Active Group A dry-carbon mirrors", 150, 4, -1],
+          ],
+          fenders: [
+            ["Factory", 0, 0, 0],
+            ["Pandem over-fenders (+65/+90 mm)", 330, 4, 4],
+            ["LB-Silhouette WORKS wide fenders", 430, 5, 5],
+            ["Garage Active wide fenders", 540, 6, -1],
+          ],
+        };
+        const originalCatalog = catalog;
+        let parts = catalog.map(([k, l, g, labels, cost, max]) => {
+          let old = labels.split("|"),
+            v = verifiedBody[k],
+            a = v ? v.map((x) => x[0]) : old;
+          return [
+            k,
+            l,
+            g,
+            a,
+            v ? v.map((x) => x[1]) : cost.split(",").map(Number),
+            a.map((_, i) =>
+              v
+                ? (max * v[i][2]) / (old.length - 1)
+                : (max * i) / (a.length - 1),
+            ),
+          ];
+        });
+        let kits = [
+          [
+            "Nismo BCNR33 Aero",
+            "Factory-style motorsport aero collection",
+            { front: 1, rear: 1, spoiler: 1, skirts: 1, splitter: 2 },
+            "https://www.nengun.com/nismo/aero-parts-r33-gtr",
+          ],
+          [
+            "Top Secret G-FORCE",
+            "Front aero, bonnet and side steps",
+            { front: 2, hood: 2, skirts: 2, splitter: 3 },
+            "https://www.topendmotorsports.com/nissan/skyline-r33/brands/top-secret/",
+          ],
+          [
+            "VeilSide C-I",
+            "Period Japanese aero: bumpers, skirts, wing, hood",
+            { front: 3, rear: 2, hood: 3, spoiler: 3, skirts: 3 },
+            "https://www.bodyandparts.de/shop/en/skyline-r33-gt-r-body-kit.html",
+          ],
+          [
+            "Rocket Bunny / Pandem",
+            "R33 widebody, front aero and over-fenders",
+            { front: 4, skirts: 4, splitter: 4, fenders: 1 },
+            "https://www.greddy.com/products/66920660",
+          ],
+          [
+            "LB-Silhouette WORKS",
+            "Liberty Walk R33 complete aero, represented by supported panels",
+            {
+              front: 5,
+              rear: 3,
+              hood: 5,
+              spoiler: 5,
+              skirts: 5,
+              splitter: 5,
+              diffuser: 2,
+              fenders: 2,
+            },
+            "https://libertywalk.co.jp/bodykit/gt-nissan-r33-gtr/",
+          ],
+          [
+            "Garage Active Widebody",
+            "FRP arches, bumper and carbon under-aero",
+            { front: 6, skirts: 6, splitter: 6, diffuser: 3, fenders: 3 },
+            "https://www.nengun.com/garage-active/full-wide-body-kit-r33-gtr",
+          ],
+          [
+            "Do-Luck 3P Aero",
+            "Front bumper, rear bumper and skirts",
+            { front: 7, rear: 4, skirts: 7 },
+            "https://trust-kikaku.myshopify.com/products/610101003",
+          ],
+          [
+            "Abflug Aero",
+            "Three-piece BCNR33 aero set",
+            { front: 8, rear: 5, skirts: 8 },
+            "https://www.topendmotorsports.com/nissan/skyline-r33/exterior/body-kits/abflug/aero-body-kit-frp-47310.php",
+          ],
+          [
+            "JUN Auto Aero",
+            "Historical R33 aero parts collection",
+            { front: 9, rear: 6, hood: 7, skirts: 9, splitter: 8 },
+            "https://www.junauto.co.jp/products/exterior/skyline_gtr_bcnr33/index.en.html",
+          ],
+          [
+            "GReddy / TRUST Aero",
+            "R33 FRP front bumper and side skirts",
+            { front: 10, skirts: 10 },
+            "https://en.trust-power.com/products/aero/skyline-gt-r-bcnr33",
+          ],
+        ];
+        function kitMods(i) {
+          return { ...kits[i][2] };
+        }
+        const skylineParts = parts,
+          skylineKits = kits,
+          skylineBody = verifiedBody;
+        const vehicles = [
+          [
+            "mustang",
+            "USA",
+            "Ford Mustang GT",
+            "1999–2004 New Edge",
+            260,
+            6500,
+            0,
+            0.96,
+            [1, 1.01, 1.01, -0.1, 0.93, "mustang"],
+            "#b22532",
+            [
+              [
+                "Cervini's Stalker",
+                "https://www.cervinis.com/99-04mustang-10-piece-stalker-kit.html",
+                {
+                  front: "Stalker front bumper",
+                  rear: "Stalker rear bumper",
+                  hood: "Stalker bonnet",
+                  skirts: "Stalker side skirts",
+                  spoiler: "Stalker wing",
+                },
+              ],
+            ],
+          ],
+          [
+            "camaro",
+            "USA",
+            "Chevrolet Camaro Z28",
+            "1998–2002 fourth generation",
+            305,
+            7200,
+            0,
+            0.97,
+            [1.06, 1.04, 0.84, 0.12, 1.15, "camaro"],
+            "#a6adb4",
+            [
+              [
+                "Wings West W-Typ",
+                "https://visracing.com/products/1998-2002-chevrolet-camaro-w-typ-4pc-complete-kit-890220",
+                {
+                  splitter: "W-Typ front lip",
+                  skirts: "W-Typ side skirts",
+                  rear: "W-Typ rear lower aero",
+                },
+              ],
+            ],
+          ],
+          [
+            "challenger",
+            "USA",
+            "Dodge Challenger SE",
+            "2008–2010 LC",
+            250,
+            8500,
+            0,
+            0.95,
+            [1.08, 1.1, 1.12, -0.12, 0.94, "challenger"],
+            "#e67b32",
+            [
+              [
+                "KBD Retromod",
+                "https://www.drivenbystyle.com/2008-2014-dodge-challenger/body-kits",
+                {
+                  front: "Retromod front aero",
+                  skirts: "Retromod side skirts",
+                  rear: "Retromod rear aero",
+                },
+              ],
+            ],
+          ],
+          [
+            "celica",
+            "Japan",
+            "Toyota Celica T-Sport",
+            "1999–2005 ZZT231",
+            189,
+            4000,
+            0,
+            0.95,
+            [0.92, 0.9, 0.91, 0.09, 1.04, "celica"],
+            "#e4d9bd",
+            [
+              [
+                "VeilSide VSFF-GT",
+                "https://veilside.uk/collections/celica-zzt231-vsff-gt-model",
+                {
+                  front: "VSFF-GT front bumper",
+                  rear: "VSFF-GT rear bumper",
+                  skirts: "VSFF-GT side skirts",
+                },
+              ],
+            ],
+          ],
+          [
+            "350z",
+            "Japan",
+            "Nissan 350Z",
+            "2003–2005 Z33",
+            276,
+            8500,
+            0,
+            0.97,
+            [0.92, 1.04, 0.91, -0.04, 0.91, "z33"],
+            "#d68a35",
+            [
+              [
+                "VeilSide Ver. III",
+                "https://www.xenonzcar.com/z33/bodykits.php",
+                {
+                  front: "Ver. III front bumper",
+                  rear: "Ver. III rear bumper",
+                  skirts: "Ver. III side skirts",
+                  fenders: "Ver. III over-fenders",
+                  spoiler: "Ver. III rear wing",
+                },
+              ],
+              [
+                "Pandem Z33",
+                "https://www.rocketbunnypandem.com/collections/nissan",
+                {
+                  front: "Pandem front aero",
+                  fenders: "Pandem wide fenders",
+                  skirts: "Pandem side skirts",
+                  spoiler: "Pandem rear wing",
+                },
+              ],
+            ],
+          ],
+          [
+            "crz",
+            "Japan",
+            "Honda CR-Z",
+            "2013–2015 ZF facelift",
+            130,
+            5000,
+            0,
+            0.94,
+            [0.85, 0.91, 0.94, 0.1, 1.16, "crz"],
+            "#ecedf0",
+            [
+              [
+                "Mugen CR-Z aero",
+                "https://www.mugen-power.com/common/english/products/CR-Z14M/parts/index.html",
+                {
+                  splitter: "Mugen front under spoiler",
+                  skirts: "Mugen side spoilers",
+                  diffuser: "Mugen rear under spoiler",
+                  spoiler: "Mugen rear wing",
+                  hood: "Mugen carbon bonnet",
+                },
+              ],
+            ],
+          ],
+          [
+            "e46",
+            "Germany",
+            "BMW 330Ci",
+            "2000–2001 E46 coupé",
+            231,
+            5600,
+            0,
+            0.96,
+            [0.99, 0.98, 1.02, -0.02, 1, "bmw"],
+            "#526778",
+            [
+              [
+                "Rieger E46",
+                "https://progressiveparts.com/product/rieger-tuning-bmw-3-series-e46-coupe-convertible-abs-side-skirts-pair-also-fits-m3",
+                { skirts: "Rieger ABS side skirts" },
+              ],
+            ],
+          ],
+          [
+            "tt",
+            "Germany",
+            "Audi TT 2.0 TFSI",
+            "2006–2010 8J non S-line",
+            200,
+            5500,
+            0,
+            0.95,
+            [0.87, 0.98, 0.95, 0.05, 1.2, "tt"],
+            "#a5adb5",
+            [
+              [
+                "Rieger 8J aero",
+                "https://www.rieger-tuning.biz/images/cat_2019/EN/files/basic-html/page119.html",
+                {
+                  splitter: "Rieger front lip with vents",
+                  skirts: "Rieger recessed side skirts",
+                },
+              ],
+            ],
+          ],
+          [
+            "clk",
+            "Germany",
+            "Mercedes-Benz CLK 320",
+            "2002–2005 C209",
+            218,
+            4600,
+            0,
+            0.95,
+            [1.02, 0.98, 1.01, -0.02, 1.06, "clk"],
+            "#4d5362",
+            [
+              [
+                "Rieger CLK aero",
+                "https://lltek.com/benzgate/html/mercedes-benz_clk_w209_bodykit.htm",
+                {
+                  front: "Rieger front spoiler",
+                  skirts: "Rieger side skirts",
+                  diffuser: "Rieger rear apron",
+                },
+              ],
+            ],
+          ],
+          [
+            "rcz",
+            "France",
+            "Peugeot RCZ THP 200",
+            "2010–2012 Mk1",
+            200,
+            4300,
+            0,
+            0.95,
+            [0.92, 1.04, 0.91, 0, 1.16, "rcz"],
+            "#f4f2e7",
+            [
+              [
+                "Maxton RCZ Mk1",
+                "https://maxtondesign.com/collections/peugeot-rcz",
+                {
+                  splitter: "Maxton front splitter V1",
+                  skirts: "Maxton side splitters",
+                  diffuser: "Maxton rear side splitters",
+                },
+              ],
+              [
+                "Maxton V2",
+                "https://www.maxtondesign.co.uk/body-kits/peugeot/peugeot-rcz",
+                { splitter: "Maxton front splitter V2" },
+              ],
+            ],
+          ],
+          [
+            "406",
+            "France",
+            "Peugeot 406 Coupé V6",
+            "1997–2004",
+            210,
+            3800,
+            0,
+            0.95,
+            [1.02, 0.98, 0.95, -0.03, 1.03, "406"],
+            "#658b9b",
+            [
+              [
+                "Exclusiv-Line",
+                "https://www.bodyandparts.de/shop/en/peugeot-406-coupe-front-bumper-exclusiv-line.html",
+                { front: "Exclusiv-Line front bumper" },
+              ],
+              [
+                "K-Racing",
+                "https://www.bodyandparts.de/shop/en/peugeot-406-coupe-front-bumper-k-racing.html",
+                { front: "K-Racing front bumper" },
+              ],
+            ],
+          ],
+          [
+            "laguna",
+            "France",
+            "Renault Laguna Coupé 2.0T",
+            "2008–2015 Mk3",
+            205,
+            4400,
+            0,
+            0.95,
+            [1.02, 1, 0.98, 0, 1.07, "laguna"],
+            "#b9c0c9",
+            [
+              [
+                "Maxton Laguna Coupé",
+                "https://www.maxtondesign.co.uk/body-kits/renault/renault-laguna/renault-laguna-mk3/renault-laguna-mk3-coupe",
+                {
+                  splitter: "Maxton front splitter",
+                  skirts: "Maxton side skirt splitters",
+                  diffuser: "Maxton central rear splitter",
+                },
+              ],
+            ],
+          ],
+          [
+            "mini",
+            "UK",
+            "MINI Cooper S Coupé",
+            "2011–2015 R58",
+            184,
+            4800,
+            0,
+            0.95,
+            [0.8, 0.92, 1.04, 0.05, 0.86, "mini"],
+            "#ba2735",
+            [
+              [
+                "Trackdevelopments R58",
+                "https://www.trackdevelopmentsuk.com/product-page/mini-r58-coupe-swan-neck-spoiler",
+                { spoiler: "R58 swan-neck spoiler" },
+              ],
+            ],
+          ],
+          [
+            "xk8",
+            "UK",
+            "Jaguar XK8",
+            "1996–2000 X100",
+            290,
+            7400,
+            0,
+            0.97,
+            [1.05, 1.02, 0.92, -0.18, 0.92, "jag"],
+            "#235846",
+            [
+              [
+                "Arden XK8",
+                "https://www.arden.de/en/refinement/jaguar/xk/xk8-xkr-1996-2005/",
+                {
+                  front: "Arden front bumper",
+                  rear: "Arden rear bumper",
+                  skirts: "Arden side skirts",
+                  spoiler: "Arden rear spoiler",
+                },
+              ],
+            ],
+          ],
+          [
+            "mgb",
+            "UK",
+            "MGB GT",
+            "1965–1974 chrome bumper",
+            95,
+            6500,
+            0,
+            0.94,
+            [0.85, 0.88, 1, -0.06, 0.98, "mgb"],
+            "#387d59",
+            [
+              [
+                "Moss Special Tuning",
+                "https://mossmotors.com/475-195-cp-front-air-dam",
+                { splitter: "Special Tuning front air dam" },
+              ],
+              [
+                "Moss ABS air dam",
+                "https://mossmotors.com/475-196-air-dam-front-abs",
+                { splitter: "ABS front air dam" },
+              ],
+            ],
+          ],
+          [
+            "corvette",
+            "USA",
+            "Chevrolet Corvette C6",
+            "2005–2013 standard C6",
+            430,
+            26000,
+            3,
+            1.1,
+            [0.99, 1.1, 0.77, -0.15, 0.85, "corvette"],
+            "#e3bc36",
+            [
+              [
+                "APR Performance",
+                "https://fdracing.co.uk/products/apr-carbon-fibre-front-air-dam-splitter-for-chevrolet-corvette-c6-2005-2013-standard-c6",
+                { splitter: "APR carbon front air dam" },
+              ],
+            ],
+          ],
+          [
+            "r33",
+            "Japan",
+            "Nissan Skyline GT-R",
+            "1995–1998 BCNR33",
+            280,
+            32000,
+            4,
+            1.1,
+            [1, 1, 1, 0, 1, "r33"],
+            "#345ba1",
+            [],
+          ],
+          [
+            "m3",
+            "Germany",
+            "BMW M3",
+            "2007–2013 E92",
+            414,
+            28000,
+            3,
+            1.12,
+            [1.02, 1.04, 0.98, -0.04, 1, "bmw"],
+            "#e4e5e7",
+            [
+              [
+                "BMW M Performance",
+                "https://www.bimmerworld.com/Body-Aero/E9X-M3-Lime-Rock-ZCP-Carbon-Fiber-Front-Lip-Spoilers.html",
+                { splitter: "M Performance carbon corner splitters" },
+              ],
+              [
+                "Carbonwurks",
+                "https://carbonwurks.com/product/bmw-m3-e92-carbon-fibre-front-splitter/",
+                { splitter: "Carbonwurks front splitter" },
+              ],
+            ],
+          ],
+          [
+            "alpine",
+            "France",
+            "Alpine A110",
+            "2017–2021",
+            252,
+            36000,
+            5,
+            1.15,
+            [0.88, 1.02, 0.83, 0.19, 0.89, "alpine"],
+            "#277bc7",
+            [
+              [
+                "LIFE110 carbon aero",
+                "https://life110.co.uk/products/carbon-fibre-aerokit",
+                {
+                  splitter: "LIFE110 carbon front splitter",
+                  skirts: "LIFE110 carbon side skirts",
+                },
+              ],
+            ],
+          ],
+          [
+            "vantage",
+            "UK",
+            "Aston Martin V8 Vantage",
+            "2005–2011",
+            380,
+            42000,
+            6,
+            1.17,
+            [0.97, 1.05, 0.89, -0.11, 0.94, "aston"],
+            "#67757e",
+            [
+              [
+                "Maxton Vantage",
+                "https://www.maxtondesign.co.uk/body-kits/aston-martin/aston-martin-v8-vantage/front-splitter-aston-martin-v8-vantage",
+                { splitter: "Maxton front splitter" },
+              ],
+              [
+                "Aston Martin carbon aero",
+                "https://www.astonstore.co.uk/product/6g33-78-10526/",
+                {
+                  splitter: "Carbon front splitter",
+                  diffuser: "Carbon rear diffuser",
+                },
+              ],
+            ],
+          ],
+        ];
+        // Keep the catalogue indices stable for parts bought in older versions.
+        const studioParts = {
+          front: ["Street bumper", "Circuit bumper"],
+          rear: ["Street valance", "Circuit valance"],
+          hood: ["Raised intake", "Woven carbon bonnet", "Louvred bonnet"],
+          spoiler: ["Ducktail lip", "GT wing", "Swan-neck wing"],
+          roof: ["Carbon roof"],
+          skirts: ["Lowered sills", "Finned side skirts"],
+          splitter: ["Street lip", "Track splitter"],
+          diffuser: ["Street diffuser", "Race diffuser"],
+          mirrors: ["Aero mirrors", "Carbon mirrors"],
+          fenders: ["Flared arches", "Riveted wide arches"],
+          exhaust: ["Sports tips","Single outlet","Titanium single","Twin race tips","Quad outlets","Drag exit"],
+        };
+        const getCar = (id) =>
+          vehicles.find((v) => v[0] === id) ||
+          vehicles.find((v) => v[0] === "r33");
+        let activeBody = skylineBody;
+        function vehicleCatalog(id) {
+          if (id === "r33")
+            return {
+              parts: skylineParts,
+              kits: skylineKits,
+              body: skylineBody,
+            };
+          const v = getCar(id),
+            body = {},
+            ks = [],
+            geom = {
+              front: 4,
+              rear: 4,
+              hood: 3,
+              skirts: 4,
+              spoiler: 4,
+              splitter: 3,
+              diffuser: 3,
+              mirrors: 2,
+              fenders: 4,
+              roof: 0,
+              exhaust: 2,
+            };
+          for (const p of skylineParts.filter((p) => p[2] === "body"))
+            body[p[0]] = [
+              [p[0] === "spoiler" ? "Factory spoiler" : "Factory", 0, 0, -1],
+            ];
+          for (const [name, url, items] of v[10]) {
+            let set = {};
+            for (const [key, label] of Object.entries(items)) {
+              const list = body[key];
+              if (!list) continue;
+              let n = list.findIndex((x) => x[0] === label);
+              if (n < 0) {
+                n = list.length;
+                list.push([
+                  label,
+                  Math.round(
+                    (key === "fenders"
+                      ? 650
+                      : key === "hood"
+                        ? 450
+                        : key === "front" || key === "rear"
+                          ? 350
+                          : 220) *
+                      (1 + 0.2 * (n - 1)),
+                  ),
+                  geom[key] || 0,
+                  -1,
+                ]);
+              }
+              set[key] = n;
+            }
+            ks.push([name, Object.keys(set).map(k => ({hood:"bonnet",fenders:"arches"})[k] || k).join(" · "), set, url]);
+          }
+          // These custom designs exist only in game. A branded package keeps
+          // its own component list and never borrows a product name for them.
+          const custom = {};
+          for (const [key, options] of Object.entries(studioParts)) {
+            const items = body[key];
+            if (!items || (key === "hood" && ["crz","mustang"].includes(id))) continue;
+            const prices = {front:305,rear:285,skirts:160,hood:355,spoiler:215,
+              roof:295,splitter:105,diffuser:160,mirrors:85,fenders:390,exhaust:95};
+            for (let i=items.length; i<=options.length; i++) {
+              items.push([options[i-1], prices[key]+(i-1)*85, i, -1]);
+              (custom[key] ||= []).push(i);
+            }
+          }
+          const pack = (selection, useLast) => Object.fromEntries(
+            selection.filter(k=>custom[k]).map(k=>[k,custom[k][useLast ? custom[k].length-1 : 0]])
+          );
+          ks.push(["District Street", "Custom road trim", pack(["front","rear","skirts","splitter","mirrors","spoiler","exhaust"],false), null],
+            ["District Circuit", "Wide arches and track aero", pack(["front","rear","hood","roof","skirts","splitter","diffuser","mirrors","fenders","spoiler","exhaust"],true), null]);
+          const performance = skylineParts
+            .filter((p) => p[2] === "performance")
+            .map((p) => [
+              p[0],
+              p[0] === "turbo" ? "Induction & fuel" : p[1],
+              p[2],
+              p[3].map((name, i) =>
+                i === 0
+                  ? ({brakes:"Factory discs", intake:"Standard airbox", tyres:"Road tyres", pads:"Stock street", suspension:"Factory height", wheels:"Factory wheels"})[p[0]] || "Factory"
+                  : p[0] === "engine"
+                    ? [
+                        "Factory",
+                        "ECU tune",
+                        "Street tune",
+                        "Sport tune",
+                        "Built engine",
+                        "Race engine",
+                        "Competition engine",
+                      ][i]
+                    : p[0] === "turbo"
+                      ? [
+                          "Factory",
+                          "Airflow tune",
+                          "Exhaust tune",
+                          "Fuel system",
+                          ["mustang", "350z", "e46", "corvette", "m3"].includes(
+                            id,
+                          )
+                            ? "Supercharger conversion"
+                            : "Induction upgrade",
+                          "High-flow build",
+                          "Competition build",
+                        ][i]
+                      : name,
+              ),
+              p[4],
+              p[5],
+            ]);
+          // Non-Skyline tuning names are generic fictional performance tiers, never claimed as exact fitment.
+          const bp = skylineParts
+            .filter((p) => p[2] === "body")
+            .map((p) => {
+              let q = body[p[0]];
+              return [
+                p[0],
+                p[1],
+                p[2],
+                q.map((x) => x[0]),
+                q.map((x) => x[1]),
+                q.map((x, i) => i * 0.003),
+              ];
+            });
+          return { parts: [...performance, ...bp], kits: ks, body };
+        }
+        function activateCatalog(id) {
+          let a = vehicleCatalog(id);
+          parts = a.parts;
+          kits = a.kits;
+          activeBody = a.body;
+        }
+        const paintParts = [
+          ["body", "Body paint"],
+          ["rim", "Wheel colour"],
+          ["caliper", "Brake calipers"],
+          ["roof", "Roof"],
+          ["hood", "Bonnet"],
+          ["spoiler", "Spoiler"],
+          ["front", "Front bumper"],
+          ["rear", "Rear bumper"],
+          ["skirts", "Side skirts"],
+          ["splitter", "Splitter"],
+          ["diffuser", "Diffuser"],
+          ["mirror", "Wing mirrors"],
+          ["glass", "Window tint"],
+          ["fenders", "Fender flares"],
+        ];
+        const palette = [
+          "#f5f6f4",
+          "#e9e4d9",
+          "#c9cbd0",
+          "#a4adba",
+          "#777f87",
+          "#444950",
+          "#20242a",
+          "#08090b",
+          "#543b30",
+          "#a16e47",
+          "#d9b77e",
+          "#e9d4aa",
+          "#ab263c",
+          "#e54545",
+          "#ff4f42",
+          "#fd806b",
+          "#f28a32",
+          "#e9ab3f",
+          "#f3d34a",
+          "#e5ec67",
+          "#b8fa53",
+          "#729b31",
+          "#26b56e",
+          "#0d684d",
+          "#126d71",
+          "#20b6bb",
+          "#69e0dc",
+          "#a2d4ee",
+          "#3884ef",
+          "#2253b9",
+          "#243e67",
+          "#121b45",
+          "#4a2775",
+          "#9259db",
+          "#b58fee",
+          "#e35eac",
+          "#f7aecb",
+          "#834559",
+          "#a6637b",
+          "#7a6a5a",
+          "#6c7871",
+          "#e1c7dc",
+          "#dcad61",
+          "#a37539",
+          "#aab8cb",
+          "#334e62",
+          "#44503a",
+          "#adaca0",
+          "#e0ecfb",
+          "#f3f1e5",
+          "#b42b16",
+          "#cf485a",
+          "#00a3ea",
+          "#1651b0",
+          "#542879",
+          "#15754d",
+          "#f5a500",
+          "#ad915f",
+          "#658696",
+          "#ddd3cb",
+        ];
+        const names = [
+          "Rookie",
+          "Sidewinder",
+          "Midnight",
+          "Torque",
+          "Viper",
+          "Redline",
+          "Ghost",
+          "Nitro",
+          "Blackout",
+          "Apex",
+          "Overdrive",
+          "District King",
+        ];
+        const cars = [
+          "Toyota Celica",
+          "MINI Cooper S Coupé",
+          "BMW 330Ci",
+          "Ford Mustang GT",
+          "Nissan 350Z",
+          "Jaguar XK8",
+          "Dodge Challenger",
+          "BMW M3",
+          "Skyline GT-R",
+          "Corvette C6",
+          "Alpine A110",
+          "Aston Martin Vantage",
+        ];
+        const bots = names.map((name, i) => ({
+          name,
+          car: cars[i],
+          speed: 0.935 + i * 0.038,
+          reward: 425 + i * 210,
+          color: palette[(i + 3) % palette.length],
+        }));
+        const basePaint = {
+          body: "#637caa",
+          rim: "#a4adba",
+          caliper: "#e54545",
+          roof: null,
+          hood: null,
+          spoiler: "#191f29",
+          front: null,
+          rear: null,
+          skirts: null,
+          splitter: "#191f29",
+          diffuser: "#191f29",
+          mirror: null,
+          glass: "#293e53",
+          fenders: null,
+        };
+        const racePay = index => Math.round(bots[index].reward*(index<S.tier?.67:1));
+        const fresh = () => ({
+          invite:null, lastInvite:-1, meetBoost:false, meets:0, meetWins:0, meetBest:0,
+          cash: 1800,
+          tier: 0,
+          wins: 0,
+          losses: 0,
+          parts: Object.fromEntries(
+            parts.map((p) => [p[0], p[0] === "spoiler" ? 2 : 0]),
+          ),
+          owned: Object.fromEntries(
+            parts.map((p) => [p[0], p[0] === "spoiler" ? [0, 2] : [0]]),
+          ),
+          paint: { ...basePaint },
+          paintOwned: [],
+          finish: {},
+          finishOwned: [],
+          best: null,
+          catalogVersion: 3,
+        });
+        let S = fresh();
+        try {
+          const saved = JSON.parse(localStorage.getItem("dragDistrictMeetSandboxV1"));
+          if (saved && typeof saved.cash === "number")
+            S = {
+              ...S,
+              ...saved,
+              parts: { ...S.parts, ...saved.parts },
+              owned: { ...S.owned, ...saved.owned },
+              paint: { ...S.paint, ...saved.paint },
+            };
+          if (
+            saved &&
+            typeof saved.cash === "number" &&
+            saved.catalogVersion !== 3
+          ) {
+            for (const [key, items] of Object.entries(verifiedBody)) {
+              const prior = originalCatalog
+                  .find((x) => x[0] === key)[4]
+                  .split(",")
+                  .map(Number),
+                oldOwned = [...new Set(S.owned[key] || [0])],
+                current = S.parts[key] || 0,
+                mapping = new Map(
+                  items
+                    .filter((x) => x[3] >= 0)
+                    .map((x) => [x[3], items.indexOf(x)]),
+                );
+              S.owned[key] = [
+                0,
+                ...oldOwned
+                  .filter((n) => n !== 0 && mapping.has(n))
+                  .map((n) => mapping.get(n)),
+              ];
+              for (const n of oldOwned)
+                if (n > 0 && !mapping.has(n)) S.cash += prior[n] || 0;
+              S.parts[key] =
+                mapping.get(current) ?? (key === "spoiler" ? 2 : 0);
+              if (!S.owned[key].includes(S.parts[key]))
+                S.owned[key].push(S.parts[key]);
+            }
+            S.catalogVersion = 3;
+            localStorage.setItem("dragDistrictMeetSandboxV1", JSON.stringify(S));
+          }
+        } catch (e) {}
+        let paintFrame = 0;
+        let demo = false;
+        let tab = "garage",
+          sub = "kits",
+          selected = "front",
+          paintSelected = "body",
+          preview = null,
+          kitSelected = 0,
+          notice = "",
+          race = null,
+          raf = 0,
+          lastFrame = 0;
+        const countryFlags = {
+          USA: "🇺🇸",
+          Japan: "🇯🇵",
+          Germany: "🇩🇪",
+          France: "🇫🇷",
+          UK: "🇬🇧",
+        };
+        let country = "Japan",
+          dealerCountry = "Japan",
+          dealerPage = 0;
+        function newBuild(id) {
+          const v = getCar(id),
+            a = vehicleCatalog(id),
+            stock = id === "r33" ? 2 : 0;
+          return {
+            parts: Object.fromEntries(
+              a.parts.map((p) => [p[0], p[0] === "spoiler" ? stock : 0]),
+            ),
+            owned: Object.fromEntries(
+              a.parts.map((p) => [
+                p[0],
+                p[0] === "spoiler" ? [...new Set([0, stock])] : [0],
+              ]),
+            ),
+            paint: { ...basePaint, body: v[9] },
+            paintOwned: [],
+            finish: {},
+            finishOwned: [],
+          };
+        }
+        function snapshot() {
+          return Object.fromEntries(
+            [
+              "parts",
+              "owned",
+              "paint",
+              "paintOwned",
+              "finish",
+              "finishOwned",
+            ].map((k) => [k, JSON.parse(JSON.stringify(S[k]))]),
+          );
+        }
+        function stash() {
+          if (S.carId && S.builds) S.builds[S.carId] = snapshot();
+        }
+        function equipCar(id) {
+          stash();
+          S.carId = id;
+          activateCatalog(id);
+          Object.assign(S, JSON.parse(JSON.stringify(S.builds[id])));
+          preview = null;
+          selected = "front";
+          kitSelected = 0;
+          sub = "kits";
+          tab = "garage";
+        }
+        if (!S.builds) {
+          let existing = false;
+          try {
+            existing = !!JSON.parse(localStorage.getItem("dragDistrictMeetSandboxV1"));
+          } catch (e) {}
+          if (existing) {
+            S.carId = "r33";
+            S.builds = { r33: snapshot() };
+          } else {
+            S.carId = null;
+            S.builds = {};
+            tab = "start";
+          }
+        }
+        // Migrate each car independently, including partial saves without finishes.
+        for (const [id, savedBuild] of Object.entries(S.builds || {})) {
+          if (!vehicles.some(v=>v[0]===id)) continue;
+          const stock = newBuild(id);
+          const build = S.builds[id] = {...stock, ...savedBuild};
+          build.paint = { ...stock.paint, ...build.paint };
+          build.parts = { ...stock.parts, ...build.parts };
+          build.owned = { ...stock.owned, ...build.owned };
+          build.finish ||= {};
+          build.finishOwned ||= [];
+          build.paintOwned ||= [];
+          for (const [key,,,options] of vehicleCatalog(id).parts) {
+            const valid = n => Number.isInteger(n) && n>=0 && n<options.length;
+            if (!valid(build.parts[key])) build.parts[key] = stock.parts[key];
+            build.owned[key]=[...new Set([...stock.owned[key],...(Array.isArray(build.owned[key])?build.owned[key].filter(valid):[]),build.parts[key]])];
+          }
+        }
+        if (S.carId && (!S.builds[S.carId] || !vehicles.some(v=>v[0]===S.carId))) S.carId=null;
+
+        if (S.carId) {
+          activateCatalog(S.carId);
+          if (S.builds[S.carId])
+            Object.assign(S, JSON.parse(JSON.stringify(S.builds[S.carId])));
+        } else tab = "start";
+        const save = () => {
+          if (demo) return;
+          try {
+            stash();
+            localStorage.setItem("dragDistrictMeetSandboxV1", JSON.stringify(S));
+          } catch (e) {
+            if (!document.getElementById("save-warning")) {
+              const warning = document.createElement("div");
+              warning.id = "save-warning";
+              warning.setAttribute("role", "alert");
+              warning.textContent =
+                "Save unavailable. Keep this tab open and check browser storage.";
+              document.body.prepend(warning);
+            }
+          }
+        };
+        const power = () =>
+          parts
+            .filter((p) => p[2] === "performance" || p[0] === "exhaust")
+            .reduce((sum, p) => sum + (p[5][S.parts[p[0]] || 0] || 0), 0);
+        function horsepower() {
+          return Math.round(
+            getCar(S.carId)[4] *
+              (1 +
+                parts
+                  .filter((p) =>
+                    ["engine", "intake", "turbo", "exhaust"].includes(p[0]),
+                  )
+                  .reduce((n, p) => n + 3 * (p[5][S.parts[p[0]]] || 0), 0)),
+          );
+        }
+        const hex = (s) => (/^#[0-9a-f]{6}$/i.test(s || "") ? s : "#a4adba");
+        // Finish names are also stored in existing careers.
+        const materials = [
+          "Gloss",
+          "Metallic",
+          "Pearl",
+          "Satin",
+          "Matte",
+          "Forged carbon",
+          "Woven carbon",
+          "Chrome",
+          "Brushed metal",
+          "Chameleon",
+        ];
+        const matCost = [0, 70, 110, 70, 70, 190, 160, 150, 120, 200];
+        const modelSpecs = {
+          406: {
+            d: [4.615, 1.78, 1.354, 2.7, 0.985, 0.314],
+            b: [
+              [0, 0.69, 0.75],
+              [0.05, 0.8, 0.89],
+              [0.17, 0.87, 1],
+              [0.25, 0.88, 0.98],
+              [0.39, 0.87, 0.94],
+              [0.57, 0.85, 0.94],
+              [0.69, 0.82, 0.92],
+              [0.81, 0.76, 0.99],
+              [0.94, 0.65, 0.93],
+              [1, 0.53, 0.78],
+            ],
+            c: [
+              [0.18, 0.87, 0.8],
+              [0.29, 1.04, 0.77],
+              [0.38, 1.23, 0.68],
+              [0.46, 1.33, 0.63],
+              [0.55, 1.354, 0.62],
+              [0.62, 1.29, 0.66],
+              [0.72, 1.07, 0.76],
+              [0.79, 0.82, 0.86],
+            ],
+            w: [0.28, 0.46, 0.75],
+            door: [0.43, 0.76],
+            lamp: "slim",
+            tail: "triangle",
+            grille: "slot",
+            trim: "rubstrip",
+            sp: 5,
+            ref: "https://www.evo.co.uk/peugeot/peugeot-406-coupe/21279/peugeot-406-coupe-pictures",
+          },
+          mustang: {
+            d: [4.65, 1.86, 1.35, 2.573, 1.02, 0.323],
+            b: [
+              [0, 0.76, 0.78],
+              [0.035, 0.85, 0.94],
+              [0.14, 0.89, 1],
+              [0.23, 0.91, 0.99],
+              [0.34, 0.85, 0.94],
+              [0.56, 0.85, 0.93],
+              [0.65, 0.86, 0.92],
+              [0.78, 0.83, 1],
+              [0.9, 0.78, 0.94],
+              [0.975, 0.72, 0.83],
+              [1, 0.67, 0.72],
+            ],
+            c: [
+              [0.19, 0.89, 0.8],
+              [0.27, 1.04, 0.76],
+              [0.36, 1.23, 0.65],
+              [0.44, 1.34, 0.59],
+              [0.54, 1.35, 0.6],
+              [0.6, 1.28, 0.66],
+              [0.68, 1.08, 0.76],
+              [0.73, 0.86, 0.86],
+            ],
+            w: [0.31, 0.44, 0.7],
+            door: [0.4, 0.72],
+            lamp: "edge",
+            tail: "triple",
+            grille: "slot",
+            trim: "scoop",
+            sp: 5,
+            ref: "https://www.mecum.com/lots/1095296/1999-ford-mustang-gt/",
+          },
+          camaro: {
+            d: [4.908, 1.882, 1.303, 2.566, 1.12, 0.326],
+            b: [
+              [0, 0.66, 0.76],
+              [0.05, 0.76, 0.94],
+              [0.17, 0.78, 0.99],
+              [0.27, 0.8, 1],
+              [0.41, 0.78, 0.94],
+              [0.57, 0.77, 0.91],
+              [0.68, 0.74, 0.88],
+              [0.8, 0.69, 0.96],
+              [0.92, 0.58, 0.88],
+              [0.98, 0.48, 0.71],
+              [1, 0.43, 0.61],
+            ],
+            c: [
+              [0.13, 0.78, 0.78],
+              [0.24, 0.91, 0.77],
+              [0.35, 1.1, 0.69],
+              [0.43, 1.25, 0.62],
+              [0.49, 1.303, 0.59],
+              [0.56, 1.28, 0.62],
+              [0.65, 1.06, 0.7],
+              [0.77, 0.72, 0.85],
+            ],
+            w: [0.25, 0.45, 0.73],
+            door: [0.43, 0.74],
+            lamp: "camaro",
+            tail: "camaro",
+            grille: "low",
+            trim: "t-top",
+            sp: 5,
+            ref: "https://skywayclassics.com/vehicles/1807-1998-chevrolet-camaro",
+          },
+          challenger: {
+            d: [5.023, 1.923, 1.449, 2.946, 1.1, 0.357],
+            b: [
+              [0, 0.9, 0.88],
+              [0.025, 0.97, 0.96],
+              [0.13, 1, 1],
+              [0.24, 0.98, 1],
+              [0.39, 0.96, 0.97],
+              [0.6, 0.94, 0.96],
+              [0.69, 0.94, 0.96],
+              [0.82, 0.93, 1],
+              [0.96, 0.89, 0.97],
+              [1, 0.85, 0.9],
+            ],
+            c: [
+              [0.2, 0.99, 0.86],
+              [0.28, 1.17, 0.81],
+              [0.37, 1.36, 0.7],
+              [0.45, 1.44, 0.68],
+              [0.57, 1.449, 0.68],
+              [0.62, 1.4, 0.72],
+              [0.72, 0.98, 0.88],
+            ],
+            w: [0.32, 0.43, 0.68],
+            door: [0.41, 0.71],
+            lamp: "four",
+            tail: "bar",
+            grille: "wide",
+            trim: "belt",
+            sp: 5,
+            ref: "https://www.jdpower.com/cars/2009/dodge/challenger/exterior-photos",
+          },
+          celica: {
+            d: [4.335, 1.735, 1.305, 2.6, 0.87, 0.306],
+            b: [
+              [0, 0.73, 0.78],
+              [0.035, 0.84, 0.91],
+              [0.17, 0.84, 1],
+              [0.27, 0.82, 0.98],
+              [0.4, 0.78, 0.94],
+              [0.56, 0.77, 0.91],
+              [0.7, 0.73, 0.93],
+              [0.81, 0.69, 1],
+              [0.92, 0.6, 0.94],
+              [1, 0.48, 0.75],
+            ],
+            c: [
+              [0.1, 0.83, 0.81],
+              [0.21, 0.96, 0.8],
+              [0.34, 1.13, 0.7],
+              [0.45, 1.26, 0.64],
+              [0.54, 1.305, 0.6],
+              [0.61, 1.25, 0.65],
+              [0.7, 1.06, 0.74],
+              [0.82, 0.69, 0.87],
+            ],
+            w: [0.23, 0.48, 0.77],
+            door: [0.4, 0.77],
+            lamp: "vertical",
+            tail: "tall",
+            grille: "low",
+            trim: "wedge",
+            sp: 5,
+            ref: "https://www.autoevolution.com/news/supra-engineer-talks-about-toyota-celica-mr2-revival-128812.html",
+          },
+          "350z": {
+            d: [4.315, 1.815, 1.32, 2.65, 0.86, 0.333],
+            b: [
+              [0, 0.72, 0.68],
+              [0.04, 0.83, 0.85],
+              [0.16, 0.87, 0.99],
+              [0.24, 0.88, 1],
+              [0.36, 0.83, 0.94],
+              [0.54, 0.81, 0.92],
+              [0.66, 0.8, 0.91],
+              [0.78, 0.79, 1],
+              [0.9, 0.7, 0.96],
+              [0.98, 0.57, 0.79],
+              [1, 0.51, 0.65],
+            ],
+            c: [
+              [0.11, 0.82, 0.78],
+              [0.22, 0.96, 0.79],
+              [0.33, 1.14, 0.72],
+              [0.42, 1.27, 0.63],
+              [0.51, 1.32, 0.59],
+              [0.59, 1.26, 0.64],
+              [0.68, 1.07, 0.74],
+              [0.78, 0.8, 0.86],
+            ],
+            w: [0.32, 0.43, 0.74],
+            door: [0.37, 0.75],
+            lamp: "vertical",
+            tail: "triangle",
+            grille: "low",
+            trim: "zhandle",
+            sp: 6,
+            ref: "https://www.motortrend.com/news/nissan-z-car-history-highs-and-lows",
+          },
+          crz: {
+            d: [4.075, 1.74, 1.395, 2.425, 0.73, 0.307],
+            b: [
+              [0, 0.87, 0.79],
+              [0.045, 1, 0.87],
+              [0.14, 1.02, 0.97],
+              [0.22, 0.98, 1],
+              [0.33, 0.91, 0.96],
+              [0.48, 0.86, 0.92],
+              [0.61, 0.81, 0.92],
+              [0.76, 0.77, 1],
+              [0.89, 0.69, 0.95],
+              [1, 0.5, 0.76],
+            ],
+            c: [
+              [0.06, 1.04, 0.82],
+              [0.16, 1.17, 0.77],
+              [0.27, 1.3, 0.71],
+              [0.41, 1.385, 0.65],
+              [0.51, 1.395, 0.64],
+              [0.6, 1.34, 0.68],
+              [0.71, 1.11, 0.75],
+              [0.82, 0.77, 0.85],
+            ],
+            w: [0.15, 0.43, 0.77],
+            door: [0.38, 0.78],
+            lamp: "sweep",
+            tail: "tall",
+            grille: "shield",
+            trim: "wedge",
+            sp: 5,
+            ref: "https://www.cars.com/research/honda-cr_z-2013/",
+          },
+          e46: {
+            d: [4.488, 1.757, 1.369, 2.725, 0.94, 0.317],
+            b: [
+              [0, 0.75, 0.78],
+              [0.04, 0.85, 0.91],
+              [0.15, 0.91, 0.98],
+              [0.23, 0.92, 1],
+              [0.34, 0.9, 0.95],
+              [0.57, 0.87, 0.95],
+              [0.68, 0.86, 0.94],
+              [0.81, 0.82, 1],
+              [0.93, 0.75, 0.95],
+              [1, 0.66, 0.82],
+            ],
+            c: [
+              [0.2, 0.92, 0.82],
+              [0.28, 1.04, 0.78],
+              [0.38, 1.23, 0.69],
+              [0.45, 1.35, 0.65],
+              [0.54, 1.369, 0.63],
+              [0.61, 1.32, 0.67],
+              [0.7, 1.1, 0.75],
+              [0.77, 0.85, 0.88],
+            ],
+            w: [0.3, 0.45, 0.73],
+            door: [0.43, 0.74],
+            lamp: "bmwold",
+            tail: "l",
+            grille: "kidney",
+            trim: "rubstrip",
+            sp: 7,
+            ref: "https://www.carswp.com/bmw/bmw-3-series/all27628",
+          },
+          tt: {
+            d: [4.178, 1.842, 1.352, 2.468, 0.808, 0.335],
+            b: [
+              [0, 0.65, 0.61],
+              [0.035, 0.76, 0.8],
+              [0.13, 0.86, 0.98],
+              [0.21, 0.9, 1],
+              [0.32, 0.86, 0.97],
+              [0.49, 0.83, 0.93],
+              [0.64, 0.83, 0.95],
+              [0.77, 0.87, 1],
+              [0.88, 0.79, 0.95],
+              [0.97, 0.65, 0.76],
+              [1, 0.51, 0.6],
+            ],
+            c: [
+              [0.12, 0.84, 0.74],
+              [0.22, 1.02, 0.76],
+              [0.33, 1.2, 0.7],
+              [0.43, 1.33, 0.63],
+              [0.51, 1.352, 0.6],
+              [0.6, 1.29, 0.66],
+              [0.7, 1.1, 0.74],
+              [0.8, 0.81, 0.86],
+            ],
+            w: [0.24, 0.48, 0.75],
+            door: [0.43, 0.76],
+            lamp: "sweep",
+            tail: "sweep",
+            grille: "singleframe",
+            trim: "arch",
+            sp: 5,
+            ref: "https://www.carsized.com/en/cars/audi-tt-2006-coupe/",
+          },
+          clk: {
+            d: [4.652, 1.74, 1.413, 2.715, 1.083, 0.318],
+            b: [
+              [0, 0.76, 0.8],
+              [0.04, 0.87, 0.91],
+              [0.16, 0.92, 0.98],
+              [0.25, 0.94, 1],
+              [0.4, 0.92, 0.96],
+              [0.56, 0.89, 0.94],
+              [0.7, 0.86, 0.93],
+              [0.82, 0.81, 1],
+              [0.94, 0.73, 0.91],
+              [1, 0.6, 0.75],
+            ],
+            c: [
+              [0.21, 0.93, 0.81],
+              [0.29, 1.08, 0.8],
+              [0.38, 1.27, 0.72],
+              [0.46, 1.39, 0.66],
+              [0.55, 1.413, 0.64],
+              [0.63, 1.35, 0.69],
+              [0.72, 1.11, 0.77],
+              [0.79, 0.85, 0.87],
+            ],
+            w: [0.3, 0.47, 0.76],
+            door: [0.43, 0.77],
+            lamp: "twinoval",
+            tail: "triangle",
+            grille: "merc",
+            trim: "pillarless",
+            sp: 5,
+            ref: "https://europremiumparts.com/collections/mercedes-benz-clk-c209-tuning-performance-parts-accessories",
+          },
+          rcz: {
+            d: [4.287, 1.845, 1.359, 2.612, 0.741, 0.337],
+            b: [
+              [0, 0.64, 0.63],
+              [0.04, 0.76, 0.86],
+              [0.14, 0.89, 1],
+              [0.24, 0.91, 1],
+              [0.36, 0.86, 0.95],
+              [0.54, 0.84, 0.9],
+              [0.67, 0.79, 0.92],
+              [0.78, 0.81, 1],
+              [0.9, 0.68, 0.94],
+              [1, 0.48, 0.7],
+            ],
+            c: [
+              [0.12, 0.84, 0.76],
+              [0.23, 1, 0.76],
+              [0.36, 1.19, 0.7],
+              [0.45, 1.32, 0.64],
+              [0.53, 1.359, 0.63],
+              [0.61, 1.31, 0.65],
+              [0.7, 1.12, 0.74],
+              [0.82, 0.77, 0.85],
+            ],
+            w: [0.26, 0.46, 0.77],
+            door: [0.42, 0.78],
+            lamp: "sweep",
+            tail: "needle",
+            grille: "peugeot",
+            trim: "bubble",
+            sp: 10,
+            ref: "https://www.coches.com/noticias/peugeot-rcz-2010",
+          },
+          laguna: {
+            d: [4.643, 1.811, 1.4, 2.69, 1, 0.335],
+            b: [
+              [0, 0.75, 0.76],
+              [0.045, 0.86, 0.93],
+              [0.15, 0.91, 1],
+              [0.25, 0.92, 0.99],
+              [0.38, 0.91, 0.96],
+              [0.55, 0.87, 0.95],
+              [0.69, 0.83, 0.95],
+              [0.8, 0.8, 1],
+              [0.92, 0.67, 0.95],
+              [1, 0.51, 0.75],
+            ],
+            c: [
+              [0.17, 0.91, 0.79],
+              [0.29, 1.08, 0.77],
+              [0.39, 1.26, 0.72],
+              [0.48, 1.38, 0.64],
+              [0.55, 1.4, 0.62],
+              [0.63, 1.34, 0.67],
+              [0.74, 1.08, 0.76],
+              [0.81, 0.81, 0.85],
+            ],
+            w: [0.27, 0.47, 0.77],
+            door: [0.42, 0.77],
+            lamp: "needle",
+            tail: "needle",
+            grille: "low",
+            trim: "shoulder",
+            sp: 10,
+            ref: "https://www.carmagazine.co.uk/car-news/first-official-pictures/renault/renault-laguna-coupe-2008-first-pictures/",
+          },
+          mini: {
+            d: [3.734, 1.683, 1.384, 2.467, 0.54, 0.307],
+            b: [
+              [0, 0.79, 0.74],
+              [0.045, 0.91, 0.89],
+              [0.14, 0.94, 1],
+              [0.25, 0.95, 0.97],
+              [0.43, 0.91, 0.95],
+              [0.6, 0.88, 0.95],
+              [0.72, 0.87, 0.95],
+              [0.83, 0.81, 1],
+              [0.94, 0.69, 0.88],
+              [1, 0.49, 0.7],
+            ],
+            c: [
+              [0.1, 0.94, 0.8],
+              [0.19, 1.06, 0.77],
+              [0.28, 1.26, 0.69],
+              [0.36, 1.36, 0.65],
+              [0.49, 1.384, 0.65],
+              [0.6, 1.36, 0.68],
+              [0.72, 0.86, 0.88],
+            ],
+            w: [0.18, 0.39, 0.68],
+            door: [0.33, 0.69],
+            lamp: "round",
+            tail: "tall",
+            grille: "mini",
+            trim: "blackarch",
+            sp: 8,
+            ref: "https://www.carsized.com/en/cars/mini-cooper-2011-coupe-jcw/",
+          },
+          xk8: {
+            d: [4.76, 1.829, 1.295, 2.588, 1.04, 0.334],
+            b: [
+              [0, 0.61, 0.63],
+              [0.05, 0.75, 0.84],
+              [0.18, 0.85, 1],
+              [0.27, 0.86, 0.99],
+              [0.4, 0.8, 0.91],
+              [0.55, 0.78, 0.91],
+              [0.69, 0.78, 0.92],
+              [0.79, 0.76, 1],
+              [0.91, 0.65, 0.91],
+              [1, 0.46, 0.68],
+            ],
+            c: [
+              [0.14, 0.83, 0.78],
+              [0.26, 0.96, 0.76],
+              [0.36, 1.13, 0.68],
+              [0.43, 1.25, 0.61],
+              [0.5, 1.295, 0.59],
+              [0.57, 1.24, 0.65],
+              [0.67, 1.04, 0.74],
+              [0.76, 0.77, 0.85],
+            ],
+            w: [0.26, 0.43, 0.72],
+            door: [0.38, 0.72],
+            lamp: "oval",
+            tail: "oval",
+            grille: "oval",
+            trim: "rubstrip",
+            sp: 5,
+            ref: "https://www.lesanciennes.com/annonce/1998-jaguar-xk8-coupe-gentlemen-spec-a866657",
+          },
+          mgb: {
+            d: [3.891, 1.524, 1.276, 2.311, 0.79, 0.303],
+            b: [
+              [0, 0.64, 0.64],
+              [0.045, 0.74, 0.84],
+              [0.15, 0.8, 1],
+              [0.25, 0.8, 0.98],
+              [0.36, 0.8, 0.92],
+              [0.56, 0.79, 0.91],
+              [0.66, 0.77, 0.92],
+              [0.79, 0.75, 1],
+              [0.92, 0.72, 0.94],
+              [1, 0.59, 0.8],
+            ],
+            c: [
+              [0.09, 0.77, 0.84],
+              [0.17, 0.94, 0.81],
+              [0.29, 1.15, 0.73],
+              [0.36, 1.26, 0.68],
+              [0.51, 1.276, 0.67],
+              [0.6, 1.24, 0.71],
+              [0.72, 0.78, 0.86],
+            ],
+            w: [0.18, 0.43, 0.68],
+            door: [0.39, 0.7],
+            lamp: "round",
+            tail: "tall",
+            grille: "classic",
+            trim: "chrome",
+            sp: 32,
+            ref: "https://www.classic-trader.com/fr/voitures/annonce/mg/mgb/mgb-gt/1968/448883",
+          },
+          corvette: {
+            d: [4.435, 1.844, 1.245, 2.686, 0.85, 0.338],
+            b: [
+              [0, 0.67, 0.76],
+              [0.035, 0.79, 0.95],
+              [0.15, 0.82, 1],
+              [0.25, 0.83, 1],
+              [0.36, 0.76, 0.94],
+              [0.5, 0.74, 0.9],
+              [0.64, 0.73, 0.88],
+              [0.78, 0.78, 1],
+              [0.9, 0.69, 0.94],
+              [0.98, 0.48, 0.76],
+              [1, 0.41, 0.65],
+            ],
+            c: [
+              [0.08, 0.78, 0.8],
+              [0.2, 0.94, 0.77],
+              [0.32, 1.12, 0.67],
+              [0.39, 1.245, 0.59],
+              [0.49, 1.245, 0.58],
+              [0.55, 1.21, 0.62],
+              [0.67, 0.92, 0.74],
+              [0.74, 0.72, 0.84],
+            ],
+            w: [0.24, 0.4, 0.7],
+            door: [0.35, 0.72],
+            lamp: "vertical",
+            tail: "four",
+            grille: "low",
+            trim: "corvettevent",
+            sp: 5,
+            ref: "https://www.autoevolution.com/cars/chevrolet-corvette-c6-coupe-2004.html",
+          },
+          r33: {
+            d: [4.675, 1.78, 1.36, 2.72, 0.88, 0.326],
+            b: [
+              [0, 0.77, 0.83],
+              [0.035, 0.87, 0.91],
+              [0.13, 0.91, 0.99],
+              [0.2, 0.92, 1],
+              [0.31, 0.91, 0.97],
+              [0.49, 0.88, 0.94],
+              [0.68, 0.89, 0.95],
+              [0.81, 0.83, 1],
+              [0.93, 0.74, 0.96],
+              [1, 0.65, 0.83],
+            ],
+            c: [
+              [0.16, 0.91, 0.83],
+              [0.24, 0.99, 0.81],
+              [0.35, 1.16, 0.73],
+              [0.43, 1.3, 0.67],
+              [0.49, 1.36, 0.65],
+              [0.6, 1.35, 0.65],
+              [0.65, 1.3, 0.69],
+              [0.72, 1.08, 0.77],
+              [0.78, 0.89, 0.86],
+            ],
+            w: [0.25, 0.44, 0.74],
+            door: [0.42, 0.76],
+            lamp: "rect",
+            tail: "four",
+            grille: "r33",
+            trim: "belt",
+            sp: 5,
+            ref: "https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_gt-r_1997.html",
+          },
+          m3: {
+            d: [4.615, 1.804, 1.424, 2.761, 0.97, 0.335],
+            b: [
+              [0, 0.77, 0.79],
+              [0.04, 0.88, 0.93],
+              [0.15, 0.94, 1],
+              [0.23, 0.95, 1],
+              [0.38, 0.91, 0.95],
+              [0.54, 0.9, 0.93],
+              [0.67, 0.91, 0.94],
+              [0.8, 0.87, 1],
+              [0.93, 0.76, 0.94],
+              [1, 0.65, 0.78],
+            ],
+            c: [
+              [0.18, 0.94, 0.82],
+              [0.26, 1.07, 0.8],
+              [0.37, 1.29, 0.71],
+              [0.45, 1.4, 0.65],
+              [0.55, 1.424, 0.63],
+              [0.62, 1.36, 0.68],
+              [0.72, 1.11, 0.77],
+              [0.79, 0.89, 0.86],
+            ],
+            w: [0.28, 0.46, 0.76],
+            door: [0.43, 0.77],
+            lamp: "bmwnew",
+            tail: "l",
+            grille: "kidney",
+            trim: "mvent",
+            sp: 10,
+            ref: "https://collectingcars.com/for-sale/2007-bmw-e92-m3-2",
+          },
+          alpine: {
+            d: [4.178, 1.798, 1.252, 2.419, 0.9, 0.32],
+            b: [
+              [0, 0.62, 0.65],
+              [0.04, 0.74, 0.87],
+              [0.16, 0.83, 1],
+              [0.23, 0.85, 1],
+              [0.35, 0.81, 0.94],
+              [0.52, 0.75, 0.88],
+              [0.65, 0.72, 0.91],
+              [0.78, 0.77, 1],
+              [0.9, 0.68, 0.94],
+              [1, 0.49, 0.67],
+            ],
+            c: [
+              [0.13, 0.81, 0.76],
+              [0.24, 0.97, 0.75],
+              [0.34, 1.12, 0.69],
+              [0.43, 1.23, 0.62],
+              [0.52, 1.252, 0.6],
+              [0.6, 1.21, 0.64],
+              [0.72, 0.97, 0.75],
+              [0.8, 0.71, 0.86],
+            ],
+            w: [0.3, 0.43, 0.76],
+            door: [0.37, 0.77],
+            lamp: "four",
+            tail: "needle",
+            grille: "low",
+            trim: "sculpt",
+            sp: 5,
+            ref: "https://www.whichcar.com.au/news/2017-alpine-a110-revealed",
+          },
+          vantage: {
+            d: [4.382, 1.866, 1.255, 2.601, 0.85, 0.335],
+            b: [
+              [0, 0.7, 0.7],
+              [0.035, 0.83, 0.91],
+              [0.16, 0.88, 1],
+              [0.25, 0.88, 1],
+              [0.37, 0.83, 0.93],
+              [0.54, 0.8, 0.91],
+              [0.68, 0.79, 0.93],
+              [0.8, 0.77, 1],
+              [0.91, 0.64, 0.96],
+              [1, 0.51, 0.76],
+            ],
+            c: [
+              [0.1, 0.83, 0.76],
+              [0.21, 0.96, 0.78],
+              [0.32, 1.14, 0.69],
+              [0.4, 1.24, 0.61],
+              [0.49, 1.255, 0.59],
+              [0.58, 1.2, 0.65],
+              [0.68, 1.01, 0.76],
+              [0.75, 0.78, 0.87],
+            ],
+            w: [0.24, 0.4, 0.71],
+            door: [0.35, 0.73],
+            lamp: "sweep",
+            tail: "needle",
+            grille: "aston",
+            trim: "astonvent",
+            sp: 7,
+            ref: "https://www.automobilesreview.com/pictures/aston-martin/v8-vantage-2005/wallpaper-02.html",
+          },
+        };
+        let nightStudio = false;
+        function carCard(v, starter = false) {
+          let owned = !!S.builds[v[0]],
+            active = S.carId === v[0],
+            locked = S.tier < v[6],
+            a = vehicleCatalog(v[0]);
+          const primary = starter
+            ? `<button class="primary" data-starter="${v[0]}">Choose free</button>`
+            : !S.carId ? "" : `<button class="primary" data-vehicle="${v[0]}" ${active || (!owned && (locked || S.cash<v[5])) ? "disabled" : ""}>${active ? "Active" : owned ? "Drive car" : locked ? "Beat " + v[6] + (v[6]===1?" rival":" rivals") : "Buy · "+money(v[5])}</button>`;
+          return `<article class="vehicle">
+            <div class="vehicleimage" data-card="${v[0]}" aria-label="${v[2]}"></div>
+            <div class="vehiclebody">
+              <small>${countryFlags[v[1]]} ${v[3]}</small>
+              <h3>${v[2]}</h3>
+              <p>${v[4]} hp stock &nbsp;·&nbsp; ${a.kits.length} packages &nbsp;·&nbsp; <a href="${modelSpecs[v[0]].ref}" target="_blank" rel="noopener noreferrer">Photo →</a></p>
+              <div class="vehicle-actions"><button class="secondary" data-demo="${v[0]}">Test drive</button>${primary}</div>
+            </div>
+          </article>`;
+        }
+        const demoButton =
+          '<button class="secondary trial" data-demo="1"><span>R33</span> Try the Skyline GT-R <b>→</b></button>';
+        function startUI() {
+          return `<div class="panel section origin">
+            <div class="kicker">01 &nbsp; / &nbsp; CHOOSE YOUR ORIGIN</div>
+            <h2>Pick your first car</h2>
+            <p>Your starter is free. Spend your £1,800 on upgrades. Test drives won’t touch your save.</p>
+            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 20 cars →</button></div>
+            <div class="countryrow origins">${Object.keys(countryFlags).map(c =>
+              `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}" aria-pressed="${country===c}"><span>${countryFlags[c]}</span>${c}</button>`).join("")}</div>
+            <div class="vehiclegrid">${vehicles.filter(v => v[1] === country && v[6] === 0)
+              .map(v => carCard(v,true)).join("")}</div></div>`;
+        }
+        function dealerUI() {
+          const list = vehicles
+            .filter((v) => dealerCountry === "All" || v[1] === dealerCountry)
+            .sort(
+              (a, b) =>
+                Number(!!S.builds[b[0]]) - Number(!!S.builds[a[0]]) ||
+                a[6] - b[6],
+            );
+          dealerPage = Math.min(
+            dealerPage,
+            Math.max(0, Math.ceil(list.length / 5) - 1),
+          );
+          return `<div class="panel section"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Find your next build" : "Test the full collection"}</h2><p>${S.carId ? "Each car keeps its own parts, paint and tuning. Test drives use temporary credit." : "Pick a country and try any car with £75,000 in temporary credit. Your test build disappears when you exit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}">${countryFlags[c] || "🌐"} ${c}</button>`).join("")}</div><div class="vehiclegrid">${list
+            .slice(dealerPage * 5, dealerPage * 5 + 5)
+            .map((v) => carCard(v))
+            .join(
+              "",
+            )}</div>${list.length > 5 ? `<div class="countryrow"><button class="secondary" data-dealerpage="-1" ${dealerPage === 0 ? "disabled" : ""}>Prev</button><span class="pagecount">${dealerPage+1} / ${Math.ceil(list.length/5)}</span><button class="secondary" data-dealerpage="1" ${dealerPage * 5 + 5 >= list.length ? "disabled" : ""}>Next</button></div>` : ""}</div>`;
+        }
+        function header() {
+          if (demo)
+            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
+          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
+        }
+        function footer() {
+          if (demo || !S.carId) return "";
+          return `<div class="foot"><span>DRAG DISTRICT • Saves on this device</span><button data-action="reset">Reset progress</button></div>`;
+        }
+        let inspect = true;
+        function detailKey() {
+          return sub === "paint"
+            ? paintSelected
+            : sub === "body" || sub === "performance"
+              ? selected
+              : null;
+        }
+        function detailBar(p, mods) {
+          const k = detailKey();
+          if (!labels[k]) return "";
+          const i = mods[k],
+            paint = sub === "paint",
+            fitted = i === S.parts[k];
+          const status = paint
+            ? "Paint"
+            : fitted
+              ? "Fitted"
+              : S.owned[k].includes(i)
+                ? "Owned"
+                : money(p[4][i]) + " preview";
+          const arrows = !paint && p[3].length > 1;
+          return `<div class="inspectbar">
+          ${arrows ? '<button data-cycle="-1" aria-label="Previous part">‹</button>' : ""}
+          <div aria-live="polite"><small>${status} · ${labels[k]}</small><b>${paint ? paintParts.find((x) => x[0] === k)[1] : p[3][i]}</b></div>
+          ${arrows ? '<button data-cycle="1" aria-label="Next part">›</button>' : ""}
+          <button data-inspect="toggle">${inspect ? "Full car" : "Close-up"}</button></div>`;
+        }
+        function previewConfig() {
+          let mods = { ...S.parts },
+            colors = { ...S.paint },
+            fin = { ...S.finish };
+          if (preview?.type === "part") mods[preview.key] = preview.value;
+          if (preview?.type === "paint") colors[preview.key] = preview.value;
+          if (preview?.type === "finish") fin[preview.key] = preview.value;
+          if (preview?.type === "kit")
+            Object.assign(mods, kitMods(preview.value));
+          return { mods, colors, fin };
+        }
+        function kitPrice(i) {
+          return Object.entries(kitMods(i)).reduce(
+            (sum, [k, n]) =>
+              sum +
+              (S.owned[k].includes(n)
+                ? 0
+                : parts.find((p) => p[0] === k)[4][n]),
+            0,
+          );
+        }
+
+        const opponentsById = [
+          "celica",
+          "mini",
+          "e46",
+          "mustang",
+          "350z",
+          "xk8",
+          "challenger",
+          "m3",
+          "r33",
+          "corvette",
+          "alpine",
+          "vantage",
+        ];
+        function config(host, role, id, build) {
+          return {
+            host,
+            role,
+            id,
+            spec: modelSpecs[id],
+            mods: { ...build.parts },
+            colors: { ...build.paint },
+            fin: { ...build.finish },
+            night: tab === "race" ? race.night : role === "garage" && nightStudio,
+          };
+        }
+        function updateModel() {
+          if (tab === "garage")
+            return mount([
+              {
+                ...config($("#carview"), "garage", S.carId, S),
+                ...previewConfig(),
+                focus: inspect ? detailKey() : null,
+              },
+            ]);
+          if (tab === "race") {
+            const id = opponentsById[race.tier],
+              bot = newBuild(id);
+            bot.paint.body = race.bot.color;
+            bot.parts.wheels = race.tier % 4;
+            if (id === "r33") Object.assign(bot.parts, skylineKits[3][2]);
+            return mount([
+              config($("#playercar .unit"), "player", S.carId, S),
+              config($("#aicar .unit"), "rival", id, bot),
+            ]);
+          }
+          return mount(
+            Array.from(document.querySelectorAll("[data-card]"), (host) => {
+              const id = host.dataset.card;
+              return config(host, "card", id, S.builds[id] || newBuild(id));
+            }),
+          );
+        }
+
+        function inviteCard(){
+          if(!Number.isInteger(S.invite)||!bots[S.invite])return "";
+          return `<aside class="invite"><div class="kicker">MESSAGE FROM ${bots[S.invite].name.toUpperCase()}</div><p>${demo?"“Welcome to the test garage!":"“You got me on the strip."} Fancy bringing that ${getCar(S.carId)[2]} down to C2? There’s a meet tonight.”</p><button class="primary" data-meet="join">JOIN THE MEET →</button><button class="secondary" data-meet="skip">Skip this meet</button></aside>`
+        }
+        function enterMeet(){
+          if(!Number.isInteger(S.invite)||tab==="meet")return;
+          const name=bots[S.invite].name;
+          tab="meet";preview=null;
+          document.body.dataset.screen=tab;
+          window.scrollTo(0,0);
+          const ids=["350z","tt","celica"].filter(id=>id!==S.carId).slice(0,2);
+          const builds=[config(null,"meet",S.carId,S),...ids.map(id=>{
+            const other=newBuild(id);other.paint.body="#e4e9ee";
+            return config(null,"meet",id,other)
+          })];
+          startMeet({host:$("#app"),builds,name,style:styleScore(S,newBuild(S.carId)),tier:Math.max(0,S.tier-1),
+            onReady(){S.invite=null;S.meets++;save()},
+            pay(amount){S.cash+=amount;save()},
+            finish(win,score){S.meetBest=Math.max(S.meetBest,score);if(win){S.meetWins++;S.meetBoost=true}save()},
+            leave(){tab="garage";notice=S.meetBoost?"Crowd boost ready · +5% speed on your next run.":"";render();window.scrollTo(0,0)}
+          })
+        }
+        function garage() {
+          const stockParts = newBuild(S.carId).parts;
+          const fitted = parts.filter(
+            (p) => S.parts[p[0]] !== stockParts[p[0]],
+          );
+          const p = parts.find((x) => x[0] === selected) || parts[0],
+            { mods, colors, fin } = previewConfig(),
+            pow = power();
+          return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
+            ["front", "Front ¾"],
+            ["side", "Side"],
+            ["rear", "Rear ¾"],
+            ["top", "Top"],
+          ]
+            .map(([k, l]) => `<button data-view="${k}">${l}</button>`)
+            .join(
+              "",
+            )}<button data-light="toggle" aria-pressed="${nightStudio}">${nightStudio ? "☀ Day" : "☾ Night"}</button></div></div><div class="stats"><div class="stat"><small>Power</small><b>${Math.round(horsepower())} hp</b></div><div class="stat"><small>Fitted mods</small><b>${fitted.length}</b></div><div class="stat"><small>Race wins</small><b>${S.wins}</b></div></div></div></div><div class="panel section shop"><div class="spread"><h3>THE CUSTOM SHOP</h3><span class="tag">${parts.reduce((n, p) => n + p[3].length, 0)} PARTS</span></div><details class="fitted"><summary>Fitted parts · ${fitted.length}</summary>${fitted.map(([key, label, , names]) => `<div>${label} · ${names[S.parts[key]]}</div>`).join("") || "Standard specification"}</details><div class="subtabs">${[
+            ["kits", "Full kits"],
+            ["body", "Body parts"],
+            ["performance", "Tuning"],
+            ["paint", "Paint / finish"],
+          ]
+            .map(
+              ([v, l]) =>
+                `<button data-sub="${v}" class="${sub === v ? "active" : ""}">${l}</button>`,
+            )
+            .join("")}</div>${
+            sub === "kits"
+              ? `<p>Tap a kit to preview. Only the listed parts change. District designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).map(k=>parts.find(p=>p[0]===k)[1]).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
+              : sub === "paint"
+                ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" ? "" : "disabled"}>${preview?.type === "paint" && S.paintOwned.includes(paintSelected + preview.value) ? "Equip" : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
+                : `<div class="category">${parts
+                    .filter((x) => x[2] === sub)
+                    .map(
+                      (x) =>
+                        `<button class="part ${x[0] === selected ? "active" : ""}" data-part="${x[0]}"><b>${x[1]}</b><small>${x[3][S.parts[x[0]]]}</small></button>`,
+                    )
+                    .join(
+                      "",
+                    )}</div><h3 style="margin-top:14px">${p[1]}</h3><div class="options">${p[3]
+                    .map((label, i) => {
+                      const owned = S.owned[p[0]].includes(i),
+                        equipped = S.parts[p[0]] === i;
+                      return `<div class="option ${preview?.type === "part" && preview.key === p[0] && preview.value === i ? "previewing" : ""}"><div><b>${label}</b><small>${i === stockParts[p[0]] ? "Factory fitment" : p[2] === "body" && p[0] !== "exhaust" ? "Visual approximation" : `+${(p[5][i] * 100).toFixed(1)} performance points`}</small></div><div style="display:flex;gap:5px;align-items:center">${equipped ? "" : `<button class="secondary" style="padding:10px;font-size:11px" data-preview="${p[0]}:${i}">View</button>`}<button class="buy ${equipped ? "equipped" : owned ? "owned" : ""}" data-buy="${p[0]}:${i}" ${equipped ? "disabled" : ""}>${equipped ? "Fitted" : owned ? "Equip" : money(p[4][i])}</button></div></div>`;
+                    })
+                    .join("")}</div>`
+          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">NEXT RIVAL ${Math.min(S.tier + 1, 12)}/12</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}${S.meetBoost?" · +5% crowd boost":""}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
+        }
+        function opponents() {
+          return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>Beat each rival to unlock the next. Losing costs nothing, so practise your shifts. Replay defeated rivals any time to earn cash for your custom builds.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(racePay(i))}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
+        }
+        function profile() {
+          const stock = newBuild(S.carId);
+          const fitted = parts.filter(([key])=>S.parts[key]!==stock.parts[key]);
+          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><p>Meets attended ${S.meets} · Meet wins ${S.meetWins} · Best ${S.meetBest} pts</p><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div><p>Tap 16 times during the countdown to fill the four boost bars. Shift in green to gain speed. Amber holds your speed. Red or a missed shift slows you down. Each rival is faster, so tune your car and improve your timing.</p><button class="primary" data-action="race">RACE NEXT RIVAL</button></div>`;
+        }
+        function render() {
+          cancelAnimationFrame(paintFrame);
+          document.body.dataset.screen = tab;
+          const prev = $(".shop"),
+            oldScroll = prev?.querySelector(".category")?.scrollTop || 0;
+          $("#app").innerHTML =
+            header() +
+            (tab === "start"
+              ? startUI()
+              : tab === "dealer"
+                ? dealerUI()
+                : tab === "garage"
+                  ? garage()
+                  : tab === "opponents"
+                    ? opponents()
+                    : tab === "profile"
+                      ? profile()
+                      : tab === "race"
+                        ? raceUI()
+                        : resultUI()) +
+            (tab === "race" ? "" : footer());
+          if (tab === "race") updateRaceUI();
+          const ready = updateModel();
+          const cat = $(".shop .category");
+          if (cat) {
+            cat.scrollTop = oldScroll;
+            const item = cat.querySelector(".active");
+            if (item && (item.offsetTop - cat.offsetTop < cat.scrollTop ||
+            item.offsetTop - cat.offsetTop + item.offsetHeight > cat.scrollTop + cat.clientHeight))
+              cat.scrollTop = Math.max(0,item.offsetTop - cat.offsetTop - 5);
+          }
+          const activeCountry = $(".countryrow .active");
+          if (activeCountry) {
+            const row = activeCountry.parentElement;
+            row.scrollLeft = Math.max(0,activeCountry.offsetLeft-row.offsetLeft-(row.clientWidth-activeCountry.offsetWidth)/2);
+          }
+          return ready;
+        }
+        async function startRace(index = Math.min(S.tier, 11)) {
+          cancelAnimationFrame(raf);
+          preview = null;
+          notice = "";
+          const bot = bots[index];
+          race = {
+            bot,
+            tier: index, payout:racePay(index), crowdBoost:S.meetBoost,
+            night: (S.wins + S.losses) % 2 === 1,
+            roadOffset: 0,
+            phase: "boost",
+            launch: 0,
+            taps: 0,
+            boost: 0,
+            elapsed: 0,
+            distance: 0,
+            aiDistance: 0,
+            speed: 0,
+            aiSpeed: 0,
+            delta: 0,
+            base:
+              getCar(S.carId)[7] +
+              power() * 0.6 +
+              (horsepower() - getCar(S.carId)[4]) * 0.00031,
+            checkpoint: 3.9 + Math.random() * 1.6,
+            window: false,
+            hit: false,
+            green: 0,
+            amber: 0,
+            red: 0,
+            feedback: "Build your launch boost!",
+            feedbackUntil: 0,
+            finish: false,
+            win: false,
+          };
+          tab = "race";
+          const current = race;
+          race.loading = true;
+          const ready = render();
+          $("#tap").disabled = true;
+          $("#raceTitle").textContent = "PREPARING GRID";
+          window.scrollTo(0, 0);
+          if (!(await ready) || race !== current || tab !== "race") return;
+          race.loading = false;
+          $("#tap").disabled = false;
+          updateRaceUI();
+          lastFrame = performance.now();
+          raf = requestAnimationFrame(frame);
+        }
+        function raceUI() {
+          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>${race.crowdBoost ? "CROWD BOOST +5%" : "QUARTER-MILE STYLE"}</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / LAUNCH BOOST</div><h2 id="raceTitle">TAP FAST!</h2><p id="raceHint">16 taps fill all four boost bars. More boost = a faster launch.</p><div id="boostUI"><div class="boosts">${[1, 2, 3, 4].map((i) => `<div class="boost" id="b${i}">BOOST ${i}</div>`).join("")}</div><div class="timerbar"><i id="launchbar" style="width:100%"></i></div></div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>GREEN = SPEED UP</span></div></div><button class="tap" id="tap">TAP FOR BOOST</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
+        }
+        const DIST = 43,
+          LAUNCH = 4;
+        const shiftDuration = () => 1.03 - race.tier * 0.023;
+        function go() {
+          if (race.phase !== "boost") return;
+          race.phase = "run";
+          if(race.crowdBoost || S.invite!==null){S.meetBoost=false;S.invite=null;save()}
+          race.boost = Math.floor(race.taps / 4);
+          race.delta = race.boost * 0.026;
+          race.feedback = `${race.boost}/4 BOOST · GO!`;
+          race.feedbackUntil = 1.8;
+          $("#boostUI").classList.add("hidden");
+          $("#shiftUI").classList.remove("hidden");
+          nextTarget();
+        }
+        function nextTarget() {
+          race.target = 39 + Math.random() * 26;
+          for (const [selector, half] of [
+            ["#greenZone", greenHalf()],
+            [".amberzone", 15],
+          ]) {
+            const node = $(selector);
+            node.style.left = race.target - half + "%";
+            node.style.right = 100 - race.target - half + "%";
+          }
+        }
+        function greenHalf() {
+          return Math.max(2.3, 4.6 - race.tier * 0.2);
+        }
+        function tap() {
+          if (tab !== "race" || !race || race.loading || race.finish) return;
+          if (race.phase === "boost") {
+            race.taps = Math.min(16, race.taps + 1);
+            race.boost = Math.floor(race.taps / 4);
+            updateRaceUI();
+            return;
+          }
+          if (!race.window || race.hit) return;
+          const f =
+            clamp((race.elapsed - race.checkpoint) / shiftDuration(), 0, 1) *
+            100;
+          race.hit = true;
+          grade(
+            Math.abs(f - race.target) <= greenHalf()
+              ? "green"
+              : Math.abs(f - race.target) <= 15
+                ? "amber"
+                : "red",
+          );
+          updateRaceUI();
+        }
+        function grade(g) {
+          race[g]++;
+          if (g === "green") {
+            race.delta = clamp(race.delta + 0.064, -0.2, 0.33);
+            race.feedback = "PERFECT SHIFT! + SPEED";
+          } else if (g === "amber") {
+            race.feedback = "GOOD SHIFT · SPEED HELD";
+          } else {
+            race.delta = clamp(race.delta - 0.075, -0.2, 0.33);
+            race.feedback = "BAD SHIFT · SPEED LOST";
+          }
+          race.feedbackUntil = race.elapsed + 1.55;
+          race.lastGrade = g;
+        }
+        function frame(now) {
+          if (tab !== "race" || !race || race.finish) return;
+          const dt = Math.min(0.25, (now - lastFrame) / 1000);
+          lastFrame = now;
+          if (race.phase === "boost") {
+            race.launch += dt;
+            if (race.launch >= LAUNCH) go();
+          } else {
+            race.elapsed += dt;
+            const e = race.elapsed;
+            if (
+              e >= race.checkpoint &&
+              e < race.checkpoint + shiftDuration() &&
+              !race.hit
+            )
+              race.window = true;
+            else if (e >= race.checkpoint + shiftDuration()) {
+              if (!race.hit) {
+                race.hit = true;
+                grade("red");
+                race.feedback = "MISSED SHIFT · SPEED LOST";
+              }
+              nextTarget();
+              race.checkpoint += 4.2 + Math.random() * 1.5;
+              race.window = false;
+              race.hit = false;
+            }
+            // Both cars leave from rest. Tyre and transmission upgrades shorten the launch.
+            const ramp = 1 - Math.exp(-e / 2.4);
+            const launch = 1 - Math.exp(-e / (2.4 - 0.05*race.boost -
+              0.036*(S.parts.tyres || 0) - 0.024*(S.parts.gearbox || 0)));
+            race.speed = clamp(race.base + race.delta, 0.55, 1.48) * launch * (race.crowdBoost ? 1.05 : 1);
+            race.aiSpeed = (race.bot.speed + 0.012 * Math.sin(e * 1.5)) * ramp;
+            race.roadOffset += race.speed * dt * 1250;
+            const old = race.distance,
+              oldAI = race.aiDistance;
+            race.distance += race.speed * dt;
+            race.aiDistance += race.aiSpeed * dt;
+            if (race.distance >= DIST || race.aiDistance >= DIST || e >= 60) {
+              const p =
+                  race.distance >= DIST
+                    ? (DIST - old) / (race.distance - old || 1)
+                    : Infinity,
+                a =
+                  race.aiDistance >= DIST
+                    ? (DIST - oldAI) / (race.aiDistance - oldAI || 1)
+                    : Infinity;
+              const win =
+                p === Infinity && a === Infinity
+                  ? race.distance >= race.aiDistance
+                  : p <= a;
+              finish(win);
+              return;
+            }
+          }
+          if (race.phase === "run")
+            roll(race.elapsed, race.distance, race.aiDistance);
+          updateRaceUI();
+          raf = requestAnimationFrame(frame);
+        }
+        function updateRaceUI() {
+          if (!race || tab !== "race" || !$("#speed")) return;
+          const q = (s, t) => {
+            const el = $(s);
+            if (el) el.textContent = t;
+          };
+          q("#speed", Math.round(race.speed * 210));
+          q("#aispeed", Math.round(race.aiSpeed * 210));
+          q("#time", race.elapsed.toFixed(2) + "s");
+          const p = clamp(race.distance / DIST, 0, 1),
+            a = clamp(race.aiDistance / DIST, 0, 1);
+          const track = $("#track"),
+            pc = $("#playercar"),
+            ac = $("#aicar");
+          const room = Math.max(0, track.clientWidth - pc.clientWidth - 18),
+            lead = clamp((p - a) * 4, -0.35, 0.35),
+            camera =
+              0.13 +
+              0.36 * Math.min(1, race.elapsed / 3) +
+              0.12 * Math.max(p, a);
+          pc.style.transform = `translate3d(${clamp(camera + lead * 0.65, 0.025, 0.9) * room}px,${Math.sin(race.elapsed * 53) * Math.min(1, race.speed) * 0.55}px,0)`;
+          ac.style.transform = `translate3d(${clamp(camera - lead * 0.65, 0.025, 0.9) * room}px,${Math.sin(race.elapsed * 47) * Math.min(1, race.aiSpeed) * 0.55}px,0)`;
+          track.style.setProperty("--road", (-race.roadOffset % 9600) + "px");
+          track.style.setProperty(
+            "--far",
+            ((-race.roadOffset * 0.18) % 9600) + "px",
+          );
+          track.style.setProperty(
+            "--mid",
+            ((-race.roadOffset * 0.49) % 9600) + "px",
+          );
+          track.style.setProperty(
+            "--near",
+            ((-race.roadOffset * 0.87) % 9600) + "px",
+          );
+          track.style.setProperty(
+            "--rush",
+            String(Math.min(0.92, race.speed * 0.68)),
+          );
+          track.style.setProperty(
+            "--finish",
+            String(clamp((Math.max(p, a) - 0.89) / 0.11, 0, 1)),
+          );
+          track.classList.toggle("moving", race.phase === "run");
+          $("#playerbar").style.width = p * 100 + "%";
+          $("#aibar").style.width = a * 100 + "%";
+          q("#percent", Math.floor(p * 100) + "%");
+          q("#aipercent", Math.floor(a * 100) + "%");
+          const btn = $("#tap"),
+            fb = $("#feedback");
+          if (race.phase === "boost") {
+            for (let i = 1; i <= 4; i++)
+              $("#b" + i).classList.toggle("on", race.boost >= i);
+            $("#launchbar").style.width =
+              100 * (1 - race.launch / LAUNCH) + "%";
+            q("#raceTitle", `${race.taps}/16 TAPS`);
+            q(
+              "#raceHint",
+              `Launch in ${Math.max(0, LAUNCH - race.launch).toFixed(1)}s · Fill all four bars!`,
+            );
+            q("#tap", "TAP FOR BOOST");
+            return;
+          }
+          q("#phase", "02 / TIMED SHIFTS");
+          const active = race.window && !race.hit;
+          const remaining = Math.max(0, race.checkpoint - race.elapsed);
+          q(
+            "#raceTitle",
+            active
+              ? "TIME YOUR SHIFT"
+              : race.hit
+                ? "SHIFT COMPLETE"
+                : "WATCH THE CHECKPOINT",
+          );
+          q(
+            "#raceHint",
+            active
+              ? "Hit the narrow green zone. You have one attempt."
+              : race.hit
+                ? "Next checkpoint approaching."
+                : `Next shift in ${remaining.toFixed(1)}s`,
+          );
+          $("#meter").classList.toggle("waiting", !active);
+          $("#needle").style.left =
+            clamp(
+              ((race.elapsed - race.checkpoint) / shiftDuration()) * 100,
+              0,
+              100,
+            ) + "%";
+          btn.className = "tap" + (active ? "" : " wait");
+          q("#tap", active ? "SHIFT!" : "GET READY");
+          if (race.elapsed < race.feedbackUntil) {
+            fb.textContent = race.feedback;
+            fb.className =
+              "feedback " +
+              (race.lastGrade === "red"
+                ? "redtext"
+                : race.lastGrade === "amber"
+                  ? "ambertext"
+                  : "green");
+          } else {
+            fb.textContent =
+              race.distance > race.aiDistance
+                ? "YOU ARE AHEAD"
+                : "RIVAL IS AHEAD";
+            fb.className =
+              "feedback " +
+              (race.distance > race.aiDistance ? "green" : "redtext");
+          }
+        }
+        function finish(win) {
+          race.finish = true;
+          race.win = win;
+          cancelAnimationFrame(raf);
+          if (win) {
+            S.cash += race.payout;
+            S.wins++;
+            const gap = S.wins-S.lastInvite;
+            if(S.lastInvite<0 || gap>=4 || (gap>=2 && Math.random()<.42)){
+              S.invite=race.tier;S.lastInvite=S.wins;
+            }
+            if (race.tier === S.tier) S.tier = Math.min(12, S.tier + 1);
+            S.best =
+              S.best === null ? race.elapsed : Math.min(S.best, race.elapsed);
+          } else S.losses++;
+          save();
+          tab = "result";
+          render();
+        }
+        function resultUI() {
+          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div><button class="primary" data-action="race">${race.win ? "RACE NEXT RIVAL" : "TRY AGAIN"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
+        }
+        function showNotice(s) {
+          notice = s;
+          render();
+        }
+        $("#app").addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled || b.id === "tap") return;
+          const d = b.dataset;
+          if(tab==="meet")return;
+          if(d.meet==="join"){enterMeet();return}
+          if(d.meet==="skip"){S.invite=null;save();render();return}
+          if (d.exit) {
+            location.reload();
+            return;
+          }
+          if (d.browse) {
+            tab = d.browse;
+            dealerCountry = "All";
+            dealerPage = 0;
+            render();
+            window.scrollTo(0,0);
+            return;
+          }
+          if (d.demo && !demo) {
+            demo = true;
+            const testId = d.demo === "1" ? "r33" : d.demo;
+            activateCatalog(testId);
+            S = {
+              ...fresh(),
+              cash: 75000,
+              tier: 0,
+              carId: null,
+              builds: { [testId]: newBuild(testId) },
+            };
+            equipCar(testId);
+            S.invite=0;
+            notice = "Test drive · changes stay in this session only.";
+            render();
+            window.scrollTo(0, 0);
+            return;
+          }
+          if (d.country) {
+            country = d.country;
+            render();
+            return;
+          }
+          if (d.dealercountry) {
+            dealerCountry = d.dealercountry;
+            dealerPage = 0;
+            render();
+            return;
+          }
+          if (d.dealerpage) {
+            dealerPage = Math.max(0, dealerPage + Number(d.dealerpage));
+            render();
+            return;
+          }
+          if (d.starter && tab === "start" && !S.carId) {
+            const v = getCar(d.starter);
+            if (v[6] !== 0) return;
+            S.builds[v[0]] = newBuild(v[0]);
+            equipCar(v[0]);
+            save();
+            render();
+            return;
+          }
+          if (d.vehicle && tab === "dealer" && S.carId) {
+            const v = getCar(d.vehicle);
+            if (!S.builds[v[0]]) {
+              if (S.cash < v[5] || S.tier < v[6]) return;
+              S.cash -= v[5];
+              S.builds[v[0]] = newBuild(v[0]);
+            }
+            equipCar(v[0]);
+            save();
+            render();
+            return;
+          }
+          if (d.rival !== undefined) {
+            startRace(+d.rival);
+            return;
+          }
+          if (d.inspect) {
+            inspect = !inspect;
+            render();
+            return;
+          }
+          if (d.cycle) {
+            const part = parts.find((p) => p[0] === selected);
+            const value =
+              (previewConfig().mods[selected] +
+                Number(d.cycle) +
+                part[3].length) %
+              part[3].length;
+            preview =
+              value === S.parts[selected]
+                ? null
+                : { type: "part", key: selected, value };
+            notice = "";
+            render();
+            return;
+          }
+          if (d.light) {
+            nightStudio = !nightStudio;
+            render();
+            return;
+          }
+          if (d.view) {
+            if (inspect && labels[detailKey()]) {
+              inspect = false;
+              render();
+            }
+            preset(d.view);
+            return;
+          }
+          if (d.kit !== undefined) {
+            kitSelected = +d.kit;
+            preview = { type: "kit", value: kitSelected };
+            notice = "Full kit preview.";
+            render();
+            return;
+          }
+          if (d.buykit !== undefined) {
+            const i = +d.buykit,
+              cost = kitPrice(i);
+            if (S.cash < cost)
+              return showNotice(
+                "Not enough cash for this package. Race to earn more.",
+              );
+            S.cash -= cost;
+            for (const [k, n] of Object.entries(kitMods(i))) {
+              S.parts[k] = n;
+              if (!S.owned[k].includes(n)) S.owned[k].push(n);
+            }
+            preview = null;
+            save();
+            showNotice(kits[i][0] + " aero package fitted.");
+            return;
+          }
+          if (d.finish !== undefined) {
+            preview = {
+              type: "finish",
+              key: paintSelected,
+              value: materials[+d.finish],
+            };
+            notice = "Material preview.";
+            render();
+            return;
+          }
+          if (d.tab) {
+            tab = d.tab;
+            preview = null;
+            notice = "";
+            render();
+            window.scrollTo(0, 0);
+            return;
+          }
+          if (d.sub) {
+            inspect = true;
+            sub = d.sub;
+            selected = parts.find((p) => p[2] === sub)?.[0] || selected;
+            preview = null;
+            notice = "";
+            render();
+            return;
+          }
+          if (d.part) {
+            inspect = true;
+            selected = d.part;
+            preview = null;
+            notice = "";
+            render();
+            return;
+          }
+          if (d.paintpart) {
+            inspect = true;
+            paintSelected = d.paintpart;
+            preview = null;
+            notice = "";
+            render();
+            return;
+          }
+          if (d.preview) {
+            inspect = true;
+            const [key, v] = d.preview.split(":");
+            preview = { type: "part", key, value: +v };
+            notice = "Preview only. Buy or equip to keep it.";
+            render();
+            return;
+          }
+          if (d.buy) {
+            const [key, v] = d.buy.split(":"),
+              i = +v,
+              p = parts.find((x) => x[0] === key);
+            if (!S.owned[key].includes(i)) {
+              if (S.cash < p[4][i])
+                return showNotice(
+                  "Not enough cash. Win a race to afford this part.",
+                );
+              S.cash -= p[4][i];
+              S.owned[key].push(i);
+            }
+            S.parts[key] = i;
+            preview = null;
+            save();
+            showNotice(p[3][i] + " fitted.");
+            return;
+          }
+          if (d.color) {
+            preview = { type: "paint", key: paintSelected, value: d.color };
+            notice = "Paint preview only.";
+            render();
+            return;
+          }
+          switch (d.action) {
+            case "race":
+              startRace(tab === "result" && !race.win ? race.tier : undefined);
+              break;
+            case "finishbuy":
+              if (preview?.type !== "finish") return;
+              {
+                const value = preview.value,
+                  k = paintSelected + ":" + value,
+                  cost = S.finishOwned.includes(k)
+                    ? 0
+                    : matCost[materials.indexOf(value)];
+                if (S.cash < cost) return showNotice("Not enough cash.");
+                S.cash -= cost;
+                S.finish[paintSelected] = value;
+                if (!S.finishOwned.includes(k)) S.finishOwned.push(k);
+                preview = null;
+                save();
+                showNotice(value + " finish applied.");
+              }
+              break;
+            case "paintbuy":
+              if (preview?.type !== "paint") return;
+              const key = paintSelected + preview.value;
+              if (!S.paintOwned.includes(key)) {
+                if (S.cash < 60)
+                  return showNotice("Not enough cash for paint.");
+                S.cash -= 60;
+                S.paintOwned.push(key);
+              }
+              S.paint[paintSelected] = preview.value;
+              preview = null;
+              save();
+              showNotice("Paint applied.");
+              break;
+            case "paintreset":
+              S.paint[paintSelected] = newBuild(S.carId).paint[paintSelected];
+              delete S.finish[paintSelected];
+              preview = null;
+              save();
+              showNotice("Default colour restored.");
+              break;
+            case "quit":
+              if (
+                confirm(`Quit this race? No cash or loss will be recorded.${race.crowdBoost && race.phase==="run"?" Your crowd boost has been used.":""}`)
+              ) {
+                cancelAnimationFrame(raf);
+                tab = "garage";
+                race = null;
+                render();
+              }
+              break;
+            case "reset":
+              if (confirm("Reset your car, cash and race progress?")) {
+                cancelAnimationFrame(raf);
+                activateCatalog("r33");
+                S = fresh();
+                S.carId = null;
+                S.builds = {};
+                tab = "start";
+                sub = "kits";
+                selected = "front";
+                preview = null;
+                notice = "Progress reset.";
+                save();
+                render();
+              }
+              break;
+          }
+        });
+        $("#app").addEventListener("pointerdown", (e) => {
+          if (e.target.closest("#tap")) {
+            e.preventDefault();
+            tap();
+          }
+        });
+        $("#app").addEventListener("click", (e) => {
+          if (e.target.closest("#tap") && e.detail === 0) tap();
+        });
+        $("#app").addEventListener("input", (e) => {
+          if (e.target.id === "customcolor") {
+            preview = {
+              type: "paint",
+              key: paintSelected,
+              value: e.target.value,
+            };
+            cancelAnimationFrame(paintFrame);
+            paintFrame = requestAnimationFrame(updateModel);
+            const buy = $('[data-action="paintbuy"]');
+            if (buy) {
+              buy.disabled = false;
+              buy.textContent = S.paintOwned.includes(
+                paintSelected + e.target.value,
+              )
+                ? "Equip"
+                : money(60);
+            }
+            const info = buy?.parentElement?.querySelector("small");
+            if (info) info.textContent = e.target.value;
+          }
+        });
+        $("#app").addEventListener("change", (e) => {
+          if (e.target.id === "customcolor") render();
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (tab !== "race" || !race || race.loading || race.finish) return;
+          cancelAnimationFrame(raf);
+          if (!document.hidden) {
+            lastFrame = performance.now();
+            raf = requestAnimationFrame(frame);
+          }
+        });
+        window.addEventListener("keydown", (e) => {
+          if (tab === "race" && e.code === "Space") {
+            e.preventDefault();
+            if (!e.repeat) tap();
+          }
+        });
+        if(!new URLSearchParams(location.search).has("garage")){
+          demo=true;
+          activateCatalog("r33");
+          S={...fresh(),cash:75000,tier:0,carId:null,builds:{r33:newBuild("r33")}};
+          equipCar("r33");
+          S.invite=0;
+          history.replaceState(null,"",location.pathname+"?garage=1");
+        }
+        render();
+      })();
+    </script>
+    <script>
+    </script>
+  </body>
+</html>
