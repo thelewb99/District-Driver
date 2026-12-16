@@ -45,3 +45,7 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) assets include o
 - [MGB by Ulysse Mauger](https://sketchfab.com/3d-models/mgb-gt-e2b15244d80d405bbbc4fefbc00d36f6)
 - [CORVETTE by SamTrav](https://sketchfab.com/3d-models/c6-corvette-90ec23ca50104ad5946377518ec6eeca)
 - [M3 by David_Holiday](https://sketchfab.com/3d-models/bmw-m3-e92-5d5d35f670b9460bbd7fbd725f0bd114)
+
+## Publishing to Render
+
+The district-driver static site publishes dist. Before pushing changes to the runtime or car assets, run `sh prepare-render.sh` and commit the updated dist files alongside the source files. Git reuses the same file objects. The existing Render command adds index.html, manifest.webmanifest, sw.js, icon.svg and icon-192.png at build time. To test the published layout, run that command locally after preparing dist, then serve dist over HTTP.
