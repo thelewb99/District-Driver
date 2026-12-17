@@ -72,7 +72,7 @@ for (const id of ids) {
           y = p.getY(i),
           z = p.getZ(i),
           edge = Math.min(1, Math.max(0, (Math.abs(z) - L + 0.61) / 0.61)),
-          round = build === sculpt;
+          round = build !== coachwork;
         p.setXYZ(
           i,
           x * (1 - (round ? 0.019 : 0.065) * edge ** 2),

@@ -445,7 +445,7 @@ function build(config, base) {
           !fin.roof &&
           !m.roof
         )
-          k = "black";
+          k = id === "mini" ? "porcelain" : "black";
         if (/headlightglass/.test(name)) k = "lamp";
         if (/taillightglass/.test(name)) k = "red";
         if (/mirror/.test(name) && m.mirrors) continue;
@@ -579,6 +579,25 @@ function build(config, base) {
     }
     if (id === "e46") {
       const dz = m.front ? 0.042 + 0.009 * m.front : 0;
+      // Front plinth sits above the lower mesh.
+      if (!m.front) {
+        box("rubber", 0, 0.439, 2.243, 0.519, 0.124, 0.021, 0.011);
+        box("porcelain", 0, 0.439, 2.255, 0.504, 0.106, 0.012, 0.009);
+        for (let i = 0; i < 7; i++) {
+          const x = (i - 3) * 0.055 + (i < 4 ? -0.013 : 0.013);
+          box("black", x, 0.439, 2.263, 0.031, 0.063, 0.004, 0.002);
+          box(
+            "porcelain",
+            x,
+            0.442 + ((i % 3) - 1) * 0.011,
+            2.266,
+            0.014,
+            0.021,
+            0.003,
+            0.001,
+          );
+        }
+      }
       // Dark central intake behind five narrow horizontal slats.
       box(
         "black",
@@ -605,11 +624,11 @@ function build(config, base) {
         for (const x of [0.405, 0.568]) {
           const z = x < 0.5 ? 2.092 : 2.035;
           for (const [key, r, offset] of [
-            ["black", 0.064, 0],
-            ["chrome", 0.058, 0.004],
+            ["black", 0.059, 0],
+            ["chrome", 0.054, 0.004],
             ["disc", 0.05, 0.007],
-            ["rubber", 0.035, 0.01],
-            ["lamp", 0.016, 0.013],
+            ["lens", 0.045, 0.01],
+            ["lamp", 0.021, 0.013],
           ]) {
             surface(key, 36, 5, (u, v) => {
               const a = 2 * PI * u,
@@ -623,28 +642,99 @@ function build(config, base) {
             });
           }
         }
-        // Flush indicator in the leading wing.
-        const side = box(
-          "body",
-          s * 0.824 - 0.004,
-          0.703,
-          0.975,
-          0.029,
-          0.087,
-          0.272,
-          0.014,
-        );
-        side.rotation.y = -s * 0.073;
+        surface("lens", 34, 7, (u, v) => {
+          const x = 0.315 + 0.347 * u,
+            y =
+              0.632 +
+              (v - 0.5) * 0.131 * Math.max(0, 1 - (u * 2 - 1) ** 6) ** 0.26;
+          return [s * x - 0.004, y, 2.179 - 0.42 * x * x - 0.158 * (y - 0.632)];
+        });
+        // Blend the M3 vent opening into a 330Ci wing and carry the protective strip
+        // between the arches. The indicator is flush with the leading wing.
+        surface("body", 34, 14, (u, v) => {
+          const z = 0.738 + 0.423 * u,
+            y = 0.629 + 0.133 * v;
+          const x =
+            0.835 -
+            0.184 * (y - 0.645) -
+            0.034 * (z - 0.826) +
+            0.005 * Math.sin(PI * v);
+          return [s * (x + flare(0) * 0.91) - 0.004, y, z];
+        });
+        for (const [key, w] of [
+          ["black", 0.038],
+          ["body", 0.029],
+        ]) {
+          surface(key, 67, 7, (u, v) => {
+            const z = -0.889 + 1.956 * u;
+            const x =
+              0.855 +
+              0.006 * Math.cos(3 * z) +
+              0.005 * Math.sin(PI * v) +
+              (key === "body" ? 0.006 : 0);
+            return [
+              s *
+                (x +
+                  flare(z > 0 ? 0 : 1) *
+                    clamp((Math.abs(z) - 0.45) * 2, 0, 1)) -
+                0.004,
+              0.524 - 0.026 * u + w * (v - 0.5),
+              z,
+            ];
+          });
+        }
         box(
-          "lens",
-          s * 0.842 - 0.004,
-          0.706,
-          0.926,
-          0.013,
-          0.029,
-          0.092,
-          0.006,
+          "lamp",
+          s * (0.845 + flare(0)) - 0.004,
+          0.611,
+          0.934,
+          0.012,
+          0.028,
+          0.103,
+          0.009,
         );
+        // Lower lamp pockets follow the swept front bumper.
+        const pocket = (x, y, d) => [
+          s * x - 0.004,
+          y - 0.024 * (m.front ? 1 : 0),
+          2.257 - 0.557 * x * x + dz + d,
+        ];
+        surface("black", 32, 7, (u, v) => {
+          const x = 0.444 + 0.233 * u,
+            y =
+              0.318 +
+              0.065 * (2 * v - 1) * Math.max(0, 1 - (2 * u - 1) ** 6) ** 0.32;
+          return pocket(x, y, 0.017);
+        });
+        for (const [key, r, d] of [
+          ["rubber", 0.062, 0.024],
+          ["chrome", 0.052, 0.032],
+          ["disc", 0.043, 0.035],
+          ["lamp", 0.028, 0.039],
+          ["lens", 0.046, 0.044],
+        ])
+          surface(key, 34, 6, (u, v) =>
+            pocket(
+              0.594 + r * v * Math.cos(u * 2 * PI),
+              0.318 + r * v * Math.sin(u * 2 * PI),
+              d + 0.009 * (1 - v * v),
+            ),
+          );
+      }
+      // Roundel centred on the bonnet.
+      for (const [key, r, d] of [
+        ["chrome", 0.047, 0.006],
+        ["black", 0.043, 0.01],
+        ["anodised", 0.031, 0.014],
+      ]) {
+        surface(key, 32, 5, (u, v) => {
+          const z = 2.023 + r * v * Math.sin(u * 2 * PI);
+          return [
+            r * v * Math.cos(u * 2 * PI) - 0.004,
+            0.8 - 0.406 * (z - 2.023) + d,
+            z,
+          ];
+        });
       }
     }
     const lb = skyline && m.front === 5;
@@ -1129,20 +1219,20 @@ function build(config, base) {
         (1 -
           2 *
             ({
-              mustang: 0.324,
+              mustang: 0.337,
               camaro: 0.262,
-              crz: 0.268,
+              crz: 0.325,
               clk: 0.304,
               rcz: 0.272,
               406: 0.296,
               laguna: 0.308,
-              mini: 0.29,
+              mini: 0.359,
               xk8: 0.339,
               alpine: 0.291,
               vantage: 0.342,
             }[id] || spec.w[0])) -
         0.131,
-      height * (is("crz", "mini") ? 0.712 : 0.69),
+      height * (id === "mini" ? 0.76 : id === "crz" ? 0.726 : 0.69),
     ];
     if (frame && isMirror(focus)) {
       frame[0] = W + 0.033;
@@ -1226,7 +1316,21 @@ function build(config, base) {
           0.035,
           0.053,
         ).rotation.z = s * 0.37;
-        oval("mirror", s * mx, my, mz, w, h, len).rotation.y = -s * 0.14;
+        if (
+          !m.mirrors &&
+          is("mustang", "crz", "clk", "camaro", "laguna", "406")
+        ) {
+          box(
+            id === "mustang" ? "black" : "mirror",
+            s * mx,
+            my,
+            mz,
+            w * 1.94,
+            h * 1.86,
+            len * 1.73,
+            0.049,
+          ).rotation.y = -s * 0.22;
+        } else oval("mirror", s * mx, my, mz, w, h, len).rotation.y = -s * 0.14;
         oval(
           "black",
           s * mx,
@@ -1555,16 +1659,16 @@ function build(config, base) {
         const stock =
           !design &&
           {
-            mini: [8, 0.019, 0.026],
+            mini: [8, 0.009, 0.026, 0.131],
             xk8: [10, 0.014, -0.041],
             vantage: [7, 0.011, 0.02, 0.126],
             mustang: [5, 0.034, 0.012],
             camaro: [5, 0.031, 0.137],
             challenger: [5, 0.028, 0, 0.113],
-            crz: [5, 0.014, 0.093, 0.201],
+            crz: [5, 0.018, 0.069, 0.167],
             celica: [6, 0.021, 0.032],
             "350z": [6, 0.025, 0.015],
-            e46: [7, 0.011, 0.013, 0.124],
+            e46: [17, 0.008, 0.022],
             m3: [5, 0.014, 0.004, 0.175],
             tt: [9, 0.015, 0.023],
             clk: [7, 0.022, 0.057],
@@ -1737,6 +1841,8 @@ function build(config, base) {
       // Celica and MGB valances. The inward return always overlaps the floor.
       const [inset, bow, baseY, half] = {
         r33: [0.014, 0.232, 0.154, 0.872],
+        rcz: [0.05, 0.44, 0.152, 0.764],
+        laguna: [0.06, 0.452, 0.151, 0.741],
         "350z": [0, 0.228, 0.182, 0.85],
         celica: [0.081, 0.291, 0.177, 0.8],
         challenger: [0.085, 0.228, 0.203, 0.928],
@@ -1776,18 +1882,33 @@ function build(config, base) {
             tip = x ** 7;
           return [
             s * span * x,
-            y + height * v + 0.026 * tip + (0.02 + 0.028 * t) * t,
-            nose(x) - (wrap ? 0.413 : 0.308) * t,
+            y +
+              height * v +
+              (wrap ? 0.006 * tip : 0.026 * tip + (0.02 + 0.028 * t) * t),
+            nose(x) -
+              (wrap ? Math.min(0.42, nose(x) - axles[0] - R - 0.052) : 0.308) *
+                t,
           ];
         });
-        if (wrap || id === "mgb" || id === "tt" || b) {
-          const cap = wrap
-            ? 0.098
-            : id === "mgb"
-              ? 0.18
-              : id === "tt"
-                ? 0.09
-                : 0.075;
+        if (wrap) {
+          // Continue the outer valance to the arch without crossing the wheel.
+          surface("front", 56, 9, (u, v) => {
+            const a = Math.min(1, u / 0.68);
+            const x = 0.45 + 0.55 * Math.sin((a * PI) / 2);
+            const z = lerp(
+              nose(x) - 0.062,
+              axles[0] + R + 0.062,
+              clamp((u - 0.68) / 0.32, 0, 1),
+            );
+            return [
+              s * (span * x - 0.009 + 0.051 * v * (2 - v)),
+              y + 0.011 + 0.164 * v,
+              z - 0.056 * v * v,
+            ];
+          });
+        }
+        if (!wrap && (id === "mgb" || id === "tt" || b)) {
+          const cap = id === "mgb" ? 0.18 : id === "tt" ? 0.09 : 0.075;
           surface(b ? "front" : apron, 26, 3, (u, v) => {
             const x = lerp(start, 0.972, u);
             return [
@@ -1954,23 +2075,25 @@ function build(config, base) {
         406: 0.074,
       };
       const extension =
-        is("crz", "mustang") && !m.diffuser && !m.rear
-          ? -0.015
-          : is("mini", "crz", "mustang")
-            ? 0.028
-            : !n && !m.diffuser && !m.rear && stockInset[id]
-              ? -stockInset[id]
-              : base
-                ? id === "350z"
-                  ? 0.03
-                  : id === "challenger"
-                    ? 0.043
-                    : id === "mgb"
-                      ? 0.038
-                      : 0
-                : m.diffuser || m.rear
-                  ? -0.006
-                  : -0.037;
+        id === "crz" && !n && !m.diffuser && !m.rear
+          ? -0.091
+          : is("crz", "mustang") && !m.diffuser && !m.rear
+            ? -0.015
+            : is("mini", "crz", "mustang")
+              ? 0.028
+              : !n && !m.diffuser && !m.rear && stockInset[id]
+                ? -stockInset[id]
+                : base
+                  ? id === "350z"
+                    ? 0.03
+                    : id === "challenger"
+                      ? 0.043
+                      : id === "mgb"
+                        ? 0.038
+                        : 0
+                  : m.diffuser || m.rear
+                    ? -0.006
+                    : -0.037;
       const r = n
         ? [0, 0.052, 0.064, 0.066, 0.056, 0.051, 0.065][n]
         : id === "alpine"
@@ -2232,7 +2355,7 @@ function draw(view) {
         : mainOrbit;
   const { length, height, width, scene } = model;
   camera.aspect = w / h;
-  camera.fov = racing ? 12 : role === "card" ? 19 : 26;
+  camera.fov = racing ? 12 : role === "card" ? 17 : model.frame ? 26 : 18;
   camera.updateProjectionMatrix();
   const span =
     length * Math.abs(Math.sin(angle)) + width * Math.abs(Math.cos(angle));
