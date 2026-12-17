@@ -3,7 +3,7 @@ import { softwareRenderer } from "./software.js";
 import { coachwork, sample } from "./coachwork.js";
 import { coachwork as british } from "./british.js";
 import { coachwork as sports } from "./sport.js";
-import { fit } from "./models.js";
+import { fit, districtFit } from "./models.js";
 import {
   tyreTread,
   bench,
@@ -201,12 +201,33 @@ async function vehicleSource(id) {
             }
             geo.applyMatrix4(o.matrixWorld);
             geo.computeBoundingSphere();
+            if (id === "e46" && o.material.name === "glass") {
+              // Separate clear headlamp covers from the dark cabin glazing.
+              const light = [],
+                cabin = [],
+                ix = geo.index.array,
+                p = geo.attributes.position;
+              for (let i = 0; i < ix.length; i += 3) {
+                (p.getZ(ix[i]) > 1.7 ? light : cabin).push(
+                  ix[i],
+                  ix[i + 1],
+                  ix[i + 2],
+                );
+              }
+              meshes.push({
+                geo: geo.clone().setIndex(light),
+                key: "lens",
+                name: "cover",
+              });
+              geo.setIndex(cabin);
+            }
             meshes.push({ geo, key: o.material.name, name: o.material.name });
           });
           return meshes;
         })
         .catch((err) => {
           shells.delete(id);
+          if (districtFit[id]) return null;
           throw err;
         }),
     );
@@ -401,7 +422,9 @@ function build(config, base) {
   if (isBench(focus)) bench(scene, tools, config);
   else {
     if (base) {
-      for (const { geo, key, name, original } of base) {
+      for (const { geo, key: slot, name, original } of base) {
+        if (slot.startsWith("factory_") && m.spoiler) continue;
+        const key = slot.replace(/^factory_/, "");
         if (key === "spoiler" && m.spoiler) continue;
         if (key === "wing" && m.spoiler !== 2) continue;
         let k =
@@ -415,6 +438,14 @@ function build(config, base) {
             redgl: "red",
             gray: "rubber",
           }[key] || key;
+        if (
+          key === "roof" &&
+          (id === "mini" || id === "rcz") &&
+          !colors.roof &&
+          !fin.roof &&
+          !m.roof
+        )
+          k = "black";
         if (/headlightglass/.test(name)) k = "lamp";
         if (/taillightglass/.test(name)) k = "red";
         if (/mirror/.test(name) && m.mirrors) continue;
@@ -465,7 +496,7 @@ function build(config, base) {
                 clamp((0.56 - Math.abs(x)) * 5, 0, 1);
             p.setXYZ(i, x, y, z);
           }
-          if (!fit[id]) g.computeVertexNormals();
+          if (!fit[id] || districtFit[id]) g.computeVertexNormals();
           g.computeBoundingSphere();
         }
         let mat =
@@ -544,6 +575,76 @@ function build(config, base) {
           );
         }
         g.computeVertexNormals();
+      }
+    }
+    if (id === "e46") {
+      const dz = m.front ? 0.042 + 0.009 * m.front : 0;
+      // Dark central intake behind five narrow horizontal slats.
+      box(
+        "black",
+        0,
+        0.3 - 0.023 * (m.front ? 1 : 0),
+        2.124 + dz,
+        0.658,
+        0.203,
+        0.028,
+        0.013,
+      );
+      for (let i = 0; i < 5; i++)
+        box(
+          "rubber",
+          0,
+          0.231 + 0.033 * i - 0.023 * (m.front ? 1 : 0),
+          2.143 + dz,
+          0.557 + i * 0.017,
+          0.011,
+          0.021,
+          0.005,
+        );
+      for (const s of sides) {
+        for (const x of [0.405, 0.568]) {
+          const z = x < 0.5 ? 2.092 : 2.035;
+          for (const [key, r, offset] of [
+            ["black", 0.064, 0],
+            ["chrome", 0.058, 0.004],
+            ["disc", 0.05, 0.007],
+            ["rubber", 0.035, 0.01],
+            ["lamp", 0.016, 0.013],
+          ]) {
+            surface(key, 36, 5, (u, v) => {
+              const a = 2 * PI * u,
+                dx = Math.cos(a) * v * r,
+                dy = Math.sin(a) * v * r;
+              return [
+                s * (x + dx) - 0.004,
+                0.632 + dy,
+                z + offset - 0.398 * dx - 0.139 * dy + 0.006 * (1 - v * v),
+              ];
+            });
+          }
+        }
+        // Flush indicator in the leading wing.
+        const side = box(
+          "body",
+          s * 0.824 - 0.004,
+          0.703,
+          0.975,
+          0.029,
+          0.087,
+          0.272,
+          0.014,
+        );
+        side.rotation.y = -s * 0.073;
+        box(
+          "lens",
+          s * 0.842 - 0.004,
+          0.706,
+          0.926,
+          0.013,
+          0.029,
+          0.092,
+          0.006,
+        );
       }
     }
     const lb = skyline && m.front === 5;
@@ -1108,7 +1209,7 @@ function build(config, base) {
         }
     }
     for (const s of sides) {
-      if (m.mirrors || !base) {
+      if (m.mirrors || !base || districtFit[id]) {
         const slim = m.mirrors === 2;
         const mx = W + (slim ? 0.064 : 0.085),
           my = mirrorY,
@@ -1629,6 +1730,7 @@ function build(config, base) {
     if (m.splitter || (m.front && !skyline)) {
       const n = m.splitter || 0,
         b = m.front || 0;
+      const wrap = is("rcz", "laguna");
       const corner = id === "m3" && n === 1;
       const street = !n || n === 1;
       // Air dams meet the shell at different depths, especially the recessed
@@ -1644,14 +1746,21 @@ function build(config, base) {
         corvette: [0.012, 0.39, 0.117, 0.875],
         mgb: [0.114, 0.207, 0.168, 0.698],
       }[id] || [0.033, is("mustang", "mini") ? 0.246 : 0.352, 0.148, W * 0.91];
-      const y = baseY - (b && fit[id] ? 0.024 : 0) - (base ? 0 : 0.02);
+      const y =
+        baseY -
+        (b && fit[id] ? 0.024 : 0) -
+        (base && !districtFit[id] ? 0 : 0.02);
       const lip = skyline
         ? [0, 0.031, 0.068, 0.091, 0.104, 0.135, 0.114, 0.058, 0.081, 0.042][n]
         : street
           ? 0.052
           : 0.102;
       const reach =
-        L - inset + lip + (b ? 0.061 : 0) + (base ? 0 : 0.036 + 0.027 * b);
+        L -
+        inset +
+        lip +
+        (b ? 0.061 : 0) +
+        (base && !districtFit[id] ? 0 : 0.036 + 0.027 * b);
       const span = half + flare(0) + (street ? 0 : 0.019);
       const height =
         id === "mgb" ? 0.142 : id === "tt" ? 0.083 : n === 1 ? 0.051 : 0.031;
@@ -1668,11 +1777,17 @@ function build(config, base) {
           return [
             s * span * x,
             y + height * v + 0.026 * tip + (0.02 + 0.028 * t) * t,
-            nose(x) - 0.308 * t,
+            nose(x) - (wrap ? 0.413 : 0.308) * t,
           ];
         });
-        if (id === "mgb" || id === "tt" || b) {
-          const cap = id === "mgb" ? 0.18 : id === "tt" ? 0.09 : 0.075;
+        if (wrap || id === "mgb" || id === "tt" || b) {
+          const cap = wrap
+            ? 0.098
+            : id === "mgb"
+              ? 0.18
+              : id === "tt"
+                ? 0.09
+                : 0.075;
           surface(b ? "front" : apron, 26, 3, (u, v) => {
             const x = lerp(start, 0.972, u);
             return [
@@ -1801,7 +1916,7 @@ function build(config, base) {
         celica: [[0.459], 0.277],
         corvette: [[0.058, 0.173, -0.058, -0.173], 0.273],
         m3: [[0.24, 0.337, -0.24, -0.337], 0.285],
-        e46: [[0.304, 0.401, -0.304, -0.401], 0.266],
+        e46: [[0.304, 0.401], 0.266],
         tt: [[0.543, -0.543], 0.269],
         "350z": [[0.542, -0.542], 0.23],
         mgb: [[0.306], 0.259],

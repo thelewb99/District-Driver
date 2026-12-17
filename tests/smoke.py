@@ -28,6 +28,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
 
     for country in ["USA", "France", "UK", "Germany", "Japan"]:
         click(f'[data-country="{country}"]')
+        page.locator("[data-card] canvas").nth(2).wait_for(state="visible")
         assert page.locator("[data-card] canvas").count() == 3
     click("[data-demo]")
     click("[data-sub=performance]")

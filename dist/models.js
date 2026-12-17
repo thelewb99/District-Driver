@@ -33,7 +33,19 @@ export const credits = {
   ],
 };
 // Wheel centres measured from each imported shell (front Z, rear Z, half track, radius).
+export const districtFit = {
+  crz: [1.1125, -1.3125, 0.737, 0.307],
+  mustang: [1.305, -1.268, 0.797, 0.323],
+  mini: [1.17, -1.297, 0.7085, 0.307],
+  camaro: [1.334, -1.232, 0.808, 0.326],
+  clk: [1.419, -1.296, 0.737, 0.318],
+  xk8: [1.34, -1.248, 0.7815, 0.334],
+  rcz: [1.2385, -1.3735, 0.7895, 0.337],
+  406: [1.3225, -1.3775, 0.757, 0.314],
+  laguna: [1.3215, -1.3685, 0.7725, 0.335],
+};
 export const fit = {
+  ...districtFit,
   tt: [1.203, -1.278, 0.792, 0.337],
   "350z": [1.327, -1.309, 0.767, 0.332],
   celica: [1.248, -1.34, 0.741, 0.313],
@@ -44,6 +56,7 @@ export const fit = {
   mgb: [1.28, -1.066, 0.635, 0.302],
 };
 export function attribution(id) {
+  if (districtFit[id]) return "Original Drag District mesh";
   if (!credits[id]) return "Hand-shaped 3D study";
   const [name, link] = credits[id];
   const note =

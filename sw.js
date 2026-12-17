@@ -1,4 +1,4 @@
-const version = "drag-district-studio-7";
+const version = "drag-district-studio-8";
 const shell = [
   "./",
   "./index.html",

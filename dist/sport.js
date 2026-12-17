@@ -72,9 +72,9 @@ export function coachwork({
   // Nose, front haunch, scuttle, waist, rear haunch, boot lip.
   const [nose, haunch, scuttle, waist, shoulder, deck] = {
     mustang: [0.766, 0.877, 0.835, 0.849, 0.93, 0.962],
-    camaro: [0.546, 0.772, 0.807, 0.764, 0.891, 0.893],
+    camaro: [0.586, 0.782, 0.808, 0.788, 0.926, 0.9],
     crz: [0.696, 0.846, 0.921, 0.975, 1.092, 1.084],
-    clk: [0.709, 0.879, 0.94, 0.905, 0.978, 0.939],
+    clk: [0.741, 0.871, 0.919, 0.889, 0.993, 0.971],
   }[id];
   // Screen base, front header, rear header, rear quarter, screen tail,
   // door shut, header breadth, header drops, front and rear bumper sweep.
@@ -96,7 +96,7 @@ export function coachwork({
       0.106,
     ],
     camaro: [
-      0.246, 0.462, 0.557, 0.668, 0.902, 0.606, 0.707, 0.075, 0.061, 0.373,
+      0.239, 0.457, 0.554, 0.692, 0.918, 0.613, 0.672, 0.083, 0.067, 0.291,
       0.193,
     ],
     crz: [
@@ -104,7 +104,7 @@ export function coachwork({
       0.126,
     ],
     clk: [
-      0.318, 0.469, 0.599, 0.76, 0.833, 0.608, 0.742, 0.104, 0.059, 0.224,
+      0.282, 0.435, 0.587, 0.735, 0.802, 0.596, 0.731, 0.091, 0.078, 0.205,
       0.166,
     ],
   }[id];
@@ -124,8 +124,8 @@ export function coachwork({
   const crease = honda;
   const waistZ = id === "mustang" ? 0.564 : 0.492;
   const profile = [
-    [0, nose, chevy ? 0.749 : benz ? 0.842 : honda ? 0.772 : 0.91],
-    [0.062, lerp(nose, haunch, chevy ? 0.45 : 0.614), chevy ? 0.869 : 0.927],
+    [0, nose, chevy ? 0.834 : benz ? 0.89 : honda ? 0.772 : 0.91],
+    [0.062, lerp(nose, haunch, chevy ? 0.45 : 0.614), chevy ? 0.923 : 0.94],
     [fa, haunch, 1],
     [Math.max(foot, fa + 0.07), scuttle, 0.977],
     [waistZ, waist, honda ? 0.938 : 0.955],
@@ -181,7 +181,7 @@ export function coachwork({
       ? 0.019 * bell((h - 0.067) / 0.049) -
         0.024 * cut * bell((h - 0.236) / 0.178)
       : chevy
-        ? 0.026 * bell((h - 0.112) / 0.094) - 0.032 * bell((v - 0.289) / 0.225)
+        ? 0.02 * bell((h - 0.107) / 0.115) - 0.024 * bell((v - 0.275) / 0.225)
         : honda
           ? 0.022 * bell((h - 0.119 + 0.035 * t) / 0.043) -
             0.043 * cut * bell((v - 0.367 - 0.117 * t) / 0.24)
@@ -395,7 +395,23 @@ export function coachwork({
         );
       });
     }
-    if (ford || chevy) {
+    if (chevy) {
+      // The Z28's sculpted sill and kick-up ahead of the rear wheel.
+      surface("skirts", 42, 9, (u, v) => {
+        const t = lerp(lo, hi, u);
+        return sideAt(
+          t,
+          sill + 0.06 + (0.057 + 0.126 * u ** 5) * v,
+          s,
+          0.004 + 0.03 * Math.sin(v * PI) * Math.sin(u * PI),
+        );
+      });
+      surface("rubber", 35, 1, (u, v) => {
+        const t = lerp(lo + 0.011, hi - 0.019, u);
+        return sideAt(t, sill + 0.119 + 0.125 * u ** 5 + 0.005 * v, s, 0.006);
+      });
+    }
+    if (ford) {
       const span = hi - lo;
       const pin = (u, v) => {
         const t = lo + (0.016 + 0.94 * u) * span;
@@ -464,7 +480,7 @@ export function coachwork({
     if (benz) {
       // Frameless pillarless glass with a thin vertical seal.
       surface("rubber", 2, 11, (u, v) =>
-        edgePt(0.636 + 0.009 * u - 0.056 * v, v, 0.014),
+        edgePt(0.643 + 0.006 * u - 0.039 * v, v, 0.014),
       );
     } else {
       const post = (door - foot - 0.019) / (last - foot - 0.019);
@@ -560,12 +576,12 @@ export function coachwork({
       ];
     };
     for (const d of [0, -0.028])
-      surface("body", 32, 6, (u, v) => wing(2 * u - 1, v, d));
+      surface("spoiler", 32, 6, (u, v) => wing(2 * u - 1, v, d));
     for (const t of [0, 1])
-      surface("body", 32, 2, (u, v) => wing(2 * u - 1, t, -0.028 * v));
+      surface("spoiler", 32, 2, (u, v) => wing(2 * u - 1, t, -0.028 * v));
     for (const s of sides) {
-      surface("body", 7, 3, (u, v) => wing(s, u, -0.028 * v));
-      surface("body", 20, 6, (u, v) => {
+      surface("spoiler", 7, 3, (u, v) => wing(s, u, -0.028 * v));
+      surface("spoiler", 20, 6, (u, v) => {
         const x =
           s *
           (ford
@@ -629,17 +645,19 @@ export function coachwork({
     ],
     camaro: [
       [
-        [0.295, 0.778, 0.81],
-        [0.453, 0.704, 1.08],
-        [0.73, 0.736, 1.188],
-        [0.988, 0.954, 1.061],
+        [0.314, 0.743, 0.797],
+        [0.442, 0.687, 0.984],
+        [0.713, 0.713, 1.159],
+        [0.873, 0.806, 1.167],
+        [0.982, 0.964, 1.018],
       ],
       [
-        [0.18, 0.59, 0.81],
-        [0.58, 0.54, 0.89],
-        [0.95, 0.63, 0.83],
+        [0.245, 0.612, 0.801],
+        [0.414, 0.571, 0.875],
+        [0.815, 0.565, 0.874],
+        [0.992, 0.596, 0.839],
       ],
-      [0.67, 0.617, 0.158, 0.519],
+      [0.596, 0.58, 0.142, 0.472],
     ],
     crz: [
       [
@@ -658,11 +676,12 @@ export function coachwork({
     clk: [
       null,
       [
-        [0.43, 0.57, 0.64],
-        [0.64, 0.56, 0.78],
-        [0.96, 0.54, 0.91],
+        [0.402, 0.534, 0.584],
+        [0.475, 0.534, 0.691],
+        [0.679, 0.52, 0.794],
+        [0.984, 0.538, 0.905],
       ],
-      [0.315, 0.403, 0.486, 0.983],
+      [0.307, 0.398, 0.488, 0.942],
     ],
   }[id];
   for (const end of [0, 1]) {
@@ -688,7 +707,8 @@ export function coachwork({
       const sculpt = end
         ? (honda ? 0.051 : 0.025) * bell((v - 0.304) / 0.12)
         : chevy
-          ? 0.067 * bell((v - 0.56) / 0.156) - 0.051 * bell((v - 0.235) / 0.185)
+          ? 0.041 * bell((v - 0.576) / 0.195) -
+            0.031 * bell((v - 0.265) / 0.162)
           : ford
             ? 0.043 * bell((v - 0.498) / 0.108) +
               0.029 * bell((v - 0.114) / 0.093)
@@ -704,7 +724,7 @@ export function coachwork({
         sweep(end, x) + dir * (d + wave * f),
       ];
     }
-    surface(bodyKey, 44, 24, (u, v) => point(2 * u - 1, v));
+    surface(bodyKey, 68, 31, (u, v) => point(2 * u - 1, v));
     // The pressed bumper channel and moulded valance turn into the sill.
     const grooveY = end ? (honda ? 0.48 : 0.526) : 0.483;
     for (const s of sides) {
@@ -769,8 +789,8 @@ export function coachwork({
         ["chrome", 1, 0.005, 0.78, 0.002],
         ["black", 0.88, 0.011, 0, 0.008],
         ["disc", 0.771, 0.014, 0, 0.014],
-        ["lamp", 0.733, 0.02, 0.879, 0.013],
-        ["rubber", 0.543, 0.028, 0, 0.008],
+        ["disc", 0.733, 0.02, 0.879, 0.013],
+        ["ceramic", 0.543, 0.028, 0, 0.008],
         ["chrome", 0.438, 0.035, 0.78, 0.007],
         ["lamp", 0.346, 0.039, 0, 0.008],
       ])
@@ -951,7 +971,7 @@ export function coachwork({
           0.01,
           0.239,
         );
-        grille(lo, hi, b, t, 10, "ceramic", 0.018, 0.231);
+        grille(lo, hi, b, t, 9, "rubber", 0.018, 0.231);
         for (let i = 1; i <= 3; i++) {
           const y = lerp(b, t, i / 4),
             w = lerp(lo, hi, i / 4) * 0.976;
@@ -988,7 +1008,17 @@ export function coachwork({
         insert("glass", 0, 0.641, 0.745, 0.783, 0.956, 0.013);
         insert("rubber", 0, 0.764, 0.806, 0.938, 0.992, 0.024);
       }
-      if (id === "camaro") insert("black", 0, 0.81, 0.834, 0.536, 0.875, 0.007);
+      if (chevy) {
+        insert("black", 0, 0.953, 0.966, 0.542, 0.888, 0.007);
+        insert("red", 0, 0.249, 0.249, 0.915, 0.936, 0.019);
+      }
+      if (benz) {
+        insert("chrome", 0, 0.401, 0.404, 0.714, 0.734, 0.018);
+        for (const s of sides) {
+          insert("chrome", s * 0.726, 0.238, 0.235, 0.405, 0.423, 0.021);
+          insert("red", s * 0.744, 0.112, 0.125, 0.174, 0.206, 0.014);
+        }
+      }
       // Registration panel, bezel and stamped DRAG DISTRICT initials.
       const plateY =
         {
@@ -1097,8 +1127,8 @@ export function coachwork({
       const rows = end ? tailShape : head;
       if (!rows) {
         const bulbs = [
-          [0.744, 0.809, 0.196, 0.193, 0.298],
-          [0.491, 0.753, 0.127, 0.153, 0.201],
+          [0.756, 0.778, 0.182, 0.176, 0.218],
+          [0.5, 0.718, 0.131, 0.142, 0.191],
         ];
         for (const [x, y, w, r, tilt] of bulbs)
           roundLamp(sign * x, y, w, r, tilt * sign);
@@ -1127,11 +1157,77 @@ export function coachwork({
           },
         );
       }
+      if (!end && id === "camaro") {
+        // Reflector cups sit in the local aperture, keeping their shape over the hood crease.
+        lens("black", 0, 1, 0, 1, 0.007);
+        lens("chrome", 0.018, 0.982, 0.04, 0.956, 0.011, 0.003);
+        lens("disc", 0.032, 0.964, 0.088, 0.912, 0.016, 0.004);
+        lens("rubber", 0.062, 0.847, 0.167, 0.856, 0.022, 0.002);
+        for (const [centre, radius] of [
+          [0.271, 0.126],
+          [0.604, 0.155],
+        ]) {
+          for (const [key, r, d, inner] of [
+            ["chrome", 1, 0.026, 0],
+            ["ceramic", 0.861, 0.029, 0],
+            ["disc", 0.732, 0.032, 0],
+            ["black", 0.543, 0.035, 0],
+            ["lamp", 0.411, 0.038, 0],
+            ["chrome", 0.904, 0.039, 0.94],
+          ]) {
+            surface(key, 25, 4, (u, v) => {
+              const a = u * 2 * PI,
+                q = r * lerp(inner, 1, v);
+              return map(
+                centre + q * radius * Math.cos(a),
+                0.48 + 0.288 * q * Math.sin(a),
+                d + 0.004 * (1 - q * q),
+              );
+            });
+          }
+        }
+        lens("amber", 0.823, 0.947, 0.276, 0.726, 0.03);
+        lens("lamp", 0.127, 0.781, 0.094, 0.138, 0.032);
+        continue;
+      }
       lens("black", 0, 1, 0, 1, 0.012);
       if (end) {
         const tri = id === "mustang",
           split = id === "camaro";
-        if (tri || split) {
+        if (split) {
+          lens("red", 0.013, 0.991, 0.026, 0.976, 0.018, 0.007);
+          for (let n = 0; n < 3; n++) {
+            const c = 0.177 + 0.319 * n;
+            lens("rubber", c - 0.154, c + 0.154, 0.091, 0.935, 0.028, 0.003);
+            lens(
+              n === 2 ? "amber" : "red",
+              c - 0.139,
+              c + 0.139,
+              0.127,
+              0.896,
+              0.032,
+              0.008,
+            );
+            lens(
+              n === 1 ? "lamp" : "red",
+              c - 0.103,
+              c + 0.103,
+              0.193,
+              0.396,
+              0.043,
+              0.003,
+            );
+            for (let j = 0; j < 4; j++)
+              lens(
+                "red",
+                c - 0.113,
+                c + 0.113,
+                0.49 + 0.079 * j,
+                0.508 + 0.079 * j,
+                0.044,
+              );
+          }
+        } else if (tri) {
           const count = tri ? 3 : 4;
           for (let i = 0; i < count; i++) {
             const a = i / count + 0.016,
@@ -1151,7 +1247,7 @@ export function coachwork({
           }
         } else {
           lens("red", 0.025, 0.978, 0.061, 0.946, 0.019, 0.004);
-          const strip = 0.453;
+          const strip = benz ? 0.366 : 0.453;
           lens("rubber", 0.079, 0.914, strip - 0.16, strip + 0.11, 0.024);
           lens(
             "lamp",
@@ -1161,7 +1257,19 @@ export function coachwork({
             strip + 0.037,
             0.028,
           );
-          if (id === "clk") lens("lamp", 0.075, 0.911, 0.623, 0.739, 0.03);
+          if (benz) {
+            lens("lamp", 0.068, 0.955, 0.549, 0.651, 0.03);
+            for (let j = 0; j < 4; j++)
+              lens(
+                "red",
+                0.046,
+                0.971,
+                0.68 + 0.055 * j,
+                0.695 + 0.055 * j,
+                0.031,
+                0.004,
+              );
+          }
         }
       } else {
         lens(chevy ? "disc" : "rubber", 0.016, 0.984, 0.067, 0.933, 0.017);

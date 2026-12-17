@@ -11,3 +11,4 @@ mkdir -p dist/meet/models
 cp dist/*.js THREE-LICENSE.txt r33-district.glb icon-192.png icon.svg manifest.webmanifest dist/meet/
 cp models/*.glb dist/meet/models/
 cp meet-test.html dist/meet/index.html
+cp review/comparison.jpg dist/meet/comparison.jpg

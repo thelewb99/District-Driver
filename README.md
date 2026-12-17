@@ -21,9 +21,11 @@ A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amoun
 
 ![All 20 cars in the WebGL garage](review/roster.jpg)
 
-Nine cars use adapted GLBs and eleven use hand-built surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
+Nine cars use adapted GLBs, nine use original GLBs and two use procedural surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
 ## Development
+
+Rebuild the nine original shells with `node bake.mjs` from the project root, then run `sh prepare-render.sh` to refresh both release folders. Use `/meet/?car=crz&review=8` to switch between the ten revised cars, the 350Z and the R33 in an isolated test session.
 
 Run `python3 -m http.server 8080` and visit http://localhost:8080. The game is static and self-contained. A software renderer handles browsers without WebGL 2. On HTTPS or localhost the service worker caches the shell and downloaded car files. Bump the version in sw.js whenever changing the shell.
 

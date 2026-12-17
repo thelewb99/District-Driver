@@ -3179,7 +3179,7 @@
             ref: "https://www.motortrend.com/news/nissan-z-car-history-highs-and-lows",
           },
           crz: {
-            d: [4.075, 1.74, 1.395, 2.425, 0.73, 0.307],
+            d: [4.075, 1.74, 1.395, 2.425, 0.925, 0.307],
             b: [
               [0, 0.87, 0.79],
               [0.045, 1, 0.87],
@@ -3279,7 +3279,7 @@
             ref: "https://www.carsized.com/en/cars/audi-tt-2006-coupe/",
           },
           clk: {
-            d: [4.652, 1.74, 1.413, 2.715, 1.083, 0.318],
+            d: [4.652, 1.74, 1.413, 2.715, 0.907, 0.318],
             b: [
               [0, 0.76, 0.8],
               [0.04, 0.87, 0.91],
@@ -3312,7 +3312,7 @@
             ref: "https://europremiumparts.com/collections/mercedes-benz-clk-c209-tuning-performance-parts-accessories",
           },
           rcz: {
-            d: [4.287, 1.845, 1.359, 2.612, 0.741, 0.337],
+            d: [4.287, 1.845, 1.359, 2.612, 0.905, 0.337],
             b: [
               [0, 0.64, 0.63],
               [0.04, 0.76, 0.86],
@@ -3378,7 +3378,7 @@
             ref: "https://www.carmagazine.co.uk/car-news/first-official-pictures/renault/renault-laguna-coupe-2008-first-pictures/",
           },
           mini: {
-            d: [3.734, 1.683, 1.384, 2.467, 0.54, 0.307],
+            d: [3.734, 1.683, 1.384, 2.467, 0.697, 0.307],
             b: [
               [0, 0.79, 0.74],
               [0.045, 0.91, 0.89],
@@ -3695,7 +3695,7 @@
         }
         function header() {
           if (demo)
-            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
+            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>${tab==="garage"?`<select aria-label="Switch test car" style="width:100%;padding:10px 12px;font:600 16px system-ui;color:#c0ff58;background:#172430;border:1px solid #405063;border-radius:12px;margin:0 0 10px" id="testcar">${["crz","mustang","camaro","e46","clk","rcz","406","laguna","mini","xk8","350z","r33"].map(id=>`<option value="${id}" ${S.carId===id?"selected":""}>${vehicles.find(v=>v[0]===id)[2]}</option>`).join("")}<option disabled>Switching resets test upgrades</option></select>`:""}`;
           return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
         }
         function footer() {
@@ -4564,6 +4564,9 @@
             if (!e.repeat) tap();
           }
         });
+        document.addEventListener("change",e=>{
+          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+"&review=8");
+        });
         if(!new URLSearchParams(location.search).has("garage")){
           demo=true;
           const requested = new URLSearchParams(location.search).get("car");
@@ -4571,8 +4574,8 @@
           activateCatalog(testId);
           S={...fresh(),cash:75000,tier:0,carId:null,builds:{[testId]:newBuild(testId)}};
           equipCar(testId);
-          S.invite=0;
-          history.replaceState(null,"",location.pathname+"?garage=1");
+          S.invite=new URLSearchParams(location.search).has("review")?null:0;
+          if(!new URLSearchParams(location.search).has("review")) history.replaceState(null,"",location.pathname+"?garage=1");
         }
         render();
       })();

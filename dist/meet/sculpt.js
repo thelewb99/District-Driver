@@ -5,15 +5,15 @@ import { sample } from "./coachwork.js";
 const designs = {
   crz: {
     body: [
-      [0, 0.652, 0.652, 0.032],
-      [0.046, 0.712, 0.776, 0.042],
-      [0.13, 0.817, 0.851, 0.034],
+      [0, 0.703, 0.765, 0.022],
+      [0.041, 0.755, 0.823, 0.03],
+      [0.13, 0.821, 0.853, 0.034],
       [0.21, 0.875, 0.865, 0.023],
       [0.298, 0.906, 0.836, 0.024],
       [0.47, 0.935, 0.82, 0.025],
       [0.61, 0.987, 0.846, 0.03],
-      [0.736, 1.046, 0.87, 0.028],
-      [0.87, 1.08, 0.846, 0.019],
+      [0.736, 1.02, 0.87, 0.028],
+      [0.87, 1.055, 0.846, 0.019],
       [0.94, 1.067, 0.81, 0.01],
       [1, 1.041, 0.734, 0.012],
     ],
@@ -27,14 +27,14 @@ const designs = {
       [0.877, 0.072, 0.071],
       [0.949, 0, 0],
     ],
-    glass: [0.45, 0.539, 0.802, 0.646],
-    ends: [0.351, 0.143],
+    glass: [0.45, 0.539, 0.785, 0.633],
+    ends: [0.246, 0.143],
     sill: 0.151,
   },
   mustang: {
     body: [
-      [0, 0.738, 0.753, 0.027],
-      [0.042, 0.778, 0.829, 0.032],
+      [0, 0.764, 0.801, 0.026],
+      [0.042, 0.797, 0.853, 0.032],
       [0.125, 0.817, 0.899, 0.032],
       [0.208, 0.844, 0.925, 0.019],
       [0.311, 0.832, 0.884, 0.022],
@@ -56,14 +56,14 @@ const designs = {
       [0.818, 0, 0],
     ],
     glass: [0.467, 0.607, 0.725, 0.616],
-    ends: [0.233, 0.147],
+    ends: [0.197, 0.136],
     sill: 0.148,
   },
   mini: {
     body: [
-      [0, 0.746, 0.646, 0.031],
-      [0.036, 0.786, 0.733, 0.051],
-      [0.097, 0.84, 0.808, 0.044],
+      [0, 0.815, 0.741, 0.021],
+      [0.036, 0.841, 0.79, 0.029],
+      [0.097, 0.866, 0.816, 0.033],
       [0.162, 0.873, 0.841, 0.038],
       [0.275, 0.895, 0.798, 0.024],
       [0.399, 0.92, 0.789, 0.024],
@@ -84,7 +84,7 @@ const designs = {
       [0.846, 0, 0],
     ],
     glass: [0.406, 0.617, 0.728, 0.666],
-    ends: [0.222, 0.195],
+    ends: [0.191, 0.164],
     sill: 0.151,
   },
 };
@@ -115,6 +115,8 @@ export function sculpt({
     B = roof.at(-1)[0];
   const groups = new Map();
   function patch(key, n, k, fn) {
+    if (n > 12) n = Math.ceil(n * 0.77);
+    if (k > 5) k = Math.ceil(k * 0.74);
     if (!groups.has(key)) groups.set(key, { pos: [], uv: [], ix: [] });
     const { pos, uv, ix } = groups.get(key);
     for (let i = 0; i <= n; i++)
@@ -140,10 +142,11 @@ export function sculpt({
   const axle = (t) => Math.min(...axles.map((a) => Math.abs(a - z(t))));
   const endpoint = (t, x) =>
     z(t) +
-    Math.abs(x) ** (gt ? 3.35 : 2.72) *
+    Math.abs(x) ** (gt ? 3.35 : cr && t < 0.3 ? 3.62 : 2.72) *
       (ends[1] * clamp((t - 0.845) / 0.155) ** 1.67 -
-        ends[0] * clamp(1 - t / (mini ? 0.119 : 0.177)) ** 1.55);
-  const edge = (t) => width(t) - (mini ? 0.062 : gt ? 0.075 : 0.087);
+        ends[0] * clamp(1 - t / (mini ? 0.119 : cr ? 0.137 : 0.177)) ** 1.55);
+  const edge = (t) =>
+    width(t) - (mini ? 0.062 : gt ? 0.075 : 0.043 + 0.039 * clamp(t / 0.21));
   function flank(t, y) {
     const h = belt(t) - y,
       low = clamp((y - sill) / (belt(t) - sill)),
@@ -157,8 +160,8 @@ export function sculpt({
         0.039 * swell * bell((low - 0.604) / 0.162) +
         0.016 * lip * bell((h - 0.177) / 0.124)
       : cr
-        ? 0.026 * bell((h - 0.108) / 0.051) -
-          0.049 * swell * bell((low - 0.325 - 0.22 * (t - 0.45)) / 0.235) +
+        ? 0.009 * bell((h - 0.108) / 0.051) -
+          0.031 * swell * bell((low - 0.325 - 0.22 * (t - 0.45)) / 0.235) +
           0.019 * bell((t - 0.727) / 0.112) * bell((h - 0.189) / 0.144)
         : 0.023 * bell((h - 0.112) / 0.109) -
           0.021 * swell * bell((low - 0.32) / 0.25);
@@ -167,7 +170,7 @@ export function sculpt({
       width(t) -
       rolls +
       clamp(h / 0.057) * (press + wide) -
-      0.065 * (1 - low) ** 4
+      (cr && t < 0.12 ? 0.024 : 0.065) * (1 - low) ** 4
     );
   }
   const side = (t, y, s, d = 0) => [s * (flank(t, y) + d), y, endpoint(t, 1)];
@@ -177,7 +180,7 @@ export function sculpt({
     const ribs = gt
       ? 0.021 * bell((r - 0.49) / 0.064) + 0.015 * bell(x / 0.42)
       : cr
-        ? 0.029 * bell((r - 0.789) / 0.141) - 0.009 * bell((r - 0.63) / 0.052)
+        ? 0.017 * bell((r - 0.789) / 0.141) - 0.009 * bell((r - 0.63) / 0.052)
         : 0.026 * bell(x / 0.468);
     return [
       edge(t) * x,
@@ -480,7 +483,7 @@ export function sculpt({
       }
       const h = mix(sill, H, y),
         f = 1 - x * x;
-      const rim = tail ? 0.064 : gt ? 0.072 : mini ? 0.091 : 0.123;
+      const rim = tail ? 0.064 : gt ? 0.072 : mini ? 0.091 : 0.061;
       const tip = tail ? 0.395 : gt ? 0.451 : mini ? 0.41 : 0.391;
       const plane = 1 - ((y - tip) / (1 - tip)) ** 2;
       const crease = tail
@@ -488,12 +491,18 @@ export function sculpt({
         : gt
           ? 0.028 * bell((y - 0.49) / 0.109)
           : cr
-            ? 0.037 * bell((y - 0.147) / 0.11)
+            ? 0.02 * bell((y - 0.126) / 0.065)
             : 0.018 * bell((y - 0.45) / 0.131);
       return [
         x * flank(tail, h),
         h + f * crown(tail) * y * y + d * y ** 9,
-        endpoint(tail, x) +
+        endpoint(tail, x) -
+          (!tail && cr
+            ? 0.045 *
+              clamp((0.64 - 0.24 * y - Math.abs(x)) / 0.045) *
+              clamp((y - 0.08) / 0.04) *
+              clamp((0.714 - y) / 0.052)
+            : 0) +
           sign *
             (d +
               f *
@@ -502,7 +511,9 @@ export function sculpt({
                   Math.min(kit, 2) * 0.032 * (1 - y) ** 2)),
       ];
     }
-    patch(key, 66, 34, (u, v) => end(2 * u - 1, v));
+    patch(key, cr && !tail ? 124 : 66, cr && !tail ? 58 : 34, (u, v) =>
+      end(2 * u - 1, v),
+    );
     const band = (k, cx, w0, w1, lo, hi, d, shape = 5, bow = 0) => {
       patch(k, w0 > 0.33 ? 36 : 16, hi - lo > 0.1 ? 10 : 3, (u, v) => {
         const x = Math.sin((u - 0.5) * pi),
@@ -552,7 +563,16 @@ export function sculpt({
             Math.pow(1 - Math.abs(2 * v - 1) ** round, 1 / round) *
             0.961;
         const y = mix(b, t, v);
-        band("ceramic", cx, w, w, y - 0.007, y + 0.006, depth + 0.013, 4);
+        band(
+          gt ? "rubber" : "ceramic",
+          cx,
+          w,
+          w,
+          y - 0.007,
+          y + 0.006,
+          depth + 0.013,
+          4,
+        );
       }
     }
     for (const s of [-1, 1]) {
@@ -578,65 +598,107 @@ export function sculpt({
     }
     if (!tail) {
       if (cr) {
-        intake(0, 0.679, 0.491, 0.086, 0.736, 0.009, false, 7, 4.6);
-        band("black", 0, 0.512, 0.409, 0.625, 0.78, 0.029, 5);
-        for (let j = -8; j <= 8; j++)
-          band("rubber", j * 0.058, 0.005, 0.005, 0.147, 0.634, 0.032);
-        band("chrome", 0, 0.488, 0.478, 0.697, 0.729, 0.036, 6);
-        for (const s of [-1, 1]) {
-          intake(s * 0.824, 0.119, 0.093, 0.107, 0.368, 0.014, false, 2, 3);
-          projector(s * 0.831, 0.218, 0.063, 0.084, 0.025);
-          band("lamp", s * 0.819, 0.097, 0.083, 0.372, 0.406, 0.034, 3);
+        // Facelift grille with a recessed centre, a six-sided surround and slim lower lip.
+        function opening(u, v, d) {
+          const a = 2 * u - 1;
+          const w = sample(
+            [
+              [0, 0.524],
+              [0.09, 0.594],
+              [0.23, 0.611],
+              [0.92, 0.449],
+              [1, 0.411],
+            ],
+            v,
+            1,
+          );
+          return end(a * w, 0.105 + 0.586 * v + 0.014 * a * a, d);
         }
-        ring("black", 0, 0.783, 0.089, 0.079, 0.04);
-        band("chrome", 0, 0.055, 0.054, 0.764, 0.782, 0.051);
+        patch("rubber", 64, 26, (u, v) => opening(u, v, 0.005));
+        patch("black", 64, 26, (u, v) =>
+          opening(0.027 + 0.946 * u, 0.044 + 0.911 * v, 0.011),
+        );
+        for (let n = 1; n <= 7; n++)
+          patch("rubber", 42, 3, (u, v) =>
+            opening(
+              0.036 + 0.928 * u,
+              0.047 + 0.111 * n + 0.021 * v,
+              0.014 + 0.004 * Math.sin(pi * v),
+            ),
+          );
+        for (const s of [-1, 1]) {
+          patch("chrome", 9, 3, (u, v) =>
+            opening(0.5 + s * (0.486 + 0.008 * v), 0.067 + 0.78 * u, 0.014),
+          );
+          intake(s * 0.802, 0.121, 0.078, 0.143, 0.374, 0.005, false, 0, 3);
+          projector(s * 0.81, 0.251, 0.051, 0.068, 0.016);
+          band("lamp", s * 0.806, 0.102, 0.099, 0.392, 0.414, 0.014, 3);
+          patch("front", 36, 6, (u, v) =>
+            end(
+              s * (0.61 + 0.387 * u),
+              0.088 + 0.033 * v + 0.023 * u,
+              0.016 * Math.sin(pi * v) * Math.sin(pi * u),
+            ),
+          );
+        }
+        band("black", 0, 0.461, 0.403, 0.694, 0.728, 0.008, 6);
+        ring("black", 0, 0.796, 0.065, 0.071, 0.012);
+        ring("chrome", 0, 0.796, 0.065, 0.071, 0.016, 0.87);
+        band("chrome", 0, 0.038, 0.038, 0.784, 0.8, 0.023);
         for (const s of [-1, 1])
-          band("chrome", s * 0.046, 0.009, 0.013, 0.741, 0.827, 0.052);
+          band("chrome", s * 0.035, 0.008, 0.01, 0.752, 0.84, 0.023);
       } else if (gt) {
-        intake(0, 0.317, 0.408, 0.618, 0.959, 0.008, false, 5);
+        intake(0, 0.29, 0.364, 0.663, 0.944, 0.008, false, 5);
         for (let j = -6; j <= 6; j++)
-          band("ceramic", j * 0.044, 0.004, 0.004, 0.631, 0.939, 0.027);
-        intake(0, 0.557, 0.677, 0.114, 0.354, 0.009, false, 2);
+          band("rubber", j * 0.043, 0.003, 0.003, 0.68, 0.923, 0.027);
+        intake(0, 0.476, 0.653, 0.126, 0.391, 0.009, false, 2);
         for (const s of [-1, 1]) {
           intake(s * 0.807, 0.129, 0.124, 0.143, 0.374, 0.011, false, 0, 3);
           projector(s * 0.802, 0.254, 0.076, 0.096, 0.026);
         }
-        band("chrome", 0, 0.092, 0.077, 0.763, 0.815, 0.043, 3);
-        band("chrome", 0.066, 0.031, 0.016, 0.798, 0.856, 0.049);
+        band("chrome", 0, 0.081, 0.052, 0.779, 0.814, 0.043, 3);
+        band("chrome", 0.065, 0.022, 0.012, 0.795, 0.841, 0.049);
         for (const s of [-1, 1])
-          band("chrome", s * 0.061, 0.017, 0.011, 0.727, 0.782, 0.047);
+          band("chrome", s * 0.051, 0.009, 0.007, 0.751, 0.785, 0.047);
       } else {
-        intake(0, 0.401, 0.545, 0.462, 0.861, 0.016, true, 5, 3.5);
+        intake(0, 0.383, 0.494, 0.427, 0.808, 0.016, true, 5, 3.5);
         for (let j = -5; j <= 5; j++)
-          band("rubber", 0.071 * j, 0.007, 0.007, 0.505, 0.823, 0.039);
+          band("rubber", 0.071 * j, 0.007, 0.007, 0.488, 0.79, 0.039);
         intake(0, 0.603, 0.488, 0.078, 0.313, 0.014, false, 3);
         band("chrome", 0, 0.499, 0.495, 0.281, 0.305, 0.038);
         for (const s of [-1, 1]) {
           intake(s * 0.773, 0.156, 0.141, 0.103, 0.403, 0.012, false, 1, 2.6);
           projector(s * 0.777, 0.274, 0.091, 0.113, 0.027);
-          // Oval lamp pods mounted high in the clamshell bonnet.
-          const pod = (k, r, d, inside = 0) => {
-            patch(k, 42, 8, (u, v) => {
+          // Independent circular bezel on a raked, elliptical headlight bucket.
+          const pod = (k, r, d, inner = 0, offset = 0, ry = r) => {
+            patch(k, 48, 6, (u, v) => {
               const a = 2 * pi * u,
-                q = mix(inside, r, v),
-                dx = 0.178 * q * Math.cos(a),
-                dy = 0.258 * q * Math.sin(a);
-              const p = end(
-                s * (0.744 + dx),
-                0.924 + dy + 0.28 * dx,
-                d + 0.007 * (1 - q * q),
-              );
-              return p;
+                q = mix(inner, 1, v),
+                dx = 0.131 * r * q * Math.cos(a),
+                dy = 0.129 * ry * q * Math.sin(a) + offset;
+              const x = 0.548 + dx,
+                y = 0.681 + dy;
+              const depth =
+                0.039 - 0.46 * dx - 0.39 * dy - 0.85 * dx * dx - 0.75 * dy * dy;
+              const edge = clamp((q * r - 0.99) / 0.22);
+              return [
+                s * x,
+                y,
+                L + depth - 0.021 + d + 0.014 * (1 - q * q) - edge * 0.128,
+              ];
             });
           };
-          pod("body", 1.16, 0.013);
-          pod("rubber", 1.058, 0.019);
-          pod("chrome", 1, 0.025, 0.872);
-          pod("black", 0.879, 0.029);
-          pod("disc", 0.79, 0.037);
-          pod("lamp", 0.766, 0.044, 0.677);
-          projector(s * 0.735, 0.91, 0.089, 0.094, 0.059);
-          band("amber", s * 0.752, 0.051, 0.047, 0.752, 0.783, 0.053, 3);
+          pod("body", 1.23, 0.011);
+          pod("black", 1.047, 0.017);
+          pod("chrome", 1, 0.023, 0.876);
+          pod("rubber", 0.88, 0.027);
+          pod("disc", 0.812, 0.03);
+          pod("lamp", 0.775, 0.037, 0.902);
+          pod("chrome", 0.502, 0.041, 0.724, 0.012);
+          pod("black", 0.376, 0.045, 0, 0.012);
+          pod("lens", 0.286, 0.049, 0, 0.012);
+          pod("lamp", 0.157, 0.052, 0, 0.012);
+          pod("amber", 0.338, 0.044, 0, -0.077, 0.075);
         }
       }
       patch(m.splitter ? "splitter" : "rubber", 46, 5, (u, v) =>
@@ -717,17 +779,18 @@ export function sculpt({
               ]
         : gt
           ? [
-              [0.362, 0.646, 0.918],
-              [0.589, 0.626, 0.924],
-              [0.857, 0.656, 0.976],
-              [0.994, 0.762, 1.008],
+              [0.361, 0.677, 0.891],
+              [0.553, 0.645, 0.914],
+              [0.858, 0.673, 0.953],
+              [0.996, 0.763, 0.986],
             ]
           : [
-              [0.318, 0.741, 0.75],
-              [0.531, 0.723, 0.928],
-              [0.749, 0.832, 1.252],
-              [0.948, 1.238, 1.492],
-              [0.971, 1.382, 1.436],
+              [0.403, 0.717, 0.72],
+              [0.509, 0.678, 0.844],
+              [0.684, 0.693, 0.945],
+              [0.814, 0.736, 1.023],
+              [0.942, 0.926, 1.202],
+              [0.992, 1.171, 1.187],
             ];
       const at = (u, v, d) => {
         const x = mix(rows[0][0], rows.at(-1)[0], u);
@@ -739,7 +802,8 @@ export function sculpt({
             mix(a, b, u),
             0.5 +
               (mix(c, e, v) - 0.5) * Math.max(0, 1 - (u * 2 - 1) ** 8) ** 0.154,
-            d + curve * Math.sin(pi * u) * Math.sin(pi * v),
+            (cr && !tail ? d * 0.62 : d) +
+              curve * Math.sin(pi * u) * Math.sin(pi * v),
           ),
         );
       }
@@ -781,15 +845,15 @@ export function sculpt({
         lens("chrome", 0.062, 0.851, 0.125, 0.232, 0.033);
         lens("amber", 0.821, 0.954, 0.192, 0.814, 0.04);
         if (cr) lens("lamp", 0.152, 0.826, 0.14, 0.205, 0.045);
-        for (const x of gt ? [0.533, 0.754] : [0.569, 0.711]) {
+        for (const x of gt ? [0.497, 0.688] : [0.562, 0.702]) {
           const lo = sample(rows, x, 1),
             hi = sample(rows, x, 2);
           projector(
             x * s,
             Math.min(0.956, (lo + hi) * 0.5),
-            gt ? 0.084 : 0.057,
-            gt ? 0.094 : 0.072,
-            0.038,
+            gt ? 0.071 : 0.051,
+            gt ? 0.083 : 0.065,
+            cr ? 0.027 : 0.038,
           );
         }
         if (gt)
