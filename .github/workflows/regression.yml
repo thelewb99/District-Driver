@@ -1,0 +1,39 @@
+name: Drag District checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, development/studio12]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: drag-district-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test tools
+        run: |
+          python -m pip install playwright numpy
+          python -m playwright install --with-deps chromium
+          base64 -d icon-192.b64 >icon-192.png
+      - name: Check staged assets and behaviour
+        run: |
+          sh prepare-render.sh
+          git diff --exit-code -- dist
+          node tests/physics.mjs
+          node tests/coachwork.mjs
+          for test in import_shell audio device dealership smoke meet_career race_career graphics; do
+            python tests/$test.py
+          done
