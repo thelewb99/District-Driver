@@ -1,4 +1,4 @@
-// Drive the new sports starters and a legacy 75 hp C2 through the city with the public simulation, prices,
+// Drive the current starters, a retained XK8 and a legacy 75 hp C2 through the city with the public simulation, prices,
 // event gates and mechanical wear. The driver receives no free money or parts.
 import assert from "node:assert/strict";
 import { starters } from "../roster.js";
@@ -8,6 +8,7 @@ import { stats, wear, workOrder } from "../engineering.js";
 import { eventsFor, settle, districts } from "../world.js";
 import { simulation, forecast } from "../modes.js";
 import { benefits } from "../business.js";
+import { tuneRecipe } from "../dyno.js";
 const garage = [
   ["350z", "Japan", "Nissan 350Z", "2003–2005 Z33", 276, 8500, 0],
   [
@@ -22,13 +23,13 @@ const garage = [
   [
     "camaro",
     "USA",
-    "Chevrolet Camaro Z28",
-    "1998–2002 fourth generation",
-    305,
-    7200,
+    "Chevrolet Camaro Z/28",
+    "2014 · LS7",
+    505,
+    26000,
     0,
   ],
-  ["mustang", "USA", "Ford Mustang GT", "1999–2004 New Edge", 260, 6500, 0],
+  ["mustang", "USA", "Ford Mustang Coupé", "1965 · 289 V8", 225, 10000, 0],
   ["challenger", "USA", "Dodge Challenger SE", "2008–2010 LC", 250, 8500, 0],
   ["e46", "Germany", "BMW 330Ci", "2000–2001 E46 coupé", 231, 5600, 0],
   [
@@ -40,13 +41,14 @@ const garage = [
     5500,
     0,
   ],
+  ["escort", "UK", "Ford Escort XR3i", "1986 · Mk4", 105, 3800, 0],
+  ["mini", "UK", "MINI Cooper S", "2021–2024 · F56", 178, 8800, 0],
   ["xk8", "UK", "Jaguar XK8", "1996–2000 X100", 290, 7400, 0],
-  ["mini", "UK", "MINI Cooper S Coupé", "2011–2015 R58", 184, 4800, 0],
   ["c2", "France", "Citroën C2 1.4i", "2004", 75, 1550, 0],
 ];
 assert.deepEqual(
-  garage.slice(0, -1).map((row) => row[0]),
-  starters,
+  new Set(garage.slice(0, -2).map((row) => row[0])),
+  new Set(starters),
 );
 function journey(row) {
   const id = row[0],
@@ -249,8 +251,16 @@ function journey(row) {
             : "rubber-slick",
       );
       support();
+      // Follow the same gearing advice the driver sees.
+      const fleet = city.fleet[id], priorTune = fleet.tune;
+      if (["mile", "roll", "sprint"].includes(e.mode)) {
+        const { target, estimate } = ctx.forecast(e);
+        if (target - estimate < 0.75)
+          fleet.tune = tuneRecipe(e.mode === "mile" ? 2 : 0, ctx.stats().ratios.length);
+      }
       let won = false;
       for (let attempt = 0; attempt < 3 && !won; attempt++) won = race(e);
+      fleet.tune = priorTune;
       assert(won, "Stalled in season " + season + " at " + e.name);
     }
     assert.equal(city.defence.season, season + 1);

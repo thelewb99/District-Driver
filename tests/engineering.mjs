@@ -93,6 +93,18 @@ for (const id of Object.keys(chassis)) {
   assert.equal(ctx.S.cash, paid);
 }
 {
+  for (const id of ["escort", "mini", "camaro", "mustang"]) {
+    const ctx = fixture(id);
+    const stock = stats(ctx);
+    assert.ok(workOrder(ctx, "swap-k20"));
+    assert.equal(stats(ctx).hp, 315);
+    assert.ok(workOrder(ctx, "stock"));
+    assert.equal(stats(ctx).hp, stock.hp);
+    assert.equal(stats(ctx).weight, stock.weight);
+    assert.equal(workOrder(ctx, "swap-ls"), stock.drive === "RWD");
+  }
+}
+{
   const ctx = fixture("crz", 0);
   assert.equal(workOrder(ctx, "stage-1"), false);
   assert.equal(workOrder(ctx, "stage-6"), false);

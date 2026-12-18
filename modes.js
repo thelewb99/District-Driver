@@ -81,6 +81,9 @@ const rivalDelay = (e) => {
   if (e.tour) return e.mode === "sprint" ? 0.86 : 0.72;
   if (e.boss) return (e.mode === "mile" ? 0.56 : 0.42) + allowance * 0.12;
   if (!tier || e.id === "d0-0") return 1.1 + allowance * 0.12;
+  // The opening sprint has no preload. Give the grid another five frames
+  // for a manual shift on the short first gear of the Z/28.
+  if (e.id === "d0-1" && e.mode === "sprint") return 0.74;
   return e.mode === "sprint" ? 0.66 : 0.62 + allowance * 0.08;
 };
 
@@ -1547,7 +1550,8 @@ export function raceScreen(host, ctx, e) {
         spin: d.spin,
         nitrous: d.spraying && d.nos > 0,
         boost: d.boost,
-        cut: d.limiter > 0,
+        cut: d.limiter > 0 && d.rpm >= s.redline * 0.985,
+        shift: d.shift,
         launch: r.phase === "lights",
       });
       if (r.phase === "grid" && pre === "run") sound.pause();

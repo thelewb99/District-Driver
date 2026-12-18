@@ -10,13 +10,13 @@ import { simulation, forecast } from "../modes.js";
 const stock = {
   "350z": 276,
   celica: 189,
-  camaro: 305,
-  mustang: 260,
+  camaro: 505,
+  mustang: 225,
   challenger: 250,
   e46: 231,
   tt: 200,
-  xk8: 290,
-  mini: 184,
+  escort: 105,
+  mini: 178,
 };
 function garage(id) {
   const parts = {},

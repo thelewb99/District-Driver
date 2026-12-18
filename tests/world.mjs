@@ -166,11 +166,22 @@ assert.equal(ctx.city.defence.best, 8);
 assert(ctx.S.finishOwned.includes("hood:Woven carbon"));
 assert.equal(Object.keys(ctx.city.records).length, 112); // 96 races, 8 bosses, 8 defences
 const before = JSON.stringify(ctx.city);
-const mock = { querySelector: () => ({}) };
+const eventNode = {};
+const mock = { querySelector: () => eventNode };
 const preview = (district, index) => {
   eventScreen(mock, ctx, eventsFor(ctx, district)[index]);
   return mock.innerHTML;
 };
+const defaultForecast = ctx.forecast;
+ctx.forecast = () => ({ chance: 0.3, unit: "s", target: 22.5, estimate: 22.75 });
+assert.match(preview(0, 14), /Presets → Drag strip/);
+assert.match(preview(2, 14), /Presets → Drag strip/);
+assert.match(preview(6, 14), /Presets → Top speed/);
+ctx.go = (tab) => tab;
+assert.equal(eventNode.onclick({ target: { closest: () => ({
+  hasAttribute: (key) => key === "data-advice",
+}) } }), "dyno");
+ctx.forecast = defaultForecast;
 assert.match(preview(7, 13), /series requires 1,200 hp/);
 ctx.S.builds = { celica: {} };
 ctx.countCars = () => 1;

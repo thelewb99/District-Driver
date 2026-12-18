@@ -245,6 +245,69 @@ const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
   act(c, 'watch', rare.uid, 280000);
   assert(c.city.business.lots[rare.uid].history.length > 0);
 }
+// A legacy garage can keep an XK8 but the updated economy must offer the Ford.
+function useEscorts(c) {
+  c.retired = new Set(['mgb', 'xk8']);
+  c.vehicles.push(['escort', 'UK', 'Ford Escort XR3i', '1986', 105, 3800, 0]);
+  return c;
+}
+{
+  const c = useEscorts(fresh());
+  assert.deepEqual(barnList(c).map(x => x.id), ['celica', 'escort', 'r33', 'vantage']);
+  act(c, 'parking');
+  act(c, 'recover', 'xk8');
+  assert(!c.S.builds.xk8);
+  act(c, 'recover', 'escort');
+  assert(c.S.builds.escort);
+  assert.equal(c.city.fleet.escort.used.year, 1986);
+  assert(barnList(c)[1].claimed);
+  let offered = false;
+  for (let n = 0; n < 16; n++) {
+    for (const market of ['used', 'auction']) {
+      for (const o of listings(c, start + n * 5 * minute, market)) {
+        assert(!c.retired.has(o.id));
+        if (o.id === 'escort') offered = true;
+      }
+    }
+  }
+  assert(offered);
+}
+{
+  const c = fresh();
+  act(c, 'parking');
+  act(c, 'recover', 'xk8');
+  const legacy = useEscorts(reload(c));
+  assert(barnList(legacy)[1].claimed);
+  for (let n = 0; n < 3; n++) act(legacy, 'rush', 'xk8');
+  assert.equal(legacy.S.builds.xk8.parts.livery, 2);
+  assert.equal(legacy.S.builds.xk8.paint.body, '#6e163e');
+  act(legacy, 'parking');
+  act(legacy, 'recover', 'escort');
+  assert(!legacy.S.builds.escort);
+}
+{
+  const c = fresh();
+  c.retired = new Set(['mgb']);
+  c.getCar('xk8')[5] = 7400;
+  act(c, 'parking');
+  const cash = c.S.cash;
+  let item, t = 0;
+  for (; t < 100 * 5 * minute; t += 5 * minute) {
+    item = listings(c, start + t, 'auction').find(x => x.id === 'xk8');
+    if (item) break;
+  }
+  assert(item);
+  act(c, 'bid', item.uid, t);
+  assert.equal(c.S.cash, cash - item.price);
+  const migrated = useEscorts(reload(c));
+  offline(migrated, start + t);
+  assert.equal(migrated.S.cash, cash);
+  assert(!migrated.city.business.lots[item.uid]);
+  const again = useEscorts(reload(migrated));
+  offline(again, start + t + 5 * minute);
+  assert.equal(again.S.cash, cash);
+  assert(!again.S.builds.xk8);
+}
 console.log(
   'Workshop, payroll, parking, equipment, recovery, deals, barn finds, auction escrow, reload and offline cap passed.',
 );

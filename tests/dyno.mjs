@@ -6,7 +6,7 @@ import { stats, powerAt } from "../engineering.js";
 import { sweep, tuneValues, tuneRecipe } from "../dyno.js";
 
 function fixture(id, parts = {}, fleet = {}) {
-  const hp = id === "350z" ? 276 : 215;
+  const hp = { "350z": 276, mustang: 225, camaro: 505, mini: 178, escort: 105, xk8: 290 }[id] ?? 215;
   return {
     S: { carId: id, parts },
     city: { fleet: { [id]: fleet } },

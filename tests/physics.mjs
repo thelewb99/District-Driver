@@ -15,8 +15,8 @@ import {
 
 const stock = {
   c2: 75,
-  mustang: 260,
-  camaro: 305,
+  mustang: 225,
+  camaro: 505,
   challenger: 250,
   celica: 189,
   "350z": 276,
@@ -27,7 +27,8 @@ const stock = {
   rcz: 200,
   406: 210,
   laguna: 205,
-  mini: 184,
+  mini: 178,
+  escort: 105,
   xk8: 290,
   mgb: 95,
   corvette: 430,
@@ -36,6 +37,19 @@ const stock = {
   alpine: 252,
   vantage: 380,
 };
+// Stock carousel, dyno and meet profiles must describe the same engine.
+for (const [id, mass, axle, gears, redline, engine] of [
+  ["mustang", 1333, "RWD", 4, 5500, "4.7 L V8"],
+  ["camaro", 1807, "RWD", 6, 7000, "7.0 L V8"],
+  ["mini", 1280, "FWD", 6, 6750, "2.0 L I4 Turbo"],
+  ["escort", 935, "FWD", 5, 6500, "1.6 L I4"],
+]) {
+  const d = drivetrain(id, stock[id]);
+  assert.deepEqual(
+    [d.mass, d.axle, d.ratios.length, d.spec.limit, d.spec.label],
+    [mass, axle, gears, redline, engine], id,
+  );
+}
 const built = { engine: 6, turbo: 6, gearbox: 6, intake: 2, tyres: 5 };
 function timeTrial(id, mods = {}, crowd = false, miss = false) {
   const d = drivetrain(id, stock[id], mods, crowd);
@@ -88,7 +102,7 @@ assert(timeTrial("celica", built).spun);
 for (const [key, n] of tests)
   assert.notEqual(timeTrial("celica", { [key]: n }).half, base.half, key);
 const bots =
-  "celica mini e46 mustang 350z xk8 challenger m3 r33 corvette alpine vantage".split(
+  "celica mini e46 mustang 350z camaro challenger m3 r33 corvette alpine vantage".split(
     " ",
   );
 let prev = Infinity,
@@ -105,5 +119,5 @@ for (const [tier, id] of bots.entries()) {
 assert(timeTrial("celica", built).half + 0.4 < king);
 assert(timeTrial("celica").half > king);
 console.log(
-  "Passed 21 drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
+  "Passed 22 drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
 );
