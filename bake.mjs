@@ -1,5 +1,6 @@
 // Rebuild the nine original vehicle shells with Node. Only meshes and materials ship to the loader.
 import fs from "node:fs";
+import { mustangDetails } from "./tools/mustang-details.mjs";
 import { shapeShell } from "./models.js";
 import * as T from "./three.js";
 import { sculpt } from "./sculpt.js";
@@ -49,6 +50,8 @@ for (const id of ids) {
       return obj;
     }
     build({
+      baking: true,
+      gtDetails: id === "mustang" ? mustangDetails : undefined,
       add,
       box,
       id,

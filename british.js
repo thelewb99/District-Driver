@@ -50,7 +50,25 @@ export function coachwork({
         const a = pos.length / 3,
           b = a + nv + 1;
         const [x, y, z] = point(i / nu, j / nv);
-        pos.push(x, y, z);
+        // Roll the lower valance and bring the sill ends up smoothly.
+        // The whole lens and boot aperture share this deformation.
+        const end = Math.sign(z);
+        const along = clamp((Math.abs(z) - 1.793) / 0.58, 0, 1);
+        const low = clamp((0.396 - y) / 0.226, 0, 1);
+        const corner = clamp((Math.abs(x) - 0.578) / 0.258, 0, 1);
+        const returnZ =
+          (end > 0 ? 0.156 : 0.065) *
+          along *
+          low ** 2.5 *
+          (end > 0 ? 1 - 0.574 * Math.max(0, 1 - (x / 0.483) ** 4) : 1);
+        const roll = (end > 0 ? 0.047 : 0.027) * along * corner * low;
+        const depth = (end > 0 ? 0.022 : 0.004) * along ** 2;
+        const inset = (end > 0 ? 0.048 : 0.024) * corner * along * low;
+        pos.push(
+          x * 1.0058 - Math.sign(x) * inset,
+          y + (0.026 * along + 0.009 * corner) * low,
+          z - end * (depth + returnZ + roll),
+        );
         const side = Math.abs(x) > W * 0.731 && y < height * 0.757;
         uv.push(
           (side ? z : x) * 1.6,
@@ -74,7 +92,7 @@ export function coachwork({
   // Nose, front haunch, scuttle, waist, rear haunch, boot lip.
   const [nose, haunch, scuttle, waist, shoulder, deck] = {
     mini: [0.751, 0.866, 0.918, 0.949, 0.995, 0.995],
-    xk8: [0.631, 0.791, 0.85, 0.808, 0.91, 0.807],
+    xk8: [0.591, 0.818, 0.873, 0.857, 0.917, 0.814],
     vantage: [0.628, 0.84, 0.827, 0.812, 0.957, 0.919],
   }[id];
   // Screen base, front header, rear header, rear quarter, screen tail,
@@ -97,8 +115,8 @@ export function coachwork({
       0.144,
     ],
     xk8: [
-      0.336, 0.492, 0.608, 0.743, 0.854, 0.638, 0.707, 0.085, 0.071, 0.242,
-      0.249,
+      0.336, 0.477, 0.602, 0.751, 0.854, 0.628, 0.709, 0.084, 0.064, 0.215,
+      0.235,
     ],
     vantage: [
       0.338, 0.484, 0.604, 0.747, 0.885, 0.667, 0.682, 0.081, 0.072, 0.268,
@@ -121,11 +139,11 @@ export function coachwork({
     [
       0,
       nose,
-      id === "xk8" ? 0.853 : is("vantage", "alpine", "xk8") ? 0.762 : 0.824,
+      id === "xk8" ? 0.868 : is("vantage", "alpine", "xk8") ? 0.762 : 0.824,
     ],
     [
       0.05,
-      lerp(nose, haunch, id === "xk8" ? 0.41 : 0.47),
+      lerp(nose, haunch, id === "xk8" ? 0.375 : 0.47),
       id === "xk8" ? 0.954 : 0.918,
     ],
     [fa, haunch, 1],
@@ -169,7 +187,7 @@ export function coachwork({
   const width = section(profile, 2, W);
   const sweep = (t, x) =>
     z(t) +
-    Math.abs(x) ** (id === "xk8" ? 3.31 : 4) *
+    Math.abs(x) ** (id === "xk8" ? 2.62 : 4) *
       (rearCurve * Math.max(0, (t - 0.84) / 0.16) ** 1.75 -
         frontCurve * Math.max(0, 1 - t / 0.184) ** 1.68);
   const edge = (t) => width(t) * (mini ? 0.966 : 0.937);
@@ -196,13 +214,16 @@ export function coachwork({
       cut *
       (crease ? 0.036 : 0.018) *
       bell((v - 0.37 + 0.17 * (t - 0.49)) / 0.28);
-    const bottom = 0.066 * (1 - v) ** 6 - 0.007 * bell((v - 0.12) / 0.058);
+    const bottom =
+      id === "xk8"
+        ? (0.089 + 0.047 * edgeRoll) * (1 - v) ** 3.3
+        : 0.066 * (1 - v) ** 6 - 0.007 * bell((v - 0.12) / 0.058);
     const character = sharp ? 0.005 * bell((h - 0.177) / 0.031) : 0;
     const relief =
       id === "xk8"
-        ? 0.031 * bell((t - 0.246) / 0.16) * bell((h - 0.088) / 0.12) +
-          0.043 * bell((t - 0.813) / 0.124) * bell((h - 0.101) / 0.133) -
-          0.043 * cut * bell((v - 0.329) / 0.31)
+        ? 0.031 * bell((t - 0.228) / 0.134) * bell((h - 0.118) / 0.152) +
+          0.043 * bell((t - 0.803) / 0.136) * bell((h - 0.141) / 0.154) -
+          0.004 * cut * bell((v - 0.289) / 0.31)
         : mini
           ? 0.019 * bell((h - 0.106) / 0.085) - 0.016 * bell((v - 0.35) / 0.3)
           : -0.041 * bell((t - 0.456) / 0.164) * bell((v - 0.21) / 0.22);
@@ -215,7 +236,7 @@ export function coachwork({
       bottom +
       shoulderLine -
       character +
-      0.013 * creaseMask
+      (id === "xk8" ? 0.002 : 0.013) * creaseMask
     );
   }
   function sideAt(t, y, s, d = 0) {
@@ -240,13 +261,13 @@ export function coachwork({
       rear = t > rearFoot;
     const bonnet = unit(t / 0.04) * unit((foot - t) / 0.027);
     const creaseWidth =
-      id === "xk8" ? 0.303 : is("camaro", "xk8", "mustang") ? 0.43 : 0.65;
+      id === "xk8" ? 0.222 : is("camaro", "xk8", "mustang") ? 0.43 : 0.65;
     const ridge =
       bell((abs - creaseWidth) / 0.079) -
       0.73 * bell((abs - creaseWidth + 0.104) / 0.074);
     const hump = is("camaro", "mustang", "xk8")
       ? id === "xk8"
-        ? 0.043
+        ? 0.02
         : 0.035
       : id === "alpine"
         ? 0.025
@@ -254,10 +275,10 @@ export function coachwork({
     const rise = (1 - x * x) * (0.037 + (front && m.hood ? 0.033 * bonnet : 0));
     const curves = front
       ? bonnet *
-        ((mini ? 0.009 : 0.012) * ridge +
+        ((id === "xk8" ? 0.002 : mini ? 0.009 : 0.012) * ridge +
           (mini
             ? 0
-            : (id === "xk8" ? 0.052 : 0.039) * bell((abs - 0.804) / 0.164)) +
+            : (id === "xk8" ? 0.016 : 0.039) * bell((abs - 0.804) / 0.192)) +
           hump * bell(x / (id === "xk8" ? 0.241 : 0.42)))
       : rear
         ? 0.017 *
@@ -278,7 +299,7 @@ export function coachwork({
     [foot, belt(foot), edge(foot)],
     [
       lerp(foot, header, 0.23),
-      lerp(belt(foot), height - dip, 0.268),
+      lerp(belt(foot), height - dip, id === "xk8" ? 0.235 : 0.268),
       edge(foot) * 0.938,
     ],
     [header, height - dip, W * breadth],
@@ -289,7 +310,7 @@ export function coachwork({
       lerp(
         height - backDip,
         belt(rearFoot),
-        mini ? 0.583 : id === "xk8" ? 0.612 : 0.608,
+        mini ? 0.583 : id === "xk8" ? 0.546 : 0.608,
       ),
       W * lerp(breadth, 0.91, 0.615),
     ],
@@ -308,7 +329,7 @@ export function coachwork({
           (0.025 * bell((Math.abs(x) - 0.52) / 0.285) - 0.032 * bell(x / 0.25))
         : 0;
     const curve =
-      0.105 * bell((t - header) / 0.136) - 0.104 * bell((t - roofEnd) / 0.151);
+      0.078 * bell((t - header) / 0.136) - 0.077 * bell((t - roofEnd) / 0.151);
     return [
       cabinX(t) * x,
       h + k * 0.037 + bubble + d,
@@ -418,11 +439,14 @@ export function coachwork({
     );
     // Recessed filler cap on the appropriate quarter panel.
     if (s === (is("406", "clk", "rcz", "laguna", "mini") ? 1 : -1)) {
-      const t0 = Math.min(0.876, ra + 0.069);
-      const mid = Math.max(bottom(t0) + 0.087, belt(t0) - 0.116);
+      const t0 = id === "xk8" ? 0.861 : Math.min(0.876, ra + 0.069);
+      const mid =
+        id === "xk8"
+          ? belt(t0) - 0.082
+          : Math.max(bottom(t0) + 0.087, belt(t0) - 0.116);
       surface(mini ? "chrome" : "rubber", 28, 2, (u, v) => {
         const phi = 2 * PI * u;
-        const r = mini ? 0.063 + v * 0.014 : 0.066 + 0.004 * v;
+        const r = mini ? 0.063 + v * 0.014 : 0.059 + 0.003 * v;
         const t = t0 + (r * Math.cos(phi)) / (2 * L);
         return sideAt(t, mid + r * Math.sin(phi), s, 0.005);
       });
@@ -432,6 +456,7 @@ export function coachwork({
       ["rubber", 0.084, 0.016, 0.005],
       [sideTrim === "chrome" ? "chrome" : "body", 0.069, 0.011, 0.012],
     ]) {
+      if (id === "xk8") continue;
       surface(k, 18, 4, (u, v) => {
         const t = handle + ((2 * u - 1) * w) / (2 * L);
         return sideAt(
@@ -458,22 +483,35 @@ export function coachwork({
       surface("body", 26, 5, pin);
     }
     if (id === "xk8") {
-      surface("chrome", 56, 1, (u, v) => {
-        const t = lerp(0.128, 0.938, u);
-        return sideAt(t, belt(t) - 0.079 + 0.003 * v, s, 0.005);
-      });
-      surface("body", 48, 6, (u, v) => {
-        const t = lerp(0.658, 0.954, u),
-          y = belt(t) - 0.155 + 0.04 * v;
-        return sideAt(
-          t,
-          y,
-          s,
-          0.002 + 0.008 * Math.sin(PI * u) * Math.sin(PI * v),
-        );
-      });
+      // X100 rubbing strip runs almost level, from the repeater to the haunch.
+      for (const [k, h, d] of [
+        ["black", 0.014, 0.005],
+        ["chrome", 0.009, 0.009],
+      ])
+        surface(k, 42, 3, (u, v) => {
+          const t = lerp(lo + 0.026, hi - 0.019, u);
+          const y = 0.576 + 0.009 * u + (v - 0.5) * h;
+          return sideAt(t, y, s, d + Math.sin(PI * v) * 0.002);
+        });
+      // Shallow flush oval handles and black recess beneath the pull.
+      for (const [k, w, h, d] of [
+        ["black", 0.089, 0.041, 0.007],
+        ["chrome", 0.082, 0.034, 0.012],
+        ["body", 0.078, 0.029, 0.017],
+      ])
+        surface(k, 19, 4, (u, v) => {
+          const t = handle + ((2 * u - 1) * w) / (2 * L);
+          const y =
+            belt(t) - 0.094 + h * (2 * v - 1) * (1 - (2 * u - 1) ** 4) ** 0.38;
+          return sideAt(
+            t,
+            y + (k === "black" ? -0.018 : 0),
+            s,
+            d + 0.005 * Math.sin(PI * v),
+          );
+        });
     }
-    if (is("406", "clk", "xk8")) {
+    if (is("406", "clk")) {
       const mid = lerp(waist, sill, 0.478);
       surface(id === "406" ? "rubber" : "body", 40, 4, (u, v) =>
         sideAt(
@@ -498,7 +536,7 @@ export function coachwork({
       const len =
         (scoop ? 0.238 : aston ? 0.376 : mini ? 0.182 : broad ? 0.159 : 0.074) /
         (2 * L);
-      const a = scoop ? 0.231 : aston ? 0.149 : 0.134;
+      const a = scoop ? 0.231 : aston ? 0.149 : id === "xk8" ? 0.291 : 0.134;
       const vent = (u, v, d = 0) => {
         const t = t0 + len * u;
         const r = Math.max(0, 1 - (2 * u - 1) ** 6) ** 0.27;
@@ -513,8 +551,11 @@ export function coachwork({
                 : 0.016;
         return sideAt(t, belt(t) - a + (2 * v - 1) * b * r, s, d);
       };
-      surface(broad || mini ? "black" : "lamp", 20, 6, (u, v) =>
-        vent(u, v, 0.008),
+      surface(
+        broad || mini ? "black" : id === "xk8" ? "amber" : "lamp",
+        20,
+        6,
+        (u, v) => vent(u, v, 0.008),
       );
       if (broad || mini)
         surface(aston || mini ? "chrome" : "body", 20, 2, (u, v) =>
@@ -557,7 +598,10 @@ export function coachwork({
         bottom,
         1 - pad - (id === "mustang" ? 0.107 : 0) * u ** 6,
       );
-      const upper = bottom + (top - bottom) * cap ** 0.61;
+      const upper =
+        bottom +
+        (top - bottom) *
+          (openCabin ? (1 - (1 - cap) ** 2) ** 0.5 : cap ** 0.61);
       const h0 = frame < 0 ? 0 : frame > 0 ? upper : bottom;
       const h1 = frame < 0 ? bottom : frame > 0 ? 1 : upper;
       return sideCabin(t, lerp(h0, h1, v), s, d);
@@ -585,7 +629,7 @@ export function coachwork({
     if (!is("clk", "rcz", "vantage")) {
       const post = (door - foot - 0.019) / (last - foot - 0.019);
       surface("black", 3, 12, (u, v) =>
-        edgePt(post + 0.039 * u - 0.033 * v, v, 0.014),
+        edgePt(post + 0.043 * u - 0.011 * v, v, 0.014),
       );
     }
     if (mini) {
@@ -603,14 +647,16 @@ export function coachwork({
         return p;
       });
     }
-    surface("rubber", 38, 2, (u, v) => {
-      const t = lerp(0.026, foot - 0.011, u);
+    surface("rubber", 55, 2, (u, v) => {
+      const t = lerp(id === "xk8" ? 0.011 : 0.026, foot - 0.011, u);
       const p = top(
         t,
         s *
-          (mini
-            ? 0.936 - 0.207 * u
-            : 0.912 - 0.262 * u + 0.018 * Math.sin(PI * u)) +
+          (id === "xk8"
+            ? 0.578 + 0.247 * u
+            : mini
+              ? 0.936 - 0.207 * u
+              : 0.912 - 0.262 * u + 0.018 * Math.sin(PI * u)) +
           s * v * 0.006,
       );
       p[1] += 0.004;
@@ -749,20 +795,20 @@ export function coachwork({
     ],
     xk8: [
       [
-        [0.367, 0.735, 0.752],
-        [0.435, 0.719, 0.905],
-        [0.58, 0.686, 1.014],
-        [0.745, 0.711, 1.067],
-        [0.884, 0.807, 1.02],
-        [0.939, 0.934, 0.95],
+        [0.429, 0.812, 0.834],
+        [0.468, 0.757, 0.902],
+        [0.594, 0.742, 1.018],
+        [0.754, 0.733, 1.042],
+        [0.888, 0.765, 0.996],
+        [0.969, 0.868, 0.886],
       ],
       [
-        [0.405, 0.552, 0.565],
-        [0.489, 0.498, 0.707],
-        [0.624, 0.495, 0.905],
-        [0.833, 0.529, 0.883],
-        [0.966, 0.586, 0.792],
-        [1, 0.617, 0.741],
+        [0.422, 0.577, 0.591],
+        [0.481, 0.519, 0.716],
+        [0.635, 0.526, 0.853],
+        [0.828, 0.542, 0.882],
+        [0.976, 0.616, 0.797],
+        [1, 0.645, 0.766],
       ],
       [0.527, 0.554, 0.168, 0.645],
     ],
@@ -809,24 +855,42 @@ export function coachwork({
         sweep(end, x) +
           dir *
             (d +
-              wave * f -
+              wave * f +
+              (id === "xk8"
+                ? (end
+                    ? 0.053 * bell((v - 0.293) / 0.139) -
+                      0.072 *
+                        bell((v - 0.61) / 0.173) *
+                        Math.max(
+                          0,
+                          1 - (x / (0.386 + 0.131 * (v - 0.475))) ** 8,
+                        ) **
+                          1.24
+                    : 0.011 * bell((v - 0.54) / 0.222) -
+                      0.087 * (1 - v) ** 6 -
+                      0.019 * v ** 8) * f
+                : 0) -
               (id === "xk8" && !end
-                ? 0.066 *
-                  bell((Math.abs(x) - 0.773) / 0.117) *
-                  bell((v - 0.391) / 0.117)
+                ? 0.049 *
+                  bell((Math.abs(x) - 0.78) / 0.114) *
+                  bell((v - 0.455) / 0.122)
                 : 0)),
       ];
     }
     surface(bodyKey, 68, 31, (u, v) => point(2 * u - 1, v));
     // The pressed bumper channel and moulded valance turn into the sill.
     const grooveY =
-      id === "406"
-        ? lerp(waist, sill, 0.478)
-        : end
-          ? id === "crz"
-            ? 0.48
-            : 0.526
-          : 0.483;
+      id === "xk8"
+        ? end
+          ? 0.437
+          : 0.477
+        : id === "406"
+          ? lerp(waist, sill, 0.478)
+          : end
+            ? id === "crz"
+              ? 0.48
+              : 0.526
+            : 0.483;
     for (const s of sides) {
       const wheel = end ? axles[1] - arch - 0.036 : axles[0] + arch + 0.036;
       surface("rubber", 22, 2, (u, v) => {
@@ -987,36 +1051,51 @@ export function coachwork({
         }
       }
       if (id === "xk8") {
-        ring("body", 0, 0.384, 0.601, 0.256, 0.006, 0.89, 0.015);
-        ring("rubber", 0, 0.384, 0.548, 0.211, 0.012);
-        ring("black", 0, 0.384, 0.523, 0.193, 0.017);
-        ring("disc", 0, 0.384, 0.549, 0.211, 0.019, 0.947, 0.008);
-        ring("chrome", 0, 0.881, 0.069, 0.047, 0.041);
-        for (let i = -16; i <= 16; i++) {
-          const x = i * 0.031,
-            dy = 0.18 * Math.sqrt(1 - (x / 0.515) ** 2);
-          insert("ceramic", x, 0.004, 0.004, 0.384 - dy, 0.384 + dy, 0.021);
-        }
+        // Early naturally aspirated XK8. The opening is a low oval with
+        // one horizontal bar, a pair of uprights, and an underslung plate.
+        ring("body", 0, 0.44, 0.606, 0.228, 0.005, 0.879, 0.012);
+        ring("rubber", 0, 0.44, 0.55, 0.194, 0.011);
+        ring("black", 0, 0.44, 0.537, 0.183, 0.013);
+        ring("disc", 0, 0.44, 0.55, 0.193, 0.019, 0.968, 0.005);
+        insert("disc", 0, 0.522, 0.522, 0.431, 0.458, 0.021);
+        insert("chrome", 0, 0.522, 0.522, 0.447, 0.454, 0.025);
         for (const s of sides) {
-          ring("body", s * 0.789, 0.39, 0.164, 0.151, 0.007, 0.41, 0.019);
-          ring("rubber", s * 0.847, 0.39, 0.071, 0.085, 0.024);
-          ring("disc", s * 0.847, 0.39, 0.063, 0.074, 0.027);
-          ring("lamp", s * 0.847, 0.39, 0.041, 0.057, 0.033);
+          insert("disc", 0.136 * s, 0.023, 0.025, 0.268, 0.618, 0.025);
+          insert("chrome", 0.136 * s, 0.019, 0.022, 0.492, 0.602, 0.03);
+          ring("body", s * 0.792, 0.451, 0.155, 0.159, 0.004, 0.78, 0.015);
+          ring("rubber", s * 0.848, 0.451, 0.063, 0.09, 0.023);
+          ring("disc", s * 0.848, 0.451, 0.054, 0.079, 0.027);
+          ring("lamp", s * 0.848, 0.451, 0.045, 0.066, 0.031);
           surface("amber", 21, 6, (u, v) =>
             sideAt(
-              0.008 + 0.053 * u,
-              0.478 + (2 * v - 1) * 0.022 * Math.sqrt(1 - (2 * u - 1) ** 2),
+              0.012 + 0.044 * u,
+              0.445 + (2 * v - 1) * 0.022 * Math.sqrt(1 - (2 * u - 1) ** 2),
               s,
               0.008,
             ),
           );
-        }
-      }
-      if (id === "xk8") {
-        for (const s of sides)
-          surface("rubber", 31, 1, (u, v) =>
-            point(s * (0.458 * u), 1 + 0.006 * v, 0.002),
+          surface("rubber", 41, 1, (u, v) =>
+            point(
+              s * (0.497 * u),
+              0.954 + 0.011 * v - 0.047 * u + 0.048 * bell(u / 0.23),
+              0.005,
+            ),
           );
+        }
+        insert("black", 0, 0.335, 0.323, 0.209, 0.47, 0.031, 0.027);
+        insert("porcelain", 0, 0.319, 0.307, 0.224, 0.455, 0.036, 0.027);
+        rearScript(
+          stroke,
+          "DD XK8",
+          0,
+          0.341,
+          0.076,
+          0.145,
+          0.021,
+          0.042,
+          "black",
+          1,
+        );
       }
       if (mini && !m.hood) {
         insert("body", 0, 0.238, 0.202, 1.123, 1.332, 0.01);
@@ -1062,7 +1141,7 @@ export function coachwork({
           crz: 0.44,
           406: 0.568,
           alpine: 0.414,
-          xk8: 0.534,
+          xk8: 0.544,
           vantage: 0.531,
         }[id] || 0.398;
       const dx = 0.262 / (W * 0.83),
@@ -1077,16 +1156,7 @@ export function coachwork({
         0.009,
         0.042,
       );
-      insert(
-        id === "xk8" ? "paper" : "bronze",
-        0,
-        dx,
-        dx,
-        plateY - dy,
-        plateY + dy,
-        0.015,
-        0.041,
-      );
+      insert("bronze", 0, dx, dx, plateY - dy, plateY + dy, 0.015, 0.041);
       if (id === "xk8") {
         rearScript(
           stroke,
@@ -1122,20 +1192,31 @@ export function coachwork({
             0.021,
           );
         }
-      const diff = id === "alpine" ? 0.276 : mini ? 0.194 : 0.13;
+      const diff =
+        id === "alpine" ? 0.276 : mini ? 0.194 : id === "xk8" ? 0.065 : 0.13;
       insert("rubber", 0, 0.912, 0.79, 0, diff, 0.012);
       for (const s of sides) {
-        insert(
-          "red",
-          s * 0.785,
-          0.086,
-          0.079,
-          diff + 0.091,
-          diff + 0.122,
-          0.015,
-        );
-        if (id === "xk8")
-          insert("chrome", s * 0.477, 0.478, 0.478, 0.393, 0.414, 0.019);
+        if (id !== "xk8")
+          insert(
+            "red",
+            s * 0.785,
+            0.086,
+            0.079,
+            diff + 0.091,
+            diff + 0.122,
+            0.015,
+          );
+        if (id === "xk8") {
+          insert("rubber", s * 0.485, 0.489, 0.489, 0.411, 0.422, 0.019);
+          surface("amber", 20, 5, (u, v) =>
+            sideAt(
+              0.91 + 0.058 * u,
+              0.334 + (2 * v - 1) * 0.024 * Math.sin(PI * u) ** 0.62,
+              s,
+              0.01,
+            ),
+          );
+        }
         if (mini)
           insert("chrome", s * 0.606, 0.362, 0.362, 0.393, 0.424, 0.014);
       }
@@ -1152,7 +1233,7 @@ export function coachwork({
         406: 0.068,
         laguna: 0.108,
         mini: 0.039,
-        xk8: 0.027,
+        xk8: 0.013,
         alpine: 0.081,
         vantage: 0.093,
       }[id];
@@ -1163,6 +1244,7 @@ export function coachwork({
         for (const [key, extra, d] of [
           ["rubber", 0.014, 0.004],
           ["red", 0, 0.009],
+          ...(id === "xk8" ? [["lamp", -0.022, 0.012]] : []),
         ]) {
           surface(key, 9, 5, (u, v) => {
             const x = lerp(outer - 0.049, 1, u);
@@ -1248,17 +1330,20 @@ export function coachwork({
         for (const cx of [0.217, 0.476, 0.739])
           for (const [key, r, d] of [
             ["black", 1, 0.031],
-            ["red", 0.939, 0.035],
+            ["red", 0.985, 0.035],
             ["red", 0.66, 0.04],
           ])
             surface(key, 24, 5, (u, v) =>
               map(
                 cx + r * v * 0.127 * Math.cos(2 * PI * u),
-                0.333 + r * v * 0.219 * Math.sin(2 * PI * u),
+                0.317 + r * v * 0.181 * Math.sin(2 * PI * u),
                 d + 0.004 * (1 - v * v),
               ),
             );
-        lens("lens", 0.021, 0.974, 0.049, 0.953, 0.043, 0.008);
+        for (const row of [0.187, 0.311, 0.44]) {
+          lens("red", 0.123, 0.937, row, row + 0.029, 0.044);
+        }
+        lens("lens", 0.021, 0.974, 0.049, 0.953, 0.048, 0.009);
         continue;
       }
       if (!end && id === "xk8") {
@@ -1266,17 +1351,17 @@ export function coachwork({
         lens("black", 0, 1, 0, 1, 0.007);
         lens("chrome", 0.018, 0.982, 0.04, 0.956, 0.011, 0.003);
         lens("lamp", 0.032, 0.963, 0.08, 0.924, 0.014, 0.006);
-        lens("ceramic", 0.049, 0.958, 0.113, 0.91, 0.021, 0.003);
+        lens("reflector", 0.049, 0.958, 0.113, 0.91, 0.021, 0.003);
         for (const [centre, radius] of [
-          [0.293, 0.152],
-          [0.645, 0.197],
+          [0.281, 0.123],
+          [0.605, 0.182],
         ]) {
           for (const [k, r, d] of [
             ["chrome", 1, 0.024],
             ["reflector", 0.858, 0.028],
-            ["rubber", 0.689, 0.034],
-            ["disc", 0.526, 0.036],
-            ["projector", 0.443, 0.04],
+            ["disc", 0.672, 0.034],
+            ["chrome", 0.526, 0.036],
+            ["projector", 0.252, 0.04],
           ]) {
             surface(k, 24, 5, (u, v) => {
               const a = 2 * PI * u;
@@ -1292,7 +1377,11 @@ export function coachwork({
             lens("chrome", c - 0.003, c + 0.003, 0.258, 0.459, 0.043);
           }
         }
-        lens("lamp", 0.844, 0.948, 0.205, 0.819, 0.028);
+        lens("lamp", 0.791, 0.919, 0.17, 0.814, 0.028);
+        for (let i = 0; i < 7; i++) {
+          const x = 0.802 + i * 0.018;
+          lens("chrome", x, x + 0.006, 0.235, 0.777, 0.036);
+        }
         lens("lens", 0.02, 0.978, 0.035, 0.956, 0.046, 0.012);
         continue;
       }
@@ -1407,9 +1496,20 @@ export function coachwork({
         d,
       );
     if (id === "xk8" && end) {
-      rearScript(stroke, "JAGUAR", 0, 0.775, 0.061, 0.042, 0.01, 0.015);
-      rearScript(stroke, "XK8", -0.616, 0.494, 0.047, 0.038, 0.011, 0.014);
-      insert("chrome", 0, 0.352, 0.362, 0.661, 0.687, 0.02);
+      rearScript(stroke, "JAGUAR", 0.673, 0.468, 0.045, 0.035, 0.008, 0.019);
+      rearScript(stroke, "XK8", -0.651, 0.468, 0.047, 0.038, 0.011, 0.014);
+      insert("rubber", 0, 0.366, 0.389, 0.651, 0.696, 0.028);
+      insert("body", 0, 0.365, 0.391, 0.69, 0.763, 0.043);
+      stroke(
+        "rubber",
+        [
+          [-0.57, 0.898],
+          [0, 0.868],
+          [0.57, 0.898],
+        ],
+        0.008,
+        0.007,
+      );
       for (const s of sides)
         stroke(
           "rubber",
@@ -1424,6 +1524,10 @@ export function coachwork({
           0.007,
           0.007,
         );
+    } else if (id === "xk8") {
+      ring("chrome", 0, 0.854, 0.044, 0.066, 0.015);
+      ring("black", 0, 0.854, 0.039, 0.055, 0.018);
+      ring("disc", 0, 0.854, 0.022, 0.033, 0.023);
     } else if (mini || id === "vantage") {
       for (const s of sides)
         for (let k = 0; k < 3; k++)

@@ -72,6 +72,8 @@ for (const id of cars) {
           "rear",
           "front",
           "fenders",
+          "mini_arch",
+          "mini_sill",
           "skirts",
           "black",
           "rubber",
