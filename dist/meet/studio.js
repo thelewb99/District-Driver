@@ -3679,6 +3679,72 @@ export function roll(time, player, ai) {
     }
 }
 
+// A shared C2 bay with two independent rev inputs. Inspection turns the
+// selected model in place so the camera never passes through a garage wall.
+export async function friendStage(canvas, builds, carpark) {
+  await mount([]);
+  setup();
+  const sources = await Promise.all(builds.map(c=>vehicleSource(c.id)));
+  const cars = builds.map((c,i)=>build({...c,night:true},sources[i]));
+  const scene = cars[0].scene, park = new T.Group();
+  const jets = cars.map(c=>tailFX(c.body,c.body.userData.tips));
+  const rigs = cars.map(car=>{
+    const rig = new T.Group();
+    for(const o of [...car.scene.children]) if(o.isMesh || o.isGroup) rig.add(o);
+    scene.add(rig);
+    return rig;
+  });
+  scene.add(park);
+  carpark(park);
+  scene.environmentIntensity=.79;
+  for(const [x,color] of [[-5,0x28bfff],[5,0xff326a],[0,0xf0edff]]){
+    const light=new T.DirectionalLight(color,x?1.52:.83);
+    light.position.set(x,x?1.9:4,2);
+    scene.add(light);
+  }
+  const cam = new T.PerspectiveCamera(34,1,.08,52);
+  const ctx=canvas.getContext("2d");
+  let last=-1;
+  return {
+    draw(t, view, revs, sparks) {
+      if (t-last < (renderer.software ? .1 : .96/graphics.fps)) return;
+      last=t;
+      const cw=canvas.clientWidth,ch=canvas.clientHeight;
+      if(!cw || !ch)return;
+      const scale=Math.min(devicePixelRatio,1.65)*graphics.resolution;
+      const w=Math.round(Math.min(cw*scale, renderer.software?520:1200));
+      const h=Math.round(w*ch/cw);
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      const {focus,angle,elevation,zoom}=view, both=focus<0;
+      for(const [i,rig] of rigs.entries()) {
+        rig.visible=both || i===focus;
+        rig.position.x=both?(i?1.39:-1.39):0;
+        rig.rotation.y=both?(i?-.17:.17)+angle:angle;
+        cars[i].body.rotation.z=.005*revs[i]*Math.sin((59+7*i)*t);
+        jets[i](t,sparks[i],false,cam);
+      }
+      const distance=8.8;
+      const span=both ? 7.4 : 5.75;
+      cam.aspect=w/h;
+      const frame=Math.max(span/cam.aspect, both?3.35:2.68)/zoom;
+      cam.fov=360/PI*Math.atan(frame/(2*distance));
+      cam.position.set(0,.78+distance*Math.sin(elevation),distance*Math.cos(elevation));
+      cam.lookAt(0,.73,0);
+      cam.updateProjectionMatrix();
+      sizeRenderer(w,h);
+      renderer.render(scene,cam);
+      ctx.clearRect(0,0,w,h);
+      ctx.drawImage(renderer.domElement,0,0);
+    },
+    dispose(){
+      const maps=new Set();
+      park.traverse(o=>{if(o.material?.map)maps.add(o.material.map);});
+      maps.forEach(m=>m.dispose());
+      // Both sets of meshes are now owned by the first scene.
+      cars[0].dispose();
+    }
+  };
+}
 // Use the garage's renderer and exact fitted meshes, with independent scene ownership.
 export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene, policeBuild, reduced) {
   await mount([]);

@@ -1,0 +1,97 @@
+/* C2 is independent of the career invitation and the scored meet. */
+#app .carTitle .fr-open {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  color:#fff; font-size:12px; font-weight:700; line-height:1.1;
+  border:1px solid #6989a4; background:#121f31db; border-radius:9px;
+  min-height:38px; padding:0 10px; width:auto; flex:none;
+}
+#app .fr-open svg { width:17px; height:17px; color:#88e3ff }
+#app .fr-open:active { background:#285177 }
+#app .carTitle:has(.meetBadge) .fr-open svg { display:none }
+#app .carTitle:has(.meetBadge) .fr-open { padding:0 6px }
+#app .carTitle:has(.meetBadge) .meetBadge { padding-inline:6px }
+@media(max-width:370px){
+  #app .carTitle .fr-open svg {display:none}
+  #app .carTitle .fr-open {padding:0 6px}
+  #app .carTitle:has(.meetBadge) .specButton small {display:none}
+}
+#c2friends {
+  padding:0; margin:auto; border:1px solid #393942; box-sizing:border-box;
+  width:min(440px,96vw); max-width:none; max-height:96dvh;
+  color:#f6f6fb; background:#141419; border-radius:18px; overflow:auto;
+  font-family:var(--dd-font); text-align:left;
+  box-shadow:0 25px 80px #000a; overscroll-behavior:contain;
+}
+body:has(#c2friends[open]) {overflow:hidden}
+#c2friends::backdrop {background:#050509db;backdrop-filter:blur(7px)}
+#c2friends [hidden] {display:none!important}
+#c2friends * {box-sizing:border-box}
+#c2friends button,#c2friends input {
+  font:700 13px var(--dd-font); color:inherit; background:#24242e;
+  border:1px solid #393945; border-radius:10px; min-width:0; min-height:42px;
+  cursor:pointer; padding:10px 13px; margin:0; width:auto; text-transform:none;
+  letter-spacing:0; box-shadow:none; touch-action:manipulation;
+}
+#c2friends button:hover {filter:brightness(1.16)}
+#c2friends button:active {filter:brightness(1.32)}
+#c2friends button:focus-visible, #c2friends input:focus {outline:2px solid #7bdcff;outline-offset:-2px}
+#c2friends .fr-head, #c2friends form div,#c2friends .fr-invite div {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+#c2friends .fr-head {padding:8px 14px 8px 20px; color:#e7e7ee; font-size:12px; font-weight:700; letter-spacing:1.5px}
+#c2friends .fr-head b {color:#ff4255;font:italic 700 29px var(--display);vertical-align:-3px;margin-right:4px}
+#c2friends .fr-exit {min-height:36px; padding:8px 12px}
+#c2friends .fr-hero {position:relative;height:clamp(100px,23dvh,185px);background:radial-gradient(ellipse at 52% 76%,#395476,#151925 76%)}
+#c2friends .fr-hero img {width:100%;height:100%;object-fit:contain;display:block;transform:translateY(-7%)}
+#c2friends .fr-hero div {position:absolute;inset:auto 0 0;padding:26px 20px 12px;background:linear-gradient(transparent,#10121ad4 65%,#10121a)}
+#c2friends small {font-size:10px;font-weight:700;letter-spacing:1.1px;color:#b5c8d8;text-transform:uppercase}
+#c2friends h2,#c2friends h3 {margin:0;color:white;font:italic 700 27px/1.05 var(--display);text-transform:uppercase}
+#c2friends h3 {font-size:32px}
+#c2friends .fr-pad {padding:19px 20px 21px}
+#c2friends p {font-size:14px;line-height:1.47;color:#c7c8d2;margin:7px 0 16px}
+#c2friends button.fr-red {background:#e32740;font:700 italic 22px var(--display);text-transform:uppercase;letter-spacing:.45px;width:100%;min-height:50px;color:white;border:0}
+#c2friends form {margin-top:19px;border-top:1px solid #35353e;padding-top:15px}
+#c2friends label {display:block;margin-bottom:8px;font-size:14px;font-weight:700}
+#c2friends input {width:100%;flex:1;background:#0c0c11;font-size:16px;letter-spacing:2px;text-transform:uppercase;cursor:text}
+#c2friends input::placeholder {text-transform:none;font-weight:400;letter-spacing:0}
+#c2friends form button,#c2friends .fr-copy {background:#c3efff;color:#08131c;border:0;min-height:44px}
+#c2friends .fr-invite {padding:15px;border:1px solid #395574;background:#121d2b;border-radius:12px}
+#c2friends .fr-invite strong {font:700 clamp(22px,7vw,34px) monospace;letter-spacing:1px;user-select:all}
+#c2friends .fr-invite p,#c2friends .fr-message {font-size:13px;margin:11px 0 0}
+#c2friends .fr-message {color:#a9e7ff}
+#c2friends .fr-message:empty {display:none}
+#c2friends.fr-connected {width:min(890px,98vw);background:#101015}
+#c2friends .fr-window {position:relative;height:clamp(200px,calc(90dvh - 300px),480px);background:linear-gradient(#172c47,#100c1a)}
+#c2friends canvas {width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c2friends canvas:active {cursor:grabbing}
+#c2friends .fr-caption {position:absolute;top:10px;left:12px;padding:6px 10px;border-radius:6px;background:#080a12bc;font:italic 700 18px var(--display);text-transform:uppercase;pointer-events:none}
+#c2friends .fr-zoom {display:flex;gap:4px;position:absolute;right:9px;bottom:9px}
+#c2friends .fr-zoom button {background:#0c0d18c9;padding:0;font-size:20px;width:40px;min-height:38px}
+#c2friends .fr-dash {padding:12px max(12px,3%) 13px}
+#c2friends .fr-bays,#c2friends .fr-tools {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#c2friends .fr-tools {margin:10px 0;grid-template-columns:repeat(3,1fr)}
+#c2friends .fr-tools button {padding:6px 2px;font-size:12px}
+#c2friends button[aria-pressed=true] {background:#292936;border-color:#ebecf5}
+#c2friends button[data-bay] {--bay:#63cbff;position:relative;text-align:left;padding:10px 12px 9px;background:linear-gradient(120deg,#122334,#191920);overflow:hidden}
+#c2friends button[data-bay="1"] {--bay:#ff879e;background:linear-gradient(120deg,#301a2b,#191920)}
+#c2friends button[data-bay][aria-pressed=true] {border-color:var(--bay)}
+#c2friends [data-bay] small:first-child {color:var(--bay)}
+#c2friends [data-bay] b,#c2friends [data-bay] span {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#c2friends [data-bay] b {font:italic 700 clamp(16px,4vw,22px)/1.15 var(--display);text-transform:uppercase;margin:3px 0}
+#c2friends [data-bay] span {font:400 11px var(--dd-font);color:#c6c7d2}
+#c2friends [data-bay] strong {font:700 italic 26px var(--display);font-variant-numeric:tabular-nums}
+#c2friends [data-bay] i {display:block;height:4px;border-radius:1px;transform-origin:left center;background:var(--bay);margin-top:4px}
+#c2friends .fr-limit strong {color:#ff6875}
+#c2friends button.fr-rev {touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:56px}
+#c2friends button.fr-rev[aria-pressed=true] {background:#ffbec3;color:#4a101b}
+#c2friends .fr-hint {text-align:center;font-size:11px;color:#b9b9c6;margin-top:9px}
+@media(max-width:510px) {
+  #c2friends.fr-connected {width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  #c2friends .fr-window {height:max(200px,calc(100dvh - 334px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+}
+@media(max-height:510px) and (min-width:511px){
+  #c2friends.fr-connected {height:100dvh;max-height:none;width:100%;border-radius:0}
+  #c2friends .fr-live {display:grid;grid-template-columns:1fr 310px;align-items:center}
+  #c2friends .fr-window {height:calc(100dvh - 56px)}
+  #c2friends .fr-dash {padding:6px}
+}

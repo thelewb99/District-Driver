@@ -49,8 +49,15 @@ def literal(data):
 html=sub(read('index.html'),'<title>Revline · Street Racing</title>', '<title>Revline 22 · Street Racing</title>')
 html=re.sub(r'<link rel="(apple-touch-icon|manifest)"[^>]*>', '', html)
 html=sub(html,'href="icon.svg"','href="data:image/svg+xml;base64,'+encode(Path('icon.svg'))+'"')
-html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=22">',style,html)
+html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=221">',style,html)
 html=sub(html,'location.assign("./?career=22")','location.assign("?career=22")')
+# A file: page has no trusted origin for a multiplayer connection.
+start=html.index('        function enterFriends(){')
+end=html.index('        function enterMeet(){',start)
+html=html[:start]+"""        function enterFriends(){
+          window.open("https://district-driver.onrender.com/?friends=1","_blank","noopener");
+        }
+"""+html[end:]
 loader="""<script>
 (() => {
   const assets = ASSETS, modules = MODULES, urls = new Map();

@@ -1415,13 +1415,13 @@ export function battleMix(ctx, spec, options) {
   const engines = ctx.createGain();
   engines.connect(output);
   const main = createVoice(ctx, spec, Math.random, { ...options, destination: engines });
-  const audience = options.live && !options.track ? spectators(ctx,output,mixer) : null;
+  const audience = options.live && !options.track && !options.social ? spectators(ctx,output,mixer) : null;
   const neighbours = options.rivals.map((other, side) => {
     const level = ctx.createGain();
     level.gain.value = 0;
     if (ctx.createStereoPanner) {
       const pan = ctx.createStereoPanner();
-      pan.pan.value = options.track ? .48 : side ? 0.74 : -0.74;
+      pan.pan.value = options.social ? .32 : options.track ? .48 : side ? 0.74 : -0.74;
       level.connect(pan);
       pan.connect(engines);
     } else level.connect(engines);
@@ -1458,7 +1458,8 @@ export function battleMix(ctx, spec, options) {
     },
     rival(side, drive, pressed, playerRev) {
       const { level, voice } = neighbours[side];
-      level.gain.setTargetAtTime(0.41 - 0.23 * playerRev, ctx.currentTime, 0.065);
+      const gain = options.social ? .87 - .32 * playerRev : .41 - .23 * playerRev;
+      level.gain.setTargetAtTime(gain, ctx.currentTime, 0.065);
       voice.update(drive.rpm, drive.rev, pressed, drive.cut, false);
     },
     rivalLift(side, rev) { neighbours[side].voice.lift(rev); },
@@ -1474,7 +1475,23 @@ export function meetAudio(spec, options = {}) {
     closed = false,
     busted = false,
     releaseMusic;
+  function startVoices() {
+    if (options.social && !options.rivals?.length) return;
+    voice = options.rivals?.length
+      ? battleMix(context, spec, { ...options, live: true })
+      : createVoice(context, spec, Math.random, options);
+    voice.start();
+  }
   return {
+    // Unlock the phone's context on Create / Join. Build the voices only
+    // when the partner's actual engine and exhaust have arrived.
+    pair(peer) {
+      if (!options.social || closed) return;
+      voice?.fadeOut(true);
+      voice=null;
+      options.rivals=peer ? [peer] : [];
+      if (context && context.state!=="closed") startVoices();
+    },
     resume() {
       if (closed || (busted && (!context || context.state==="closed"))) return;
       releaseMusic ??= takeFocus();
@@ -1487,10 +1504,7 @@ export function meetAudio(spec, options = {}) {
           stopUi();
           context = new (window.AudioContext || window.webkitAudioContext)();
           if (context.state !== "running") context.resume().catch(() => {});
-          voice = options.rivals?.length
-            ? battleMix(context, spec, { ...options, live: true })
-            : createVoice(context, spec, Math.random, options);
-          voice.start();
+          startVoices();
         } else if (needsResume || context.state !== "running") {
           // A rapid mute/unmute may have a suspend queued even though
           // state still says running. Always queue the matching resume.

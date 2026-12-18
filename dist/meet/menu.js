@@ -180,6 +180,7 @@ export function polish({
     "afterbegin",
     `<div class="carTitle">
  <button class="specButton" data-sheet="specSheet" aria-label="Vehicle details and fitted parts"><b>${title} ${icon("info")}</b><small>${!compare && preview && projected !== currentPower ? `${hp} → <em>${projected} hp</em>` : hp} &nbsp;·&nbsp; ${$(".stats").children[1].querySelector("b").textContent} mods &nbsp;·&nbsp; ${S.wins} wins</small></button>
+ <button type="button" class="fr-open" data-friends aria-label="Friends · Private C2 meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 6"/></svg>Friends</button>
  ${entry}${square("data-expand", expanded ? "shrink" : "expand", expanded ? "Exit full screen" : "Full screen")}</div>`,
   );
   if (preview) {

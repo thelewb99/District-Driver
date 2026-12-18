@@ -1608,9 +1608,10 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=22">
-<link rel="stylesheet" href="./settings.css?dd=22">
-<link rel="stylesheet" href="./theme.css?dd=22">
+<link rel="stylesheet" href="./menu.css?dd=221">
+<link rel="stylesheet" href="./settings.css?dd=221">
+<link rel="stylesheet" href="./theme.css?dd=221">
+<link rel="stylesheet" href="./friends.css?dd=221">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1631,39 +1632,40 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=22",
-    "./listen.js": "./listen.js?dd=22",
-    "./exhaust.js": "./exhaust.js?dd=22",
-    "./staging.js": "./staging.js?dd=22",
-    "./start.js": "./start.js?dd=22",
-    "./recorded.js": "./recorded.js?dd=22",
-    "./audio/engines.js": "./audio/engines.js?dd=22",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=22",
-    "./engine.js": "./engine.js?dd=22",
-    "./carlisten.js": "./carlisten.js?dd=22",
-    "./soundtrack.js": "./soundtrack.js?dd=22",
-    "./sponsor.js": "./sponsor.js?dd=22",
-    "./battle.js": "./battle.js?dd=22",
-    "./meet.js": "./meet.js?dd=22",
-    "./carpark.js": "./carpark.js?dd=22",
-    "./crowd.js": "./crowd.js?dd=22",
-    "./inspection.js": "./inspection.js?dd=22",
-    "./software.js": "./software.js?dd=22",
-    "./aero.js": "./aero.js?dd=22",
-    "./studio.js": "./studio.js?dd=22",
-    "./vantage.js": "./vantage.js?dd=22",
-    "./three.js": "./three.js?dd=22",
-    "./models.js": "./models.js?dd=22",
-    "./career.js": "./career.js?dd=22",
-    "./showroom.js": "./showroom.js?dd=22",
-    "./physics.js": "./physics.js?dd=22",
-    "./settings.js": "./settings.js?dd=22",
-    "./custom.js": "./custom.js?dd=22",
-    "./menu.js": "./menu.js?dd=22",
-    "./coachwork.js": "./coachwork.js?dd=22",
-    "./british.js": "./british.js?dd=22",
-    "./sport.js": "./sport.js?dd=22",
-    "./sculpt.js": "./sculpt.js?dd=22"
+    "./roster.js": "./roster.js?dd=221",
+    "./listen.js": "./listen.js?dd=221",
+    "./exhaust.js": "./exhaust.js?dd=221",
+    "./staging.js": "./staging.js?dd=221",
+    "./start.js": "./start.js?dd=221",
+    "./recorded.js": "./recorded.js?dd=221",
+    "./audio/engines.js": "./audio/engines.js?dd=221",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=221",
+    "./engine.js": "./engine.js?dd=221",
+    "./carlisten.js": "./carlisten.js?dd=221",
+    "./soundtrack.js": "./soundtrack.js?dd=221",
+    "./sponsor.js": "./sponsor.js?dd=221",
+    "./battle.js": "./battle.js?dd=221",
+    "./friends.js": "./friends.js?dd=221",
+    "./meet.js": "./meet.js?dd=221",
+    "./carpark.js": "./carpark.js?dd=221",
+    "./crowd.js": "./crowd.js?dd=221",
+    "./inspection.js": "./inspection.js?dd=221",
+    "./software.js": "./software.js?dd=221",
+    "./aero.js": "./aero.js?dd=221",
+    "./studio.js": "./studio.js?dd=221",
+    "./vantage.js": "./vantage.js?dd=221",
+    "./three.js": "./three.js?dd=221",
+    "./models.js": "./models.js?dd=221",
+    "./career.js": "./career.js?dd=221",
+    "./showroom.js": "./showroom.js?dd=221",
+    "./physics.js": "./physics.js?dd=221",
+    "./settings.js": "./settings.js?dd=221",
+    "./custom.js": "./custom.js?dd=221",
+    "./menu.js": "./menu.js?dd=221",
+    "./coachwork.js": "./coachwork.js?dd=221",
+    "./british.js": "./british.js?dd=221",
+    "./sport.js": "./sport.js?dd=221",
+    "./sculpt.js": "./sculpt.js?dd=221"
   }
 }
     </script>
@@ -1673,12 +1675,13 @@
       import { bindCarSounds } from "./carlisten.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { retired } from "./roster.js?dd=22";
+      import { retired } from "./roster.js?dd=221";
       import { polish } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
       import { advance, distanceFor, drivetrain, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
       import { raceAudio, installMenuAudio } from "./engine.js";
+      import { openFriends } from "./friends.js";
       import { startMeet, styleScore } from "./meet.js";
       import { attribution } from "./models.js";
       import { labels, mount, preset, roll } from "./showroom.js";
@@ -3795,6 +3798,16 @@
           if(!Number.isInteger(S.invite)||!bots[S.invite])return "";
           return `<aside class="invite"><div class="kicker">MESSAGE FROM ${bots[S.invite].name.toUpperCase()}</div><p>${demo?"“Welcome to the test garage!":"“You got me on the strip."} Fancy bringing that ${getCar(S.carId)[2]} down to C2? There’s a meet tonight.”</p><button class="primary" data-meet="join">JOIN THE MEET →</button><button class="secondary" data-meet="skip">Skip this meet</button></aside>`
         }
+        function enterFriends(){
+          if(tab!=="garage" || !S.carId || document.getElementById("c2friends"))return;
+          const car=config(null,"meet",S.carId,S);
+          tab="meet";
+          openFriends({car,vehicles,vehicleCatalog,newBuild,config,materials,leave(){
+            tab="garage";
+            render();
+            document.querySelector("[data-friends]")?.focus({preventScroll:true});
+          }});
+        }
         function enterMeet(){
           if(!Number.isInteger(S.invite)||tab==="meet")return;
           const name=bots[S.invite].name;
@@ -4302,6 +4315,7 @@
           const b = e.target.closest("button");
           if (!b || b.disabled || b.id === "tap") return;
           const d = b.dataset;
+          if("friends" in d){enterFriends();return;}
           if(tab==="meet")return;
           if(d.sheet){document.getElementById(d.sheet)?.showModal();return}
           if("dismiss" in d){b.closest("dialog").close();return}
@@ -4700,7 +4714,10 @@
           location.replace("../?career=22");
           return;
         }
-        render();
+        if (demo && trialParams.get("friends")==="1") {
+          S.invite=null;
+          enterFriends();
+        } else render();
       })();
     </script>
     <script>
