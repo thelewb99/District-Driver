@@ -2,34 +2,41 @@
 
 [Play Drag District](https://district-driver.onrender.com) on a phone or desktop. Choose a free starter from five countries and spend £1,800 on upgrades. Select **All 20 cars** or **Cars** to visit the dealership. Each test drive gives you £75,000 of temporary credit. Exit or reload to return to your own career.
 
+[Studio 12 release notes](CHANGELOG.md)
+
 ## Driving and building
 
 - Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
-- Tap 16 times before launch for full boost. Tap again when the needle reaches the green zone for each shift. On desktop use Space. Beat all 12 rivals to complete the ladder.
+- Tap 16 times before launch for full boost. Tap on GO, then shift when the needle reaches the green zone for each shift. On desktop use Space. Beat all 12 rivals to complete the ladder.
 - Saves use dragDistrictV2 in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
 
 ## Underground meets
 
-Win a race to get your first invite from the defeated driver. After that the next invite arrives after two to four wins. Join from the results or garage before the next launch. Fitted parts and paint count towards your opening score and crowd size. Hold the rev button or Space, then release inside the moving green target. Each of five attempts earns £1, £5 or £10. A strict first place earns a 5% speed boost for the next race. Launching uses it even if you quit afterwards. Meets, wins and scores are tracked in Stats.
+Win a race to get your first invite from the defeated driver. After that the next invite arrives after two to four wins. Join from the results or garage before the next launch. Fitted parts and paint count towards your opening score and crowd size. Hold the rev button or Space as long as you like. A tap blips the throttle. Tips stop at £30 per visit. First place earns 5% more drive force on your next run. Launching uses the perk even if you quit afterwards. Meets, wins and scores are tracked in Stats.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
-![C2 meet after five revs](review/meet.png)
-
 ## Vehicle gallery
 
-![All 20 cars in the WebGL garage](review/roster.jpg)
-
-Nine cars use adapted GLBs, nine use original GLBs and two use procedural surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
+Thirteen cars use adapted GLBs, five use original GLBs and two use procedural surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
 ## Development
 
-Rebuild the nine original shells with `node bake.mjs` from the project root, then run `sh prepare-render.sh` to refresh both release folders. Use `/meet/?car=crz&review=9` to switch between the ten revised cars, the 350Z and the R33 in an isolated test session.
+Run `python3 -m http.server 8080` and visit http://localhost:8080. Use `/meet/?car=rcz` for C2 and `/meet/?car=crz&review=12` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
-Run `python3 -m http.server 8080` and visit http://localhost:8080. The game is static and self-contained. A software renderer handles browsers without WebGL 2. On HTTPS or localhost the service worker caches the shell and downloaded car files. Bump the version in sw.js whenever changing the shell.
+- `studio.js`, `software.js` and `inspection.js` handle rendering. `showroom.js` defers Three.js until a car needs it.
+- `physics.js`, `custom.js` and `engine.js` contain vehicle and upgrade simulation. `career.js` manages storage. `menu.js` and `settings.js` run the touch menus and preferences.
+- `node bake.mjs` rebuilds the original shells. Prepared artist bodies have priority. To regenerate the four new bodies from original uploads in a sibling upload folder, install NumPy, SciPy and Pillow and use the following commands.
 
-With Python Playwright and Chromium installed run `python3 tests/smoke.py` and `python3 tests/dealership.py`. Set CHROMIUM for a custom browser executable. Both use isolated profiles.
+```sh
+python3 tools/compact_source.py ../upload
+python3 tools/convert406.py ../upload/peugeot_406_coupe_1995-2004.glb
+python3 tools/convertrcz.py
+python3 tools/catalogue.py
+```
+
+Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 
 ## Credits and references
 
@@ -55,6 +62,13 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) assets include o
 - [MGB by Ulysse Mauger](https://sketchfab.com/3d-models/mgb-gt-e2b15244d80d405bbbc4fefbc00d36f6)
 - [CORVETTE by SamTrav](https://sketchfab.com/3d-models/c6-corvette-90ec23ca50104ad5946377518ec6eeca)
 - [M3 by David_Holiday](https://sketchfab.com/3d-models/bmw-m3-e92-5d5d35f670b9460bbd7fbd725f0bd114)
+- [Peugeot 406 Coupé by szymonpasterczyk734](https://sketchfab.com/3d-models/peugeot-406-coupe-1995-2004-29dbad44a23f40e2bafa78335bb96c42)
+- [Peugeot RCZ by szymonpasterczyk734](https://sketchfab.com/3d-models/peugeot-rcz-2009-2015-9f0f56e6b0834b41a1f93929654a3982)
+- [Renault Laguna Coupé by tonielpro520](https://sketchfab.com/3d-models/2008-renault-laguna-coupe-1dac193d33fb4eb795834d69baba462a)
+
+The Honda source is marked [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Keep this build noncommercial. The adaptation uses original lamp textures, new paint regions, game wheels and trim.
+
+- [Honda CR-Z ZF2 by SIU Car Garage](https://sketchfab.com/3d-models/2012-honda-cr-z-zf2-1f2c19a623db47d1863c7992acdfaccb)
 
 ## Publishing to Render
 

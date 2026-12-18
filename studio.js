@@ -1,3 +1,4 @@
+import { drawStockCard, useCard } from "./showroom.js";
 import { settings } from "./settings.js";
 import { applyCustom } from "./custom.js";
 import { tailFX } from "./carpark.js";
@@ -3152,28 +3153,6 @@ const resize = new ResizeObserver((entries) =>
   }),
 );
 // Stock dealer photos are baked from the exact same full-detail game meshes.
-// Avoid starting a WebGL context or decoding five GLBs just to see the list.
-// Owned builds, offline files and failed image requests use live geometry.
-async function drawStockCard(host, id, ticket) {
-  const image = new Image();
-  image.decoding = "async";
-  image.src = "./models/cards/" + encodeURIComponent(id) + ".webp";
-  try {
-    await image.decode();
-    if (ticket !== generation || !host.isConnected) return true;
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    canvas.style.objectFit = "contain";
-    canvas.dataset.stock = id;
-    canvas.getContext("2d").drawImage(image, 0, 0);
-    host.replaceChildren(canvas);
-    return true;
-  } catch {
-    return false;
-  }
-}
-const useCard = (c) => c.role === "card" && c.stockCard && !window.asset;
 export async function mount(configs) {
   const ticket = ++generation;
   resize.disconnect();
@@ -3184,7 +3163,7 @@ export async function mount(configs) {
     const jobs = configs.map(async (config) => {
       let { host, role, id } = config;
       if (useCard(config)) {
-        if ((await drawStockCard(host, id, ticket)) || ticket !== generation)
+        if ((await drawStockCard(host, id, () => ticket === generation)) || ticket !== generation)
           return;
         setup();
       }

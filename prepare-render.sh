@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 for dest in dist dist/meet; do
   mkdir -p "$dest/models/cards"
-  cp engine.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
+  cp showroom.js engine.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
     models.js software.js sculpt.js studio.js three.js THREE-LICENSE.txt r33-district.glb \
     custom.js physics.js career.js settings.js settings.css menu.js menu.css "$dest/"
   cp models/*.glb "$dest/models/"

@@ -11,6 +11,7 @@ const shell = [
   "./engine.js",
   "./physics.js",
   "./studio.js",
+  "./showroom.js",
   "./sculpt.js",
   "./software.js",
   "./coachwork.js",

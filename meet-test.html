@@ -1638,19 +1638,32 @@
 <link rel="stylesheet" href="./settings.css">
 </head>
   <body>
-    <main class="wrap" id="app"></main>
+    <main class="wrap" id="app">
+      <div class="startup" role="status">
+        <div class="brand">DRAG<span>DISTRICT</span></div>
+        <p>Opening the garage…</p>
+        <button class="secondary" hidden onclick="location.reload()">Retry</button>
+      </div>
+    </main>
+    <script>
+      setTimeout(function() {
+        const boot = document.querySelector(".startup");
+        if (!boot) return;
+        boot.querySelector("p").textContent="The garage is taking longer than expected. Check your connection or retry.";
+        boot.querySelector("button").hidden=false;
+      }, 12000);
+    </script>
     <script type="module">
       import { newParts } from "./custom.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
       import { polish } from "./menu.js";
-      import { advance, distanceFor, drivetrain, mile, mph, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
+      import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
-      import * as audioEngine from "./engine.js";
+      import { raceAudio } from "./engine.js";
       import { startMeet, styleScore } from "./meet.js";
       import { attribution } from "./models.js";
-      import { labels } from "./inspection.js";
-      import { mount, preset, roll } from "./studio.js";
+      import { labels, mount, preset, roll } from "./showroom.js";
 
       (() => {
         "use strict";
@@ -2922,7 +2935,10 @@
         for (const [id, savedBuild] of Object.entries(S.builds || {})) {
           if (!vehicles.some(v=>v[0]===id)) continue;
           const stock = newBuild(id);
-          const build = S.builds[id] = {...stock, ...savedBuild};
+          const build = S.builds[id] = {...stock};
+          for (const key of Object.keys(stock)) {
+            if (savedBuild?.[key] != null) build[key] = savedBuild[key];
+          }
           build.paint = { ...stock.paint, ...build.paint };
           build.parts = { ...stock.parts, ...build.parts };
           build.owned = { ...stock.owned, ...build.owned };
@@ -3884,7 +3900,7 @@
                       return `<div class="option ${preview?.type === "part" && preview.key === p[0] && preview.value === i ? "previewing" : ""}"><div><b>${label}</b><small>${i === stockParts[p[0]] ? "Factory fitment" : p[2] === "body" && p[0] !== "exhaust" ? "Visual approximation" : `+${(p[5][i] * 100).toFixed(1)} performance points`}</small></div><div style="display:flex;gap:5px;align-items:center">${equipped ? "" : `<button class="secondary" style="padding:10px;font-size:11px" data-preview="${p[0]}:${i}">View</button>`}<button class="buy ${equipped ? "equipped" : owned ? "owned" : ""}" data-buy="${p[0]}:${i}" ${equipped ? "disabled" : ""}>${equipped ? "Fitted" : owned ? "Equip" : money(p[4][i])}</button></div></div>`;
                     })
                     .join("")}</div>`
-          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">NEXT RIVAL ${Math.min(S.tier + 1, 12)}/12</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}${S.meetBoost?" · +5% crowd boost":""}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
+          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">${S.tier>=12?"LADDER COMPLETE":"NEXT RIVAL "+(S.tier+1)+"/12"}</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}${S.meetBoost?" · +5% crowd boost":""}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
         }
         function opponents() {
           return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>The first eight races run a quarter mile. The final four run a half mile. Replay wins to earn cash.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(racePay(i))}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
@@ -3917,7 +3933,7 @@
                         : resultUI()) +
             (tab === "race" ? "" : footer());
           if (tab === "race") updateRaceUI();
-          polish({tab,S,sub,selected,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,kits,kitPrice,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
+          polish({tab,S,sub,selected,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
           const ready = updateModel();
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
@@ -3938,7 +3954,7 @@
             player: drivetrain(S.carId, getCar(S.carId)[4], S.parts, S.meetBoost),
             rival: rivalBuild(index,enemy,getCar(enemy)[4]),
             length: distanceFor(index), split: index < 8 ? "quarter" : "half",
-            sound: audioEngine.raceAudio?.({id:S.carId,mods:S.parts,enabled:prefs.sound}),
+            sound: raceAudio({id:S.carId,mods:S.parts,enabled:prefs.sound}),
             prefs, night: (S.wins + S.losses) % 2 === 1,
             paused:false, phase:"boost", loading:true, launch:0, taps:0, boost:0,
             elapsed:0, reaction:null, budget:0, ticks:0, green:0, amber:0, red:0,
@@ -4012,7 +4028,8 @@
             race.boost=Math.floor(race.taps/4);
             stage(race.player,race.boost);
           } else if (race.reaction===null) {
-            race.reaction=race.elapsed;
+            // Include the interval between the last drawn frame and the actual touch.
+            race.reaction=Math.min(.65,race.elapsed+clamp((performance.now()-lastFrame)/1000,0,.25));
           } else {
             if(!race.player.gate)return;
             const error=Math.abs(race.player.progress-76);
@@ -4034,7 +4051,7 @@
             race.auto=true;
           }
           if(race.elapsed>=rival.reaction && !rival.times[split]) rivalStep(rival);
-          if(race.reaction!==null) {
+          if(race.reaction!==null && race.elapsed>=race.reaction) {
             if(player.progress>=100 || player.over>=.38) {
               grade("red");
               race.feedback="MISSED SHIFT";
@@ -4095,10 +4112,10 @@
           const d=race.player,DIST=race.length;
           race.sound?.update(d);
           const info = d.nitrous ? "N₂O" : d.spin>.23 ? "WHEELSPIN" :
-            d.spec.turbo||d.spec.blower ? Math.round(d.boost*100)+"% BOOST" : Math.round(d.temp)+"°C";
+            d.spec.turbo||d.spec.blower ? d.pressure.toFixed(2)+" BAR" : Math.round(d.temp)+"°C";
           q(".track-label",d.axle+" · "+Math.round(d.rpm)+" RPM · "+info);
           q("#speed", Math.round(d.speed * 3.6));
-          q("#aispeed", Math.round(race.aiSpeed * 210));
+          q("#aispeed", Math.round(race.rival.speed * 3.6));
           q("#time", race.elapsed.toFixed(2) + "s");
           const p = clamp(race.distance / DIST, 0, 1),
             a = clamp(race.aiDistance / DIST, 0, 1);

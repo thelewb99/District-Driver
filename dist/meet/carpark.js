@@ -226,10 +226,25 @@ export function carpark(scene) {
     face(mat, [l, t, f], [r, t, f], [r, t, k], [l, t, k]);
     face(mat, [l, b, k], [r, b, k], [r, b, f], [l, b, f]);
   }
-  // Keep the front edge ahead of the near plane during the reversing shot.
-  face(floor, [-12, 0, 9], [12, 0, 9], [12, 0, -12], [-12, 0, -12]);
-  batches.get(floor).uv.splice(0, 8, 0, 0.125, 1, 0.125, 1, 1, 0, 1);
+  // Subdivide the ground close to the exhaust camera. The CPU fallback
+  // discards each triangle crossing the near plane, even on a wide floor.
+  const cuts = [
+    -12, -4.8, -4, -3.6, -3.2, -2.8, -2.35, -1.6, -0.5, 1, 3, 5, 7, 9,
+  ];
+  for (let j = 1; j < cuts.length; j++) {
+    const z = cuts[j],
+      back = cuts[j - 1],
+      v = (12 - z) / 24,
+      w = (12 - back) / 24;
+    for (let x = -12; x < 12; x += 2) {
+      const u = (x + 12) / 24,
+        r = u + 2 / 24;
+      face(floor, [x, 0, z], [x + 2, 0, z], [x + 2, 0, back], [x, 0, back]);
+      batches.get(floor).uv.splice(-8, 8, u, v, r, v, r, w, u, w);
+    }
+  }
   const wall = panels();
+  face(wall, [10, 0, 14], [-10, 0, 14], [-10, 3.9, 14], [10, 3.9, 14]);
   face(wall, [-10, 0, -4.8], [10, 0, -4.8], [10, 3.9, -4.8], [-10, 3.9, -4.8]);
   face(
     wall,
@@ -239,7 +254,17 @@ export function carpark(scene) {
     [-9.9, 3.9, 10],
   );
   face(wall, [9.9, 0, -4.8], [9.9, 0, 10], [9.9, 3.9, 10], [9.9, 3.9, -4.8]);
-  block(dark, 0, 3.85, 1, 21, 0.1, 13);
+  for (let x = -10; x < 10; x += 2) {
+    for (let z = -5; z < 9; z += 2) {
+      face(
+        dark,
+        [x, 3.8, z],
+        [x + 2, 3.8, z],
+        [x + 2, 3.8, z + 2],
+        [x, 3.8, z + 2],
+      );
+    }
+  }
   for (const z of [-4, -0.8, 2.5, 6]) {
     block(beam, 0, 3.55, z, 20, 0.5, 0.57);
     block(cement, 0, 3.3, z, 20, 0.04, 0.574);
@@ -339,15 +364,19 @@ export function tailFX(body, tips = []) {
   return (time, flash, rear, camera) => {
     if (rear) {
       camera.fov =
-        (2 * Math.atan(0.57 / Math.min(1.6, camera.aspect)) * 180) / Math.PI;
-      camera.position.set(0.88, 0.6, -4.58);
+        (2 * Math.atan(0.52 / Math.min(1.6, camera.aspect)) * 180) / Math.PI;
+      camera.position.set(1.39, 0.76, -4.58);
       camera.lookAt(0.02, 0.62, rearZ + 0.23);
     }
     for (const { jet, wash, i } of effects) {
       jet.visible = wash.visible = flash > 0.018;
       if (!jet.visible) continue;
       const flutter = 1 + 0.21 * Math.sin(119 * time + 2.2 * i);
-      jet.scale.set(0.69 + flash * 0.45, 0.69 + flash * 0.45, flash * flutter);
+      jet.scale.set(
+        0.69 + flash * 0.45,
+        0.69 + flash * 0.45,
+        flash * flutter * 1.28,
+      );
       jet.rotation.x = 0.11 + Math.cos(87 * time + i) * 0.11;
       wash.material.opacity = 0.36 * flash;
     }

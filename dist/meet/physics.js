@@ -268,7 +268,10 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
     crowdBoost,
     aero: cdA * (1 + (mods.fenders || 0) * 0.004 + (mods.spoiler || 0) * 0.001),
     radius:
-      radius * (1 + 0.003 * (mods.rimSize || 0) - 0.004 * (mods.profile || 0)),
+      radius *
+      (1 +
+        0.003 * (mods.rimSize || 0) +
+        [0, 0.006, -0.006, -0.012][mods.profile || 0]),
     ratios: gears.map((g, i) => ratio * g * (1 + box * 0.004 * (i - 1))),
     efficiency: { FWD: 0.89, RWD: 0.86, AWD: 0.81 }[axle] + 0.003 * box,
     shiftDelay: 0.31 - 0.03 * box - 0.018 * (mods.clutch || 0),
@@ -279,6 +282,12 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
     throttle: 0,
     spin: 0,
     boost: 0,
+    peakBar: spec.turbo
+      ? 0.72 + 0.11 * (mods.turbo || 0) + 0.08 * (mods.ecu || 0)
+      : spec.blower
+        ? 0.48 + 0.06 * (mods.turbo || 0)
+        : 0,
+    pressure: 0,
     cut: false,
     launch: true,
     shift: 0,
@@ -303,6 +312,7 @@ export function stage(d, bars) {
   d.throttle = 0.16 + 0.5 * d.launchCharge;
   d.temp = 23 + bars * 5;
   d.boost = d.spec.turbo ? d.launchCharge * 0.45 : 0;
+  d.pressure = d.boost * d.peakBar;
 }
 export function shift(d, grade) {
   if (d.gear === d.ratios.length || d.shift > 0) return;
@@ -373,6 +383,7 @@ export function advance(d, dt = step) {
       0.03 * (m.ecu || 0)
     : 0.045;
   d.boost += (spool - d.boost) * Math.min(1, dt / lag);
+  d.pressure = d.boost * d.peakBar;
   d.nitrous =
     d.nitroLeft > 0 && d.gear >= 2 && d.throttle === 1 && d.spin < 0.3;
   if (d.nitrous) d.nitroLeft = Math.max(0, d.nitroLeft - dt);

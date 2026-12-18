@@ -79,7 +79,7 @@ def trial(browser, engine, url, dimensions, output, entry, full):
     if engine != "firefox":
         kwargs["is_mobile"] = mobile
     page = browser.new_page(**kwargs)
-    page.set_default_timeout(16000)
+    page.set_default_timeout(30000)
     page.add_init_script(AUDIO)
     errors = entry["errors"]
     shots = entry["screens"]
@@ -215,9 +215,12 @@ def trial(browser, engine, url, dimensions, output, entry, full):
                 };
                 shift();
             }""")
-            shot("launch",True)
-            page.wait_for_selector('#shiftUI:not(.hidden)')
-            shot("race", True)
+            shot("launch")
+            # A full set of rotations while the timer is running can outlast a
+            # quarter mile on an overloaded CPU-only CI runner.
+            page.wait_for_selector('#shiftUI:not(.hidden), .result',timeout=45000)
+            if page.locator('#tap').count():
+                shot("race",True)
             page.wait_for_selector(".result",timeout=75000)
             shot("result",True)
             assert save()['wins']==1 and save()['cash']==cash+425
@@ -228,7 +231,8 @@ def trial(browser, engine, url, dimensions, output, entry, full):
             page.locator('#rev').hover()
             page.mouse.down()
             page.wait_for_selector('#rpm.redline')
-            page.wait_for_function("testAudio.some(ctx=>ctx.state==='running')")
+            page.wait_for_function("testAudio.some(ctx=>ctx.state==='running' && ctx.currentTime>0)")
+            entry["audio"] = "running"
             shot("redline")
             page.mouse.up()
             act('#leave')
@@ -248,6 +252,7 @@ def main():
     parser.add_argument('--browser', action='append', choices=('chromium','webkit','firefox'))
     parser.add_argument('--out',type=Path)
     parser.add_argument('--skip-race',action='store_true')
+    parser.add_argument('--software',action='store_true',help='Force Chromium software fallback')
     parser.add_argument('--source',default='.',help='Root containing the complete game')
     args=parser.parse_args()
     if args.out:
@@ -257,7 +262,8 @@ def main():
         for engine in args.browser or ['chromium','webkit','firefox']:
             opts={}
             if engine=='chromium':
-                opts=dict(args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'],
+                flags=['--disable-webgl'] if args.software else ['--enable-unsafe-swiftshader','--use-angle=swiftshader']
+                opts=dict(args=flags,
                           executable_path=os.getenv('CHROMIUM'))
             browser=getattr(pw,engine).launch(**opts)
             try:

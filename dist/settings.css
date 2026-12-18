@@ -1,41 +1,276 @@
-.device{color-scheme:dark;background:#101922;color:#f5f8fb;border:1px solid #33414f;padding:0;width:min(450px,96vw);margin:auto;border-radius:21px;max-height:none;overflow:hidden}
-.device::backdrop{background:#020710bc;backdrop-filter:blur(7px)}
-.device form{display:flex;flex-direction:column;max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.device header,.device footer,.device label{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.device section{overflow:auto;overscroll-behavior:contain;padding:0 18px 18px}
-.device header,.device footer{border-bottom:1px solid #2d3944;background:#15212d;padding:10px 16px}
-.device footer{border-top:1px solid #2d3944;border-bottom:none}
-.device h2{margin:0;font-size:22px;letter-spacing:-.5px}
-.device h3{margin:20px 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--lime)}
-.device p,.device small{color:#acbfd0;line-height:1.5}
-.device label{min-height:54px;border-bottom:1px solid #ffffff12;font-size:15px;font-weight:600}
-.device select,.device button{background:#243342;border:0;border-radius:10px;font:inherit;font-size:16px;color:white;min-height:44px;min-width:44px;padding:0 12px}
-.device select{max-width:58%;font-weight:500}
-.device input{appearance:none;-webkit-appearance:none;width:48px;height:28px;background:#455467;border-radius:30px;margin:8px 0;cursor:pointer}
-.device input::before{content:"";display:block;background:#fff;width:22px;height:22px;border-radius:50%;margin:3px;transition:transform .15s}
-.device input:checked{background:var(--lime)}
-.device input:checked::before{transform:translateX(20px);background:#101820}
-.device :disabled{opacity:.52}
-.device button[type=submit]{background:var(--lime);color:#0e161c;font-weight:850;flex:1}
-.device header button{font-size:24px}
-@media(max-width:550px){.device{width:100%;margin:auto auto 0;border-radius:22px 22px 0 0}.device footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
-#call{min-height:2.5em}
-.fx #playercar.smoking:before{content:"";position:absolute;left:2%;bottom:0;width:44%;height:54%;background:radial-gradient(ellipse,#ebf3ffcc,transparent 70%);animation:puff .55s ease-out infinite;z-index:2;pointer-events:none}
-.fx #playercar.smoking.frontDrive:before{left:57%}
-.fx #playercar.nitrous:after{content:"";position:absolute;left:-20%;bottom:15%;width:27%;height:10%;background:linear-gradient(90deg,transparent,#5784ff,#fff);border-radius:50%;filter:drop-shadow(0 0 5px #30deff)}
-@keyframes puff{from{transform:scale(.4)}to{transform:translateX(-75%) scale(2);opacity:0}}
-.motion #track.moving .track-stands,.motion #track.moving .track-fence{filter:blur(1.7px)}
-.eco #track .speed-streaks{display:none}
-@media(prefers-reduced-motion:reduce){.fx #playercar.smoking:before{animation:none}}
-.personal{margin:16px 0}
-.personal h3{font-size:16px}
-.personal details,.personal .records{margin:6px 0;padding:0 12px;background:#0b141d;border:1px solid #2b3a48;border-radius:12px}
-.personal summary{cursor:pointer;font-weight:700;line-height:46px}
-.personal summary b{float:right;color:#b9ceeb;font-variant-numeric:tabular-nums}
-.personal details div,.personal .records{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;font-size:13px}
-.personal details div{border-top:1px solid #2a3845;padding-block:4px}
-.personal details strong{color:var(--lime)}
-.personal details button{min-height:44px;padding:5px 12px;font-size:14px}
-.personal .records div{flex:1;color:#b7c6d6;display:flex;flex-direction:column;padding-block:10px}
-.personal .records b{color:white;font-size:19px}
-#save-warning{position:fixed;inset:env(safe-area-inset-top) 12px auto;z-index:100;color:#18212a;background:#fbb84f;padding:12px;border-radius:10px;font-weight:bold}
+.device {
+  color-scheme: dark;
+  background: #101922;
+  color: #f5f8fb;
+  border: 1px solid #33414f;
+  padding: 0;
+  width: min(450px, 96vw);
+  margin: auto;
+  border-radius: 21px;
+  max-height: none;
+  overflow: hidden;
+}
+.device::backdrop {
+  background: #020710bc;
+  backdrop-filter: blur(7px);
+}
+.device form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+}
+.device header,
+.device footer,
+.device label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.device section {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 18px;
+}
+.device header,
+.device footer {
+  border-bottom: 1px solid #2d3944;
+  background: #15212d;
+  padding: 10px 16px;
+}
+.device footer {
+  border-top: 1px solid #2d3944;
+  border-bottom: none;
+}
+.device h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+.device h3 {
+  margin: 20px 0 6px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.device p,
+.device small {
+  color: #acbfd0;
+  line-height: 1.5;
+}
+.device label {
+  min-height: 54px;
+  border-bottom: 1px solid #ffffff12;
+  font-size: 15px;
+  font-weight: 600;
+}
+.device select,
+.device button {
+  background: #243342;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  color: white;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+}
+.device select {
+  max-width: 58%;
+  font-weight: 500;
+}
+.device input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 48px;
+  height: 28px;
+  background: #455467;
+  border-radius: 30px;
+  margin: 8px 0;
+  cursor: pointer;
+}
+.device input::before {
+  content: "";
+  display: block;
+  background: #fff;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  margin: 3px;
+  transition: transform 0.15s;
+}
+.device input:checked {
+  background: var(--lime);
+}
+.device input:checked::before {
+  transform: translateX(20px);
+  background: #101820;
+}
+.device :disabled {
+  opacity: 0.52;
+}
+.device button[type="submit"] {
+  background: var(--lime);
+  color: #0e161c;
+  font-weight: 850;
+  flex: 1;
+}
+.device header button {
+  font-size: 24px;
+}
+@media (max-width: 550px) {
+  .device {
+    width: 100%;
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .device footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+#call {
+  min-height: 2.5em;
+}
+.fx #playercar.smoking:before {
+  content: "";
+  position: absolute;
+  left: 2%;
+  bottom: 0;
+  width: 44%;
+  height: 54%;
+  background: radial-gradient(ellipse, #ebf3ffcc, transparent 70%);
+  animation: puff 0.55s ease-out infinite;
+  z-index: 2;
+  pointer-events: none;
+}
+.fx #playercar.smoking.frontDrive:before {
+  left: 57%;
+}
+.fx #playercar.nitrous:after {
+  content: "";
+  position: absolute;
+  left: -20%;
+  bottom: 15%;
+  width: 27%;
+  height: 10%;
+  background: linear-gradient(90deg, transparent, #5784ff, #fff);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 5px #30deff);
+}
+@keyframes puff {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    transform: translateX(-75%) scale(2);
+    opacity: 0;
+  }
+}
+.motion #track.moving .track-stands,
+.motion #track.moving .track-fence {
+  filter: blur(1.7px);
+}
+.eco #track .speed-streaks {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx #playercar.smoking:before {
+    animation: none;
+  }
+}
+.personal {
+  margin: 16px 0;
+}
+.personal h3 {
+  font-size: 16px;
+}
+.personal details,
+.personal .records {
+  margin: 6px 0;
+  padding: 0 12px;
+  background: #0b141d;
+  border: 1px solid #2b3a48;
+  border-radius: 12px;
+}
+.personal summary {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 46px;
+}
+.personal summary b {
+  float: right;
+  color: #b9ceeb;
+  font-variant-numeric: tabular-nums;
+}
+.personal details div,
+.personal .records {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 13px;
+}
+.personal details div {
+  border-top: 1px solid #2a3845;
+  padding-block: 4px;
+}
+.personal details strong {
+  color: var(--lime);
+}
+.personal details button {
+  min-height: 44px;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+.personal .records div {
+  flex: 1;
+  color: #b7c6d6;
+  display: flex;
+  flex-direction: column;
+  padding-block: 10px;
+}
+.personal .records b {
+  color: white;
+  font-size: 19px;
+}
+#save-warning {
+  position: fixed;
+  inset: env(safe-area-inset-top) 12px auto;
+  z-index: 100;
+  color: #18212a;
+  background: #fbb84f;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+.device summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding-block: 14px;
+}
+.device pre {
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.startup {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 80svh;
+}
+.startup p {
+  color: #b2bed0;
+  max-width: 32ch;
+}
+.startup [hidden] {
+  display: none;
+}

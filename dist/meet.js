@@ -1,9 +1,5 @@
 import { settings } from "./settings.js";
 import { engineSpec, motor, meetAudio } from "./engine.js";
-import { meetStage } from "./studio.js";
-import { carpark } from "./carpark.js";
-import { addCrowd } from "./crowd.js";
-
 export function styleScore(car, stock) {
   const parts = Object.keys(stock.parts).filter(
     (k) => car.parts[k] !== stock.parts[k],
@@ -304,10 +300,13 @@ export function startMeet({
     }
     raf = requestAnimationFrame(frame);
   }
-  meetStage($("canvas"), builds, carpark, addCrowd)
+  // Resume audio synchronously on the user gesture, then load the scene.
+  Promise.all([import("./studio.js"), import("./carpark.js"), import("./crowd.js")])
+    .then(([{meetStage},{carpark},{addCrowd}])=>
+      closed ? null : meetStage($("canvas"),builds,carpark,addCrowd))
     .then((result) => {
       if (closed) {
-        result.dispose();
+        result?.dispose();
         return;
       }
       stage = result;
