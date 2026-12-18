@@ -25,9 +25,14 @@
 
 Run `node tests/exhaust.mjs`, `python tests/exhaust_audio.py` and `python tests/systems.py` for the exhaust checks. Set `ENGINE=webkit` for the second shop pass. Older fitted exhausts keep their original benefit when no new system is installed. Cosmetic tips on new cars leave power unchanged. An aftermarket system replaces the original exhaust effect.
 
+### Live verification
+
+- [x] Render published [50b1bf5](https://github.com/thelewb99/District-Driver/commit/50b1bf5e9dcb8625fd31d7d9b64677cad372d6a7) on 18 December 2026. The public career showed Revline with nine starter choices, £1,800 and a 14-car catalogue.
+- [x] In the public Mustang trial, previewing Borla ATAK raised the displayed rating from 260 to 270 hp. **Hear rev** responded, and fitting it deducted £990 from the £75,000 test balance. In C2, a throttle hold took the crowd from two fans to three and awarded £3. Career cash was untouched in the isolated build tests.
+- [x] The final automated layout pass covered 77 mobile WebKit screens and 12 desktop screens in each of Firefox and Chromium. The test-drive selector now fits at 320 pixels. Tunnel Tone recognises the new system and existing tailpipes.
+
 ### Remaining checks and limits
 
-- [ ] Verify the deployed career and unsaved Mustang meet with the release commit.
 - [ ] Measure sustained frame rate, battery, memory pressure and audio interruptions on a physical iPhone.
 - [ ] Playtest long sessions to tune payouts, progression speed and endgame difficulty.
 - [ ] Review hand-built bodywork against further references, including the retired C2 widebody arch. The revised shapes are approximate. The 330Ci retains elements of its E46 M3 source.
