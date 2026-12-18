@@ -179,6 +179,7 @@ export function installSettings(onApply) {
       "<h3>Sound & controls</h3>" +
       row("sound") +
       slider("music","Menu music") + slider("crowd","Meet crowd") +
+      '<p><a href="./recordings.html" target="_blank" rel="noopener" style="display:inline-block;padding:12px 0;color:#ff9196">Engine recordings &amp; credits ↗</a></p>' +
       ("vibrate" in navigator ? row("haptics") : "") +
       "<p>Preferences apply on this device. Changing a preset resets graphics overrides.</p>" +
       "<small>Studio 12 · " +

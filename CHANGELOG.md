@@ -1,3 +1,12 @@
+# Revline 20
+
+[Compare exhausts](https://district-driver.onrender.com/meet/?car=mustang&sound=20) · [Engine recordings](https://district-driver.onrender.com/recordings.html) · [Career](https://district-driver.onrender.com/?career=20)
+
+- The 14 current cars, four engine swaps and cars in older saves use recorded engine audio. Some use other generations or related engines. Open Settings → Engine recordings & credits for each source.
+- Three sets of recorded combustion cycles blend through idle, acceleration, launch control and lift-off. Rivals have independent throttle and RPM.
+- Exhausts shape the recorded signal. Use Hold, then switch between Fitted and Preview to compare at the same RPM. Brand profiles simulate the hardware.
+- The recordings work offline after the career has been cached. Existing purchases and saved sound settings carry over.
+
 # Revline 19
 
 [Try a C2 battle](https://district-driver.onrender.com/meet/?car=mustang&sponsor=19) · [See the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft) · [Career](https://district-driver.onrender.com/?career=19)

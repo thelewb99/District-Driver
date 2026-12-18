@@ -60,6 +60,34 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         return levels;
     }"""
     cars = "c2 crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini escort xk8 mgb corvette r33 m3 alpine vantage"
+    # Verify recorded sources at the actual Web Audio boundary. Fitting a
+    # different exhaust must leave the same three loops running.
+    page.evaluate("""async cars => {
+      const {engineSpec,createVoice}=await import('/engine.js');
+      const {recordingFor}=await import('/recorded.js');
+      const swaps=['k20','ls','s85','jz'];
+      const ctx=new OfflineAudioContext(1,1024,44100);
+      const start=AudioBufferSourceNode.prototype.start;
+      const loops=[];
+      AudioBufferSourceNode.prototype.start=function(...args) {
+        if(this.loop && this.buffer?.sampleRate===20000) loops.push(this);
+        return start.apply(this,args);
+      };
+      try {
+        for(const key of [...cars,...swaps]) {
+          const config=swaps.includes(key)?{id:'mini',swap:key}:{id:key};
+          const spec=engineSpec(config);
+          if(!recordingFor(spec.voiceId))throw Error('Missing recorded engine '+key);
+          loops.length=0;
+          const voice=createVoice(ctx,spec,()=>.4,{preview:true});
+          if(loops.length!==3)throw Error('Missing low/mid/high takes '+key);
+          const rpm=3100;
+          voice.update(rpm,(rpm-spec.idle)/(spec.limit-spec.idle),true,false,false);
+          const changed=voice.setSpec(engineSpec({...config,mods:{system:2}}));
+          if(!changed||loops.length!==3)throw Error('Exhaust restarted engine '+key);
+        }
+      } finally { AudioBufferSourceNode.prototype.start=start; }
+    }""",cars.split())
     families = "I3 I4 I5 I6 F4 F6 V6 V8 V10 V12 Rotary EV"
     for car in (cars + ' ' + families).split():
         print(car, page.evaluate(test, car), flush=True)
@@ -137,10 +165,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       // should remain distinguishable after normalising and summing to mono.
       if(!(rows.mini[1]>.2 && rows.e46[3]>.45 && swapped[3]>.4))
         throw Error("Lost inline firing order or donor sound");
-      if(!(rows.F4[4]>rows.mini[4]+.15 && rows['350z'][6]>rows.e46[6]+.06))
+      // Field recordings have different microphone positions and collectors.
+      // Check the actual firing order at 3,000 rpm and the distance between
+      // spectra, independent of the old oscillator's 125/225/275 Hz partials.
+      const distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+      if(!(rows.F4[4]>rows.mini[4]+.15 && rows['350z'][3]>.1 &&
+           distance(rows['350z'],rows.e46)>.35))
         throw Error("Lost boxer or V6 collector character");
-      if(!(rows.mustang[2]>.22 && rows.camaro[7]>rows.xk8[7]+.1
-          && rows.m3[5]>rows.camaro[5]+.06))
+      const v8s=[rows.mustang,rows.camaro,rows.xk8,rows.m3];
+      if(!(v8s.every(row=>row[5]>.15) && rows.mustang[5]>.4 &&
+           rows.m3[5]>rows.camaro[5]+.06 &&
+           v8s.every((a,i)=>v8s.slice(i+1).every(b=>distance(a,b)>.19))))
         throw Error("V8 profiles too similar");
       if (!(blower[8]>rows.mustang[8]+.02)) throw Error("Missing shaft whine");
       return { ...rows, swapped, blower };

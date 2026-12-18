@@ -1,0 +1,781 @@
+{
+ "recordings": {
+  "c2": [
+   "sources/c2.opus",
+   "Dźwięk silnika (engine sound) Citroën Berlingo first 1.4i TU3JP + LPG",
+   "wuudu",
+   "https://www.youtube.com/watch?v=RDTHLR9kQuY",
+   "CC BY 3.0"
+  ],
+  "crz": [
+   "sources/crz.opus",
+   "Honda CR-Z (2010) with Spoon N1 exhaust - engine sound",
+   "GT-Racing",
+   "https://www.youtube.com/watch?v=8ZjcIQ35UhY",
+   "CC BY 3.0"
+  ],
+  "406": [
+   "sources/406.opus",
+   "Laguna II V6 3.0 sound",
+   "Abakab",
+   "https://www.youtube.com/watch?v=F9eJ7lo4Zno",
+   "CC BY 3.0"
+  ],
+  "rcz": [
+   "sources/rcz.opus",
+   "Acceleration Peugeot RCZ R (Test)",
+   "Auto Speed",
+   "https://www.youtube.com/watch?v=f2Y9uwyp8jw",
+   "CC BY 3.0"
+  ],
+  "ford": [
+   "usa/pastoristang.mp3",
+   "ford mustang v8 rear.wav",
+   "pastori666",
+   "https://freesound.org/people/pastori666/sounds/384059/",
+   "CC BY 4.0"
+  ],
+  "302": [
+   "usa/must302.mp3",
+   "Muscle Car Revving",
+   "FlaxGod",
+   "https://freesound.org/people/FlaxGod/sounds/653226/",
+   "CC0"
+  ],
+  "gt": [
+   "usa/gt40.opus",
+   "1965 Ford GT40 - Action, Fly-bys, Downshifts + AWESOME On-Board Sound - Modena 100 Ore Classic 2018",
+   "Italiansupercarvideo",
+   "https://www.youtube.com/watch?v=CMkcU4WozHM",
+   "CC BY 3.0"
+  ],
+  "z06": [
+   "usa/ls7-b.opus",
+   "2011 Corvette Z06, Thermal, Exhaust Note (Factory), O'Donnell Chevrolet, San Gabriel, CA 91776",
+   "Odonnell Chevy Buick",
+   "https://www.youtube.com/watch?v=8kg9FOz-zR8",
+   "CC BY 3.0"
+  ],
+  "z28": [
+   "usa/camaroFS.mp3",
+   "Acceleration 2.wav",
+   "biholao",
+   "https://freesound.org/people/biholao/sounds/370277/",
+   "CC0"
+  ],
+  "vet": [
+   "usa/corvette.mp3",
+   "auto performance corvette ext top open shift into gear, start, idle, rev from engine.flac",
+   "kyles",
+   "https://freesound.org/people/kyles/sounds/637184/",
+   "CC0"
+  ],
+  "lhs": [
+   "usa/lhs02.mp3",
+   "Chrysler LHS tire squeal 02 (04-25-2009).wav",
+   "audible-edge",
+   "https://freesound.org/people/audible-edge/sounds/71737/",
+   "CC0"
+  ],
+  "e46": [
+   "german/415276.hq.mp3",
+   "BMWM3_01.wav",
+   "ikbenraar",
+   "https://freesound.org/people/ikbenraar/sounds/415276/",
+   "CC BY 4.0"
+  ],
+  "tt": [
+   "german/TT.opus",
+   "Audi TT MK3 Quattro 45TFSI (OPF) w/ Valvetronic Fi EXHAUST X Valves ON/OFF X Acceleration",
+   "FiExhaust",
+   "https://www.youtube.com/watch?v=-OGSXoT8spk",
+   "CC BY 3.0"
+  ],
+  "mini": [
+   "german/669622.hq.mp3",
+   "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it.wav",
+   "TheLittleCrow",
+   "https://freesound.org/people/TheLittleCrow/sounds/669622/",
+   "CC0"
+  ],
+  "gt2": [
+   "german/m3-gt2.ogg",
+   "BMW M3 GT2 (2010)",
+   "Edvvc (Ed Pond)",
+   "https://commons.wikimedia.org/wiki/File:BMW_M3_GT2_(2010).ogg",
+   "CC BY-SA 3.0"
+  ],
+  "long": [
+   "usa/lhslong.mp3",
+   "1996 Chrysler LHS",
+   "audible-edge",
+   "https://freesound.org/people/audible-edge/sounds/72830/",
+   "CC0"
+  ],
+  "escort": [
+   "uk/escort.mp3",
+   "auto5.wav",
+   "escortmarius",
+   "https://freesound.org/people/escortmarius/sounds/141459/",
+   "CC0"
+  ],
+  "aston": [
+   "uk/vantage.mp3",
+   "Aston Martin V8 Vantage start-up.m4a",
+   "lmartins",
+   "https://freesound.org/people/lmartins/sounds/547057/",
+   "CC BY 4.0"
+  ],
+  "amg": [
+   "uk/vantage-2018.opus",
+   "2018 Aston Martin Vantage - Hot lap Portimao on board [pure sound]",
+   "L’argus",
+   "https://www.youtube.com/watch?v=xA18lwtmT54",
+   "CC BY 3.0"
+  ],
+  "alpine": [
+   "uk/alpine.opus",
+   "Alpine A110 (2018) Acceleration 0 - 200 exhaust sound",
+   "L’argus",
+   "https://www.youtube.com/watch?v=40w4MvdCuA4",
+   "CC BY 3.0"
+  ],
+  "z": [
+   "japan/n350.opus",
+   "I ruined the sound of my 350Z. I bought a cheap exhaust off marketplace and it doesn't sound good.",
+   "KG's Garage",
+   "https://www.youtube.com/watch?v=zNpHriHrNl0",
+   "CC BY 4.0"
+  ],
+  "hr": [
+   "japan/vqhr.ogg",
+   "NISSAN VQ35HR engine.ogg",
+   "TTTNIS",
+   "https://commons.wikimedia.org/wiki/File:NISSAN_VQ35HR_engine.ogg",
+   "Public domain"
+  ],
+  "el": [
+   "japan/el.opus",
+   "Car Engine Sounds - Lotus Elise",
+   "A Common Thread",
+   "https://www.youtube.com/watch?v=uHTdmWRS1nM",
+   "CC BY 3.0"
+  ],
+  "rb": [
+   "japan/rb26.opus",
+   "E-BNR32 NISSAN SKYLINE GT-R V・SPEC HKS Super Drager MUFFLER Exhaust sound",
+   "GALAXY GOLD FILMS",
+   "https://www.youtube.com/watch?v=3mz7fase9pk",
+   "CC BY 3.0"
+  ],
+  "s85": [
+   "donors/s85.opus",
+   "BMW M5 V10 Exhaust Sound",
+   "asTUBE",
+   "https://www.youtube.com/watch?v=lFomO9-3vdM",
+   "CC BY 3.0"
+  ],
+  "jz": [
+   "donors/496171.mp3",
+   "Import car revs on Chassis Dyno with Turbo.wav",
+   "editboy23",
+   "https://freesound.org/people/editboy23/sounds/496171/",
+   "CC0"
+  ],
+  "k20": [
+   "donors/33192.mp3",
+   "racing honda.aif",
+   "Heigh-hoo",
+   "https://freesound.org/people/Heigh-hoo/sounds/33192/",
+   "CC0"
+  ]
+ },
+ "engines": {
+  "mustang": [
+   "Mustang · 289 V8",
+   "Mustang V8 and 1969 302, with a 1965 Ford GT40 at high revs",
+   8,
+   [
+    "ford",
+    5.27,
+    825,
+    0,
+    0.75
+   ],
+   [
+    "302",
+    0.46,
+    2040,
+    -70,
+    0.28
+   ],
+   [
+    "gt",
+    313.83,
+    5210,
+    0,
+    0.49
+   ]
+  ],
+  "camaro": [
+   "Camaro Z/28",
+   "Corvette C6 Z06 with the LS7 and a Camaro acceleration recording",
+   8,
+   [
+    "z06",
+    211.33,
+    664,
+    0,
+    0.76
+   ],
+   [
+    "z06",
+    128,
+    3050,
+    0,
+    0.57
+   ],
+   [
+    "z28",
+    12.5,
+    5160,
+    448,
+    0.43
+   ]
+  ],
+  "corvette": [
+   "Corvette C6",
+   "Corvette idle and C6 Z06 pulls. The Z06 has a different V8",
+   8,
+   [
+    "vet",
+    14.1,
+    638,
+    0,
+    0.82
+   ],
+   [
+    "z06",
+    73.19,
+    2980,
+    -95,
+    0.42
+   ],
+   [
+    "z06",
+    117.36,
+    4920,
+    1190,
+    0.46
+   ]
+  ],
+  "challenger": [
+   "Challenger SE",
+   "Chrysler LHS 3.5 V6 donor. Limited rev range",
+   6,
+   [
+    "long",
+    13.57,
+    1640,
+    0,
+    0.47
+   ],
+   [
+    "lhs",
+    5.49,
+    2180,
+    -100,
+    0.36
+   ],
+   [
+    "long",
+    55.31,
+    2620,
+    0,
+    0.46
+   ]
+  ],
+  "350z": [
+   "Nissan 350Z",
+   "350Z with aftermarket exhaust and a Nissan Fuga VQ35HR for the middle range",
+   6,
+   [
+    "z",
+    150.63,
+    968,
+    3,
+    0.76
+   ],
+   [
+    "hr",
+    1.77,
+    2050,
+    -15,
+    0.57
+   ],
+   [
+    "z",
+    168.53,
+    4040,
+    0,
+    0.22
+   ]
+  ],
+  "r33": [
+   "Skyline GT-R R33",
+   "Modified R32 GT-R with HKS exhaust",
+   6,
+   [
+    "rb",
+    4.95,
+    2220,
+    240,
+    0.45
+   ],
+   [
+    "rb",
+    11.2,
+    2920,
+    0,
+    0.57
+   ],
+   [
+    "rb",
+    19.17,
+    5980,
+    -2900,
+    0.31
+   ]
+  ],
+  "celica": [
+   "Celica T-Sport",
+   "Toyota-powered Lotus Elise, engine variant unconfirmed",
+   4,
+   [
+    "el",
+    11.61,
+    843,
+    -30,
+    0.62
+   ],
+   [
+    "el",
+    37.61,
+    3090,
+    -1430,
+    0.37
+   ],
+   [
+    "el",
+    31.08,
+    6200,
+    -2350,
+    0.29
+   ]
+  ],
+  "mini": [
+   "MINI Cooper S",
+   "2019 Cooper S, engine contact microphone",
+   4,
+   [
+    "mini",
+    0.63,
+    890,
+    0,
+    0.58,
+    1
+   ],
+   [
+    "mini",
+    21.8,
+    3280,
+    -74,
+    0.49,
+    1
+   ],
+   [
+    "mini",
+    13,
+    5160,
+    -35,
+    0.45,
+    1
+   ]
+  ],
+  "tt": [
+   "Audi TT",
+   "TT Mk3 45 TFSI with a valved Fi exhaust. A later generation than the game car",
+   4,
+   [
+    "tt",
+    10.22,
+    800,
+    4,
+    0.82
+   ],
+   [
+    "tt",
+    33.43,
+    3150,
+    -1500,
+    0.45
+   ],
+   [
+    "tt",
+    108.05,
+    4920,
+    1160,
+    0.48
+   ]
+  ],
+  "e46": [
+   "BMW 330Ci",
+   "BMW M3 recording with a six-cylinder cadence. Generation unconfirmed",
+   6,
+   [
+    "e46",
+    33.32,
+    1410,
+    -230,
+    0.4
+   ],
+   [
+    "e46",
+    21.59,
+    3180,
+    -130,
+    0.5
+   ],
+   [
+    "e46",
+    12.27,
+    6280,
+    320,
+    0.48
+   ]
+  ],
+  "m3": [
+   "BMW M3 E92",
+   "M3 GT2 V8 recorded at Goodwood. Race version",
+   8,
+   [
+    "gt2",
+    0.94,
+    3920,
+    320,
+    0.33
+   ],
+   [
+    "gt2",
+    3.81,
+    3710,
+    -390,
+    0.26
+   ],
+   [
+    "gt2",
+    2.2,
+    4300,
+    302,
+    0.42
+   ]
+  ],
+  "escort": [
+   "Escort XR3i",
+   "1985 Ford Escort Mk3, trim unconfirmed",
+   4,
+   [
+    "escort",
+    9.81,
+    1530,
+    0,
+    0.6
+   ],
+   [
+    "escort",
+    29.3,
+    4540,
+    134,
+    0.52
+   ],
+   [
+    "escort",
+    23.12,
+    5410,
+    440,
+    0.43
+   ]
+  ],
+  "alpine": [
+   "Alpine A110",
+   "2017 A110",
+   4,
+   [
+    "alpine",
+    2.99,
+    754,
+    3,
+    0.7
+   ],
+   [
+    "alpine",
+    9.13,
+    2690,
+    75,
+    0.48
+   ],
+   [
+    "alpine",
+    18.53,
+    5650,
+    401,
+    0.45
+   ]
+  ],
+  "vantage": [
+   "V8 Vantage",
+   "2009 V8 Vantage start and a 2018 Vantage on a flying lap",
+   8,
+   [
+    "aston",
+    7.03,
+    1390,
+    -15,
+    0.71
+   ],
+   [
+    "amg",
+    15.44,
+    4450,
+    460,
+    0.52
+   ],
+   [
+    "amg",
+    17.42,
+    5680,
+    0,
+    0.47
+   ]
+  ],
+  "k20": [
+   "K20 swap",
+   "Honda K20A track recording with a CR-Z at lower revs",
+   4,
+   [
+    "crz",
+    12.74,
+    1520,
+    0,
+    0.61
+   ],
+   [
+    "crz",
+    21.22,
+    3090,
+    -1980,
+    0.37
+   ],
+   [
+    "k20",
+    13.32,
+    4380,
+    0,
+    0.25,
+    1
+   ]
+  ],
+  "jz": [
+   "JZ swap",
+   "Toyota Supra turbo dyno, generation unconfirmed",
+   6,
+   [
+    "jz",
+    11.91,
+    3210,
+    80,
+    0.55
+   ],
+   [
+    "jz",
+    13.62,
+    3330,
+    61,
+    0.56
+   ],
+   [
+    "jz",
+    23.16,
+    6270,
+    1030,
+    0.44
+   ]
+  ],
+  "s85": [
+   "S85 swap",
+   "BMW M5 E60 V10",
+   10,
+   [
+    "s85",
+    6.36,
+    1000,
+    0,
+    0.61
+   ],
+   [
+    "s85",
+    37.95,
+    6740,
+    200,
+    0.4
+   ],
+   [
+    "s85",
+    44.14,
+    7000,
+    161,
+    0.51
+   ]
+  ],
+  "c2": [
+   "Citroën C2",
+   "Berlingo 1.4i LPG conversion",
+   4,
+   [
+    "c2",
+    55,
+    826,
+    0,
+    0.72
+   ],
+   [
+    "c2",
+    74.38,
+    2610,
+    0,
+    0.46
+   ],
+   [
+    "c2",
+    81,
+    4100,
+    0,
+    0.33
+   ]
+  ],
+  "crz": [
+   "Honda CR-Z",
+   "2010 CR-Z with Spoon N1",
+   4,
+   [
+    "crz",
+    12.51,
+    1530,
+    0,
+    0.52
+   ],
+   [
+    "crz",
+    21.22,
+    3090.0,
+    -1980.0,
+    0.26
+   ],
+   [
+    "crz",
+    23.17,
+    4710,
+    0,
+    0.28
+   ]
+  ],
+  "406": [
+   "Peugeot 406 V6",
+   "Renault Laguna II 3.0 V6",
+   6,
+   [
+    "406",
+    3.2,
+    785,
+    -8,
+    0.65
+   ],
+   [
+    "406",
+    13.1,
+    1020,
+    0,
+    0.57
+   ],
+   [
+    "406",
+    15,
+    3180,
+    0,
+    0.24
+   ]
+  ],
+  "rcz": [
+   "Peugeot RCZ",
+   "Peugeot RCZ R",
+   4,
+   [
+    "rcz",
+    2.2,
+    1730,
+    217,
+    0.41
+   ],
+   [
+    "rcz",
+    14.14,
+    2400,
+    180,
+    0.4
+   ],
+   [
+    "rcz",
+    34.26,
+    5380,
+    89,
+    0.48
+   ]
+  ]
+ },
+ "shared": {
+  "ls": "corvette",
+  "mgb": "escort",
+  "xk8": "vantage",
+  "clk": "406",
+  "laguna": "tt"
+ },
+ "sha256": {
+  "c2": "e3dbc78114578748f00513a3b78c50e092de93f097d3cbd4fc0b95afbba9c36b",
+  "crz": "49838516af12822d7a58306d866f0482b93b17a1874d8240802ba5ef7aec5641",
+  "406": "3872ea3c065c2412b1c44dd002a68276af0d6e3d98295b0165e41f99c1ed423d",
+  "rcz": "f9af200871959f437b5a6f42ed3b343514534b5813c625028eb16dc1d3c30881",
+  "ford": "2dfba9694675a2815df4333b0ab5bd7059d6dd7c0031bdf5088df4c24c2a029d",
+  "302": "20a2e0e54acd6e64e4764cddb5fadeec0ebc3e4de59f8b21d1394f44e02362f1",
+  "gt": "b40780c05893f2d2ae7835b3dd26c58f436195d81d31ba33e6f5d98b832669cc",
+  "z06": "15d9dc67db6519eb82a592e018f991bb43ac01bd13b219032d5170d5acb6e186",
+  "z28": "84f2563736203a859a2e650d0cbcedc66f42bc08c6d88b145821d052d4d7710e",
+  "vet": "23f57d1d3afd2cab2f7f523eb47a454cc06e6e05d315fb38abe112257c15ec8e",
+  "lhs": "43d890acfcb577988d7d8c9594a534e7893bca7757527cff613e3809288cc408",
+  "e46": "e3c26e1448bc82b069777a6b23bc323d5a08b470cc3e3fdcd15f4a6dd0e38bbb",
+  "tt": "969454287154dfec0e934d9fc852abff2aba602382cce4794675ad02f5b556f9",
+  "mini": "fe89840499181282ecaf837201c81cf7cdcffacefa2af6f453d9c29b530f94c0",
+  "gt2": "85d737d695b20c486e1b41d725b6fd9c288ba83078da9d8a896d8ecb5d7c1fd5",
+  "long": "07f0f8ad0be7df14d605673079ac18d1dcce799a05a501314ebb5258f8a037c7",
+  "escort": "fb85ee94882ad43b7eb786db90aace35c95a72c0ef450054b8b14cafa7ebf631",
+  "aston": "6779be9796f25ae330d8248fdf6f49a4ddef908ed87f3c88cfbdd6e659dac595",
+  "amg": "e88602cc71630ccc095830e74c7758f9b9a0490a9e8d6789c29f1b8d11a99d29",
+  "alpine": "37686d77bdbccd9ef68e4de479cc37a876a720c5784034dd3d1cb72ba15dd739",
+  "z": "5dd40083fced9129da5bc82c9073a309680928b6b5442587b58855d6b541c743",
+  "hr": "57e19ab69599ea400139949d3a67ab8b456c0fca9cee514055d0e9e37ffb1787",
+  "el": "08f4a6b8eb3b867b0744001affbab2d6d5ab81f688da9811dced9c1838f302b1",
+  "rb": "d7107c90b56f19ac44aad2c9ed4b7f95e0723b01786767a0b1dba08cdff699c2",
+  "s85": "ac4e68e9c80bbd05113665ca3bf3299f33d3446d7b754009a35cd7a066e9903d",
+  "jz": "911e96ceaaa27885a71aacdfd08846916e1cd49aab005f4482071fcbd5d66844",
+  "k20": "5f1820e55a9189fe9e4b7f765dc5b06feeb364c75130036d600a0f2a69e43a0e"
+ }
+}

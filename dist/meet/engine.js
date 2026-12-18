@@ -1,6 +1,7 @@
+import { recordedMotor } from "./recorded.js";
 import { installScore, updateMusic, spectators, siren, takeFocus } from "./soundtrack.js";
 import { systemFor } from "./exhaust.js";
-// Audio tuning for the meet, in game RPM. These are synthetic voices.
+// Driving parameters and acoustic calibration for the recorded engines.
 // Layout, displacement, idle, limiter, unloaded spin-up time, exhaust resonance, induction.
 const voices = {
   c2: ["I4", 1.4, 830, 6250, 0.86, 237],
@@ -44,7 +45,7 @@ export const audioFamilies = {
   EV: ["EV", 0, 0, 16000, 0.64, 275],
 };
 
-// New channels share the saved mixer. Engine voices need no sample downloads.
+// All recorded and procedural voices share the saved mixer.
 const channelDefaults = {
   engine: 1,
   effects: 1,
@@ -535,6 +536,12 @@ function combustion(ctx, spec, inlet, timbre, head) {
   return { buf, base: (ctx.sampleRate * 120) / period };
 }
 
+// Unequal pressure and rarefaction at the collector. The small offset
+// brings out even harmonics of the recording, and the high pass removes DC.
+const pressureCurve=Float32Array.from({length:1025},(_,i)=>{
+  const x=i/512-1;
+  return .28*(Math.tanh(4*x-.66)+Math.tanh(.66));
+});
 // Soft knee for coincident combustion, tyre and transient peaks. The curve
 // remains linear at normal listening levels. Leave headroom on both channels.
 const safetyCurve = Float32Array.from({ length: 2049 }, (_, i) => {
@@ -547,7 +554,7 @@ const safetyCurve = Float32Array.from({ length: 2049 }, (_, i) => {
 // Modulate the existing firing pulses upstream of the player's exhaust.
 // Run the soft cut on the audio clock, so a slow display frame never
 // stretches a skipped ignition or changes the pulse cadence.
-function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake) {
+function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake, motor) {
   const rate = 8000, firing = rpm * cylinders / 120;
   const cadence = 5.6 + 1.2 / spec.rise + .9 * (rpm / spec.limit)
     + .54 * Number(spec.turbo) - .17 * spec.litres;
@@ -581,13 +588,16 @@ function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake)
   inertia.type = "lowpass";
   inertia.frequency.value = 14 / spec.rise;
   inertia.Q.value = -3;
-  // Slight crank droop trails each group of skipped firings. Both
-  // combustion buffers have a nominal crank speed of 3,000 rpm.
-  sag.gain.value = (.028 + .008 * roughness) * rpm / 3000;
+  // Apply the same droop in cents to all three recorded speed ranges.
+  const droop=.028+.008*roughness;
+  sag.gain.value = motor ? 1731* droop : droop*rpm/3000;
   gate.connect(inertia);
   inertia.connect(sag);
-  sag.connect(pipe.src.playbackRate);
-  sag.connect(intake.src.playbackRate);
+  if (motor) motor.limiter(sag);
+  else {
+    sag.connect(pipe.src.playbackRate);
+    sag.connect(intake.src.playbackRate);
+  }
   src.onended = () => {
     src.disconnect();
     gate.disconnect();
@@ -717,9 +727,29 @@ export function createVoice(
   const bark = filter("peaking", head[1], 1.86);
   const rasp = filter("peaking", sound.peak || spec.tone * 4.8, 1.55);
   const muffler = filter("lowpass", 620, 0.69);
-  const induction = combustion(ctx, spec, true, timbre, head);
+  // Only the non-car sound bench uses procedural combustion. The normal
+  // intake, cam cover and tailpipe all start with the same recorded motor.
+  const recorded = recordedMotor(ctx,spec);
+  const induction = recorded ? null : combustion(ctx, spec, true, timbre, head);
   const highPass = filter("highpass", 38);
   const feed = ctx.createGain(), tail = ctx.createGain();
+  // Different collectors reinforce or suppress different engine orders.
+  // Apply pressure distortion to the exhaust only, leaving the intake dry.
+  const canister = recorded && filter("peaking", 240, 2.7);
+  const collector = recorded && filter("peaking", 300, 1.34);
+  const preamp=recorded && ctx.createGain(), pressureKnee=recorded && ctx.createWaveShaper();
+  const trim=recorded && ctx.createGain();
+  const throat = recorded && filter("highshelf", 1100);
+  if (recorded) {
+    pressureKnee.curve=pressureCurve;
+    recorded.output.connect(preamp);
+    preamp.connect(pressureKnee);
+    pressureKnee.connect(trim);
+    trim.connect(canister);
+    canister.connect(collector);
+    collector.connect(throat);
+    throat.connect(feed);
+  }
   feed.connect(highPass);
   highPass.connect(manifold);
   manifold.connect(cabin);
@@ -755,7 +785,7 @@ export function createVoice(
         next.manifold===spec.manifold && next.tone===spec.tone) return true;
     const t=ctx.currentTime;
     const old=pipe;
-    if(old) integrate(t);
+    if(old && !recorded) integrate(t);
     spec=next;
     sound=spec.sound;
     const set=(param,x)=> {
@@ -774,6 +804,27 @@ export function createVoice(
     const trimDB=.68*Math.max(0,sound.bass)+(.19+.54*overlap**3)*Math.max(0,sound.rasp);
     pipeTrim=10**(-trimDB/20);
     outputTrim=1-(.3*(1-spec.pipe)+.016*trimDB)*mixer.engine;
+    if (recorded) {
+      // Loaded turbo-backs have a pronounced mid-range note. A small
+      // restrictive can attenuates that band even with hot gases.
+      const longPipe = spec.turbo && sound.length > 1.3;
+      const openCat = sound.pulse < .9 && sound.grain < 1.4 && sound.collector > .8;
+      const resonated = sound.reflection > .4 && sound.ring < .5 && sound.length > 1;
+      const quiet = sound.ring < .5 && sound.pulse > 1;
+      set(canister.frequency, longPipe ? 331 : openCat ? 315 :
+        resonated ? 1.42*spec.tone : quiet ? 205 : sound.droneHz * 1.76 / sound.length);
+      set(canister.gain, longPipe ? 7.5 : openCat ? 5.8 : resonated ? 8.4 : quiet ? -8.6 :
+        2.8*(sound.collector-1) - 1.5*sound.bass/7);
+      const amount=.48 + 1.25*spec.pipe + .43*sound.grain;
+      set(preamp.gain,amount);
+      set(trim.gain,.82/amount**.7);
+      set(collector.frequency, spec.tone*(.67+1.7*sound.length)/sound.pulse);
+      set(collector.gain, 8*(sound.collector-1) + 4*(sound.ring-1) + 2*spec.manifold);
+      set(throat.frequency, 680*sound.pulse);
+      set(throat.gain, 3.8*(sound.ring-1) + 1.4*spec.pipe);
+      pipe ??= {gain:tail.gain};
+      return true;
+    }
     // Bounded per-voice cache. Returning to a part reuses the exact waveform.
     const key=JSON.stringify([sound,spec.manifold,spec.pipe]);
     exhaust=systems.get(key);
@@ -803,7 +854,15 @@ export function createVoice(
   }
   setSpec(spec);
   const intakeFilter = filter("bandpass", resonance, 1.7);
-  const intake = run(induction.buf, engine, intakeFilter);
+  let intake;
+  if (recorded) {
+    const coupling=ctx.createGain();
+    coupling.gain.value=0;
+    recorded.output.connect(intakeFilter);
+    intakeFilter.connect(coupling);
+    coupling.connect(engine);
+    intake={src:recorded.output,gain:coupling.gain};
+  } else intake=run(induction.buf,engine,intakeFilter);
   // Valves and cam drive keep turning even with the throttle shut or spark
   // cut. Tap the crank-synchronous intake pulses before the throttle filter.
   const valveTrain = !spec.electric && ctx.createGain();
@@ -816,7 +875,7 @@ export function createVoice(
   }
   // Avoid sweeping down from the buffers' nominal 3000 rpm on startup.
 
-  intake.src.playbackRate.value = Math.max(0.007, spec.idle / induction.base);
+  if (!recorded) intake.src.playbackRate.value = Math.max(0.007, spec.idle / induction.base);
   const airFilter = filter("bandpass", 1500, 1.4),
     air = run(noise(1.1), engine, airFilter);
   const whineFilter = spec.turbo && filter("bandpass", 1550, 13);
@@ -1089,7 +1148,7 @@ export function createVoice(
     const holding = track && staged && !spec.electric && !silent && !cut &&
       rev > .15 && rev < .88 && (telemetry.launchControl ?? telemetry.launchCharge >= .99);
     if (holding && !releaseLimiter) {
-      releaseLimiter = launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake);
+      releaseLimiter = launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake, recorded);
     } else if (!holding && releaseLimiter) {
       releaseLimiter();
       releaseLimiter = null;
@@ -1139,14 +1198,13 @@ export function createVoice(
       (1-.71*Math.exp(-catchTime*13)+.29*Math.sin(catchTime*5.6)*Math.exp(-catchTime*3.3)) : 1;
     const speed=rpm*catchUp*(1+flutter+deviation*(1-rev*.65)-.024*Math.sin(Math.PI*phase));
     const highCam = liftRPM ? clamp((rpm - liftRPM) / 360) * pedal : 0;
-    integrate(t);
-    targetRate=Math.max(.007,speed/exhaust.base);
-    target(pipe.src.playbackRate,targetRate,inertia);
-    target(
-      intake.src.playbackRate,
-      Math.max(0.007, speed / induction.base),
-      0.012,
-    );
+    if (recorded) recorded.update(speed,rev,load,working,t);
+    else {
+      integrate(t);
+      targetRate=Math.max(.007,speed/exhaust.base);
+      target(pipe.src.playbackRate,targetRate,inertia);
+      target(intake.src.playbackRate, Math.max(.007, speed / induction.base), .012);
+    }
     target(
       pipe.gain,
       (.24+.66*rev+.34*load) * (1+variation+.074*cylinderSize) *
@@ -1295,8 +1353,11 @@ export function createVoice(
     // A final rundown at the end of a drive. Auditions simply fade, so
     // rapid changes don't sound like repeated starter motors.
     if (stopMotor && !spec.electric) {
-      pipe.src.playbackRate.setTargetAtTime(.014,t,.057);
-      intake.src.playbackRate.setTargetAtTime(.014,t,.071);
+      if (recorded) recorded.stop(t);
+      else {
+        pipe.src.playbackRate.setTargetAtTime(.014,t,.057);
+        intake.src.playbackRate.setTargetAtTime(.014,t,.071);
+      }
       shot(pop,t+.038,.125,180,2,.58,effects);
     }
     master.gain.setTargetAtTime(0,t,stopMotor ? .038 : .008);
