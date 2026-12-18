@@ -3514,15 +3514,24 @@ export async function meetStage(canvas, builds, carpark, addCrowd) {
   });
   const cam = new T.PerspectiveCamera(34, 1, 0.08, 52);
   const c = canvas.getContext("2d");
-  scene.environmentIntensity = 1.04;
-  const fill = new T.DirectionalLight(0xdaeeff, 1.12);
+  scene.environmentIntensity = 0.56;
+  // Cool fill on the front panels. The two side tubes catch opposite edges
+  // of the paint without washing out the centre bay.
+  const fill = new T.DirectionalLight(0xa6bfff, 0.42);
   fill.position.set(3, 4, 1);
   scene.add(fill);
+  for (const side of [-1, 1]) {
+    const light = new T.DirectionalLight(side < 0 ? 0x00aeff : 0xff1767, 1.45);
+    light.position.set(side * 5, 1.6, 0.7);
+    scene.add(light);
+  }
+  const glows = parked.map(car => car.body.children.filter(
+    o => o.material?.map === flareMap && flareMap && o.position.z > 0));
   let last = -1,
     lastRear = false,
     lastFlash = 0;
   return {
-    draw(t, count, rev, flash = 0, rear = false) {
+    draw(t, count, rev, flash = 0, rear = false, leftRev = 0, rightRev = 0, playerRev = 0) {
       if (
         rear === lastRear &&
         flash <= lastFlash &&
@@ -3555,6 +3564,11 @@ export async function meetStage(canvas, builds, carpark, addCrowd) {
       driver.body.rotation.z = 0.004 * rev * Math.sin(72 * t);
       for (const wheel of driver.rotors)
         wheel.rotation.x = rig.position.z / driver.R;
+      for (let i = 0; i < parked.length; i++) {
+        const pull = i ? rightRev : leftRev;
+        parked[i].body.rotation.z = pull * (0.005 * Math.sin((54 + i * 8) * t) - 0.007);
+        for (const lamp of glows[i]) lamp.material.opacity = 0.4 + pull * 0.4;
+      }
       update(t, count, rev);
       cam.aspect = w / h;
       cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
@@ -3566,6 +3580,27 @@ export async function meetStage(canvas, builds, carpark, addCrowd) {
       renderer.render(scene, cam);
       c.clearRect(0, 0, w, h);
       c.drawImage(renderer.domElement, 0, 0);
+      // Mini level displays sit above the matching bays and follow the
+      // engine speed through the lift, even when the sound is muted.
+      if (!rear && t >= 3.6) {
+        const unit = w / 390;
+        for (const [i, level] of [leftRev, playerRev, rightRev].entries()) {
+          if (level < 0.12) continue;
+          const center = w * (0.5 + (i - 1) * 0.247);
+          const base = h * 0.5 - 0.042 * w;
+          c.fillStyle = "#0a0a18be";
+          c.beginPath();
+          if (c.roundRect) c.roundRect(center - 16*unit, base - 16*unit, 32*unit, 19*unit, 5*unit);
+          else c.rect(center - 16*unit, base - 16*unit, 32*unit, 19*unit);
+          c.fill();
+          c.fillStyle = ["#50d7ff", "#ff5267", "#ff85ce"][i];
+          for (let j = -3; j <= 3; j++) {
+            const pulse = 0.74 + 0.26 * Math.sin(19*t + j*1.72 + i);
+            const bar = (2 + level * pulse * (12 - 2*Math.abs(j))) * unit;
+            c.fillRect(center + (j * 3.7 - 1.2) * unit, base - bar, 2.4 * unit, bar);
+          }
+        }
+      }
     },
     dispose() {
       const maps = new Set();

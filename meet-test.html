@@ -1637,9 +1637,9 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=16">
-<link rel="stylesheet" href="./settings.css?dd=16">
-<link rel="stylesheet" href="./theme.css?dd=16">
+<link rel="stylesheet" href="./menu.css?dd=17">
+<link rel="stylesheet" href="./settings.css?dd=17">
+<link rel="stylesheet" href="./theme.css?dd=17">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1660,29 +1660,30 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=16",
-    "./listen.js": "./listen.js?dd=16",
-    "./exhaust.js": "./exhaust.js?dd=16",
-    "./engine.js": "./engine.js?dd=16",
-    "./meet.js": "./meet.js?dd=16",
-    "./carpark.js": "./carpark.js?dd=16",
-    "./crowd.js": "./crowd.js?dd=16",
-    "./inspection.js": "./inspection.js?dd=16",
-    "./software.js": "./software.js?dd=16",
-    "./studio.js": "./studio.js?dd=16",
-    "./vantage.js": "./vantage.js?dd=16",
-    "./three.js": "./three.js?dd=16",
-    "./models.js": "./models.js?dd=16",
-    "./career.js": "./career.js?dd=16",
-    "./showroom.js": "./showroom.js?dd=16",
-    "./physics.js": "./physics.js?dd=16",
-    "./settings.js": "./settings.js?dd=16",
-    "./custom.js": "./custom.js?dd=16",
-    "./menu.js": "./menu.js?dd=16",
-    "./coachwork.js": "./coachwork.js?dd=16",
-    "./british.js": "./british.js?dd=16",
-    "./sport.js": "./sport.js?dd=16",
-    "./sculpt.js": "./sculpt.js?dd=16"
+    "./roster.js": "./roster.js?dd=17",
+    "./listen.js": "./listen.js?dd=17",
+    "./exhaust.js": "./exhaust.js?dd=17",
+    "./engine.js": "./engine.js?dd=17",
+    "./battle.js": "./battle.js?dd=17",
+    "./meet.js": "./meet.js?dd=17",
+    "./carpark.js": "./carpark.js?dd=17",
+    "./crowd.js": "./crowd.js?dd=17",
+    "./inspection.js": "./inspection.js?dd=17",
+    "./software.js": "./software.js?dd=17",
+    "./studio.js": "./studio.js?dd=17",
+    "./vantage.js": "./vantage.js?dd=17",
+    "./three.js": "./three.js?dd=17",
+    "./models.js": "./models.js?dd=17",
+    "./career.js": "./career.js?dd=17",
+    "./showroom.js": "./showroom.js?dd=17",
+    "./physics.js": "./physics.js?dd=17",
+    "./settings.js": "./settings.js?dd=17",
+    "./custom.js": "./custom.js?dd=17",
+    "./menu.js": "./menu.js?dd=17",
+    "./coachwork.js": "./coachwork.js?dd=17",
+    "./british.js": "./british.js?dd=17",
+    "./sport.js": "./sport.js?dd=17",
+    "./sculpt.js": "./sculpt.js?dd=17"
   }
 }
     </script>
@@ -1691,7 +1692,7 @@
       import { newParts, addJaguarKit } from "./custom.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { retired } from "./roster.js?dd=16";
+      import { retired } from "./roster.js?dd=17";
       import { polish } from "./menu.js";
       import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
@@ -3817,14 +3818,38 @@
           window.scrollTo(0,0);
           const ids=["350z","tt","celica"].filter(id=>id!==S.carId).slice(0,2);
           const builds=[config(null,"meet",S.carId,S),...ids.map(id=>{
-            const other=newBuild(id);other.paint.body="#e4e9ee";
+            const other=newBuild(id);
+            other.paint.body=id===ids[0]?"#92c9ef":"#edc3d4";
+            other.parts.engine=id===ids[0]?2:4;
+            other.parts.system=id===ids[0]?1:2;
             return config(null,"meet",id,other)
           })];
           startMeet({host:$("#app"),builds,name,style:styleScore(S,newBuild(S.carId)),tier:Math.max(0,S.tier-1),
-            onReady(){S.invite=null;S.meets++;save()},
+            catalogue:parts, inventory:S,
+            sponsorDemo:demo && trialParams.get("sponsor")==="17",
+            onReady(gift){
+              S.invite=null;
+              S.meets++;
+              save();
+            },
             pay(amount){S.cash+=amount;save()},
             finish(win,score){S.meetBest=Math.max(S.meetBest,score);if(win){S.meetWins++;S.meetBoost=true}save()},
-            leave(){if(demo)S.invite=0;tab="garage";notice=S.meetBoost?"Crowd boost ready · +5% drive force on your next run.":"";render();window.scrollTo(0,0)}
+            leave(gift,viewGift){
+              if(demo)S.invite=0;
+              tab="garage";
+              notice=S.meetBoost?"Crowd boost ready · +5% next race":"";
+              if(gift){
+                if(viewGift){
+                  sub=gift.group;
+                  selected=gift.key;
+                  inspect=true;
+                  expanded=compareBuild=false;
+                  preview={type:"part",key:gift.key,value:gift.value};
+                }else notice="Gift received · "+gift.name+(notice?" · "+notice:"");
+              }
+              render();
+              window.scrollTo(0,0);
+            }
           })
         }
         function garage() {
@@ -4248,7 +4273,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=16" : "./?career=16");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=17" : "./?career=17");
             return;
           }
           if (d.browse) {
@@ -4584,7 +4609,7 @@
         const soundCheck = trialParams.has("sound");
         document.addEventListener("change",e=>{
           if(e.target.id!=="testcar")return;
-          const mode = soundCheck ? "&sound=16" : trialParams.has("review") ? "&review=16" : "&v=16";
+          const mode = soundCheck ? "&sound=16" : trialParams.has("review") ? "&review=16" : trialParams.get("sponsor")==="17" ? "&sponsor=17" : "&v=17";
           location.replace("?car=" + encodeURIComponent(e.target.value) + mode);
         });
         if(!new URLSearchParams(location.search).has("garage")){
@@ -4601,7 +4626,7 @@
             inspect = true;
           }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=16");
+          location.replace("../?career=17");
           return;
         }
         render();

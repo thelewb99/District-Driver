@@ -1637,16 +1637,16 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=16">
-<link rel="stylesheet" href="./settings.css?dd=16">
-<link rel="stylesheet" href="./city.css?dd=16">
-<link rel="stylesheet" href="./business.css?dd=16">
-<link rel="stylesheet" href="./engineering.css?dd=16">
-<link rel="stylesheet" href="./world.css?dd=16">
-<link rel="stylesheet" href="./modes.css?dd=16">
-<link rel="stylesheet" href="./dyno.css?dd=16">
-<link rel="stylesheet" href="./phone.css?dd=16">
-<link rel="stylesheet" href="./theme.css?dd=16">
+<link rel="stylesheet" href="./menu.css?dd=17">
+<link rel="stylesheet" href="./settings.css?dd=17">
+<link rel="stylesheet" href="./city.css?dd=17">
+<link rel="stylesheet" href="./business.css?dd=17">
+<link rel="stylesheet" href="./engineering.css?dd=17">
+<link rel="stylesheet" href="./world.css?dd=17">
+<link rel="stylesheet" href="./modes.css?dd=17">
+<link rel="stylesheet" href="./dyno.css?dd=17">
+<link rel="stylesheet" href="./phone.css?dd=17">
+<link rel="stylesheet" href="./theme.css?dd=17">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1668,38 +1668,39 @@
     <script type="importmap">
 {
   "imports": {
-    "./city.js": "./city.js?dd=16",
-    "./roster.js": "./roster.js?dd=16",
-    "./guide.js": "./guide.js?dd=16",
-    "./collection.js": "./collection.js?dd=16",
-    "./business.js": "./business.js?dd=16",
-    "./engineering.js": "./engineering.js?dd=16",
-    "./world.js": "./world.js?dd=16",
-    "./modes.js": "./modes.js?dd=16",
-    "./dyno.js": "./dyno.js?dd=16",
-    "./phone.js": "./phone.js?dd=16",
-    "./listen.js": "./listen.js?dd=16",
-    "./exhaust.js": "./exhaust.js?dd=16",
-    "./engine.js": "./engine.js?dd=16",
-    "./meet.js": "./meet.js?dd=16",
-    "./carpark.js": "./carpark.js?dd=16",
-    "./crowd.js": "./crowd.js?dd=16",
-    "./inspection.js": "./inspection.js?dd=16",
-    "./software.js": "./software.js?dd=16",
-    "./studio.js": "./studio.js?dd=16",
-    "./vantage.js": "./vantage.js?dd=16",
-    "./three.js": "./three.js?dd=16",
-    "./models.js": "./models.js?dd=16",
-    "./career.js": "./career.js?dd=16",
-    "./showroom.js": "./showroom.js?dd=16",
-    "./physics.js": "./physics.js?dd=16",
-    "./settings.js": "./settings.js?dd=16",
-    "./custom.js": "./custom.js?dd=16",
-    "./menu.js": "./menu.js?dd=16",
-    "./coachwork.js": "./coachwork.js?dd=16",
-    "./british.js": "./british.js?dd=16",
-    "./sport.js": "./sport.js?dd=16",
-    "./sculpt.js": "./sculpt.js?dd=16"
+    "./city.js": "./city.js?dd=17",
+    "./roster.js": "./roster.js?dd=17",
+    "./guide.js": "./guide.js?dd=17",
+    "./collection.js": "./collection.js?dd=17",
+    "./business.js": "./business.js?dd=17",
+    "./engineering.js": "./engineering.js?dd=17",
+    "./world.js": "./world.js?dd=17",
+    "./modes.js": "./modes.js?dd=17",
+    "./dyno.js": "./dyno.js?dd=17",
+    "./phone.js": "./phone.js?dd=17",
+    "./listen.js": "./listen.js?dd=17",
+    "./exhaust.js": "./exhaust.js?dd=17",
+    "./engine.js": "./engine.js?dd=17",
+    "./battle.js": "./battle.js?dd=17",
+    "./meet.js": "./meet.js?dd=17",
+    "./carpark.js": "./carpark.js?dd=17",
+    "./crowd.js": "./crowd.js?dd=17",
+    "./inspection.js": "./inspection.js?dd=17",
+    "./software.js": "./software.js?dd=17",
+    "./studio.js": "./studio.js?dd=17",
+    "./vantage.js": "./vantage.js?dd=17",
+    "./three.js": "./three.js?dd=17",
+    "./models.js": "./models.js?dd=17",
+    "./career.js": "./career.js?dd=17",
+    "./showroom.js": "./showroom.js?dd=17",
+    "./physics.js": "./physics.js?dd=17",
+    "./settings.js": "./settings.js?dd=17",
+    "./custom.js": "./custom.js?dd=17",
+    "./menu.js": "./menu.js?dd=17",
+    "./coachwork.js": "./coachwork.js?dd=17",
+    "./british.js": "./british.js?dd=17",
+    "./sport.js": "./sport.js?dd=17",
+    "./sculpt.js": "./sculpt.js?dd=17"
   }
 }
     </script>
@@ -2924,7 +2925,7 @@
           France: "🇫🇷",
           UK: "🇬🇧",
         };
-        const cityEntry=new URLSearchParams(location.search).get("career")?.match(/^(13|14|15|16)$/);
+        const cityEntry=new URLSearchParams(location.search).get("career")?.match(/^(13|14|15|16|17)$/);
         const lastTest = history.state?.revlineStarter;
         let starter = starters.includes(lastTest) ? lastTest : starters[0],
           dealerCountry = "All",
@@ -3931,14 +3932,38 @@
           window.scrollTo(0,0);
           const ids=["350z","tt","celica"].filter(id=>id!==S.carId).slice(0,2);
           const builds=[config(null,"meet",S.carId,S),...ids.map(id=>{
-            const other=newBuild(id);other.paint.body="#e4e9ee";
+            const other=newBuild(id);
+            other.paint.body=id===ids[0]?"#92c9ef":"#edc3d4";
+            other.parts.engine=id===ids[0]?2:4;
+            other.parts.system=id===ids[0]?1:2;
             return config(null,"meet",id,other)
           })];
           startMeet({host:$("#app"),builds,name,style:styleScore(S,newBuild(S.carId)),tier:Math.max(0,S.tier-1),
-            onReady(){S.invite=null;S.meets++;save()},
+            catalogue:parts, inventory:S,
+            onReady(gift){
+              S.invite=null;
+              S.meets++;
+              if(gift && !demo && bridge)
+                bridge.ctx.log("C2 Performance gifted "+gift.name+" for your "+getCar(S.carId)[2]+".");
+              save();
+            },
             pay(amount){S.cash+=amount;save()},
             finish(win,score){S.meetBest=Math.max(S.meetBest,score);if(win){S.meetWins++;S.meetBoost=true}save()},
-            leave(){tab="garage";notice=S.meetBoost?"Crowd boost ready · +5% drive force on your next run.":"";render();window.scrollTo(0,0)}
+            leave(gift,viewGift){
+              tab="garage";
+              notice=S.meetBoost?"Crowd boost ready · +5% next race":"";
+              if(gift){
+                if(viewGift){
+                  sub=gift.group;
+                  selected=gift.key;
+                  inspect=true;
+                  expanded=compareBuild=false;
+                  preview={type:"part",key:gift.key,value:gift.value};
+                }else notice="Gift received · "+gift.name+(notice?" · "+notice:"");
+              }
+              render();
+              window.scrollTo(0,0);
+            }
           })
         }
         function garage() {
@@ -4386,7 +4411,7 @@
             return;
           }
           if (d.careerhome) {
-            location.assign("./?career=16");
+            location.assign("./?career=17");
             return;
           }
           if (d.browse) {

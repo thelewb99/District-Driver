@@ -691,3 +691,67 @@ button.primary,
   max-width: 44px;
   min-width: 0;
 }
+
+/* The three bays stay in the same order as the cars in the front camera. */
+#app .hypeTitle, #app .meetActions, #app .sponsorGift {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+#app .hypeTitle {
+  font-size:11px; color:#b8b9cd; font-weight:700;
+  letter-spacing:.11em; text-transform:uppercase; margin-bottom:7px;
+}
+#hypeLead {color:#fff;letter-spacing:.02em;text-align:right}
+#app .board {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#app .hypeLane {
+  --lane:#50d7ff; --wash:#102331;
+  background:var(--wash); padding:7px 6px; border:1px solid transparent;
+  border-radius:10px; position:relative; font-variant-numeric:tabular-nums;
+}
+#app .hypeLane:nth-child(2) {--lane:#ff5267;--wash:#351820}
+#app .hypeLane:nth-child(3) {--lane:#ff85ce;--wash:#2b192e}
+#app .hypeLane.leading {border-color:var(--lane)}
+.hypeTag {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--lane)}
+#app .hypeLane strong {font-size:19px;line-height:1.35}
+#app .hypeRail {height:6px;overflow:hidden;border-radius:4px;background:#ffffff24;margin:3px 2px}
+.hypeRail i {display:block;height:100%;background:var(--lane);transform-origin:left}
+.bayRPM {display:block;color:#acb0c4;font-size:10px;line-height:1.4}
+.onGas .bayRPM {color:white;font-weight:700}
+#app .meetActions {margin-top:9px}
+#app .meetActions button {margin:0;flex:1;min-width:0;min-height:44px;padding:9px 2px;font-size:13px}
+#app #viewGift {border-radius:10px;font-weight:700;background:#37222a;color:#fff;border:1px solid #fa5469}
+#app .sponsorGift {
+  position:absolute;top:7px;left:50%;transform:translateX(-50%);width:min(95%,415px);
+  background:linear-gradient(108deg,#2b1526fa,#11131df7 65%);padding:9px 12px;
+  color:white;box-shadow:0 5px 16px #03030c53;border:1px solid #834055;
+  border-left:3px solid #ff435e;border-radius:10px;pointer-events:none;
+}
+.sponsorGift small,.sponsorGift b,.sponsorGift span {display:block;line-height:1.35}
+.sponsorGift small {text-transform:uppercase;font-size:10px;letter-spacing:.075em;color:#ff99aa;font-weight:700}
+.sponsorGift b {font-size:14px}
+.sponsorGift span {font-size:11px;color:#d5d1dd}
+.sponsorGift strong {font:italic 700 23px var(--display);text-transform:uppercase}
+@media(prefers-reduced-motion:no-preference) {
+  .hypeRail i {transition:transform 90ms linear}
+  .sponsorGift {animation:meetArrival .4s ease-out both}
+  @keyframes meetArrival {from {opacity:0;transform:translate(-50%,-16px)}}
+}
+@media(max-height:730px),(orientation:landscape) and (max-height:560px) {
+  #app .meetBody {padding:7px 8px}
+  #app .hypeLane {padding:4px 2px}
+  #app .hypeLane strong {font-size:15px}
+  #app .meetLine {margin:6px 0}
+  #app .meetActions {margin-top:5px}
+  #app #call {font-size:12px;margin:4px 0;min-height:1.45em}
+  #app .sponsorGift {padding:5px 8px;top:4px}
+  .sponsorGift b {font-size:12px}
+  .sponsorGift span,.sponsorGift small {font-size:10px}
+}
+
+@media(min-width:700px) and (min-height:561px) {
+  #app .meetView canvas {width:min(100%,max(260px,calc((100dvh - 492px)*1.62)))}
+}
+@media(orientation:portrait) and (min-height:731px) and (max-height:800px) {
+  #app .meetLine {margin:8px 0}
+  #app .meetBody {padding:10px 12px}
+  #app .meetView canvas {max-height:calc(100dvh - 485px - env(safe-area-inset-top) - var(--btm))}
+}

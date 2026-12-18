@@ -2,7 +2,7 @@ import * as T from "./three.js";
 
 // Each fan has a small articulated rig. All visible rigs write into shared
 // buffers by fabric/skin tone, so even a full meet costs only a few draw calls.
-export function addCrowd(scene) {
+export function addCrowd(scene, sponsor = false) {
   const groups = new Map(),
     rigs = [],
     poses = new T.Group();
@@ -31,6 +31,8 @@ export function addCrowd(scene) {
     [3.5, -3.05],
     [-3.45, -2.97],
   ];
+  // First in the batch so this guest walks in independently of fan score.
+  if (sponsor) places.unshift([1.04, 3.36]);
   const joint = (parent, x, y, z) => {
     const g = new T.Group();
     g.position.set(x, y, z);
@@ -82,13 +84,15 @@ export function addCrowd(scene) {
       ],
       4,
     );
-  for (const [i, [x, z]] of places.entries()) {
+  for (const [index, [x, z]] of places.entries()) {
+    const rep = sponsor && index === 0;
+    const i = rep ? 17 : index - Number(sponsor);
     const scale = 0.911 + ((i * 13) % 9) * 0.018,
-      coat = jackets[(i * 3 + Math.floor(i / 7) * 4) % 7],
+      coat = rep ? 0xef193c : jackets[(i * 3 + Math.floor(i / 7) * 4) % 7],
       face = skin[(i + 1) % 4];
     const jeans = [denim, ink, grey, denim, ink][i % 5],
       hat = i % 4,
-      filming = i % 3 === 0 || i === 5 || i === 7;
+      filming = !rep && (i % 3 === 0 || i === 5 || i === 7);
     const root = joint(poses, x, 0, z),
       hip = joint(root, 0, 0.89, 0);
     root.scale.setScalar(scale);
@@ -193,7 +197,16 @@ export function addCrowd(scene) {
         [0.223, 0.087, 0.066],
       ]);
     }
-    if (i % 2 === 1) {
+    if (rep) {
+      // Contrasting pit jacket, race stripes, lanyard and a sponsor pass.
+      for (const side of [-1,1]) {
+        patch(torso, white, 0, 0.35, side * 0.143, 0.44, 0.064, 0.024);
+        patch(torso, ink, 0, 0.29, side * 0.147, 0.43, 0.045, 0.028);
+        patch(torso, ink, side * 0.04, 0.41, 0.168, 0.018, 0.26, 0.014);
+      }
+      patch(torso, white, 0, 0.25, 0.174, 0.118, 0.148, 0.018);
+      patch(torso, coat, 0, 0.273, 0.187, 0.091, 0.045, 0.012);
+    } else if (i % 2 === 1) {
       patch(torso, ink, 0, 0.209, 0.151, 0.013, 0.484, 0.013);
       patch(torso, white, 0.107, 0.365, 0.139, 0.085, 0.025, 0.012);
     } else {
@@ -349,9 +362,11 @@ export function addCrowd(scene) {
     energy +=
       (Math.min(1, Math.max(0, rev)) - energy) * (1 - Math.exp(-dt * 5));
 
-    const count = Math.min(rigs.length, Math.max(0, Math.floor(headcount)));
+    const count = t < 3.6 ? 0 : Math.min(rigs.length,
+      Math.max(0, Math.floor(headcount)) + Number(sponsor));
     for (let i = 0; i < count; i++) {
       const { root, hip, torso, neck, arms, legs, x, z } = rigs[i];
+      const rep = sponsor && i === 0;
       arrivals[i] ??= Math.max(3.6, t);
       const time = Math.max(0, t - arrivals[i]);
       const front = z > 2;
@@ -360,7 +375,7 @@ export function addCrowd(scene) {
         0,
         Math.min(
           1,
-          (time - 0.068 * (i % 7)) / (z > 0 ? 1.54 : 1.2 + 0.09 * (i % 4)),
+          (time - 0.068 * (i % 7)) / (rep ? 2.15 : z > 0 ? 1.54 : 1.2 + 0.09 * (i % 4)),
         ),
       );
       const walk = 1 - u * u * (3 - 2 * u),
@@ -369,13 +384,13 @@ export function addCrowd(scene) {
       const aisle = !front && z > -2;
       // Cars occupy x=0 and ±2.65. Enter through the two open aisles
       // and the space behind the line, staying inside the rear wall.
-      const startZ = front ? z + 0.24 : aisle ? (z > 0 ? -2.42 : -3.62) : -4.44;
+      const startZ = rep ? 4.62 : front ? z + 0.24 : aisle ? (z > 0 ? -2.42 : -3.62) : -4.44;
       const startX = front
         ? x + Math.sign(x) * 3.4
         : aisle
           ? x
           : x + Math.sign(x) * 0.68;
-      const surge = energy * (1 - walk);
+      const surge = rep ? 0 : energy * (1 - walk);
       root.position.set(
         x + walk * (startX - x) - (front ? 0.26 * Math.sign(x) * surge : 0),
         0,
@@ -384,6 +399,7 @@ export function addCrowd(scene) {
       root.rotation.y = front
         ? -Math.sign(x) * (Math.PI / 2 + (0.58 + 0.16 * surge) * (1 - walk))
         : (aisle ? -0.74 * Math.sign(x) : -0.21 * x) * (1 - walk);
+      if (rep) root.rotation.y = -1.92 - 0.52 * (1 - walk);
       hip.position.y =
         0.89 +
         (0.008 + 0.005 * (i % 3) + 0.103 * surge) * bounce +
@@ -415,6 +431,12 @@ export function addCrowd(scene) {
             0.063 * Math.sin(phase));
         elbow.rotation.x =
           -0.34 - (1 - walk) * (phone ? 1.13 : up ? 0.29 : 0.175);
+        if (rep && side === 1) {
+          const wave = (1 - walk) * Math.max(0, Math.min(1, (5.2 - time) * 2));
+          shoulder.rotation.x -= 1.55 * wave;
+          shoulder.rotation.z += (0.45 + 0.21 * Math.sin(time * 8.3)) * wave;
+          elbow.rotation.x -= 0.81 * wave;
+        }
         hand.rotation.x = phone
           ? -Math.PI - shoulder.rotation.x - elbow.rotation.x
           : 0;

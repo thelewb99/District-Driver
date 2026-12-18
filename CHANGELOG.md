@@ -1,3 +1,11 @@
+# Revline 17
+
+[Try a C2 rev battle with a sponsor gift](https://district-driver.onrender.com/meet/?car=mustang&sponsor=17) · [Career](https://district-driver.onrender.com/?career=17)
+
+- C2 now has darker concrete, cyan and pink fluorescent lights and violet reflections across the centre bay.
+- Both rivals rev independently. Follow the three live hype meters, RPM readings and leader indicator. The winner earns a 5% boost for the next race.
+- A sponsor may bring one free part to the current car. Common gifts start at 35% per visit and the rarest drops have a 0.25% chance. Preview the part before fitting it for free.
+
 # Revline 16
 
 [Compare exhausts](https://district-driver.onrender.com/meet/?car=mustang&sound=16) · [Starter showroom](https://district-driver.onrender.com/?showroom=16) · [Career](https://district-driver.onrender.com/?career=16)

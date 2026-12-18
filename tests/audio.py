@@ -202,6 +202,40 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     }""")
     for car, values in race.items():
         print(car, "peak, limiter ratio, shift, power, coast, ignitions", [round(x, 3) for x in values])
+    # Isolate the two parked cars, then mix all three engines at high load.
+    # A silent, reversed or unpanned rival must fail even if the player sounds right.
+    levels=page.evaluate("""async () => {
+      const {engineSpec,battleMix}=await import('/engine.js');
+      const sr=44100, results=[];
+      const rivals=["350z","tt"].map(id=>engineSpec({id,mods:{engine:3,system:2}}));
+      const player=engineSpec({id:"mustang",mods:{engine:4,system:2}});
+      for (const mode of [0,1,2]) {
+        const ctx=new OfflineAudioContext(2,sr,sr);
+        const voice=battleMix(ctx,player,{rivals});
+        if(mode===2) voice.update(player.limit*.96,.95,true,false,false);
+        for (let side=0;side<2;side++) {
+          if(mode===2 || mode===side)
+            voice.rival(side,{rpm:rivals[side].limit*.94,rev:.93,cut:false},true,mode===2 ? .95 : 0);
+        }
+        const sound=await ctx.startRendering();
+        let peak=0;
+        const rms=[0,1].map(ch=>{
+          const channel=sound.getChannelData(ch);
+          let ss=0;
+          for(const sample of channel) {
+            peak=Math.max(peak,Math.abs(sample));
+            ss+=sample*sample;
+          }
+          return Math.sqrt(ss/sr);
+        });
+        if (!(peak>0 && peak<.94 && Math.max(...rms)>.002) ||
+            (mode<2 && !(rms[mode]>rms[1-mode]*1.8)))
+          throw Error("C2 stereo mix "+[mode,...rms,peak]);
+        results.push([...rms,peak]);
+      }
+      return results;
+    }""")
+    print("C2 left, right and all engines (L/R RMS, peak)",levels)
     browser.close()
     server.shutdown()
     print('Passed vehicle voices, engine families, limiter physics, race lifecycle and settings')

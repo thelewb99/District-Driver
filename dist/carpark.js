@@ -72,7 +72,7 @@ export function carpark(scene) {
     1536,
     1536,
     (g, w, h) => {
-      fill(g, "#56585d", 0, 0, w, h);
+      fill(g, "#191e2e", 0, 0, w, h);
       g.save();
       g.translate(w / 2, h / 2);
       g.scale(64, 64);
@@ -80,16 +80,24 @@ export function carpark(scene) {
         fill(g, "#11151865", -12, z - 0.31, 24, 0.014);
       for (let x = -10; x <= 10; x += 4)
         fill(g, "#19191852", x, -12, 0.016, 24);
-      fill(g, "#356758", -12, 2.98, 24, 1.27);
-      for (let z of [2.98, 4.25]) fill(g, "#cfd5c9", -12, z, 24, 0.064);
+      fill(g, "#25243e", -12, 2.98, 24, 1.27);
+      for (let z of [2.98, 4.25]) fill(g, "#747393", -12, z, 24, 0.064);
       for (let x = -11.925; x < 12; x += 2.65) {
-        fill(g, "#dfded8", x - 0.045, -4.8, 0.09, 7.51);
-        fill(g, "#d8d6d0", x - 0.225, 2.65, 0.45, 0.078);
+        fill(g, "#7d819c", x - 0.045, -4.8, 0.09, 7.51);
+        fill(g, "#959bb0", x - 0.225, 2.65, 0.45, 0.078);
       }
-      for (let z of [-3.8, 2.14, 5.6]) {
-        for (let x of [-6, 0, 6]) {
-          glow(g, x, z, 5, 3.5, "#e2f1f864");
-          glow(g, x, z, 2, 0.48, "#d7ecff2b");
+      // Long broken streaks across the scuffed concrete, aligned with the
+      // blue and pink luminaires. Painted into the map once for mobile.
+      for (const x of [-6, -3, 0, 3, 6]) {
+        const colour = x < 0 ? "#00aaff" : x > 0 ? "#ff176f" : "#9d91ff";
+        for (const z of [-3.8, -0.8, 2.5, 6]) {
+          glow(g, x, z, 3.2, 4.4, colour + "47");
+          glow(g, x, z, 1.32, 1.8, colour + "4c");
+          glow(g, x, z, 1.6, 0.29, colour + "50");
+        }
+        for (let i = 0; i < 550; i++) {
+          const u = (noise() + noise() - 1) * 1.57;
+          fill(g, colour + "30", x + u, noise() * 13 - 5, noise() * 0.24, 0.023);
         }
       }
       for (let x of [-4.33, 4.33]) glow(g, x, -0.6, 1.26, 1.83, "#12151ceb");
@@ -118,26 +126,29 @@ export function carpark(scene) {
       1536,
       320,
       (g, w, h) => {
-        fill(g, "#838684", 0, 0, w, h);
-        fill(g, "#363a40", 0, 248, w, 72);
-        fill(g, "#b59846", 0, 239, w, 9);
+        fill(g, "#272939", 0, 0, w, h);
+        fill(g, "#111321", 0, 248, w, 72);
+        fill(g, "#615067", 0, 239, w, 9);
         for (let x = 0; x < w; x += 148) {
           fill(g, "#131a2066", x, 0, 2, h);
           fill(g, "#ffffff44", x + 2, 0, 1, h);
           for (const y of [40, 141, 201])
             for (const dx of [18, 130]) fill(g, "#30333793", x + dx, y, 4, 4);
         }
-        for (let x = 66; x < w; x += 234) {
-          glow(g, x, 80, 159, 220, "#f2ffffa8");
-          fill(g, "#1d2025", x - 69, 45, 138, 9);
-          fill(g, "#ffffff", x - 68, 53, 136, 5);
-          glow(g, x, 54, 108, 32, "#ffffff98");
+        for (let x = 78; x < w; x += 230) {
+          const hue = x < 700 ? "#0085ff" : x > 840 ? "#ff126c" : "#a75fff";
+          glow(g, x, 112, 198, 245, hue + "9a");
+          fill(g, "#0b0b18", x - 85, 92, 170, 12);
+          glow(g, x, 103, 154, 60, hue + "ff");
+          glow(g, x, 103, 120, 13, hue + "fc");
+          fill(g, hue, x - 83, 99, 166, 8);
+          fill(g, "#ffffff", x - 81, 101, 162, 4);
         }
         grime(g, w, h);
         const fade = g.createLinearGradient(0, 0, 0, h);
-        fade.addColorStop(0, "#0b0a08e6");
-        fade.addColorStop(0.49, "#3127203d");
-        fade.addColorStop(0.79, "#3127205b");
+        fade.addColorStop(0, "#070815c0");
+        fade.addColorStop(0.31, "#14133114");
+        fade.addColorStop(0.79, "#17133377");
         fade.addColorStop(1, "#151315ce");
         fill(g, fade, 0, 0, w, h);
       },
@@ -148,10 +159,10 @@ export function carpark(scene) {
     144,
     768,
     (g, w, h) => {
-      fill(g, "#8b8d8c", 0, 0, w, h);
-      fill(g, "#1f559f", 0, 155, w, 245);
-      fill(g, "#e8e7d9", 0, 401, w, 6);
-      fill(g, "#3e4140", 0, 693, w, 75);
+      fill(g, "#333447", 0, 0, w, h);
+      fill(g, "#1a376c", 0, 155, w, 245);
+      fill(g, "#989fc1", 0, 401, w, 6);
+      fill(g, "#1a1924", 0, 693, w, 75);
       for (const x of [0, 121]) {
         fill(g, "#161a1e", x, 438, 23, 249);
         for (let y = 447; y < 678; y += 56) {
@@ -159,14 +170,14 @@ export function carpark(scene) {
           g.moveTo(x, y);
           g.lineTo(x + 23, y + 21);
           g.lineWidth = 22;
-          g.strokeStyle = "#e2ae42";
+          g.strokeStyle = "#966055";
           g.stroke();
         }
       }
       label(g, "C", 8, 312, 104, "#f2f7fa");
       label(g, "2", 86, 322, 79, "#f2f7fa");
       grime(g, w, h);
-      glow(g, 0, 212, 134, 318, "#edffff39");
+      glow(g, 0, 212, 134, 318, "#748fff50");
       fill(g, "#eaefff44", 0, 0, 6, h);
       fill(g, "#00030b77", w - 10, 0, 10, h);
     },
@@ -179,12 +190,12 @@ export function carpark(scene) {
     128,
     (g, w, h) => {
       const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#161719");
-      grad.addColorStop(0.76, "#494948");
-      grad.addColorStop(0.95, "#5b5b59");
-      grad.addColorStop(1, "#262729");
+      grad.addColorStop(0, "#0b0c14");
+      grad.addColorStop(0.76, "#25293c");
+      grad.addColorStop(0.95, "#373956");
+      grad.addColorStop(1, "#131523");
       fill(g, grad, 0, 0, w, h);
-      glow(g, 142, 62, 108, 97, "#e5eef533");
+      glow(g, 142, 62, 108, 97, "#986cff29");
     },
     9,
   );
@@ -192,18 +203,29 @@ export function carpark(scene) {
     512,
     64,
     (g, w, h) => {
-      fill(g, "#373737", 0, 0, w, h);
-      for (let i = 0; i < 7; i++) glow(g, 26 + i * 77, 68, 42, 66, "#d9dedb50");
+      fill(g, "#161827", 0, 0, w, h);
+      for (let i = 0; i < 7; i++) glow(g, 26 + i * 77, 68, 42, 66, "#817dba43");
     },
     14,
   );
-  const cement = flat(0x656461),
-    dark = flat(0x282929),
-    steel = flat(0x54595b),
-    red = flat(0x6c312c);
-  const white = flat(0xffffff),
-    bright = flat(0xcbd4d8),
-    silver = flat(0x696e70);
+  const cement = flat(0x33354a),
+    dark = flat(0x121422),
+    steel = flat(0x34374d),
+    red = flat(0x55213b);
+  const silver = flat(0x404368);
+  const tubes = [
+    ["#008fff", 0x9cf4ff], ["#884cff", 0xe2dbff], ["#ff117b", 0xffcade],
+  ].map(([colour, core]) => {
+    const halo = drawMap(256, 64, (g) => {
+      glow(g, 128, 32, 128, 32, colour + "82");
+      glow(g, 128, 32, 114, 14, colour + "ec");
+      glow(g, 128, 32, 110, 6, colour + "ff");
+    });
+    halo.transparent = true;
+    halo.depthWrite = false;
+    halo.blending = T.AdditiveBlending;
+    return { core: flat(core), edge: flat(colour), halo };
+  });
   function face(mat, a, b, c, d) {
     if (!batches.has(mat)) batches.set(mat, { p: [], uv: [], ix: [] });
     const { p, uv, ix } = batches.get(mat);
@@ -278,9 +300,12 @@ export function carpark(scene) {
       block(dark, x, 3.025, z, 2.222, 0.089, 0.255);
       for (const s of [-1, 1])
         block(steel, x + s * 0.811, 3.19, z, 0.031, 0.292, 0.029);
+      const { core, edge, halo } = tubes[1 + Math.sign(x)];
+      face(halo, [x-1.65,2.57,z+0.15], [x+1.65,2.57,z+0.15],
+        [x+1.65,3.33,z+0.15], [x-1.65,3.33,z+0.15]);
       for (const off of [-0.058, 0.058]) {
-        block(bright, x, 2.975, z + off, 2.2, 0.052, 0.052);
-        block(white, x, 2.968, z + off, 2.15, 0.049, 0.056);
+        block(edge, x, 2.975, z + off, 2.2, 0.052, 0.052);
+        block(core, x, 2.968, z + off, 2.15, 0.049, 0.056);
       }
     }
   }

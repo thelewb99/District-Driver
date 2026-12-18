@@ -515,6 +515,7 @@ export function createVoice(
     preview = false,
     weather = "dry",
     flash = () => {},
+    destination = ctx.destination,
   } = {},
 ) {
   const bus = ctx.createGain(),
@@ -541,7 +542,7 @@ export function createVoice(
   const ceiling = ctx.createWaveShaper();
   ceiling.curve = safetyCurve;
   master.connect(ceiling);
-  ceiling.connect(ctx.destination);
+  ceiling.connect(destination);
   master.gain.value = 0;
   const filter = (type, f, q = 0.8) => {
     const b = ctx.createBiquadFilter();
@@ -1066,6 +1067,38 @@ export function createVoice(
   return { update, lift, start, countdown, failure };
 }
 
+// Share the mobile audio context and one final peak limiter across all bays.
+// The main car stays centred. Both rivals duck when the player opens up.
+export function battleMix(ctx, spec, options) {
+  const output = ctx.createWaveShaper();
+  output.curve = safetyCurve;
+  output.connect(ctx.destination);
+  const main = createVoice(ctx, spec, Math.random, { ...options, destination: output });
+  const neighbours = options.rivals.map((other, side) => {
+    const level = ctx.createGain();
+    level.gain.value = 0;
+    if (ctx.createStereoPanner) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = side ? 0.74 : -0.74;
+      level.connect(pan);
+      pan.connect(output);
+    } else level.connect(output);
+    const voice = createVoice(ctx, other, Math.random, {
+      preview: true, destination: level,
+    });
+    return { level, voice };
+  });
+  return {
+    ...main,
+    rival(side, drive, pressed, playerRev) {
+      const { level, voice } = neighbours[side];
+      level.gain.setTargetAtTime(0.41 - 0.23 * playerRev, ctx.currentTime, 0.065);
+      voice.update(drive.rpm, drive.rev, pressed, drive.cut, false);
+    },
+    rivalLift(side, rev) { neighbours[side].voice.lift(rev); },
+  };
+}
+
 // One short-lived graph per active race or meet. Resume is called from the
 // initiating gesture for Safari, before any asynchronous model load.
 export function meetAudio(spec, options = {}) {
@@ -1085,7 +1118,9 @@ export function meetAudio(spec, options = {}) {
           stopUi();
           context = new (window.AudioContext || window.webkitAudioContext)();
           if (context.state !== "running") context.resume().catch(() => {});
-          voice = createVoice(context, spec, Math.random, options);
+          voice = options.rivals?.length
+            ? battleMix(context, spec, options)
+            : createVoice(context, spec, Math.random, options);
           voice.start();
         } else if (needsResume || context.state !== "running") {
           // A rapid mute/unmute may have a suspend queued even though
@@ -1113,6 +1148,12 @@ export function meetAudio(spec, options = {}) {
     },
     update(...args) {
       if (!paused) voice?.update(...args);
+    },
+    rival(...args) {
+      if (!paused) voice?.rival(...args);
+    },
+    rivalLift(...args) {
+      if (!paused) voice?.rivalLift(...args);
     },
     lift(rev) {
       return paused ? 0 : voice?.lift(rev) || 0;
