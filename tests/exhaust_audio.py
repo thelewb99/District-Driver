@@ -13,7 +13,9 @@ class Quiet(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+    # Both Chromium and WebKit support suspending offline renders mid-pull.
+    browser = (pw.webkit.launch() if os.getenv("ENGINE") == "webkit"
+               else pw.chromium.launch(executable_path=os.getenv("CHROMIUM")))
     page = browser.new_page()
     page.goto(f"http://127.0.0.1:{server.server_port}/engine.js")
     results = page.evaluate("""async () => {
@@ -61,6 +63,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
           }
           samples.push(pcm);
         }
+        if (!(rms(samples[2])>rms(samples[0])*1.06))
+          throw Error('Straight pipe no louder than stock '+id);
         results.push([id,rows[fitted[1]].name,...samples.map(x=>rms(x).toFixed(4))]);
       }
       await sample('mustang',2,true,true);

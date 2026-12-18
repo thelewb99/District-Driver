@@ -1,4 +1,4 @@
-"""Exercise actual stock, race and EV Web Audio graphs in offline Chromium."""
+"""Exercise actual stock, race and EV Web Audio graphs in offline Chromium or WebKit."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +13,9 @@ class Quiet(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+    # Both Chromium and WebKit support suspending offline renders mid-pull.
+    browser = (pw.webkit.launch() if os.getenv("ENGINE") == "webkit"
+               else pw.chromium.launch(executable_path=os.getenv("CHROMIUM")))
     page = browser.new_page()
     page.goto(f"http://127.0.0.1:{server.server_port}/engine.js")
     test = """async id => {
@@ -92,6 +94,59 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       await new Promise(resolve=>setTimeout(resolve,100));
       if(contexts.length!==1||contexts[0].state!=='closed')throw Error('Race audio leak');
     }""")
+    # At 3,000 rpm a complete four-stroke cycle takes 40 ms. Measure
+    # harmonics after a 400 ms settling time over ten complete cycles.
+    orders = page.evaluate("""async () => {
+      const {engineSpec,createVoice,setVolume}=await import('/engine.js');
+      setVolume("ambience",0);
+      const sr=48000;
+      async function render(id,mods={}) {
+        const ctx=new OfflineAudioContext(2,sr*.8,sr);
+        const spec=engineSpec({id,mods});
+        const original=Math.random;
+        let seed=381919,voice;
+        try {
+          Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+          voice=createVoice(ctx,spec,()=>.4,{preview:true});
+        } finally { Math.random=original; }
+        voice.update(3000,(3000-spec.idle)/(spec.limit-spec.idle),true,false,false);
+        const pcm=await ctx.startRendering();
+        const [l,r]=[0,1].map(i=>pcm.getChannelData(i).subarray(sr*.4));
+        if (![l,r].every(d=>d.every(x=>Math.abs(x)<1))) throw Error("Invalid sample "+id);
+        const mono=l.map((x,i)=>(x+r[i])*.5);
+        const energy=mono.reduce((a,x)=>a+x*x,0);
+        if (!(energy>1)) throw Error("Silent mono mix "+id);
+        // RMS of the band of interest divided by overall RMS.
+        function order(hz) {
+          let re=0,im=0;
+          const w=2*Math.PI*hz/sr;
+          for(let i=0;i<mono.length;i++) {
+            re+=mono[i]*Math.cos(w*i);
+            im+=mono[i]*Math.sin(w*i);
+          }
+          return Math.hypot(re,im)*Math.sqrt(2/(energy*mono.length));
+        }
+        return [75,100,125,150,175,200,225,275,870].map(order);
+      }
+      const ids=['mustang','camaro','mini','xk8','350z','e46','F4','m3'];
+      const rows={};
+      for (const id of ids) rows[id]=await render(id);
+      const swapped=await render('mustang',{swap:'jz'});
+      const blower=await render('mustang',{compressor:2});
+      // Even firing I4/I6, uneven boxer collectors and cross-plane V8s
+      // should remain distinguishable after normalising and summing to mono.
+      if(!(rows.mini[1]>.2 && rows.e46[3]>.45 && swapped[3]>.4))
+        throw Error("Lost inline firing order or donor sound");
+      if(!(rows.F4[4]>rows.mini[4]+.15 && rows['350z'][6]>rows.e46[6]+.06))
+        throw Error("Lost boxer or V6 collector character");
+      if(!(rows.mustang[2]>.22 && rows.camaro[7]>rows.xk8[7]+.1
+          && rows.m3[5]>rows.camaro[5]+.06))
+        throw Error("V8 profiles too similar");
+      if (!(blower[8]>rows.mustang[8]+.02)) throw Error("Missing shaft whine");
+      return { ...rows, swapped, blower };
+    }""")
+    for car, values in orders.items():
+        print(car, "normalised engine harmonics", [round(x, 3) for x in values])
     browser.close()
     server.shutdown()
     print('Passed vehicle voices, engine families, limiter physics, race lifecycle and settings')
