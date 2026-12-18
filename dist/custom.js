@@ -331,7 +331,10 @@ function project({ T, body, cache, L, W, height, axles }, kind, index) {
       const t = side ? 0.5 - (y - centreY) / band : 0.5;
       const out = pos.length / 3;
       uv.push(u, t);
-      point.addScaledVector(normal, decal ? 0.0028 : 0.0015);
+      // Mirrored panels can have inward normals on one door. Double-sided
+      // shading handles winding, but the vinyl must always sit outside it.
+      const outward = side && normal.x * x < 0 ? -1 : 1;
+      point.addScaledVector(normal, outward * (decal ? 0.0028 : 0.0015));
       pos.push(point.x, point.y, point.z);
       normals.push(normal.x, normal.y, normal.z);
       local[v] = out;

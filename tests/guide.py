@@ -31,7 +31,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     def save():
         return page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
 
-    page.goto(f"http://127.0.0.1:{srv.server_port}/?dev=1&career=14")
+    page.goto(f"http://127.0.0.1:{srv.server_port}/?dev=1&career=15")
     page.wait_for_selector("[data-choice]")
     assert page.title().startswith("Revline")
     logo = page.locator(".brand")
@@ -75,6 +75,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     assert page.locator("[data-guide][aria-disabled=true]").count() == 0
     tap("[data-guide=dyno]")
     page.wait_for_selector("[data-tutorial=dyno]")
+    # Verify the rig has loaded before replacing the save and reloading.
+    page.wait_for_selector(".dyRig canvas")
     page.evaluate("""ids => {
         const s=JSON.parse(localStorage.dragDistrictV2);
         delete s.city.guide;

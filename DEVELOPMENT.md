@@ -14,6 +14,13 @@
 
 For the release package run `sh prepare-render.sh` followed by `git diff --exit-code -- dist` and `python tests/garage_views.py`. The gallery test reaches retired cars through direct review links because the selector only lists the current range.
 
+### Release verification
+
+- The [initial build](https://github.com/thelewb99/District-Driver/actions/runs/50255584858) passed all workflow checks. Render published commit `8fd3232` on 18 December 2026. The live career showed all nine choices. The public trial loaded the four revised cars, and fitting the six Jaguar parts left £71,655 of the £75,000 test budget.
+- The desktop race and meet flow passed 17 screens each in Chromium and Firefox. Firefox needed an audio output in the headless runner. The garage test verified all six views and night mode for 11 vehicles in the packaged trial.
+- A WebKit reload during a 350Z download cancelled the old request. Reopening the dyno after a delayed download worked on screen changes, immediate refresh and normal reload. The guide test now checks the displayed car before replacing the save.
+- The broader workshop checks caught a decal hidden behind a door panel of the XK8. Version 15.1 projects side graphics towards the outside of mirrored panels. Run `python tests/customisation.py` to check all 18 workshop close-ups on each revised body and the RCZ, followed by racing and meet views.
+
 ## Revline 14 · development/finish14
 
 [Career entry](https://district-driver.onrender.com/?career=14) · [Mustang GT meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Roster and player guide](README.md#cars-and-saves)

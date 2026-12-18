@@ -2,6 +2,10 @@
 
 [Career](https://district-driver.onrender.com/?career=15) · [Unsaved garage](https://district-driver.onrender.com/meet/?car=mustang&review=15) · [Underground meet](https://district-driver.onrender.com/meet/?car=camaro&v=15)
 
+### 15.1
+
+- Fixed side stripes and door decals disappearing behind mirrored body panels. The workshop test now checks each revised car for visible changes across all 18 close-ups.
+
 ## Garage
 
 - Rebuilt the Mustang GT, Camaro Z28, MINI Coupé and XK8. Check the Mustang’s fenders and lights, the Camaro’s roof and hatch, the MINI’s visor and the Jaguar’s bonnet and rear haunches.
