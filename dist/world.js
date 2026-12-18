@@ -551,7 +551,21 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
       boss || pink
         ? d.carId
         : grid[(i * 3 + n + (c.sportStart ? 1 : 0)) % grid.length];
-    const repeated = !!c.records[id]?.wins;
+    // Older careers can retain the district title without a race record.
+    const priorWins = c.records[id]?.wins || (boss && c.bosses[i] ? 1 : 0),
+      repeated = !!priorWins;
+    // Backload the big purses so the easy middle slots don't pay almost
+    // as much as clearing the district. Retain each region's pay range.
+    const reward = boss
+      ? d.low * 10
+      : pink
+        ? 0
+        : Math.round(d.low + (d.high - d.low) * (i < 3 ? base : base ** 1.45));
+    // A fourth or later replay can pay as little as 0.5 × 0.25. Limit
+    // the stake to 90% of the smallest purse so a win covers its entry.
+    const replay = replayMultiplier({ repeated, priorWins, boss }),
+      entry = d.low * (n > 8 ? 0.32 : 0.14),
+      maxEntry = reward * replay * 0.5 * 0.9;
     const w = boss
       ? ["dry", i === 4 ? "cold" : "strip", "dry"][round]
       : i === 4 && n === 8
@@ -571,6 +585,8 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
     }
     if (!locked && pink && !c.bosses[i])
       locked = "Win this district championship first.";
+    if (!locked && pink && c.records[id]?.carClaimed)
+      locked = "Win the district championship again to earn another pink slip.";
     if (!locked && hidden)
       locked = "Discover this race after five different wins here.";
     if (!locked && n > 3 && n < 11 && t.count < Math.floor((n - 2) / 2))
@@ -609,18 +625,14 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
       from,
       to: { 20: 100, 40: 120, 60: 150, 100: 200 }[from] || 0,
       distance,
-      reward: boss
-        ? d.low * 10
-        : pink
-          ? 0
-          : Math.round(d.low + (d.high - d.low) * base),
+      reward,
       fee: boss
         ? round
           ? 0
           : d.fee
         : n < 4 || pink
           ? 0
-          : Math.floor((d.low * (n > 8 ? 0.32 : 0.14)) / 10) * 10,
+          : Math.floor(Math.min(entry, maxEntry) / 10) * 10,
       xp: boss
         ? Math.round((90 + 65 * i) * 15)
         : Math.round((60 + i * 48) * (1 + base * 0.65)),
@@ -635,7 +647,7 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
       cap: n === 10 ? Math.round(d.max * 1.45) : 0,
       noNitrous: n === 9,
       repeated,
-      priorWins: c.records[id]?.wins || 0,
+      priorWins,
     });
   }
   if (champion(c)) result.push(titleRace(ctx, d));
@@ -773,6 +785,11 @@ export function settle(ctx, event, r) {
       win = s.wins === 2;
       delete c.series[d.i];
       m = win ? d.boss + " defeated" : "Series lost. Re-enter to try again.";
+      const slip = c.records["d" + d.i + "-12"];
+      if (win && slip?.carClaimed) {
+        delete slip.carClaimed;
+        lines.push(d.boss + " has put another car on the line.");
+      }
       if (win && !c.bosses[d.i]) {
         c.bosses[d.i] = true;
         c.unlocked = Math.max(c.unlocked, Math.min(7, d.i + 1));
@@ -799,6 +816,11 @@ export function settle(ctx, event, r) {
   if (!win || !complete) return { cash: 0, xp: 0, message: m, lines };
   first = !rec.wins;
   rec.wins++;
+  if (e.mode === "pink") {
+    rec.carClaimed = true;
+    lines.push("Win the championship again to unlock another pink slip.");
+  }
+  const bonusLimit = e.repeated ? 25 : 75;
   let bonus = 0;
   const perk = (test, name, pct) => {
     if (test) {
@@ -825,13 +847,17 @@ export function settle(ctx, event, r) {
     perk(!r.incident, "Clean run", 5);
     perk(pb, "Personal best", 10);
     perk(c.streak % 5 === 0, "Five-win streak", 20);
-    const hp = ctx.stats().hp;
-    perk(hp < e.hp, "Underdog", 25);
-    perk(tierFor(hp, c) < tierFor(e.hp, c), "Lower class", 30);
-    if (bonus > 75) lines.push("Bonuses capped at 75%");
+    // In a bracket the target is the driver's own dial-in. A slower
+    // car has no handicap, so deliberately downgrading earns no bonus.
+    if (e.mode !== "bracket") {
+      const hp = ctx.stats().hp;
+      perk(hp < e.hp, "Underdog", 25);
+      perk(tierFor(hp, c) < tierFor(e.hp, c), "Lower class", 30);
+    }
+    if (bonus > bonusLimit) lines.push("Bonuses capped at " + bonusLimit + "%");
   }
   const previous = rank(c.xp);
-  let cash = Math.round(q.cash * (1 + Math.min(75, bonus) / 100));
+  let cash = Math.round(q.cash * (1 + Math.min(bonusLimit, bonus) / 100));
   const xp = q.xp;
   if (e.tour) {
     const t = c.defence;
@@ -1064,6 +1090,14 @@ export function eventScreen(host, ctx, incoming) {
       : pain
         ? ["power", "Improve power delivery"]
         : ["service", "Check service condition"];
+  const prizeRule = pink
+    ? "One prize car per championship win"
+    : e.repeated
+      ? "Replay pays " + Math.round(q.replay * 100) + "%" +
+        (e.boss ? "" : " · bonuses up to 25%")
+      : e.boss || e.tour
+        ? "Special event"
+        : "First win bonus +15%";
   const recent = c.records[e.id];
   const value = (id) => ctx.getCar(id)?.[5] || 0;
   host.innerHTML = `<section class="ct-page sw-event" style="--zone:${d.color}">
@@ -1103,7 +1137,7 @@ export function eventScreen(host, ctx, incoming) {
  <button class="sw-service" data-advice>${advice[1]} <b>→</b></button>
  <div class="ct-row sw-links"><button data-garage>Garage</button><button data-workshop>Workshop</button><button data-dyno>Dyno</button></div>
  <p>${record(c, e)}${recent?.classes?.[tierFor(hp, c)] ? " · " + classes[tierFor(hp, c)] + " best " + recent.classes[tierFor(hp, c)].toFixed(3) + " s" : ""}</p>
- <p>${e.restriction || "Open class"} · ${e.repeated ? "Replay pays " + Math.round(q.replay * 100) + "%" : e.mode === "pink" || e.boss || e.tour ? "Special event" : "First win bonus +15%"} · ${q.xpRate}× XP</p>
+ <p>${e.restriction || "Open class"} · ${prizeRule} · ${q.xpRate}× XP</p>
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
  <button class="primary" data-world-start ${block ? "disabled" : ""}>${block ? "Entry locked" : pink ? "Review stakes" : e.boss ? "Start round " + (e.round + 1) + (e.fee ? " · " + price(e.fee) : "") : "Start race" + (e.fee ? " · " + price(e.fee) : "")}</button></div>

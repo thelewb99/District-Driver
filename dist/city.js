@@ -476,7 +476,7 @@ export function startCity(api) {
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>
    ${opened.map(([key, , name]) => `<button class="new-menu" data-next="${key}">Unlocked · ${name} →</button>`).join("")}
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
-   <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${e.tour && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
+   <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${(e.tour || e.mode === "pink") && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
    <section class="ct-card"><h3>Race analysis</h3>${list(r.details || [])}</section>
    <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}<button class="secondary" data-next="engineering">Inspect components</button></section></div>`;
     el.onclick = (ev) => {

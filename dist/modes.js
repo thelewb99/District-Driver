@@ -73,8 +73,16 @@ function spec(s) {
 // Title defences take place in each district, but the rivals come back
 // with a top-tier track setup. Keep the visual start and target in sync.
 const rivalTier = (e) => e.opponentTier ?? e.district ?? 0;
-const rivalDelay = (e) =>
-  (e.tour ? 0.72 : e.boss ? 0.42 : 1.1) + Math.max(0, 5 - rivalTier(e)) * 0.12;
+const rivalDelay = (e) => {
+  const tier = rivalTier(e),
+    allowance = Math.max(0, 5 - tier);
+  // Keep the introductory eighth mile forgiving. Later grids reward
+  // reacting to green instead of relying on the automatic limiter shift.
+  if (e.tour) return e.mode === "sprint" ? 0.86 : 0.72;
+  if (e.boss) return (e.mode === "mile" ? 0.56 : 0.42) + allowance * 0.12;
+  if (!tier || e.id === "d0-0") return 1.1 + allowance * 0.12;
+  return e.mode === "sprint" ? 0.66 : 0.62 + allowance * 0.08;
+};
 
 function enemy(e) {
   const rank = rivalTier(e),
@@ -279,7 +287,9 @@ export function forecast(stats, e) {
       target = them.speed * t;
     }
     if (e.mode === "bracket") {
-      target = estimate + 0.45;
+      // A clean launch must not break out of the suggested dial. Allow
+      // a small margin for a reaction quicker than the 280 ms estimate.
+      target = Math.floor((estimate - 0.12) * 10) / 10;
     }
     if (e.mode === "roll" && them.time >= 60) target = 32;
   }
@@ -355,7 +365,7 @@ export function simulation(stats, e, rng = Math.random) {
     actionUntil: 0,
     weather: e.weather || "dry",
     rounds: [],
-    dial: Math.ceil(fc.target * 10) / 10,
+    dial: fc.target,
     judgements: [],
     elapsedStyle: 0,
     decision: null,
@@ -874,7 +884,7 @@ export function simulation(stats, e, rng = Math.random) {
     if (r.reaction === null) return;
     d.assist = r.charge > 0.6 || s.mods?.launch > 0;
     if (d.limiter > 0.34 && d.gear < s.ratios.length && d.shift <= 0) {
-      shiftNow(0.39);
+      shiftNow(0.86);
       r.shifts++;
       r.miss++;
       message("Limiter · auto shift");

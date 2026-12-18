@@ -28,7 +28,19 @@ let renderer,
   views = [],
   generation = 0;
 const camera = new T.PerspectiveCamera(26, 1, 0.05, 50);
-const mainOrbit = { angle: 0.83, elevation: 0.18, zoom: 1 };
+const angles = {
+  front: [0.722, 0.151],
+  rear: [PI - 0.745, 0.15],
+  top: [PI / 2, PI / 2 - 0.002],
+  side: [PI / 2, 0.028],
+  nose: [0, 0.038],
+  tail: [PI, 0.038],
+};
+const mainOrbit = { angle: angles.front[0], elevation: angles.front[1], zoom: 1 };
+function showAngle(key) {
+  document.querySelectorAll(".views [data-view]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.view === key)));
+}
 
 const textures = {};
 function texture(kind) {
@@ -119,14 +131,23 @@ function setup() {
     // Bake the soft box reflections once per session.
     if (graphics.reflections === "high") {
       for (const side of sides) {
+        // Narrow vertical bounce cards give the rounded lamp covers and
+        // bumpers readable edges when viewed straight on.
+        const panel = new T.Mesh(
+          new T.PlaneGeometry(0.6, 3.6),
+          new T.MeshBasicMaterial({ color: new T.Color(3.7, 4.05, 4.5), side: T.DoubleSide }),
+        );
+        panel.position.set(side * 2.94, 1.1, 2.64);
+        panel.lookAt(0, 0.7, 0);
+        room.add(panel);
         const strip = new T.Mesh(
-          new T.PlaneGeometry(7, 0.24),
+          new T.PlaneGeometry(7, 0.32),
           new T.MeshBasicMaterial({
             color: new T.Color(5, 5.6, 6.3),
             side: T.DoubleSide,
           }),
         );
-        strip.position.set(side * 3.5, 2.3, 0);
+        strip.position.set(side * 3.5, 1.82, 0);
         strip.rotation.y = PI / 2;
         room.add(strip);
       }
@@ -227,7 +248,7 @@ async function vehicleSource(id) {
         .loadAsync(
           replacement
             ? "./models/" + id + "-source.glb?v=" + replacement.version
-            : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=14" : ""),
+            : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=15" : ""),
         )
         .then(({ scene }) => {
           const meshes = [];
@@ -400,8 +421,8 @@ const factoryCastings = {
     shape: [[0, 0.72], [0.11, 1.1], [0.33, 1.25], [0.7, 1.13], [0.9, 0.91], [1, 0.82]],
   },
   camaro: {
-    pattern: [10, 0.0195, -0.095], metal: "alloy", cap: 0.021, crown: 0.004,
-    shape: [[0, 0.77], [0.14, 1.18], [0.41, 1], [0.76, 0.75], [0.93, 0.93], [1, 1.48]],
+    pattern: [5, 0.041, -0.025], metal: "alloy", cap: 0.028, crown: 0.013, dish: 0.01,
+    shape: [[0, 0.71], [0.16, 1.12], [0.34, 1.33], [0.70, 0.90], [0.94, 0.87], [1, 1.14]],
   },
   xk8: {
     pattern: [5, 0.043, 0.106], metal: "alloy", cap: 0.024,
@@ -425,6 +446,9 @@ const factoryCastings = {
 function build(config, base) {
   const { id, spec, mods: m, colors, fin, night } = config;
   const imported = !!replacements[id];
+  const meshGrille = id === "xk8" && m.front === 3;
+  const louvres = id === "xk8" && m.hood === 4;
+  const bootLip = id === "xk8" && m.spoiler === 4;
   // Preserve the whole bodyshell at every LOD. Scale small details by distance.
   const low =
     renderer.software || graphics.battery || graphics.quality === "low";
@@ -460,6 +484,8 @@ function build(config, base) {
     // replaces the black cladding with painted parts on these same seams.
     if (k === "mini_arch") k = m.fenders ? "fenders" : "rubber";
     if (k === "mini_sill") k = m.skirts ? "skirts" : "rubber";
+    if (id === "mini" && k === "mirror" && !m.mirrors && !colors.mirror && !fin.mirror)
+      k = !colors.roof && !fin.roof && !m.roof ? "porcelain" : "roof";
     if (cache[k]) return cache[k];
     const fixed = {
       tailRuby: [0x570510, 0.24, 0.16],
@@ -538,7 +564,7 @@ function build(config, base) {
     }
     if (detailed && !fixed[k] && f === "Gloss" && k !== "glass") {
       mat.metalness = 0.395;
-      mat.roughness = 0.198;
+      mat.roughness = 0.175;
     }
     if (k === "lens") {
       mat.transparent = true;
@@ -551,7 +577,7 @@ function build(config, base) {
       mat.transparent = true;
       mat.opacity = detailed
         ? colors.glass === "#293e53"
-          ? 0.525
+          ? 0.645
           : 0.71
         : 0.8;
       if (detailed) {
@@ -675,6 +701,7 @@ function build(config, base) {
   else {
     if (base) {
       for (const { geo, key: slot, name, original } of base) {
+        if ((slot === "xkr_mesh" && !meshGrille) || (slot === "xk8_bar" && meshGrille)) continue;
         if (slot.startsWith("factory_") && m.spoiler) continue;
         if (slot.startsWith("scoop_") && m.hood) continue;
         const key = slot.replace(/^(?:factory|scoop)_/, "");
@@ -684,6 +711,7 @@ function build(config, base) {
         if (key === "wing" && m.spoiler !== 2) continue;
         let k =
           {
+            xkr_mesh: "alloy", xk8_bar: "chrome",
             mirror_back:"rubber", mirror_arm:"black", mirror_glass:"reflector",
             wing: "spoiler",
             doors: "body",
@@ -733,7 +761,7 @@ function build(config, base) {
                 clamp((0.83 - dist) * 3, 0, 1);
             const atFront = fit[id] ? z > axles[0] : front;
             if (fit[id] ? atFront || z < axles[1] : front || rear) {
-              let n = atFront ? m.front : m.rear,
+              let n = atFront ? (meshGrille ? 0 : m.front) : m.rear,
                 t = clamp((0.62 - y) * 2.6, 0, 1);
               if (n) {
                 if (fit[id]) t *= clamp((Math.abs(z) - L + 0.52) * 3, 0, 1);
@@ -745,7 +773,7 @@ function build(config, base) {
                 y -= t * (atFront ? 0.047 : 0.016) * (0.8 + n * 0.1);
               }
             }
-            if (k === "hood" && m.hood)
+            if (k === "hood" && m.hood && !louvres)
               y +=
                 0.035 *
                 Math.sin(clamp((z - 0.8) / 1.3, 0, 1) * PI) *
@@ -1797,7 +1825,7 @@ function build(config, base) {
         (1 -
           2 *
             ({
-              mustang: 0.337,
+              mustang: 0.364,
               camaro: 0.262,
               crz: 0.325,
               clk: 0.304,
@@ -1821,7 +1849,29 @@ function build(config, base) {
     function isMirror(k) {
       return k === "mirror" || k === "mirrors";
     }
-    if (m.hood && (skyline ? m.hood !== 6 : m.hood !== 2 && id !== "crz")) {
+    if (louvres) {
+      // Fit each louvre to a small height map of the actual production bonnet.
+      // The boundary is rounded in plan. The lower side of each blade exposes
+      // a black slot even when the player has selected a pale paint colour.
+      for (const sign of sides) {
+        const zAt = u => 1.236 + u * 0.397;
+        const xAt = (u, v) => sign * (0.36 + (v - 0.5) * (0.147 - 0.025 * u)
+          * Math.sqrt(Math.min(1, u * 19, (1 - u) * 19)));
+        const rows = Array.from({ length: 7 }, (_, i) => {
+          const u = i / 6;
+          return [0, 0.5, 1].map(v => panelHeight(xAt(u, v), zAt(u), 0.76));
+        });
+        function vent(u, v, lift) {
+          const i = Math.min(5, Math.floor(u * 6)), f = u * 6 - i;
+          const y = ([l, c, r]) => c + (v - .5) * (r - l) + 2 * (v - .5) ** 2 * (r + l - 2 * c);
+          return [xAt(u, v), (1 - f) * y(rows[i]) + f * y(rows[i + 1]) + lift, zAt(u)];
+        }
+        surface("black", 32, 6, (u,v) => vent(u, v, 0.004));
+        for (let j = 0; j < 9; j++)
+          surface("hood", 4, 7, (u, v) => vent(0.039 + (j + u * .83) * .104,
+            .025 + .95 * v, .005 + (1 - u ** 1.4) * .012 * Math.sin(PI * v) ** .4));
+      }
+    } else if (m.hood && (skyline ? m.hood !== 6 : m.hood !== 2 && id !== "crz")) {
       const scoop =
         id === "mustang" ||
         (skyline && [1, 3, 4].includes(m.hood)) ||
@@ -2251,7 +2301,7 @@ function build(config, base) {
         lathe("rubber", tread);
         if (detail && focus === "tyres")
           tyreTread(wheel, tools, m.tyres || 0, R, 2 * half);
-        if (detail)
+        if (detail || !coarse)
           lathe("tread", [
             [half - 0.001, rr + 0.014],
             [half + 0.001, rr + 0.016],
@@ -2299,7 +2349,7 @@ function build(config, base) {
           [hub + 0.011, cap - 0.002],
           [hub + 0.012, 0],
         ]);
-        if (detail && casting) {
+        if ((detail || !coarse) && casting) {
           lathe("chrome", [[hub + 0.008, cap + 0.001],
             [hub + 0.012, cap], [hub + 0.012, cap - 0.002],
             [hub + 0.010, cap - 0.0025]]);
@@ -2470,7 +2520,7 @@ function build(config, base) {
         }
       }
     }
-    if (m.splitter || (m.front && !skyline)) {
+    if (m.splitter || (m.front && !skyline && !meshGrille)) {
       const n = m.splitter || 0,
         b = m.front || 0;
       const wrap = is("rcz", "laguna");
@@ -2841,7 +2891,18 @@ function build(config, base) {
         if (n === 3 || system.finish === "titanium") sleeve("anodised", r + 0.001, 0.022, 0.003, true);
       }
     }
-    if (m.spoiler && !(skyline && m.spoiler === 2)) {
+    if (bootLip) {
+      const ridge = (u) => -L + 0.148 + 0.137 * u * u;
+      const heights = Array.from({length: 10}, (_,i) =>
+        panelHeight(0.67 * i / 9, ridge(i / 9), 0.82));
+      sweepPart("spoiler", 42, [[0.085,-0.014],[0.081,0.008],
+        [0.04,0.029],[-0.02,0.047],[-0.036,0.043],[-0.036,-0.035]],
+        (u, d, lift) => {
+          const t = u * 2 - 1, n = Math.abs(t) * 9, i = Math.min(8, Math.floor(n));
+          const y = heights[i] + (heights[i + 1] - heights[i]) * (n - i);
+          return [0.67 * t, y + lift * (1 - t ** 6), ridge(t) + d];
+        });
+    } else if (m.spoiler && !(skyline && m.spoiler === 2)) {
       const n = m.spoiler || 0;
       const low = skyline
         ? [6, 7].includes(n)
@@ -3104,7 +3165,10 @@ function draw(view) {
         : mainOrbit;
   const { length, height, width, scene } = model;
   camera.aspect = w / h;
-  camera.fov = racing ? 12 : role === "card" ? 17 : model.frame ? 26 : 18;
+  // Keep a consistent horizontal field of view in tall portrait canvases.
+  // A fixed vertical angle here made the expanded view look almost orthographic.
+  camera.fov = racing ? 12 : model.frame ? 26 :
+    360 / PI * Math.atan(Math.tan(PI / 12) / Math.max(0.51, camera.aspect));
   const span =
     length * Math.abs(Math.sin(angle)) + width * Math.abs(Math.cos(angle));
   const depth =
@@ -3116,7 +3180,7 @@ function draw(view) {
     ) *
       (racing ? 0.56 : 0.55)) /
       Math.tan((camera.fov * PI) / 360) +
-    depth * 0.24;
+    depth * (0.235 + 0.24 * Math.pow(Math.abs(Math.cos(angle)), 12));
   const [tx, ty, tz, spanY] = model.frame || [0, height * 0.49, 0];
   if (model.frame)
     distance =
@@ -3214,6 +3278,8 @@ function draw(view) {
 }
 function controls(view) {
   const orbit = view.inspection || mainOrbit;
+  if (!view.inspection) showAngle(Object.keys(angles).find((k) =>
+    angles[k][0] === orbit.angle && angles[k][1] === orbit.elevation));
   const el = view.canvas,
     points = new Map();
   let gap = 0;
@@ -3223,6 +3289,7 @@ function controls(view) {
   }
   el.onpointerdown = (e) => {
     view.travel = null;
+    view.dragged = false;
     el.setPointerCapture(e.pointerId);
     points.set(e.pointerId, e);
     if (points.size === 2) gap = distance();
@@ -3231,6 +3298,10 @@ function controls(view) {
   el.onpointermove = (e) => {
     let prev = points.get(e.pointerId);
     if (!prev) return;
+    if (!view.inspection && points.size === 1 && !view.dragged) {
+      showAngle(null);
+      view.dragged = true;
+    }
     points.set(e.pointerId, e);
     if (points.size === 2) {
       let next = distance();
@@ -3270,12 +3341,9 @@ function controls(view) {
 }
 export function preset(key) {
   const orbit = mainOrbit;
-  [orbit.angle, orbit.elevation] = {
-    front: [0.88, 0.22],
-    rear: [2.35, 0.174],
-    top: [1.57, 1.55],
-    side: [1.57, 0.08],
-  }[key];
+  if (!Object.hasOwn(angles, key)) return;
+  [orbit.angle, orbit.elevation] = angles[key];
+  showAngle(key);
   orbit.zoom = 1;
   views.forEach((v) => {
     v.travel = null;

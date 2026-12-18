@@ -151,6 +151,20 @@ const style = [
     [0, 90, 90, 115, 115],
   ],
 ];
+// Appended after the original X100 catalogue so prior kit and part indices
+// continue to refer to the items a player bought in earlier builds.
+export function addJaguarKit(body, kits) {
+  const front = body.front.push(["XKR-style bright mesh grille", 275, 0, -1]) - 1;
+  const hood = body.hood.push(["Twin louvred bonnet", 440, 0, -1]) - 1;
+  const spoiler = body.spoiler.push(["X100 boot lip", 265, 0, -1]) - 1;
+  kits.push([
+    "XKR-style conversion",
+    "Supercharged V8 · mesh grille · twin bonnet vents",
+    { front, hood, spoiler, compressor: 2, intake: 1, manifold: 1 },
+    "https://parts.jaguarlandroverclassic.com/parts/index/part/id/277.940.1648.6159.25281/brand/jaguar/",
+  ]);
+}
+
 export function newParts(id) {
   return [...hardware, ...style].map(([key, name, options, costs, effect]) => {
     if (key === "manifold") {
