@@ -14,7 +14,7 @@ from compact_source import Model, islands, src_alpha, tool
 # is the quad exhaust. The game supplies both sets of parts dynamically.
 SLOTS = {
     201: 'original', 202: 'original', 203: 'original', 204: 'glass',
-    205: 'bulb', 206: 'rubber', 207: 'chrome', 208: 'rubber',
+    205: 'bulb', 206: 'rubber', 207: 'mirror_glass', 208: 'rubber',
     209: 'black', 210: 'original', 211: 'bulb', 212: 'black',
     213: 'original', 214: 'rubber', 215: 'body', 216: 'black'
 }
@@ -24,7 +24,7 @@ SLOTS = {
 PAINT = {
     'front': (22, 23, 26), 'rear': (31,), 'hood': (50, 51),
     'fenders': (34, 35, 36, 37, 43, 44), 'skirts': (160, 161),
-    'roof': (150,), 'mirror': (146, 147, 148, 149)
+    'roof': (150,), 'mirror': (145, 146, 147, 148, 149)
 }
 
 
@@ -44,6 +44,11 @@ def convert(path):
         slots = np.full(len(t), role, dtype='<U12')
         if i == 204:
             slots[np.abs(p[t[:, 0], 2]) > 1.9] = 'lens'
+        elif i == 208:
+            # Keep the mirror surround and arm removable with its paint shell.
+            patches = islands(p, t)
+            slots[np.isin(patches, (19, 22))] = 'mirror_back'
+            slots[np.isin(patches, (17, 18, 20, 21, 23, 24, 25))] = 'mirror_arm'
         elif i == 211:
             # Separate reflectors from the emitters. Lighting the entire
             # white atlas would make the headlight housings glow too.

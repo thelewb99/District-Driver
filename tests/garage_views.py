@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright
 
-CARS = "c2 crz mustang camaro e46 clk rcz 406 laguna mini xk8".split()
+CARS = "c2 crz mustang camaro e46 clk rcz 406 laguna mini escort xk8".split()
 
 
 REPLACEMENTS = json.loads(subprocess.check_output([
@@ -67,7 +67,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler) as server, sync_playwri
             if index and page.locator(f'#testcar option[value="{car}"]').count():
                 page.select_option("#testcar", car)
             else:
-                page.goto(f"{garage}?car={car}&review=15")
+                page.goto(f"{garage}?car={car}&review=16")
         assert asset.value.ok, car
         assert asset.value.body() == Path(f"models/{name}").read_bytes(), car
         canvas = page.locator("#carview canvas")

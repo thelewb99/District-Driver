@@ -1,15 +1,12 @@
 // Run from the repository root with node tests/coachwork.mjs.
 import { readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
-import { fit } from "../models.js";
+import { fit, replacements } from "../models.js";
 
 const cars = [
   "crz",
-  "mustang",
-  "mini",
   "e46",
   "clk",
-  "camaro",
   "xk8",
   "rcz",
   "406",
@@ -110,4 +107,38 @@ for (const id of cars) {
     [span(2), span(0), crown].map((v) => Math.round(v * 1000)).join(" × ") +
       " mm",
   );
+}
+
+// These four artist files replace the old hand-shaped bodies. Test the exact
+// assets shipped to the renderer, including both float and quantised meshes.
+for (const id of ["mustang", "camaro", "mini", "escort"]) {
+  const source = replacements[id];
+  const [length, , , wb] = JSON.parse(
+    html.split("          " + id + ": {\n            d: ")[1].split("],")[0] + "]",
+  );
+  const glb = readFileSync("models/" + id + "-source.glb");
+  assert.equal(glb.readUInt32LE(8), glb.length);
+  const data = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)));
+  const meta = data.asset.extras;
+  assert.equal(meta.source, source.source);
+  assert(meta.author.startsWith(source.author));
+  assert(meta.license.startsWith(source.license));
+  assert(meta.modifications);
+  const node = data.nodes[0];
+  const slots = new Set();
+  let near = Infinity, far = -Infinity;
+  for (const p of data.meshes[node.mesh].primitives) {
+    const pos = data.accessors[p.attributes.POSITION];
+    const factor = (node.scale?.[2] ?? 1) / (pos.normalized ? 32767 : 1);
+    near = Math.min(near, pos.min[2] * factor);
+    far = Math.max(far, pos.max[2] * factor);
+    assert.equal(pos.count, data.accessors[p.attributes.NORMAL].count);
+    assert.equal(data.accessors[p.indices].count % 3, 0);
+    slots.add(data.materials[p.material].name.replace(/^district_|_\d+$/g, ""));
+  }
+  for (const part of ["body", "roof", "front", "rear", "glass", "hood", "tail", "fenders"])
+    assert(slots.has(part), id + " missing " + part);
+  close(far - near, length, 0.002, id + " length");
+  close(fit[id][0] - fit[id][1], wb, 0.001, id + " wheelbase");
+  console.log(id, "import, dimensions, material slots and credits passed");
 }

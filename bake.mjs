@@ -1,6 +1,5 @@
-// Rebuild the nine original vehicle shells with Node. Only meshes and materials ship to the loader.
+// Rebuild the remaining original vehicle shells with Node. Only meshes and materials ship to the loader.
 import fs from "node:fs";
-import { mustangDetails } from "./tools/mustang-details.mjs";
 import { shapeShell } from "./models.js";
 import * as T from "./three.js";
 import { sculpt } from "./sculpt.js";
@@ -10,9 +9,6 @@ import { coachwork } from "./coachwork.js";
 const html = fs.readFileSync("index.html", "utf8");
 const ids = [
   "crz",
-  "mustang",
-  "mini",
-  "camaro",
   "clk",
   "xk8",
   "rcz",
@@ -29,11 +25,11 @@ for (const id of ids) {
     W = width / 2,
     axles = [L - over, L - over - wb];
   const build =
-    ids.indexOf(id) < 3
+    id === "crz"
       ? sculpt
       : id === "xk8"
         ? british
-        : ids.indexOf(id) < 5
+        : id === "clk"
           ? sports
           : coachwork;
   const shape = shapeShell(id, L, W, height, axles, R);
@@ -51,7 +47,6 @@ for (const id of ids) {
     }
     build({
       baking: true,
-      gtDetails: id === "mustang" ? mustangDetails : undefined,
       add,
       box,
       id,

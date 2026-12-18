@@ -64,7 +64,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.route("**/index.html",lambda r:r.fulfill(
         body=src[:pos]+inject+src[pos+9:], content_type="text/html"))
     page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
-    closeups = ["xk8", "mini", "mustang", "camaro", "rcz"]
+    closeups = ["escort", "xk8", "mini", "mustang", "camaro", "rcz"]
     for car in closeups + ["crz","c2","laguna","406","350z","mgb","r33"]:
         assert page.evaluate("a=>checkParts(...a)", [car, car in closeups]) == 18
         print(car, "passed", flush=True)

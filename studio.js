@@ -258,7 +258,7 @@ async function vehicleSource(id) {
             // Imported files may instance a single mesh at multiple positions.
             // Bake the world matrix once per instance, keeping the original UVs.
             const slot = replacement
-              ? /^district_([a-z]+)_\d+$/.exec(o.material.name)?.[1]
+              ? /^district_([a-z_]+)_\d+$/.exec(o.material.name)?.[1]
               : null;
             if (replacement && !slot) throw Error("Unmapped car material");
             if (slot === "omit") return;
@@ -421,7 +421,7 @@ const factoryCastings = {
     shape: [[0, 0.72], [0.11, 1.1], [0.33, 1.25], [0.7, 1.13], [0.9, 0.91], [1, 0.82]],
   },
   camaro: {
-    pattern: [5, 0.041, -0.025], metal: "alloy", cap: 0.028, crown: 0.013, dish: 0.01,
+    pattern: [10, 0.017, -0.025], metal: "graphite", cap: 0.028, crown: 0.013, dish: 0.01,
     shape: [[0, 0.71], [0.16, 1.12], [0.34, 1.33], [0.70, 0.90], [0.94, 0.87], [1, 1.14]],
   },
   xk8: {
@@ -480,14 +480,16 @@ function build(config, base) {
   rim.position.set(-3, 2, -4);
   scene.add(rim);
   function material(k) {
-    // On the R58 the moulded extensions follow the wheelhouse. The kit
+    // On the F56 the moulded extensions follow the wheelhouse. The kit
     // replaces the black cladding with painted parts on these same seams.
     if (k === "mini_arch") k = m.fenders ? "fenders" : "rubber";
     if (k === "mini_sill") k = m.skirts ? "skirts" : "rubber";
     if (id === "mini" && k === "mirror" && !m.mirrors && !colors.mirror && !fin.mirror)
       k = !colors.roof && !fin.roof && !m.roof ? "porcelain" : "roof";
+    if (id === "escort" && k === "mirror" && !m.mirrors && !colors.mirror && !fin.mirror) k = "black";
     if (cache[k]) return cache[k];
     const fixed = {
+      stripe: [0xf3f5f6, 0.35, 0.19],
       tailRuby: [0x570510, 0.24, 0.16],
       graphite: [0x58616b, 0.69, 0.27],
       alloy: [0xc9cdd1, 0.75, 0.22],
@@ -709,8 +711,10 @@ function build(config, base) {
         if (id === "c2" && key === "skirts" && m.skirts) continue;
         if (key === "mini_sill" && m.skirts) continue;
         if (key === "wing" && m.spoiler !== 2) continue;
-        let k =
+        const stripe = key.startsWith("stripe");
+        let k = stripe ? key.slice(6) :
           {
+            mirrorglass: "reflector",
             xkr_mesh: "alloy", xk8_bar: "chrome",
             mirror_back:"rubber", mirror_arm:"black", mirror_glass:"reflector",
             wing: "spoiler",
@@ -790,6 +794,9 @@ function build(config, base) {
           ["red", "lamp", "black", "chrome", "rubber"].includes(k)
             ? material(k)
             : original;
+        if (stripe && !m.livery && !colors[k] && !fin[k] &&
+            !(k === "hood" && m.hood) && !(k === "roof" && m.roof)) mat = material("stripe");
+        if (stripe && k === "body" && !m.livery) mat = material("stripe");
         if (imported && original && (slot === "bulb" || slot === "tail")) {
           mat = original.clone();
           mat.emissiveMap = original.map;
@@ -1810,6 +1817,10 @@ function build(config, base) {
       [0.05, -0.32],
     ];
     const [mirrorZ, mirrorY] = {
+      mustang: [0.288, 0.916],
+      escort: [0.533, 0.932],
+      mini: [0.387, 1.055],
+      camaro: [0.447, 0.962],
       c2: [0.391,1.01],
       r33: [0.425, 0.997],
       "350z": [0.235, 0.996],
@@ -2166,8 +2177,9 @@ function build(config, base) {
           {
             mgb: 14,
             c2: 15,
-            camaro: 16,
-            mustang: 17,
+            camaro: 19,
+            mustang: 15,
+            escort: 14,
             mini: 17,
             406: 16,
             crz: 16,
@@ -2192,8 +2204,9 @@ function build(config, base) {
             mgb: 0.086,
             c2: 0.095,
             mini: 0.102,
-            camaro: 0.121,
-            mustang: 0.121,
+            camaro: 0.148,
+            mustang: 0.105,
+            escort: 0.081,
             e46: a ? 0.125 : 0.112,
             clk: a ? 0.112 : 0.102,
             xk8: 0.122,
@@ -2359,6 +2372,7 @@ function build(config, base) {
         // Stock wheel patterns: count, spoke half-width, sweep and optional fork.
         const stock = casting?.pattern || (!design &&
           {
+            escort: [7, 0.028, 0.02],
             vantage: [7, 0.011, 0.02, 0.126],
             challenger: [5, 0.028, 0, 0.113],
             crz: [5, 0.018, 0.069, 0.167],
@@ -2502,7 +2516,7 @@ function build(config, base) {
         geom.computeVertexNormals();
         add(geom, castMetal, 0, 0, 0, wheel).userData.spoke = true;
         if (detail) {
-          const bolts = ["mgb", "406", "c2", "mini"].includes(id) ? 4 : 5;
+          const bolts = ["mgb", "406", "c2", "escort"].includes(id) ? 4 : 5;
           for (let j = 0; j < bolts; j++) {
             const angle = (2 * PI * (j + 0.5)) / bolts;
             for (const inset of [true, false]) {
@@ -2661,6 +2675,10 @@ function build(config, base) {
       }
     }
     const [rearInset, baseY, rearSweep] = {
+      mustang: [0.097, 0.265, 0.122],
+      escort: [0.084, 0.215, 0.105],
+      mini: [0.064, 0.181, 0.155],
+      camaro: [0.121, 0.205, 0.125],
       challenger: [0.198, 0.274, 0.124],
       celica: [0.102, 0.239, 0.223],
       "350z": [0.065, 0.193, 0.162],
@@ -2766,10 +2784,11 @@ function build(config, base) {
         vantage: [[0.575, -0.575], 0.24],
         alpine: [[0], 0.245],
         c2: [[0.4], 0.22],
-        mini: [[0.056, -0.056], 0.245],
+        mini: [[0.049, -0.049], 0.29],
+        escort: [[0.439], 0.238],
         r33: [[0.422, 0.523], 0.319],
-        mustang: [[0.572, -0.572], 0.237],
-        camaro: [[0.527, -0.527], 0.237],
+        mustang: [[0.518, -0.518], 0.37],
+        camaro: [[0.493, 0.595, -0.493, -0.595], 0.313],
         xk8: [[0.555, -0.555], 0.231],
         406: [[0.526], 0.237],
         laguna: [[0.5, -0.5], 0.287],
@@ -2779,9 +2798,10 @@ function build(config, base) {
       const layout = system.shape;
       const outlets = layout === "single" ? [id === "r33" ? .472 : locations[0]] :
          layout === "twin" ? [locations[0]-.051,locations[0]+.051] :
-         layout === "quad" ? [.414,.514,-.414,-.514] : locations;
-      const tips = !n
-        ? outlets
+         layout === "quad" && id !== "camaro" ? [.414,.514,-.414,-.514] : locations;
+      const tips = id === "camaro" && n
+        ? ([1, 5].includes(n) ? locations : [0.544, -0.544])
+        : !n ? outlets
         : id === "mini"
           ? [
               null,
@@ -2807,6 +2827,7 @@ function build(config, base) {
         (m.diffuser ? 0.018 : 0) +
         (base ? 0 : 0.009);
       const stockInset = {
+        escort: 0.015,
         tt: 0.072,
         xk8: 0.08,
         vantage: 0.007,
@@ -2857,8 +2878,11 @@ function build(config, base) {
       }
       body.userData.tips = [];
       for (const x of tips) {
-        const end =
-          valanceZ(x) -
+        // The LS7 has staggered quad outlets set into the rear valance.
+        const end = id === "mustang" && !m.rear && !m.diffuser && !n ? -2.236
+          : id === "camaro" && !m.diffuser && !m.rear && !n
+          ? (Math.abs(x) < .54 ? -2.35 : -2.32)
+          : valanceZ(x) -
           extension -
           (m.diffuser ? 0.092 : m.rear ? 0.071 : 0.055) -
           (n === 6 ? 0.039 : 0);
@@ -2917,7 +2941,9 @@ function build(config, base) {
           challenger: 0.263,
           celica: 0.32,
           crz: 0.25,
-          mini: 0.244,
+          mini: 0.493,
+          escort: 0.225,
+          camaro: 0.223,
           "350z": 0.334,
         }[id] || 0.297);
       const half =
@@ -2934,7 +2960,7 @@ function build(config, base) {
                 ? 0.948
                 : 0.862);
       const post = half * (tall ? 0.53 : 0.679);
-      const h = panelHeight(post, seatZ, height * 0.716);
+      const h = panelHeight(post, seatZ, height * (id === "mini" ? 0.934 : 0.716));
       const center = panelHeight(0, seatZ, h);
       const rise = low
         ? 0.052
