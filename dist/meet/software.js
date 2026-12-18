@@ -238,14 +238,15 @@ export function softwareRenderer(canvas) {
       }
       scene.traverseVisible((o) => {
         if (!o.isMesh || !o.layers.test(camera.layers)) return;
-        if (o.userData.shadow) shadow = o;
+        if (o.userData.shadow) shadow ||= o;
         else if (o.material.transparent) transparent.push(o);
         else mesh(o);
       });
       transparent.forEach(mesh);
       ctx.putImageData(frame, 0, 0);
       if (shadow) {
-        point.set(0, 0, 0).applyMatrix4(view);
+        // Project the main shadow under its own model, including a detached tyre.
+        point.setFromMatrixPosition(shadow.matrixWorld).applyMatrix4(view);
         ctx.save();
         ctx.globalCompositeOperation = "destination-over";
         ctx.translate(w * (1 + point.x) * 0.5, h * (1 - point.y) * 0.5);

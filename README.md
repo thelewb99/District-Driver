@@ -1,6 +1,16 @@
 # Revline
 
-[Start a career](https://district-driver.onrender.com/?career=21) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=21) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+## Play the portable edition
+
+Open **Revline 22.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+
+For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Use **Before** to switch between the preview and the fitted part. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
+
+To rebuild the portable file, run `python tools/portable.py` from the repository root. The hosted links below use the version currently published on Render.
+
+## Hosted edition
+
+[Start a career](https://district-driver.onrender.com/?career=22) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=22) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
 ## Your first race
 
@@ -39,6 +49,8 @@ Expand the garage view for six angles, including straight-on views of the nose a
 For an existing Jaguar, choose **XK8 → Kits → XKR-style conversion**. The preview shows a new grille, twin bonnet vents, a boot lip and a 370 hp virtual build. The complete conversion costs £3,345 from stock. It keeps your XK8 in the same garage slot.
 
 - Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
+- A front splitter replaces the bumper lip. A rear diffuser replaces the lower trim. Fitting a new bumper keeps your chosen splitter or diffuser. Removing the trim restores the bumper underneath.
+- [Compare the Mustang splitter on a Circuit bumper](https://district-driver.onrender.com/meet/?car=mustang&panel=splitter&bumper=2&option=2&review=22) or [try the Classic ducktail](https://district-driver.onrender.com/meet/?car=mustang&panel=spoiler&option=1&review=22). The test garage uses temporary credit.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
 - Watch the lights on the strip. Press **Launch** once as the bottom two pairs light up (Space on desktop). A reaction within 0.15 seconds adds up to 5% drive force for the first second. Up to 0.40 seconds still earns a clean start. A late start bogs the engine. After two seconds the car pulls away slowly on its own.
 - Jumping the lights costs £50 or your remaining balance if lower. **Retry** restarts the attempt without repeating the entry fee or recording a defeat. In Drag, shift in the blue band and beat all 12 rivals to complete the ladder.
@@ -47,7 +59,7 @@ For an existing Jaguar, choose **XK8 → Kits → XKR-style conversion**. The pr
 
 ## Sound check
 
-[Open the exhaust menu with test credit](https://district-driver.onrender.com/meet/?car=mustang&sound=21). Select an exhaust to hear it at idle. **Blip** gives a short burst. **Hold** keeps a steady note for comparison. Tap **Fitted** and **Preview** to switch at the same RPM without restarting the engine. **Lift** releases the throttle. **Sweep** takes it to the limiter and back. Tap the RPM counter to stop. Only fitting a part changes what you hear on track.
+[Open the exhaust menu with test credit](https://district-driver.onrender.com/meet/?car=mustang&sound=22). Select an exhaust to hear it at idle. **Blip** gives a short burst. **Hold** keeps a steady note for comparison. Tap **Fitted** and **Preview** to switch at the same RPM without restarting the engine. **Lift** releases the throttle. **Sweep** takes it to the limiter and back. Tap the RPM counter to stop. Only fitting a part changes what you hear on track.
 
 You can also hear a car in the starter picker, dealership or My Builds. Three real engine takes blend as the revs and load change. Some recordings come from donor cars or modified vehicles. The game models each exhaust’s resonance, rasp, pressure response and muffling in Web Audio. The starter, turbo, limiter and lift-off effects are also modelled. See [Engine recordings](recordings.html) for the source vehicles, edits, credits and licences.
 
@@ -69,7 +81,7 @@ Watch **Noise complaints** above the throttle. Your first second on the limiter 
 
 Tap **Leave meet** to bank your tips and finish the battle. A sponsor may stop you on your way out. Each visit has a 35% chance for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in that price range, there’s no gift. Each offered part has a 10% chance of being stolen. Your result is saved when you finish. Skipping the scene keeps the same outcome. Choose **View gift** and **Fit free** to install a new part.
 
-[Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=21) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, wait for the rev battle to start, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=22) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, wait for the rev battle to start, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
@@ -83,7 +95,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=21). Use `/meet-test.html?car=mustang&sponsor=21` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=22). Use `/meet-test.html?car=mustang&sponsor=22` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
@@ -107,6 +119,8 @@ python3 tools/convert406.py ../upload/peugeot_406_coupe_1995-2004.glb
 python3 tools/convertrcz.py
 python3 tools/catalogue.py
 ```
+
+Run `python tests/body_fit.py` to compare each body option, full kit and bumper pairing on every car. Set `ROLE=player` for the race models or `ROLE=meet` for the underground meet. Use `python tests/wheel_fit.py` for tyre clearance and `python tests/panel_shop.py` for purchase order and the isolated preview.
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 

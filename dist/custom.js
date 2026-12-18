@@ -1,4 +1,20 @@
 import { stockTurbo } from "./exhaust.js";
+// Maximum travel in millimetres, measured against each shell's arch and
+// sill clearance. The garage and all 3D views use these same settings.
+const travel = {
+  mustang: 35, camaro: 48, challenger: 73, celica: 61, "350z": 67,
+  e46: 41, tt: 46, mini: 55, escort: 50, corvette: 36, r33: 43,
+  m3: 44, alpine: 48, vantage: 54, c2: 47, crz: 51, clk: 48,
+  rcz: 53, "406": 52, laguna: 44, xk8: 45, mgb: 33,
+};
+const lowering = [0, .31, .45, .60, .71, .8, 1, .525];
+export function suspensionDrop(id, n) {
+  return (travel[id] || 46) * (lowering[n] || 0);
+}
+export function camberAngle(n) {
+  return ([0, 1, 2.5, 4][n] || 0) * Math.PI / 180;
+}
+
 // Option indices and costs form part of the career save format. Append only.
 const hardware = [
   [
@@ -474,13 +490,19 @@ export function applyCustom(context) {
   if (m.camber || m.fitment) {
     for (const wheel of rotors) {
       const sign = Math.sign(wheel.position.x);
-      const tilt = (sign * ([0, 1, 2.5, 4][m.camber] || 0) * Math.PI) / 180;
+      const tilt = sign * camberAngle(m.camber);
+      const axis = new context.T.Vector3(0, 0, 1);
+      const hub = wheel.position.clone();
+      const halfTread = (wheel.userData.halfWidth || .102) - .021;
       for (const item of [wheel, wheel.userData.carrier]) {
         if (!item) continue;
+        // The disc shares the wheel's axle. Rotate its offset around the hub
+        // so even the deepest dish keeps a gap between caliper and spokes.
+        item.position.sub(hub).applyAxisAngle(axis, tilt).add(hub);
         item.position.x += sign * (m.fitment || 0) * 0.008;
         item.position.y +=
-          Math.abs(Math.sin(tilt)) * 0.081 - R * (1 - Math.cos(tilt));
-        item.rotateOnWorldAxis(new context.T.Vector3(0, 0, 1), tilt);
+          Math.abs(Math.sin(tilt)) * halfTread - R * (1 - Math.cos(tilt));
+        item.rotateOnWorldAxis(axis, tilt);
       }
     }
   }

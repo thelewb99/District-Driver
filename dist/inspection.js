@@ -114,14 +114,18 @@ function toolkit(parent, { add, box }) {
   };
   return { block, cylinder, loop };
 }
-export function brakeAssembly(parent, tools, m, rr, detail, showPads) {
-  const { block, cylinder, loop } = toolkit(parent, tools);
+export function brakeAssembly(parent, tools, m, rr, detail, showPads, bolts = 5) {
+  // Scale the whole braking envelope to the clear bore, including the outer
+  // caliper corners. Shrinking only the disc clips smaller rims and makes
+  // every rotor upgrade on a 14-inch wheel look the same size.
+  const assembly = new T.Group();
+  const scale = Math.min(1, (rr - .017) / .218);
+  assembly.scale.set(1, scale, scale);
+  parent.add(assembly);
+  const { block, cylinder, loop } = toolkit(assembly, tools);
   const stage = m.brakes || 0,
     pad = m.pads || 0;
-  const r = Math.min(
-    rr - 0.035,
-    [0.141, 0.146, 0.151, 0.159, 0.168, 0.181, 0.179, 0.185][stage],
-  );
+  const r = [0.141, 0.146, 0.151, 0.159, 0.168, 0.181, 0.179, 0.185][stage];
   const rotor = (k, x, r, d, n) => cylinder(k, x, 0, 0, r, d, "x", r, n);
   rotor("black", -0.023, r * 0.98, 0.026);
   rotor(stage === 7 ? "ceramic" : "disc", 0, r, 0.018, 80);
@@ -153,9 +157,9 @@ export function brakeAssembly(parent, tools, m, rr, detail, showPads) {
   }
   for (let i = 0; i < 6; i++)
     loop("disc", 0.009, 0, 0, r * (0.52 + i * 0.074), 0.00044);
-  for (let i = 0; i < 5; i++) {
-    let y = Math.sin((i * tau) / 5) * 0.048,
-      z = Math.cos((i * tau) / 5) * 0.048;
+  for (let i = 0; i < bolts; i++) {
+    let y = Math.sin((i * tau) / bolts) * 0.048,
+      z = Math.cos((i * tau) / bolts) * 0.048;
     cylinder("chrome", 0.03, y, z, 0.0075, 0.021, "x", 0.0075, 6);
     cylinder("black", 0.041, y, z, 0.004, 0.002, "x", 0.004, 6);
   }
@@ -1154,8 +1158,9 @@ export function bench(scene, tools, config) {
 
 // A single indexed tread mesh keeps the repeating grooves out of the draw loop.
 export function tyreTread(wheel, tools, stage, R, width) {
-  const { cylinder } = toolkit(wheel, tools);
-  cylinder("black", 0, 0, 0, R - 0.001, width * 0.86, "x", R - 0.001, 96);
+  // The tread backing is a band. Solid end caps hid deep-dish spokes.
+  const backing = new T.CylinderGeometry(R - .001, R - .001, width * .86, 96, 1, true);
+  tools.add(backing, "black", 0, 0, 0, wheel).rotation.z = -Math.PI / 2;
   const xyz = [],
     indices = [];
   const rows = [5, 4, 3, 2, 1, 3][stage],

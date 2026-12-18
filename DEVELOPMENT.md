@@ -1,5 +1,27 @@
 # Revline development checklist
 
+## Revline 22 · Bodywork
+
+To compare the Mustang in a local build, serve the repository root and open
+`/meet-test.html?car=mustang&panel=spoiler&option=1&review=22` or
+`/meet-test.html?car=mustang&panel=splitter&bumper=2&option=2&review=22`.
+Use **Before** to see the fitted parts. Neither preview spends career cash.
+
+Run the following checks from the project root with Python and Chromium Playwright.
+
+- `python tests/body_fit.py` compares each option, kit and bumper pairing with stock. Repeat with the environment variable `ROLE` set to `player` and `meet`. These checks use the software renderer for repeatable images. They also check geometry, mounting points along the leading edge of lips and duplicated panels.
+- `python tests/front_fit.py` counts the splitter blades and checks the mounting seam at twelve positions on each blade. The M3 corner kit has two separate pieces. The test includes flared arches and lowered cars.
+- `python tests/panel_shop.py` buys bumpers and trim in both orders and compares the prices and resulting views. It also checks free refits and the preview links.
+- `python tests/wheel_fit.py` samples tyre, brake and ground clearance for stock and modified setups.
+
+Run `sh prepare-render.sh` after changing shared modules. Test the packaged garage with `python tests/garage_views.py`. The automated samples cannot rule out every intersection. Check close-ups after editing the shell or fitting tables.
+
+### Local verification
+
+The Windows Chromium run covered all 22 cars, including the eight retained for existing saves. Each of the three views passed 1,358 individual changes, 79 kits and 278 bumper pairings. The separate splitter test passed 1,016 builds with 9,468 contact samples. The wheel test covered 286 setups. The two purchase orders produced identical images and balances in the Mustang trial.
+
+The portable edition was tested offline in a separate Chromium profile. The test opened a Mustang trial, bought a ducktail in a new career, reloaded the save, entered a race and decoded the C2 music. The web build also passed the race, meet gift, save migration and offline bookmark tests. Physical phones and Safari were not checked in this run.
+
 ## Revline 16 · development/imports16
 
 - Test the carousel and same-slide return on Chromium and WebKit with `python tests/carousel.py`. Run `python tests/systems.py` to verify the sound link, mid-pull switching, comparison, limiter, lift and purchase.

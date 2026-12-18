@@ -1,6 +1,7 @@
 // C2 handover. Coordinates and camera distances are in metres in the same
 // garage as the live meet. The reward draw and save belong to meet.js.
 import * as T from "./three.js";
+import { systemFor } from "./exhaust.js";
 import { isBench, bench, brakeAssembly } from "./inspection.js";
 import { neon, lamps } from "./custom.js";
 
@@ -65,9 +66,16 @@ function displayPart(holder, gift, build, tools) {
     }
     model.rotation.x=-.42;
   } else if (key==="system" || key==="exhaust") {
-    for(const s of [-1,1]) {
-      round("chrome",s*.065,0,.052,.056,.17);
-      round("black",s*.065,0,.14,.047,.005);
+    const pipe = key==="system" ? systemFor(build.id,value) : null;
+    const original = ["corvette","camaro","m3"].includes(build.id) ? 4
+      : ["celica","escort","alpine","mgb","c2","406"].includes(build.id) ? 1 : 2;
+    const count = pipe ? ({single:1,twin:2,quad:4}[pipe.shape] || original)
+      : [original,Math.max(original,2),1,1,2,4,1][value];
+    const finish = (pipe ? pipe.finish==="titanium" : value===3) ? "anodised" : "chrome";
+    for(let i=0;i<count;i++){
+      const x=(i-(count-1)/2)*.13;
+      round(finish,x,0,.052,.056,.17);
+      round("black",x,0,.14,.047,.005);
     }
     if (key==="system") block("alloy",0,0,-.112,.32,.153,.24,.048);
     model.rotation.set(-.3,.73,0);
@@ -79,14 +87,16 @@ function displayPart(holder, gift, build, tools) {
       round("paper",.156,.041*s,.035*s,.025,.004).rotation.y=PI/2;
     }
     model.rotation.y=-.38;
-  } else if (key==="spoiler" || key==="splitter" || key==="skirts") {
-    const wing = key==="spoiler";
-    block("graphite",0,.032,0,.44,.025,.107);
+  } else if (key==="spoiler" || key==="splitter") {
+    // A replacement GT-R flap comes without another set of mounts.
+    if (!tools.aeroGift?.(model,key,value)) block("graphite",0,0,0,.44,.019,.085);
+    model.rotation.set(-.36,-.35,0);
+  } else if (key==="skirts") {
     for (const s of [-1,1]) {
-      block("alloy",s*.116,0,0,.015,.082,.048).rotation.x=-.45;
-      block("black",s*.214,.03,0,.012,wing ? .079 : .04,.125);
+      block("graphite",0,0,s*.054,.44,.044,.058);
+      block("black",0,-.016,s*.078,.44,.012,.042);
     }
-    model.rotation.y=-.35;
+    model.rotation.set(-.5,-.2,0);
   } else if (key==="hood" || key==="roof") {
     block("graphite",0,0,0,.36,.028,.25);
     for (const s of [-1,1]) block("black",s*.089,.016,0,.043,.014,.158);
@@ -101,6 +111,10 @@ function displayPart(holder, gift, build, tools) {
         add(new T.TorusGeometry(.089,.024,8,18,PI),"graphite",s*.114,0,0,model);
       }
     }
+  } else if (key==="diffuser") {
+    block("graphite",0,0,0,.42,.016,.164);
+    for(let i=-3;i<=3;i++) block("black",i*.057,-.028,0,.008,.068,.164).rotation.x=-.2;
+    model.rotation.x=.44;
   } else {
     block("graphite",0,0,0,.42,.126,.089,.034);
     block("black",0,-.012,.039,.226,.065,.024);
@@ -109,7 +123,6 @@ function displayPart(holder, gift, build, tools) {
       block("black",s*.159,-.01,.042,.048,.056,.019);
       block("graphite",s*.197,0,-.068,.027,.113,.13);
     }
-    if(key==="diffuser") for(let i=-3;i<=3;i++)block("alloy",i*.042,-.04,.051,.009,.064,.059);
   }
   // Fit the turned model to the tray using its actual vertices. The slim
   // mobile Three build omits Box3, so compute these bounds once at load.

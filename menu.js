@@ -1,3 +1,5 @@
+import { suspensionDrop } from "./custom.js";
+import { spoilerKind } from "./aero.js";
 import { systems, systemFor } from "./exhaust.js";
 import { listenControls, stopListening } from "./listen.js";
 // Both game entries share touch controls and may load them offline.
@@ -33,7 +35,28 @@ function sheet(id, title, body) {
 }
 // Explain what a choice changes on the car. Timing and mass deltas are
 // measured against the current build, including a return to factory parts.
-function effect(key, index, current) {
+function bodyFit(id, key, value, fitted) {
+  if (key === "spoiler") return {
+    ducktail: "Follows the boot edge",
+    lip: "Low boot lip",
+    roof: "Follows the roof edge",
+    wing: "Raised on twin supports",
+    gt: "Uprights and endplates",
+    swan: "Top-mounted blade",
+    flap: "Uses the GT-R wing mounts",
+    factory: "Original rear profile",
+    none: "Removes the rear wing",
+  }[spoilerKind(id, value)];
+  if (key === "front" && fitted.splitter) return "Keeps your fitted splitter";
+  if (key === "rear" && fitted.diffuser) return "Keeps your fitted diffuser";
+  if (key === "splitter" && fitted.front)
+    return value ? "Replaces the lower lip" : "Bumper edge only";
+  if (key === "diffuser" && fitted.rear)
+    return value ? "Replaces the lower trim" : "Bumper trim only";
+  if (key === "exhaust" && fitted.system)
+    return value ? "Replaces the system tips" : "Use the system tips";
+}
+function effect(key, index, current, id) {
   const diff = index - current;
   const signed = (value) =>
     (value > 0 ? "+" : "") + Math.round(value * 10) / 10;
@@ -44,7 +67,7 @@ function effect(key, index, current) {
   if (key === "gearbox" || key === "clutch")
     return signed(-diff * (key === "gearbox" ? 30 : 18)) + " ms per shift";
   if (key === "suspension")
-    return [0, 25, 36, 48, 57, 64, 80, 42][index] + " mm below stock";
+    return Math.round(suspensionDrop(id, index)) + " mm below stock";
   if (key === "rimSize") return signed(diff * 3) + " kg vs fitted";
   if (key === "nitrous") return signed(diff * 1.6) + " s at standard flow";
   if (key === "weight") return [0, 2.5, 7, 13][index] + "% off base weight";
@@ -357,8 +380,10 @@ export function polish({
           ? Math.round(horsepower({ ...S.parts, [selected]: i })) - currentPower
           : 0;
       const info = el.querySelector("small");
-      const impact = effect(selected, i, S.parts[selected]);
+      const fit = bodyFit(S.carId, selected, i, S.parts);
+      const impact = effect(selected, i, S.parts[selected], S.carId);
       if (worn) info.textContent = "On your car";
+      else if (fit) info.textContent = fit;
       else if (change)
         info.textContent = (change > 0 ? "+" : "") + change + " hp vs fitted";
       else if (info.textContent === "Factory fitment")

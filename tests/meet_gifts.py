@@ -152,4 +152,5 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap(".fitActions .buy")
     assert save()==saved and not errors, errors
     browser.close()
+    server.shutdown()
     print(engine,"rare gift, rev battle, fit, reload, no prize, theft, shutdown, fine, reduced motion and demo isolation passed")

@@ -1608,9 +1608,9 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=21">
-<link rel="stylesheet" href="./settings.css?dd=21">
-<link rel="stylesheet" href="./theme.css?dd=21">
+<link rel="stylesheet" href="./menu.css?dd=22">
+<link rel="stylesheet" href="./settings.css?dd=22">
+<link rel="stylesheet" href="./theme.css?dd=22">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1631,38 +1631,39 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=21",
-    "./listen.js": "./listen.js?dd=21",
-    "./exhaust.js": "./exhaust.js?dd=21",
-    "./staging.js": "./staging.js?dd=21",
-    "./start.js": "./start.js?dd=21",
-    "./recorded.js": "./recorded.js?dd=21",
-    "./audio/engines.js": "./audio/engines.js?dd=21",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=21",
-    "./engine.js": "./engine.js?dd=21",
-    "./carlisten.js": "./carlisten.js?dd=21",
-    "./soundtrack.js": "./soundtrack.js?dd=21",
-    "./sponsor.js": "./sponsor.js?dd=21",
-    "./battle.js": "./battle.js?dd=21",
-    "./meet.js": "./meet.js?dd=21",
-    "./carpark.js": "./carpark.js?dd=21",
-    "./crowd.js": "./crowd.js?dd=21",
-    "./inspection.js": "./inspection.js?dd=21",
-    "./software.js": "./software.js?dd=21",
-    "./studio.js": "./studio.js?dd=21",
-    "./vantage.js": "./vantage.js?dd=21",
-    "./three.js": "./three.js?dd=21",
-    "./models.js": "./models.js?dd=21",
-    "./career.js": "./career.js?dd=21",
-    "./showroom.js": "./showroom.js?dd=21",
-    "./physics.js": "./physics.js?dd=21",
-    "./settings.js": "./settings.js?dd=21",
-    "./custom.js": "./custom.js?dd=21",
-    "./menu.js": "./menu.js?dd=21",
-    "./coachwork.js": "./coachwork.js?dd=21",
-    "./british.js": "./british.js?dd=21",
-    "./sport.js": "./sport.js?dd=21",
-    "./sculpt.js": "./sculpt.js?dd=21"
+    "./roster.js": "./roster.js?dd=22",
+    "./listen.js": "./listen.js?dd=22",
+    "./exhaust.js": "./exhaust.js?dd=22",
+    "./staging.js": "./staging.js?dd=22",
+    "./start.js": "./start.js?dd=22",
+    "./recorded.js": "./recorded.js?dd=22",
+    "./audio/engines.js": "./audio/engines.js?dd=22",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=22",
+    "./engine.js": "./engine.js?dd=22",
+    "./carlisten.js": "./carlisten.js?dd=22",
+    "./soundtrack.js": "./soundtrack.js?dd=22",
+    "./sponsor.js": "./sponsor.js?dd=22",
+    "./battle.js": "./battle.js?dd=22",
+    "./meet.js": "./meet.js?dd=22",
+    "./carpark.js": "./carpark.js?dd=22",
+    "./crowd.js": "./crowd.js?dd=22",
+    "./inspection.js": "./inspection.js?dd=22",
+    "./software.js": "./software.js?dd=22",
+    "./aero.js": "./aero.js?dd=22",
+    "./studio.js": "./studio.js?dd=22",
+    "./vantage.js": "./vantage.js?dd=22",
+    "./three.js": "./three.js?dd=22",
+    "./models.js": "./models.js?dd=22",
+    "./career.js": "./career.js?dd=22",
+    "./showroom.js": "./showroom.js?dd=22",
+    "./physics.js": "./physics.js?dd=22",
+    "./settings.js": "./settings.js?dd=22",
+    "./custom.js": "./custom.js?dd=22",
+    "./menu.js": "./menu.js?dd=22",
+    "./coachwork.js": "./coachwork.js?dd=22",
+    "./british.js": "./british.js?dd=22",
+    "./sport.js": "./sport.js?dd=22",
+    "./sculpt.js": "./sculpt.js?dd=22"
   }
 }
     </script>
@@ -1672,7 +1673,7 @@
       import { bindCarSounds } from "./carlisten.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { retired } from "./roster.js?dd=21";
+      import { retired } from "./roster.js?dd=22";
       import { polish } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
       import { advance, distanceFor, drivetrain, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
@@ -1874,13 +1875,13 @@
             ["Nismo BCNR33 front bumper", 140, 1, 1],
             ["Top Secret G-FORCE front bumper", 190, 2, 2],
             ["VeilSide C-I front bumper", 230, 3, 3],
-            ["Pandem front bumper + lip", 300, 4, 4],
+            ["Pandem front bumper", 300, 4, 4],
             ["LB-Silhouette WORKS front bumper", 360, 5, 5],
             ["Garage Active FRP front bumper", 440, 6, -1],
             ["Do-Luck aero front bumper", 510, 7, -1],
             ["Abflug aero front bumper", 580, 8, -1],
-            ["JUN front bumper spoiler", 720, 9, -1],
-            ["GReddy front bumper spoiler", 450, 6, -1],
+            ["JUN front bumper", 720, 9, -1],
+            ["GReddy front bumper", 450, 6, -1],
           ],
           rear: [
             ["Factory GT-R", 0, 0, 0],
@@ -1892,7 +1893,7 @@
             ["JUN rear mud guards", 190, 2, -1],
           ],
           hood: [
-            ["Factory smooth", 0, 0, 0],
+            ["Factory vented bonnet", 0, 0, 0],
             ["Carbonetics 400R-style bonnet", 100, 1, -1],
             ["Top Secret G-FORCE vented bonnet", 150, 2, 2],
             ["VeilSide C-I FRP bonnet", 190, 3, 3],
@@ -2245,7 +2246,7 @@
                 "Rieger CLK aero",
                 "https://lltek.com/benzgate/html/mercedes-benz_clk_w209_bodykit.htm",
                 {
-                  front: "Rieger front spoiler",
+                  front: "Rieger front valance",
                   skirts: "Rieger side skirts",
                   diffuser: "Rieger rear apron",
                 },
@@ -2603,7 +2604,9 @@
             const prices = {front:305,rear:285,skirts:160,hood:355,spoiler:215,
               roof:295,splitter:105,diffuser:160,mirrors:85,fenders:390,exhaust:95};
             for (let i=items.length; i<=options.length; i++) {
-              items.push([options[i-1], prices[key]+(i-1)*85, i, -1]);
+              const label = id === "c2" && key === "spoiler" && i === 1
+                ? "Roof lip" : options[i-1];
+              items.push([label, prices[key]+(i-1)*85, i, -1]);
               (custom[key] ||= []).push(i);
             }
           }
@@ -4312,7 +4315,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=21" : "./?career=21");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=22" : "./?career=22");
             return;
           }
           if (d.browse) {
@@ -4647,11 +4650,15 @@
         });
         const trialParams = new URLSearchParams(location.search);
         const offerMode = trialParams.get("sponsor");
-        const demoOffer = ["17","18","19","20","21","theft"].includes(offerMode) && offerMode;
+        const demoOffer = ["17","18","19","20","21","22","theft"].includes(offerMode) && offerMode;
         const soundCheck = trialParams.has("sound");
+        const bodyCheck = trialParams.get("panel");
+        const testValue = Number(trialParams.get("option") || 1);
+        const testBumper = Number(trialParams.get("bumper") || 0);
         document.addEventListener("change",e=>{
           if(e.target.id!=="testcar")return;
-          const mode = soundCheck ? "&sound=" + encodeURIComponent(trialParams.get("sound")) : trialParams.has("review") ? "&review=16" : demoOffer ? "&sponsor="+demoOffer : "&v=21";
+          const mode = bodyCheck ? "&panel=" + encodeURIComponent(bodyCheck) +
+            "&option=" + encodeURIComponent(testValue) + "&bumper=" + encodeURIComponent(testBumper) + "&review=22" : soundCheck ? "&sound=" + encodeURIComponent(trialParams.get("sound")) : trialParams.has("review") ? "&review=22" : demoOffer ? "&sponsor="+demoOffer : "&v=22";
           location.replace("?car=" + encodeURIComponent(e.target.value) + mode);
         });
         if(!new URLSearchParams(location.search).has("garage")){
@@ -4666,9 +4673,31 @@
             sub = "performance";
             selected = "system";
             inspect = true;
+          } else if (bodyCheck) {
+            // Isolated review links open the normal comparison controls.
+            // A part is only a preview and leaves both wallets untouched.
+            const part=parts.find(p => p[2] === "body" && p[0] === bodyCheck);
+            if (part) {
+              S.invite=null;
+              sub="body";
+              selected=part[0];
+              // Let a review start on a particular apron, so Before and
+              // After isolate the trim even when switching cars.
+              const baseKey = selected==="splitter" ? "front" : selected==="diffuser" ? "rear" : null;
+              const bumper = parts.find(p => p[0] === baseKey);
+              if (bumper && Number.isInteger(testBumper) && testBumper>0 && testBumper<bumper[3].length) {
+                S.parts[baseKey]=testBumper;
+                if (!S.owned[baseKey].includes(testBumper)) S.owned[baseKey].push(testBumper);
+              }
+              inspect=true;
+              if (Number.isInteger(testValue) && testValue >= 0 && testValue < part[3].length &&
+                  S.parts[selected] !== testValue) {
+                preview={type:"part",key:selected,value:testValue};
+              }
+            }
           }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=21");
+          location.replace("../?career=22");
           return;
         }
         render();

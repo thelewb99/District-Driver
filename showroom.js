@@ -38,7 +38,7 @@ export const labels = {
   fenders: "Front arch",
   hood: "Bonnet",
   roof: "Roof",
-  spoiler: "Rear wing",
+  spoiler: "Rear spoiler",
   mirrors: "Door mirror",
   mirror: "Door mirror",
   glass: "Windows",
