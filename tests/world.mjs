@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
-import { districts, rank, eventsFor, settle } from "../world.js";
+import { retired, starters } from "../roster.js";
+import {
+  districts,
+  rank,
+  eventsFor,
+  settle,
+  replayMultiplier,
+  eventScreen,
+} from "../world.js";
 function make(chance = 0.6) {
   return {
     S: {
       cash: 1800,
-      carId: "crz",
+      carId: "celica",
       owned: Object.fromEntries(districts.map((d) => [d.part, [0]])),
       finishOwned: [],
     },
@@ -45,6 +53,27 @@ function run(ctx, index, win = true) {
   assert.equal(JSON.stringify(ctx), before);
   return receipt;
 }
+const sports = make();
+sports.city.sportStart = true;
+sports.city.unlocked = 7;
+assert.equal(eventsFor(sports, 0)[0].hp, 150);
+assert.equal(eventsFor(make(), 0)[0].hp, 80);
+const field = new Set();
+for (const d of districts) {
+  sports.city.bosses[d.i] = true;
+}
+for (const d of districts) {
+  const events = eventsFor(sports, d.i);
+  assert.equal(events[12].carId, events[13].carId);
+  for (const e of events) {
+    assert(!retired.has(e.carId), "Retired opponent at " + e.id);
+    field.add(e.carId);
+  }
+}
+assert.deepEqual(
+  field,
+  new Set([...starters, "r33", "m3", "corvette", "alpine", "vantage"]),
+);
 const ctx = make();
 assert.equal(rank(0).level, 1);
 assert.ok(eventsFor(ctx, 1).every((e) => e.locked));
@@ -69,7 +98,9 @@ for (const d of districts) {
   assert.equal(run(ctx, 13).cash, 0);
   assert.equal(eventsFor(ctx)[13].fee, 0);
   assert.equal(run(ctx, 13, false).xp, 0);
-  assert.ok(run(ctx, 13).xp > 0);
+  const crowned = run(ctx, 13);
+  assert.ok(crowned.xp > 0);
+  if (d.i === 7) assert.equal(crowned.headline, "City champion");
   assert.ok(ctx.city.bosses[d.i]);
   assert.ok(ctx.S.owned[d.part].includes(d.item));
   assert.ok(ctx.S.finishOwned.includes("body:" + d.finish));
@@ -88,4 +119,69 @@ assert.deepEqual(
 assert.equal(new Set(rewards).size, 6);
 console.log(
   "8 districts, 112 events, all championships, losses, retries, six difficulty tiers, replay guards and awards checked.",
+);
+
+const repeated = make(0.02);
+for (const factor of [1, 0.55, 0.4, 0.25, 0.25]) {
+  const e = eventsFor(repeated)[0];
+  assert.equal(replayMultiplier(e), factor);
+  const { cash, xp } = run(repeated, 0);
+  if (factor < 1) {
+    assert(cash <= Math.round(Math.round(e.reward * factor) * 1.75));
+    assert(xp <= Math.round(e.xp * factor));
+  }
+}
+assert.equal(replayMultiplier({ boss: true, repeated: true }), 0.28);
+
+function title(district, win = true) {
+  const event = eventsFor(ctx, district)[14];
+  assert(event.tour);
+  event.ticket = "tour" + ++ticket;
+  return settle(ctx, event, { win, time: 15 });
+}
+const original = eventsFor(ctx, 1)[14];
+assert(!original.locked);
+assert.equal(title(1, false).cash, 0);
+assert.equal(ctx.city.defence.starts, 1);
+assert(title(1).cash > 0);
+assert.equal(ctx.city.defence.mask, 2);
+assert(eventsFor(ctx, 1)[14].locked);
+const snapshot = JSON.stringify(ctx.city);
+assert.equal(title(1).cash, 0);
+assert.equal(JSON.stringify(ctx.city), snapshot);
+for (const i of [0, 4, 6, 5, 7, 2]) assert(title(i).cash > 0);
+ctx.city = JSON.parse(JSON.stringify(ctx.city));
+const prize = title(3);
+assert.equal(prize.headline, "Title defended");
+assert(prize.cash > 100000);
+assert(ctx.S.finishOwned.includes("roof:Woven carbon"));
+assert.deepEqual(ctx.city.defence, { mask: 0, season: 2, best: 9, starts: 0 });
+assert.equal(settle(ctx, original, { win: true }).cash, 0);
+const next = eventsFor(ctx, 1)[14];
+assert.notEqual(next.weather, original.weather);
+assert(next.hp > original.hp);
+assert(!next.locked);
+for (const d of districts) assert(title(d.i).cash > 0);
+assert.equal(ctx.city.defence.best, 8);
+assert(ctx.S.finishOwned.includes("hood:Woven carbon"));
+assert.equal(Object.keys(ctx.city.records).length, 112); // 96 races, 8 bosses, 8 defences
+const before = JSON.stringify(ctx.city);
+const mock = { querySelector: () => ({}) };
+const preview = (district, index) => {
+  eventScreen(mock, ctx, eventsFor(ctx, district)[index]);
+  return mock.innerHTML;
+};
+assert.match(preview(7, 13), /series requires 1,200 hp/);
+ctx.S.builds = { celica: {} };
+ctx.countCars = () => 1;
+ctx.space = () => 2;
+assert.match(preview(0, 12), /Keep a spare car/);
+ctx.countCars = () => 2;
+assert.match(preview(0, 12), /Review stakes/);
+assert.equal(JSON.stringify(ctx.city), before);
+ctx.city.business = { orders: { celica: {} } };
+assert.match(preview(0, 12), /Finish repairs first/);
+assert.match(preview(1, 12), /Finish repairs first/);
+console.log(
+  "Title defences, round-trip save, season records, replay limits, power and spare-car checks passed.",
 );

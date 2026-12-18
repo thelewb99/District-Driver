@@ -32,7 +32,7 @@ export function startMeet({
           flashes.push({ at: performance.now() + delay * 1000, size });
       },
     });
-  if (options.sound) sound.resume();
+  if (options.sound && !document.hidden) sound.resume();
   const rival = 125 + tier * 4 + Math.floor(Math.random() * 17),
     other = rival - 20 - Math.floor(Math.random() * 24);
   let pts = style,
@@ -205,7 +205,7 @@ export function startMeet({
     flashes.length = 0;
     drive.reset();
     showRPM();
-    sound.update(drive.rpm, 0, false, false, true);
+    sound.pause();
   }
   function resume() {
     if (closed || !paused || document.hidden) return;
@@ -226,7 +226,8 @@ export function startMeet({
   document.addEventListener("visibilitychange", visibility);
   $("#mute").onclick = () => {
     muted = !muted;
-    if (!muted) {
+    if (muted) sound.pause();
+    else {
       if (paused) resume();
       else sound.resume();
     }

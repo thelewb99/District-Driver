@@ -169,6 +169,8 @@ const components = {
   intercooler: ["Charge cooler", "Heat soak", "Larger intercooler", 510, 390],
 };
 const keys = Object.keys(components);
+const supportPrice = [1, 2.6, 6.2];
+const boxPrice = 6400, drivePrice = 18500;
 const activePart = (f, k) => Math.floor(number(f.support?.[k], 0, 0, 3));
 const conditions = (f) =>
   Object.fromEntries(
@@ -182,6 +184,19 @@ const engineOf = (id, f) =>
 const known = (t, k, d, min, max) => number(t?.[k], d, min, max);
 const mult = (t, k) => known(t, k, 1, 0.8, 1.2);
 const stageFor = (f) => Math.floor(number(f.powerStage, 0, 0, 6));
+// Installed hardware at list price. Retired engines, unfitted stages,
+// repair labour and tuning presets are excluded from build value.
+export function fittedValue(id, f = {}) {
+  let value = engineOf(id, f)?.price || 0;
+  for (let n = 1; n <= stageFor(f); n++) value += stagePrice[n];
+  for (const key of keys)
+    for (let n = 0; n < activePart(f, key); n++)
+      value += round(components[key][3] * supportPrice[n]);
+  if (f.sixSpeed) value += boxPrice;
+  if (f.awd) value += drivePrice;
+  if (Object.hasOwn(rubber, f.compound)) value += rubber[f.compound][6];
+  return value;
+}
 function tyreKey(f, m) {
   return Object.hasOwn(rubber, f.compound)
     ? f.compound
@@ -806,7 +821,7 @@ function offers(ctx) {
     if (tier < 3) {
       const price = round(
         cost *
-          [1, 2.6, 6.2][tier] *
+          supportPrice[tier] *
           fabrication *
           (key === "engine" && equipment.stand ? 0.92 : 1),
       );
@@ -872,7 +887,7 @@ function offers(ctx) {
     add(
       "box",
       "Six-speed dog box",
-      6400 * fabrication,
+      boxPrice * fabrication,
       { sixSpeed: true, ownsBox: true },
       "Quick shifts, a taller top gear and closer intermediate ratios.",
     );
@@ -897,7 +912,7 @@ function offers(ctx) {
     add(
       "awd",
       "AWD conversion",
-      f.ownsAWD ? 0 : 18500 * fabrication,
+      f.ownsAWD ? 0 : drivePrice * fabrication,
       { awd: true, ownsAWD: true },
       "Better starts and wet traction. Adds 89 kg and extra driveline losses.",
     );
@@ -976,10 +991,9 @@ export function workOrder(ctx, key) {
   const f = fleet(ctx);
   Object.assign(f, item.patch);
   ctx.S.cash -= item.price;
-  record(
-    f,
-    item.label + " · " + (item.price ? ctx.money(item.price) : "refitted"),
-  );
+  const receipt = item.label + " · " + (item.price ? ctx.money(item.price) : "refitted");
+  record(f, receipt);
+  if (item.price) ctx.log?.("Workshop · " + receipt);
   ctx.save();
   return true;
 }

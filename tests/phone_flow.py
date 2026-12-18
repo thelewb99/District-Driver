@@ -1,0 +1,121 @@
+"""Use touch to check driver hub history, workshop spend, dyno interruption and saved presets."""
+import os
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() as pw:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    engine = os.getenv("ENGINE", "chromium")
+    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--disable-webgl"]} if engine == "chromium" else {}
+    browser = getattr(pw, engine).launch(**opts)
+    page = browser.new_page(viewport={"width": 375, "height": 667}, is_mobile=True, has_touch=True)
+    page.set_default_timeout(16000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1")
+
+    def tap(selector):
+        page.locator(selector).first.tap()
+
+    def app(key):
+        tap(f'[data-pulse="{key}"]')
+
+    def back():
+        tap('[data-ct=back]')
+
+    def state():
+        return page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
+
+    tap('[data-starter="350z"]')
+    page.wait_for_function("!!window.ddCity")
+    tap('[data-tab=profile]')
+    tap('[data-guide-hub]')
+    tap('[data-tutorial=phone] .tip-done')
+    assert page.locator('.ph-row').count() == 10
+    assert '75 XP' in page.locator('[data-pulse=sponsors]').inner_text()
+    app('sponsors')
+    assert page.locator('.ph-hub').count() == 1
+    page.evaluate("ddCity.ctx.city.xp=240;ddCity.ctx.save();ddCity.go('phone')")
+    assert not page.locator('[data-tutorial=phone]').count()
+    if os.getenv('HUB_SHOT'):
+        page.screenshot(path=os.getenv('HUB_SHOT'))
+    for key in ['messages', 'contacts', 'invites', 'bank', 'achievements',
+                'stats', 'rewards', 'sponsors', 'shows', 'audio']:
+        app(key)
+        assert not page.locator('.ph-hub').count(), key
+        assert page.evaluate('''() => {
+            const el=document.querySelector('.city-host')
+            return el.scrollWidth <= el.clientWidth + 1
+        }'''), key
+        assert 'undefined' not in page.locator('.city-host').inner_text()
+        back()
+        assert page.locator('.ph-hub').count() == 1, key
+    app('messages')
+    app('deliveries')
+    back()
+    back()
+    app('invites')
+    app('weather')
+    back()
+    back()
+    app('contacts')
+    app('talk:0')
+    app('reply:0')
+    boss_hp = page.evaluate("async () => (await import('./world.js')).eventsFor(ddCity.ctx,0)[13].hp")
+    assert str(boss_hp) + ' hp' in page.locator('.ph-bubble').last.inner_text()
+    app('reply:1')
+    app('invites')
+    app('race:d0-0')
+    page.wait_for_selector('[data-world-start]')
+    back()
+    page.wait_for_selector('[data-pulse="race:d0-0"]')
+    back()
+    page.wait_for_selector('.ph-out')
+    assert state()['city']['phone']['threads']['0'] == 1
+    app('home')
+    back()
+    page.wait_for_selector('[data-guide-hub]')
+
+    page.evaluate("ddCity.go('phone');ddCity.go('engineering')")
+    tap('[data-eng=power]')
+    tap('[data-buy="stage-1"]')
+    tap('[data-order="stage-1"]')
+    assert state()['cash'] == 150
+    back()
+    app('bank')
+    bank = page.locator('.ph-wrap').inner_text()
+    assert '£10,150' in bank and 'Workshop · ' in bank and '£1,650' in bank
+    back()
+    page.evaluate("ddCity.go('dyno')")
+    tap('[data-dytab=tune]')
+    page.locator('[data-tuning=limiter]').fill('1.03')
+    tap('[data-dytab=presets]')
+    tap('[data-savetune="0"]')
+    tap('[data-loadtune="0"]')
+    tap('[data-applytune]')
+    tap('[data-pull]:enabled')
+    page.wait_for_function("document.querySelector('[data-pull]').textContent==='Stop run'")
+    page.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    assert 'interrupted' in page.locator('.dyStatus').inner_text()
+    assert not state()['city']['fleet']['350z'].get('pulls')
+    page.reload()
+    page.wait_for_function('!!window.ddCity')
+    page.evaluate("ddCity.go('dyno')")
+    tap('[data-pull]:enabled')
+    page.wait_for_function("document.querySelector('.dyStatus').innerText.includes('Pull saved')", timeout=30000)
+    fleet = state()['city']['fleet']['350z']
+    assert fleet['tunes'][0]['limiter'] == fleet['tune']['limiter'] == 1.03
+    assert len(fleet['pulls']) == 1 and fleet['pulls'][0]['hp'] > 300
+    assert not errors, errors
+    browser.close()
+    server.shutdown()
+    print(engine, 'driver hub links, history, workshop value and interrupted and completed dyno pulls passed')

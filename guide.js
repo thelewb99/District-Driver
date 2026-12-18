@@ -1,0 +1,194 @@
+// Core driving, fixes and parking are always accessible. Advanced menus unlock
+// progressively on new careers. Existing garages keep their full toolset.
+export const paths = [
+  [
+    "map",
+    0,
+    "Career",
+    "Pick a district and win races for XP. Beat its champion to open the next district.",
+  ],
+  [
+    "garage",
+    0,
+    "Garage",
+    "Preview kits, paint and parts. Tap Fit to buy. Open Tuning for the engine and brakes.",
+  ],
+  [
+    "opponents",
+    0,
+    "Drag",
+    "Race the 12 rivals for quick cash. Tap to build boost, launch on GO and shift in the marked band.",
+  ],
+  [
+    "dealer",
+    0,
+    "Cars",
+    "Test any car for free. Open My builds to switch cars or keep two versions of one model.",
+  ],
+  [
+    "profile",
+    0,
+    "Driver",
+    "Check personal bests and rewards. Open Driver hub for messages and competitions.",
+  ],
+  [
+    "collection",
+    0,
+    "My builds",
+    "Name each build and switch between them. Buy another to start with a stock car.",
+  ],
+  [
+    "engineering",
+    0,
+    "Engineering",
+    "Check wear before racing. Repair weak parts, fit tyres or swap an engine.",
+  ],
+  [
+    "workshop",
+    0,
+    "Workshop",
+    "Take customer jobs to earn cash. Property adds parking. Equipment and staff improve the workshop.",
+  ],
+  [
+    "market",
+    15,
+    "Used cars",
+    "Inspect before you buy. Look in My cars to repair or sell, and Barn finds for restoration projects.",
+  ],
+  [
+    "dyno",
+    30,
+    "Dyno",
+    "Run a baseline, change one setting under Tune and run again. Save your setup in Presets.",
+  ],
+  [
+    "shows",
+    60,
+    "Car shows",
+    "Pick a show that suits your build. Matching paint, fitment and custom parts help you win.",
+  ],
+  [
+    "sponsors",
+    75,
+    "Sponsors",
+    "Pick one contract. Check the required parts and colours before racing for bonuses.",
+  ],
+  [
+    "auction",
+    120,
+    "Auctions",
+    "Inspect a lot before bidding. Money is held until you win or another buyer outbids you.",
+  ],
+];
+const info = Object.fromEntries(paths.map((row) => [row[0], row]));
+const tutorial = {
+  ...info,
+  phone: [
+    "phone",
+    0,
+    "Driver hub",
+    "Read messages, collect rewards and find competitions. Use Back to return to your driver page.",
+  ],
+  event: [
+    "event",
+    0,
+    "Before you race",
+    "Compare your chances, the entry cost and the weather. On the grid, follow the instructions for that event.",
+  ],
+  audio: [
+    "audio",
+    0,
+    "Sound",
+    "Balance the engine, road and crowd. Use the preview to check your settings.",
+  ],
+};
+export function initGuide(ctx, existing) {
+  const c = ctx.city;
+  if (!c.guide || typeof c.guide !== "object" || Array.isArray(c.guide))
+    c.guide = { legacy: !!existing, tips: true, read: {} };
+  const g = c.guide;
+  if (!g.read || typeof g.read !== "object" || Array.isArray(g.read))
+    g.read = {};
+  ctx.locked = (key) =>
+    !g.legacy && c.xp < (info[key]?.[1] || 0) ? info[key][1] : 0;
+  ctx.unlocks = (xp) =>
+    g.legacy
+      ? []
+      : paths.filter(([, threshold]) => threshold > xp && threshold <= c.xp);
+  ctx.guideButton = () =>
+    `<button class="guide-pill" data-cityto="guide" aria-label="Open guide, ${c.xp} XP"><span>Guide</span><small>${c.xp.toLocaleString("en-GB")} XP</small></button>`;
+  ctx.openTip = (host, key) => {
+    if (!host || !g.tips || g.read[key] || !tutorial[key]) return;
+    const [, , name, body] = tutorial[key];
+    const hint = document.createElement("aside");
+    hint.className = "first-tip";
+    hint.dataset.tutorial = key;
+    const beginner = key === "map" && !c.wins;
+    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Win your first race for cash and XP. Upgrade your car in Garage." : body}</p>
+    ${beginner ? '<button class="first-race">Open first race →</button>' : ""}</div><button class="tip-done" aria-label="Dismiss ${name} tip">Got it</button>`;
+    host.prepend(hint);
+    hint.querySelector(".tip-done").onclick = () => {
+      g.read[key] = true;
+      hint.remove();
+      ctx.save();
+    };
+    if (beginner)
+      hint.querySelector(".first-race").onclick = () => {
+        g.read[key] = true;
+        ctx.save();
+        ctx.firstRace();
+      };
+  };
+}
+export function guideScreen(host, ctx) {
+  const c = ctx.city,
+    g = c.guide;
+  const next = paths.find(([k]) => ctx.locked(k));
+  const unlocked = paths.filter(([k]) => !ctx.locked(k));
+  const row = ([key, threshold, name, help]) => {
+    const locked = ctx.locked(key);
+    return `<button class="guide-row" data-guide="${key}" ${locked ? 'aria-disabled="true"' : ""}>
+      <span><b>${name}</b><small>${help}</small></span>
+      <strong>${locked ? threshold + " XP" : "→"}</strong></button>`;
+  };
+  host.innerHTML = `<section class="ct-page howto"><div class="ct-tag">DRIVER GUIDE</div>
+    <h2>${!c.wins ? "Win your first race" : "Find your way"}</h2>
+    <div class="guide-meter"><span>${c.xp.toLocaleString("en-GB")} XP</span>
+    <b>${next ? `Next · ${next[2]} at ${next[1]} XP` : "All menus open"}</b></div>
+    ${next ? `<progress max="${next[1]}" value="${c.xp}"></progress>` : ""}
+    <button class="primary" data-next-race>${c.wins ? "Go to career" : "Start with Orchard Row"} →</button>
+    <div class="ct-row"><h3>Main menus</h3><button class="guide-tips" aria-pressed="${g.tips}" data-guide-tips>Tips ${g.tips ? "on" : "off"}</button></div>
+    <div class="guide-group">${paths.slice(0, 5).map(row).join("")}</div>
+    <h3>Tools & events</h3><div class="guide-group">${unlocked.slice(5).map(row).join("")}</div>
+    ${
+      next
+        ? '<h3>Earn XP to unlock</h3><div class="guide-group">' +
+          paths
+            .filter(([k]) => ctx.locked(k))
+            .map(row)
+            .join("") +
+          "</div>"
+        : ""
+    }
+    <button class="secondary" data-replay-tips>Show first-time tips again</button>
+    </section>`;
+  function act(e) {
+    const el = e.target.closest("button");
+    if (!el) return;
+    if (el.hasAttribute("data-next-race"))
+      return c.wins ? ctx.go("map") : ctx.firstRace();
+    if (el.dataset.guide) return ctx.go(el.dataset.guide);
+    if (el.hasAttribute("data-replay-tips")) {
+      g.read = {};
+      g.tips = true;
+      ctx.notify("First-time tips restored.");
+    } else if (el.hasAttribute("data-guide-tips")) g.tips = !g.tips;
+    else return;
+    ctx.save();
+    const button = host.querySelector("[data-guide-tips]");
+    button.textContent = "Tips " + (g.tips ? "on" : "off");
+    button.setAttribute("aria-pressed", String(g.tips));
+  }
+  host.addEventListener("click", act);
+  return () => host.removeEventListener("click", act);
+}

@@ -1,3 +1,4 @@
+import { initGuide, guideScreen } from "./guide.js";
 // The existing garage owns the active build. Only the engineering history and
 // the city's ledger live alongside it. Changing vehicles always uses equipCar.
 import { mapScreen, eventScreen, eventsFor, settle, rank } from "./world.js";
@@ -21,9 +22,12 @@ import {
 import { dynoScreen, audioScreen } from "./dyno.js";
 import { drivetrain } from "./physics.js";
 import { mount, roll, preset } from "./showroom.js";
+import { collectionScreen, attachCollection } from "./collection.js";
 import { settings } from "./settings.js";
 
 const screens = {
+  guide: guideScreen,
+  collection: collectionScreen,
   map: mapScreen,
   event: eventScreen,
   run: raceScreen,
@@ -38,13 +42,15 @@ const screens = {
   audio: audioScreen,
 };
 const titles = {
+  guide: "Game guide",
+  collection: "My builds",
   map: "City map",
   event: "Event",
   engineering: "Engineering",
   market: "Used cars",
   workshop: "Workshop",
   auction: "Auctions",
-  phone: "Phone",
+  phone: "Driver hub",
   sponsors: "Sponsors",
   shows: "Show ground",
   dyno: "Rolling road",
@@ -64,7 +70,7 @@ const num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
 const routes = ["dealer", "garage", "opponents", "profile"];
 export function migrateCity(S) {
   const city = (S.city = obj(S.city) ? S.city : {});
-  city.v = 1;
+  city.v = 2;
   for (const key of [
     "xp",
     "wins",
@@ -114,6 +120,7 @@ export function startCity(api) {
   const city = migrateCity(S);
   const valid = (id) => vehicles.some((v) => v[0] === id);
   const owned = (id) => valid(id) && !!S.builds[id];
+  let origin = "garage";
   let page = null,
     route = "",
     param,
@@ -169,6 +176,17 @@ export function startCity(api) {
         return { ...s, hp: s.hp * 1.05, torque: s.torque * 1.05 };
       return s;
     },
+    buildStats(id, body, fleet) {
+      return stats(
+        {
+          ...ctx,
+          build: () => body,
+          base: () => drivetrain(id, getCar(id)[4], body.parts),
+          city: { ...city, fleet: { [id]: fleet } },
+        },
+        id,
+      );
+    },
     benefits: () => benefits(ctx),
     space: () => space(ctx),
     forecast(e) {
@@ -182,20 +200,6 @@ export function startCity(api) {
     equip(id) {
       if (!owned(id)) return false;
       api.equipCar(id);
-      return true;
-    },
-    add(id, b) {
-      if (!valid(id) || owned(id) || space(ctx) < 1) return false;
-      S.builds[id] = b || newBuild(id);
-      city.fleet[id] = {};
-      return true;
-    },
-    remove(id) {
-      const other = Object.keys(S.builds).find((k) => k !== id && owned(k));
-      if (!owned(id) || !other) return false;
-      if (id === S.carId) api.equipCar(other);
-      delete S.builds[id];
-      delete city.fleet[id];
       return true;
     },
     config(id = S.carId) {
@@ -230,6 +234,9 @@ export function startCity(api) {
       return settings().sound;
     },
   };
+  attachCollection(ctx);
+  ctx.firstRace = () => ctx.event(eventsFor(ctx, 0)[0]);
+  initGuide(ctx, api.existing);
   // A reload with a pink slip outstanding forfeits only the staked vehicle.
   const pending = city.stake;
   if (pending) {
@@ -247,7 +254,7 @@ export function startCity(api) {
   if (!city.welcomed) {
     city.welcomed = true;
     log(
-      "Your first invite is waiting in the Backstreets. Open Map to choose an event. The original ladder is in Race.",
+      "Your first invite is waiting in the Backstreets. Open Career to choose an event. The original ladder is in Drag.",
     );
   }
   const summary = offline(ctx);
@@ -264,15 +271,26 @@ export function startCity(api) {
   function back() {
     const last = parents.pop();
     if (last) go(last[0], last[1], true);
-    else go("garage");
+    else go(origin);
   }
   function go(to, arg, replace = false) {
+    if (!route && routes.includes(api.current?.())) origin = api.current();
     if (route === "run" && run) {
       if (run.e.mode === "pink") {
         finish({ win: false, reason: "Forfeited", details: [], stress: 0 });
         return;
       }
       run = null;
+    }
+    if (ctx.locked(to)) {
+      notify(
+        "Earn " +
+          (ctx.locked(to) - city.xp) +
+          " more XP in Career to open " +
+          titles[to] +
+          ".",
+      );
+      return;
     }
     if (to === "run") {
       begin(arg);
@@ -293,10 +311,14 @@ export function startCity(api) {
       arg = eventsFor(ctx, arg.district).find((v) => v.id === arg.id) || arg;
     }
     if (!screens[to] && to !== "slip") return;
+    if (to === "phone" && (!arg || arg === "home")) {
+      while (parents.at(-1)?.[0] === "phone") parents.pop();
+      if (route === "phone") replace = true;
+    }
     if (
       !replace &&
       route &&
-      route !== to &&
+      (route !== to || (to === "phone" && arg && arg !== param)) &&
       route !== "run" &&
       route !== "slip"
     ) {
@@ -316,7 +338,7 @@ export function startCity(api) {
     app.innerHTML =
       (arena
         ? ""
-        : `<div class="city-top"><button aria-label="Back" data-ct="back">‹</button><strong>${titles[to]}</strong><span id="ct-cash">${money(S.cash)}</span><button class="ct-phone" data-ct="phone" aria-label="Open phone">${api.icon("phone")}</button></div>`) +
+        : `<div class="city-top"><button aria-label="Back" data-ct="back">‹</button><strong>${titles[to]}</strong><span id="ct-cash">${money(S.cash)}</span>${to === "guide" ? "" : ctx.guideButton()}</div>`) +
       '<div class="city-host"></div>' +
       (arena ? "" : api.nav(to));
     page = app.querySelector(".city-host");
@@ -324,7 +346,7 @@ export function startCity(api) {
       app.querySelector(".city-top").onclick = (ev) => {
         const k = ev.target.closest("button")?.dataset.ct;
         if (k === "back") back();
-        if (k === "phone") go("phone");
+        if (ev.target.closest("[data-cityto=guide]")) go("guide");
       };
     window.scrollTo(0, 0);
     mount([]);
@@ -344,8 +366,10 @@ export function startCity(api) {
       },
       arg,
     );
-    if (own === epoch) dispose = stop;
-    else if (typeof stop === "function") stop();
+    if (own === epoch) {
+      dispose = stop;
+      if (to !== "phone" || !arg || arg === "home") ctx.openTip(page, to);
+    } else if (typeof stop === "function") stop();
   }
   function begin(e) {
     if (run || route !== "event" || !e || e.id !== param?.id || e.locked)
@@ -356,12 +380,16 @@ export function startCity(api) {
     }
     const stake = e.mode === "pink";
     if (stake) {
-      if (Object.keys(S.builds).length < 2) {
+      if (ctx.countCars() < 2) {
         notify("Keep a second car before risking this one.");
         return;
       }
-      if (!valid(e.carId) || owned(e.carId)) {
-        notify("You already own this rival's model. Pick another event.");
+      if (
+        !valid(e.carId) ||
+        city.business.orders?.[S.carId] ||
+        city.business.orders?.[e.carId]
+      ) {
+        notify("Finish repairs before entering a pink slip.");
         return;
       }
       if (!space(ctx)) {
@@ -399,7 +427,9 @@ export function startCity(api) {
     run = null;
     if (city.settled === seq) return;
     city.settled = seq;
+    const oldXP = city.xp;
     const earned = settle(ctx, e, r);
+    const opened = ctx.unlocks(oldXP);
     const bonus = sponsorPay(ctx, e, r) || 0;
     if (bonus > 0) {
       S.cash += bonus;
@@ -408,12 +438,14 @@ export function startCity(api) {
     const notes = wear(ctx, e, r) || [];
     if (e.mode === "pink") {
       delete city.stake;
-      if (r.win && ctx.add(e.carId)) {
-        const prize = S.builds[e.carId];
+      if (r.win) {
+        const prize = newBuild(e.carId);
         prize.parts.wheels = 2;
         prize.owned.wheels = [...new Set([...prize.owned.wheels, 2])];
         prize.paint.body = "#769aff";
-        notes.unshift(getCar(e.carId)[2] + " added to your collection.");
+        if (ctx.deliver(e.carId, prize))
+          notes.unshift(getCar(e.carId)[2] + " added to your collection.");
+        else notes.unshift("Your garage is full. No transfer was made.");
       } else if (!r.win && ctx.remove(car))
         notes.unshift(
           "Pink slip lost. Your " + getCar(car)[2] + " left the garage.",
@@ -426,9 +458,9 @@ export function startCity(api) {
       log(e.opponent + " invited you to C2. Drop by before your next race.");
     }
     save();
-    draw("slip", { e, r, earned, notes, bonus, car });
+    draw("slip", { e, r, earned, notes, bonus, car, opened });
   }
-  function report(el, { e, r, earned, notes, bonus, car }) {
+  function report(el, { e, r, earned, notes, bonus, car, opened }) {
     const list = (items) =>
       items
         .map((v) =>
@@ -438,12 +470,13 @@ export function startCity(api) {
         )
         .join("");
     el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${escape(e.name)} · ${escape(getCar(car)[2])}</div>
-   <h1>${r.win ? "Victory" : "Defeat"}</h1><p>${escape(r.reason)}</p>
+   <h1>${escape(earned.headline || (r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
    <div class="ct-card"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>
+   ${opened.map(([key, , name]) => `<button class="new-menu" data-next="${key}">Unlocked · ${name} →</button>`).join("")}
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
-   <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${e.boss ? "Championship" : "Race again"}</button></div>
+   <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${e.tour && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
    <section class="ct-card"><h3>Race analysis</h3>${list(r.details || [])}</section>
    <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}<button class="secondary" data-next="engineering">Inspect components</button></section></div>`;
     el.onclick = (ev) => {
@@ -458,6 +491,8 @@ export function startCity(api) {
     release,
     resume() {
       const message = offline(ctx);
+      if (page && ["market", "workshop", "auction"].includes(route))
+        page.dispatchEvent(new Event("resume-trade"));
       if (message) {
         notify(message);
         save();

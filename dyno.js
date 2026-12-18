@@ -259,7 +259,7 @@ function chart(container, active, previous) {
         .map(
           (axis) =>
             '<polyline fill="none" stroke="' +
-            (axis === 1 ? "#bcff48" : "#6edbff") +
+            (axis === 1 ? "#ff6976" : "#6edbff") +
             '" stroke-width="2.2" ' +
             (index < runs.length - 1
               ? 'stroke-dasharray="3 3" opacity=".5"'

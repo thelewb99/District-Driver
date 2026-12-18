@@ -14,7 +14,7 @@
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
-    <title>Drag District · 3D Garage</title>
+    <title>Drag District · Street Racing</title>
     <style>
       * {
         box-sizing: border-box;
@@ -26,7 +26,7 @@
         --line: #293747;
         --ink: #f0f6fc;
         --muted: #9baec0;
-        --lime: #b8fa53;
+        --lime: #ff6874;
         --amber: #ffbf4c;
         --red: #ff5e70;
       }
@@ -188,7 +188,7 @@
       }
       .tag {
         display: inline-block;
-        border: 1px solid #51633c;
+        border: 1px solid #773139;
         border-radius: 5px;
         padding: 3px 7px;
         color: var(--lime);
@@ -264,8 +264,8 @@
       }
       .subtabs button.active {
         color: var(--lime);
-        border-color: #7aab39;
-        background: #25331c;
+        border-color: #b82235;
+        background: #301d23;
       }
       .category {
         display: grid;
@@ -285,7 +285,7 @@
       }
       .part.active {
         border-color: var(--lime);
-        background: #23301e;
+        background: #3c1d26;
       }
       .part b {
         display: block;
@@ -297,7 +297,7 @@
         font-size: 10px;
       }
       .part.active small {
-        color: #c1d3a8;
+        color: #e8bfc5;
       }
       .options {
         display: grid;
@@ -351,11 +351,11 @@
         padding: 15px 18px;
         border-radius: 10px;
         width: 100%;
-        box-shadow: 0 3px 0 #6a972d;
+        box-shadow: 0 3px 0 #9d1b2e;
       }
       .primary:active {
         transform: translateY(2px);
-        box-shadow: 0 1px 0 #6a972d;
+        box-shadow: 0 1px 0 #9d1b2e;
       }
       .secondary {
         background: #1c2937;
@@ -433,7 +433,7 @@
       }
       .opp.active {
         border-color: var(--lime);
-        background: #1c2c20;
+        background: #321c22;
       }
       .opp.locked {
         opacity: 0.48;
@@ -504,7 +504,7 @@
         inset: 18% 0 77%;
         background: repeating-linear-gradient(
           90deg,
-          #b5f154 0 9px,
+          #ff6776 0 9px,
           #293747 9px 18px
         );
         opacity: 0.3;
@@ -614,7 +614,7 @@
       .boost.on {
         background: var(--lime);
         color: #17230c;
-        box-shadow: 0 0 13px #a2ff4566;
+        box-shadow: 0 0 13px #ff5d6866;
       }
       .timerbar {
         height: 6px;
@@ -652,7 +652,7 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        background: #9be746;
+        background: #6fc9ff;
         left: 44%;
         right: 44%;
       }
@@ -681,13 +681,13 @@
         font-weight: 1000;
         border-radius: 13px;
         min-height: 78px;
-        box-shadow: 0 5px 0 #628e2c;
+        box-shadow: 0 5px 0 #b01b2d;
         user-select: none;
         touch-action: none;
       }
       .tap:active {
         transform: translateY(3px);
-        box-shadow: 0 2px 0 #628e2c;
+        box-shadow: 0 2px 0 #b01b2d;
       }
       .tap.wait {
         background: #344556;
@@ -1345,7 +1345,7 @@
         right: 35%;
       }
       .meter .greenzone {
-        box-shadow: 0 0 9px #b9ff4c;
+        box-shadow: 0 0 9px #6fc9ff;
       }
       .meter .needle {
         width: 3px;
@@ -1597,13 +1597,13 @@
       .vehicle-actions,.tryrow {display:flex;align-items:stretch;gap:8px}
       .vehicle-actions button {flex:1;min-width:0;padding:10px 4px;font-size:13px;line-height:1.25}
       .tryrow button {padding:10px 9px;font-size:13px;line-height:1.3}
-      .tryrow .trial {flex:1;max-width:320px;border-color:#617d37;background:#1c2c20}
+      .tryrow .trial {flex:1;max-width:320px;border-color:#8c4148;background:#321c22}
       .trial span {color:var(--lime);margin-right:4px}
       .trial b,.views button[aria-pressed=true] {color:var(--lime)}
       .countryrow.origins {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
       .origins button {font-size:clamp(10px,3vw,14px);padding:7px 0}
       .origins button span {display:block;font-size:17px;margin-bottom:2px}
-      .origins button.active {background:#24341c}
+      .origins button.active {background:#351921}
       .pagecount {align-self:center;padding:0 10px;color:#b4c6d9;font-size:13px}
       .showcase.afterhours {background:radial-gradient(ellipse at 55% 64%,#803ad94a,transparent 57%),linear-gradient(#070914,#121932 57%,#323952 58%,#090b1c 85%)}
       @media(max-width:375px){.tryrow button{font-size:12px;padding:8px 5px}.trial b{display:none}}
@@ -1630,13 +1630,14 @@
 #rpm{font-size:clamp(19px,5.7vw,28px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 #rpm.redline{color:#ff6c69}
 #call{color:var(--muted);text-align:center;font-size:13px;margin:12px 0}
-#rev[aria-pressed=true]{background:#d6ff91;box-shadow:none;transform:translateY(2px)}
+#rev[aria-pressed=true]{background:#ffbfc4;box-shadow:none;transform:translateY(2px)}
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
 <link rel="stylesheet" href="./menu.css">
 <link rel="stylesheet" href="./settings.css">
-</head>
+<link rel="stylesheet" href="./theme.css?dd=14">
+  </head>
   <body>
     <main class="wrap" id="app">
       <div class="startup" role="status">
@@ -1657,6 +1658,7 @@
       import { newParts } from "./custom.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
+      import { retired } from "./roster.js?dd=14";
       import { polish } from "./menu.js";
       import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
@@ -2706,8 +2708,8 @@
           "#e9ab3f",
           "#f3d34a",
           "#e5ec67",
-          "#b8fa53",
-          "#729b31",
+          "#ff6874",
+          "#ab2433",
           "#26b56e",
           "#0d684d",
           "#126d71",
@@ -2732,7 +2734,7 @@
           "#a37539",
           "#aab8cb",
           "#334e62",
-          "#44503a",
+          "#633540",
           "#adaca0",
           "#e0ecfb",
           "#f3f1e5",
@@ -3719,14 +3721,14 @@
             <div class="kicker">GARAGE &nbsp; / &nbsp; 01</div>
             <h2>Choose your starter</h2>
             <p>Pick a free car. Keep £1,800 for upgrades.</p>
-            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 21 cars →</button></div>
+            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 14 cars →</button></div>
             <div class="countryrow origins">${Object.keys(countryFlags).map(c =>
               `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}" aria-pressed="${country===c}"><span>${countryFlags[c]}</span>${c}</button>`).join("")}</div>
-            <div class="vehiclegrid">${vehicles.filter(v => v[1] === country && v[6] === 0)
+            <div class="vehiclegrid">${vehicles.filter(v => !retired.has(v[0]) && v[1] === country && v[6] === 0)
               .map(v => carCard(v,true)).join("")}</div></div>`;
         }
         function dealerUI() {
-          const list = vehicles
+          const list = vehicles.filter(v=>!retired.has(v[0]))
             .filter((v) => dealerCountry === "All" || v[1] === dealerCountry)
             .sort(
               (a, b) =>
@@ -3747,7 +3749,7 @@
         let compareBuild=false, paintMode="colour", expanded=false;
         function header() {
           if (demo)
-            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>${tab==="garage"?`<select aria-label="Switch test car" style="width:100%;padding:10px 12px;font:600 16px system-ui;color:#c0ff58;background:#172430;border:1px solid #405063;border-radius:12px;margin:0 0 10px" id="testcar">${vehicles.map(v=>v[0]).map(id=>`<option value="${id}" ${S.carId===id?"selected":""}>${vehicles.find(v=>v[0]===id)[2]}</option>`).join("")}<option disabled>Switching resets test upgrades</option></select>`:""}`;
+            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>${tab==="garage"?`<select aria-label="Switch test car" style="width:100%;padding:10px 12px;font:600 16px system-ui;color:#ff6976;background:#172430;border:1px solid #405063;border-radius:12px;margin:0 0 10px" id="testcar">${vehicles.filter(v=>!retired.has(v[0])||v[0]===S.carId).map(v=>v[0]).map(id=>`<option value="${id}" ${S.carId===id?"selected":""}>${vehicles.find(v=>v[0]===id)[2]}</option>`).join("")}<option disabled>Switching resets test upgrades</option></select>`:""}`;
           return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
         }
         function footer() {
@@ -4209,7 +4211,7 @@
           const active=!!d.gate, reaction=race.reaction===null;
           q("#phase",reaction?"02 / REACTION":`03 / GEAR ${d.gear} OF ${d.ratios.length}`);
           q("#raceTitle",reaction?"GO!":active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(d.rpm)} RPM`);
-          q("#raceHint",reaction?"Tap now for a clean launch.":active?"Shift in green for the quickest change.":
+          q("#raceHint",reaction?"Tap now for a clean launch.":active?"Shift in the blue band.":
             d.gear===d.ratios.length?"Top gear":d.nitrous?"Nitrous flowing":`Redline ${d.spec.limit.toLocaleString("en-GB")} rpm`);
           $("#meter").classList.toggle("waiting", !active);
           $("#needle").style.left=d.progress+"%";
@@ -4305,7 +4307,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.reload();
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=14" : "./?career=14");
             return;
           }
           if (d.browse) {
@@ -4638,7 +4640,7 @@
           }
         });
         document.addEventListener("change",e=>{
-          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+(new URLSearchParams(location.search).has("review")?"&review=12":""));
+          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+(new URLSearchParams(location.search).has("review")?"&review=14":""));
         });
         if(!new URLSearchParams(location.search).has("garage")){
           demo=true;
@@ -4648,7 +4650,9 @@
           S={...fresh(),cash:75000,tier:0,carId:null,builds:{[testId]:newBuild(testId)}};
           equipCar(testId);
           S.invite=new URLSearchParams(location.search).has("review")?null:0;
-          if(!new URLSearchParams(location.search).has("review")) history.replaceState(null,"",location.pathname+"?garage=1");
+        }else if(location.pathname.endsWith("/meet/")){
+          location.replace("../?career=14");
+          return;
         }
         render();
       })();

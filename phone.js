@@ -1,5 +1,7 @@
-// City phone. Only completed events settle race bonuses. Visiting an app never pays.
-import { rank, districts, eventsFor } from "./world.js";
+// Driver hub. The original phone save key and route preserve previous careers.
+// Only completed events settle race bonuses. Browsing the hub never pays.
+import { rank, districts, eventsFor, replayMultiplier } from "./world.js";
+import { fittedValue } from "./engineering.js";
 
 const dict = (v) => v && typeof v === "object" && !Array.isArray(v);
 const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
@@ -261,7 +263,7 @@ export function sponsorPay(ctx, e, result) {
   const valid = hasPart(ctx, o) && ctx.S.parts.decal === o.decal;
   let bonus = 0;
   if (result.win && valid) {
-    bonus = o.pay;
+    bonus = Math.round(o.pay * replayMultiplier(e));
     deal.wins = num(deal.wins) + 1;
     if (!Array.isArray(deal.unique)) deal.unique = [];
     if (!deal.unique.includes(e.id)) deal.unique.push(e.id);
@@ -342,6 +344,7 @@ function spend(ctx) {
           (stock.parts[key] === s.parts[key] ? 0 : num(cost[s.parts[key]])),
         0,
       ) +
+    fittedValue(s.carId, ctx.city.fleet[s.carId]) +
     Object.values(s.finish).filter((x) => x !== "Gloss").length * 75
   );
 }
@@ -370,7 +373,10 @@ export function judge(ctx, id) {
     "fenders",
     "spoiler",
   );
-  const engine = flags(
+  const f = c.fleet[s.carId] || {};
+  const hardware = Number(!!f.swap) + Number(f.powerStage > 0) +
+    ["turbo", "engine", "intercooler", "fuel", "radiator"].filter(k => f.support?.[k] > 0).length;
+  const engine = hardware + flags(
     "engine",
     "intake",
     "turbo",
@@ -392,13 +398,13 @@ export function judge(ctx, id) {
       engine >= 2 && loud <= 1,
       "Two engine bay upgrades and at most one aero, graphics or underglow change",
     ],
-    restored: [restored, "Completed barn restoration"],
+    restored: [restored, "Completed restoration"],
     wide: [!!parts.fenders, "Widebody or replacement fenders"],
     classic: [year <= 2000, "Generation introduced in 2000 or earlier"],
     engine: [engine >= 3, "Three engine bay upgrades"],
     budget: [
       cost <= 1800,
-      "Fitted parts up to £1,800, including £75 per custom finish. Paint colours are excluded",
+      "Installed garage and engineering parts up to £1,800, including £75 per custom finish. Paint colours are excluded",
     ],
     overall: [true, "Open class"],
   };
@@ -478,58 +484,23 @@ export function useColours(ctx, id) {
   return true;
 }
 
-// Grid glyphs are drawn locally to keep the handset legible on mobile WebKit.
-const glyph = {
-  messages: "M3 4h18v13H10l-6 4v-4H3z M7 9h10 M7 12h6",
-  contacts:
-    "M3 4h17v16H3z M1 8h4 M1 16h4 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M7 18q5-8 10 0",
-  chat: "M2 3h14v11H8l-4 3v-3H2z M19 9h3v10h-2v3l-5-3H9v-2 M6 8h6",
-  invites: "M4 22V3h15l-2 5 2 5H4 M9 3v10 M14 3v10 M4 8h13",
-  market: "M3 10l3-6h12l3 6v9H3z M3 10h18 M6 14h2 M16 14h2 M5 19v2 M19 19v2",
-  parts: "M4 8a7 7 0 0 1 9-6L8 7l3 4 6-5a7 7 0 0 1-7 9L4 21l-3-3 5-6Q4 10 4 8Z",
-  bank: "M2 8l10-6 10 6H2 M5 11v7 M12 11v7 M19 11v7 M2 21h20",
-  sponsors: "M3 8l13-5v16L3 14z M6 16l1 5h4l-1-4 M19 8q4 3 0 6",
-  shows:
-    "M6 4h12v7a6 6 0 0 1-12 0z M6 6H2q0 8 5 7 M18 6h4q0 8-5 7 M12 17v4 M7 21h10",
-  workshop: "M2 21V8l10-5 10 5v13 M6 21V10h12v11 M6 14h12 M6 18h12",
-  meet: "M4 21V4h10a6 6 0 0 1 0 12H9v5Z M9 8h5a2 2 0 0 1 0 4H9Z",
-  achievements:
-    "M5 2h5l3 7 M19 2h-5l-3 7 M19 15a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M9 15l2 2 4-4",
-  stats: "M2 3v18h20 M7 16v-5 M13 16V6 M19 16V2",
-  weather:
-    "M7 19a5 5 0 1 1 2-10 6 6 0 0 1 11 3q5 7-3 7Z M6 5V2 M3 6L1 4 M10 5l2-3",
-  deliveries:
-    "M2 5h12v12H8 M4 17H2V5 M14 9h5l3 4v4h-2 M16 17h-2 M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  rewards:
-    "M3 10h18v11H3z M2 7h20v4H2z M12 7v14 M12 7C-2 8 8-5 12 7c14 1 4-12 0 0",
-  audio: "M3 9h5l5-5v16l-5-5H3z M17 8q4 4 0 8 M20 5q6 7 0 14",
-  dyno: "M3 18a10 10 0 1 1 18 0H3z M6 13H4 M20 13H18 M12 7V5 M6 7l1.5 1.5 M12 14l5-6 M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
-  engineering:
-    "M4 4h16 M4 12h16 M4 20h16 M10 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M12 20a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  auction: "M4 8l7-7 7 7-7 7z M14 12l8 8 M3 21h11 M5 18h7",
+const sections = {
+  messages: "Messages",
+  contacts: "Rivals",
+  chat: "Rival",
+  invites: "Race invites",
+  parts: "Parts",
+  bank: "Bank",
+  sponsors: "Sponsors",
+  shows: "Car shows",
+  achievements: "Badges",
+  stats: "Career stats",
+  weather: "Track conditions",
+  deliveries: "Deliveries",
+  rewards: "Rewards",
+  audio: "Audio",
+  meet: "Underground meet",
 };
-const apps = [
-  ["messages", "Messages"],
-  ["contacts", "Contacts"],
-  ["chat", "Rivals"],
-  ["invites", "Invites"],
-  ["market", "Used cars"],
-  ["parts", "Parts"],
-  ["bank", "Bank"],
-  ["sponsors", "Sponsors"],
-  ["shows", "Shows"],
-  ["workshop", "Workshop"],
-  ["meet", "C2 meet"],
-  ["auction", "Auctions"],
-  ["achievements", "Badges"],
-  ["stats", "Stats"],
-  ["weather", "Forecast"],
-  ["deliveries", "Deliveries"],
-  ["rewards", "Rewards"],
-  ["engineering", "Service"],
-  ["dyno", "Dyno"],
-  ["audio", "Audio"],
-];
 const external = new Set([
   "market",
   "workshop",
@@ -543,11 +514,6 @@ const external = new Set([
   "garage",
   "dyno",
 ]);
-const colour = ["#bcff59", "#6ad8fb", "#c5a4ff", "#ffbc81"];
-const icon = (key) =>
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
-  glyph[key] +
-  '"/></svg>';
 const btn = (action, label, cls = "secondary", disabled = false) =>
   '<button type="button" class="' +
   cls +
@@ -574,9 +540,9 @@ const sub = (text) => "<p>" + esc(text) + "</p>";
 const lead = (text) => '<div class="ph-label">' + esc(text) + "</div>";
 const opening = (key, text = "") =>
   '<div class="ph-open">' +
-  btn("home", "‹ Apps") +
+  btn("home", "Driver hub") +
   "<h2>" +
-  esc(text || apps.find((a) => a[0] === key)?.[1]) +
+  esc(text || sections[key]) +
   "</h2></div>";
 const paintChips = (scheme) =>
   '<span class="ph-chips" aria-hidden="true"><i style="background:' +
@@ -585,22 +551,24 @@ const paintChips = (scheme) =>
   scheme.rim +
   '"></i></span>';
 const ownerRows = (ctx) => ctx.vehicles.filter((v) => ctx.S.builds[v[0]]);
-const valueOf = (ctx, v) => {
-  const stock = ctx.newBuild(v[0]).parts,
-    parts = ctx.S.builds[v[0]].parts;
+const collection = (ctx) =>
+  ctx.entries?.() ?? ownerRows(ctx).map(([id]) => ({
+    id, build: ctx.S.builds[id], fleet: ctx.city.fleet[id],
+  }));
+const valueOf = (ctx, { id, build, fleet }) => {
+  const stock = ctx.newBuild(id).parts, parts = build.parts;
   return (
-    v[5] +
-    ctx
-      .catalog(v[0])
-      .reduce(
-        (a, [key, , , , prices]) =>
-          a + (parts[key] === stock[key] ? 0 : num(prices[parts[key]])),
-        0,
-      )
+    ctx.getCar(id)[5] +
+    fittedValue(id, fleet) +
+    ctx.catalog(id).reduce(
+      (a, [key, , , , prices]) =>
+        a + (parts[key] === stock[key] ? 0 : num(prices[parts[key]])),
+      0,
+    )
   );
 };
 const holdings = (ctx) =>
-  ownerRows(ctx).reduce((sum, v) => sum + valueOf(ctx, v), 0);
+  collection(ctx).reduce((sum, v) => sum + valueOf(ctx, v), 0);
 function levelCard(ctx) {
   const { city: c } = ctx,
     level = rank(c.xp);
@@ -660,15 +628,17 @@ function updates(ctx) {
       ctx.log("Garage · " + name + " added to your collection.");
     }
   }
+  const serial = ctx.city.fleet[s.carId]?.serial;
   const build =
     Object.values(s.parts).join("/") + JSON.stringify([s.paint, s.finish]);
-  if (p.car === s.carId && p.build !== build)
+  if (p.car === s.carId && p.serial === serial && p.build !== build)
     ctx.log(
       "Studio · Changes saved on your " +
         title(ctx) +
         ". Try your build at a show.",
     );
   p.car = s.carId;
+  p.serial = serial;
   p.build = build;
   for (const [name, n, total] of facts(ctx)) {
     if (n >= total && !p.pins[name]) {
@@ -679,45 +649,39 @@ function updates(ctx) {
   if (previous !== JSON.stringify(p)) ctx.save();
 }
 function home(ctx) {
-  const p = state(ctx),
-    c = ctx.city;
+  const p = state(ctx), c = ctx.city;
   const unread = c.inbox.filter((x) => num(x.at) > p.opened).length;
-  const next = c.inbox[0];
+  const deal = p.contract && byId(p.contract.id);
+  const unlock = (key, note) => {
+    const level = ctx.locked?.(key);
+    return level ? "Unlock at " + fmt(level) + " XP" : note;
+  };
+  const group = (name, links) =>
+    '<section class="ph-group"><h2>' + esc(name) + '</h2><div>' +
+    links.map(([key, note]) =>
+      '<button class="ph-row" data-pulse="' + key + '"><b>' +
+      esc(sections[key]) + '</b><small>' + esc(note) +
+      '</small><span aria-hidden="true">›</span></button>',
+    ).join("") + "</div></section>";
   return (
-    '<div class="ph-brand"><em>APEX<span> / OS</span></em><b>' +
-    esc(districts[c.unlocked]?.name) +
-    "</b></div>" +
-    '<button class="ph-highlight" data-pulse="stats">' +
-    levelCard(ctx) +
-    '<span aria-hidden="true">›</span></button>' +
-    (next
-      ? '<button class="ph-message" data-pulse="messages">' +
-        icon("messages") +
-        "<span>" +
-        esc(next.text) +
-        "</span><b>›</b></button>"
-      : "") +
-    '<div class="ph-apps">' +
-    apps
-      .map(
-        ([key, name], i) =>
-          '<button data-pulse="' +
-          key +
-          '"><i style="--ph-color:' +
-          colour[i % 4] +
-          '">' +
-          icon(key) +
-          (key === "messages" && unread
-            ? "<b>" + unread + "</b>"
-            : key === "meet" && Number.isInteger(ctx.S.invite)
-              ? '<b aria-label="Invited">1</b>'
-              : "") +
-          "</i>" +
-          esc(name) +
-          "</button>",
-      )
-      .join("") +
-    "</div>"
+    '<div class="ph-hub">' +
+    group("Career", [
+      ["messages", unread ? unread + " unread" : "All caught up"],
+      ["contacts", districts[c.unlocked]?.boss || ""],
+      ["invites", districts[c.unlocked]?.name || ""],
+      ...(Number.isInteger(ctx.S.invite) ? [["meet", "Join at C2"]] : []),
+    ]) +
+    group("Competition", [
+      ["sponsors", unlock("sponsors", deal?.name || "Contracts")],
+      ["shows", unlock("shows", count(p.trophies) + " / " + shows.length + " won")],
+      ["rewards", count(p.completed) + count(p.trophies) + " unlocked"],
+    ]) +
+    group("Driver", [
+      ["stats", "Level " + rank(c.xp).level + " · " + fmt(c.xp) + " XP"],
+      ["achievements", count(p.pins) + " / " + facts(ctx).length + " earned"],
+      ["bank", ctx.money(ctx.S.cash)],
+      ["audio", "Volume levels"],
+    ]) + "</div>"
   );
 }
 const weather = {
@@ -735,6 +699,7 @@ function invitations(ctx, d, forecast) {
     (e) => !e.hidden && !e.boss && e.mode !== "pink",
   );
   return (
+    (!forecast ? btn("weather", "Check track conditions") : "") +
     '<div class="ph-rail">' +
     districts
       .slice(0, ctx.city.unlocked + 1)
@@ -773,21 +738,18 @@ function contactList(ctx) {
         (d) =>
           '<button class="ph-contact" data-pulse="talk:' +
           d.i +
-          '"><i style="--ph-color:' +
-          d.color +
-          '">' +
-          esc(d.boss.slice(0, 1)) +
-          "</i><span><b>" +
+          '"><span><b>' +
           esc(d.boss) +
           "</b><small>" +
           esc(d.title + " · " + d.name) +
           "</small></span><strong>›</strong></button>",
       )
-      .join("") + sub("Beat a district boss to meet the next rival.")
+      .join("") + (ctx.city.unlocked < districts.length - 1 ? sub("Beat a district boss to meet the next rival.") : "")
   );
 }
 function dialogue(ctx, index) {
   const d = districts[index],
+    boss = eventsFor(ctx, index)[13],
     p = state(ctx),
     c = ctx.city;
   const options = [
@@ -797,7 +759,7 @@ function dialogue(ctx, index) {
         " with " +
         d.mods.toLowerCase() +
         ". Around " +
-        d.hp +
+        boss.hp +
         " hp.",
     ],
     [
@@ -808,7 +770,7 @@ function dialogue(ctx, index) {
       "Think I’m ready?",
       c.bosses[index]
         ? "You took my crown. Fancy a rematch?"
-        : eventsFor(ctx, index)[13].locked ||
+        : boss.locked ||
           "You’ve qualified. Let’s see your " + title(ctx) + " in action.",
     ],
   ];
@@ -829,7 +791,7 @@ function dialogue(ctx, index) {
     options.map(([q], i) => btn("reply:" + i, q)).join("") +
     btn("invites", "View races") +
     btn("race:d" + index + "-boss", "View boss series", "primary") +
-    btn("contacts", "All contacts") +
+    btn("contacts", "All rivals") +
     "</div>"
   );
 }
@@ -867,6 +829,7 @@ function stats(ctx) {
         ) +
         line("City earnings", ctx.money(c.earned)) +
         line("Models collected", count(p.seen) + " / " + ctx.vehicles.length) +
+        line("Cars in garage", collection(ctx).length) +
         line("Garage build value", ctx.money(holdings(ctx))) +
         line("Show trophies", count(p.trophies) + " / 10") +
         line("C2 wins", s.meetWins),
@@ -907,6 +870,7 @@ function inbox(ctx, delivery) {
     ownerRows(ctx).some((v) => v[0] === id),
   );
   return (
+    (!delivery ? btn("deliveries", "View deliveries") : "") +
     (delivery && orders.length
       ? block(
           "Projects",
@@ -930,7 +894,7 @@ function inbox(ctx, delivery) {
       )) +
     btn(
       delivery ? "market" : "contacts",
-      delivery ? "Browse used cars" : "Contacts",
+      delivery ? "Browse used cars" : "Rivals",
     )
   );
 }
@@ -949,12 +913,18 @@ function bank(ctx) {
     ) +
     block(
       "Garage build value",
-      ownerRows(ctx)
-        .map((v) => line(v[2], ctx.money(valueOf(ctx, v))))
+      collection(ctx)
+        .map((v) =>
+          line(
+            (v.fleet?.nickname || ctx.getCar(v.id)[2]) +
+              (v.serial ? " · #" + String(v.serial).padStart(2, "0") : ""),
+            ctx.money(valueOf(ctx, v)),
+          ),
+        )
         .join("") +
         line("Total", ctx.money(holdings(ctx))) +
         sub(
-          "List price plus installed parts. Sale offers depend on condition.",
+          "List price plus fitted garage and engineering parts. Sale offers depend on condition.",
         ),
     ) +
     block(
@@ -1044,7 +1014,7 @@ function offers(ctx) {
   const current = active
     ? block(
         active.name,
-        lead(d.left + " races left · " + ctx.money(active.pay) + " per win") +
+        lead(d.left + " races left · " + ctx.money(active.pay) + " per first win") +
           meter(d.wins / active.goal) +
           line("Qualifying wins", d.wins + " / " + active.goal) +
           line(
@@ -1060,7 +1030,7 @@ function offers(ctx) {
             ctx.S.parts.decal === active.decal ? "On car" : "Required",
           ) +
           sub(
-            "Every city race counts towards the term. Only wins with both items fitted earn a fee.",
+            "Every city race counts towards the term. Win with both items fitted to earn a fee. Replay rates also apply to sponsor fees.",
           ) +
           '<div class="ph-actions">' +
           (!hasPart(ctx, active)
@@ -1076,7 +1046,7 @@ function offers(ctx) {
   return (
     current +
     sub(
-      "One contract at a time. Signing pays once per sponsor. Win on different events for a one-off extra race fee. Meet the win target to unlock the team colours.",
+      "One contract at a time. Signing pays once per sponsor. Replays pay less. Win on different events for a one-off extra race fee. Meet the win target to unlock the team colours.",
     ) +
     sponsors
       .map((o) => {
@@ -1092,7 +1062,7 @@ function offers(ctx) {
           o.name +
           "</h3>" +
           line(
-            "Signing / per win",
+            "Signing / first win",
             ctx.money(p.signed[o.id] ? 0 : o.sign) + " / " + ctx.money(o.pay),
           ) +
           line("Target", o.goal + " wins in " + o.rounds + " races") +
@@ -1226,10 +1196,9 @@ function showroom(ctx, id, submitted) {
     )
   );
 }
-function handset(host, ctx, app) {
+function hubScreen(host, ctx, app, region = ctx.city.unlocked) {
   updates(ctx);
-  let region = ctx.city.unlocked,
-    selected = "",
+  let selected = "",
     submitted = false,
     ending = false;
   function draw(top = true) {
@@ -1311,11 +1280,7 @@ function handset(host, ctx, app) {
     if (!b || b.disabled || !host.contains(b)) return;
     const [k, key] = b.dataset.pulse.split(":");
     const p = state(ctx);
-    if (
-      k === "home" ||
-      (k === "rewards" && (app === "shows" || app === "sponsors"))
-    )
-      return ctx.go("phone", k, true);
+    if (k === "home") return ctx.go("phone", "home", true);
     if (external.has(k)) return ctx.go(k);
     if (k === "part") return ctx.go("garage", { part: key });
     if (k === "race") {
@@ -1323,13 +1288,12 @@ function handset(host, ctx, app) {
       if (event) return ctx.event(event);
       return;
     }
-    if (k === "talk") {
-      region = +key;
-      app = "chat";
-    } else if (k === "reply") {
+    if (k === "talk") return ctx.go("phone", "chat:" + key);
+    if (k === "reply") {
       p.threads[region] = +key;
       ctx.save();
-    } else if (k === "district") region = +key;
+    } else if (k === "district")
+      return ctx.go("phone", app + ":" + key, true);
     else if (k === "class") {
       selected = key;
       submitted = false;
@@ -1355,12 +1319,9 @@ function handset(host, ctx, app) {
     } else if (k === "apply") {
       if (useColours(ctx, key)) return ctx.go("garage");
     } else {
-      app = k;
-      ending = false;
-      selected = "";
-      submitted = false;
-      if (k !== "invites") region = ctx.city.unlocked;
-      updates(ctx);
+      // Route app changes through the city history. Back should return to
+      // this contact or district even after opening an event elsewhere.
+      return ctx.go("phone", k === "invites" || k === "weather" ? k + ":" + region : k);
     }
     draw();
   }
@@ -1369,13 +1330,16 @@ function handset(host, ctx, app) {
   return () => host.removeEventListener("click", click);
 }
 export function phoneScreen(host, ctx, param) {
+  const [name, zone] = String(param || "").split(":");
+  const region = Number.isInteger(+zone) && +zone >= 0 && +zone <= ctx.city.unlocked
+    ? +zone : ctx.city.unlocked;
   const app =
-    apps.some(([k]) => k === param) && !external.has(param) ? param : "home";
-  return handset(host, ctx, app);
+    Object.hasOwn(sections, name) && !external.has(name) ? name : "home";
+  return hubScreen(host, ctx, app, region);
 }
 export function sponsorsScreen(host, ctx) {
-  return handset(host, ctx, "sponsors");
+  return hubScreen(host, ctx, "sponsors");
 }
 export function showsScreen(host, ctx) {
-  return handset(host, ctx, "shows");
+  return hubScreen(host, ctx, "shows");
 }

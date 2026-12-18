@@ -774,37 +774,51 @@ export function createVoice(
 export function meetAudio(spec, options = {}) {
   let context,
     voice,
+    paused = false,
     closed = false;
   return {
     resume() {
       if (closed) return;
+      const needsResume = paused;
+      paused = false;
       try {
-        if (!context) stopUi();
-        if (!context) {
+        // A mobile audio route change can invalidate an existing context.
+        // Rebuild only on the next user gesture, never from the frame loop.
+        if (!context || context.state === "closed") {
+          stopUi();
           context = new (window.AudioContext || window.webkitAudioContext)();
           if (context.state !== "running") context.resume().catch(() => {});
           voice = createVoice(context, spec, Math.random, options);
           voice.start();
-        } else if (context.state !== "running")
+        } else if (needsResume || context.state !== "running") {
+          // A rapid mute/unmute may have a suspend queued even though
+          // state still says running. Always queue the matching resume.
           context.resume().catch(() => {});
+        }
       } catch {
-        // Silent mode, an unsupported browser or an interrupted mobile audio route.
         context?.close().catch(() => {});
         context = null;
         voice = null;
       }
     },
+    pause() {
+      if (paused || closed) return;
+      paused = true;
+      if (!context || context.state === "closed") return;
+      voice?.update(spec.idle, 0, false, false, true);
+      context.suspend?.().catch(() => {});
+    },
     countdown(number) {
-      voice?.countdown(number);
+      if (!paused) voice?.countdown(number);
     },
     failure() {
-      voice?.failure();
+      if (!paused) voice?.failure();
     },
     update(...args) {
-      voice?.update(...args);
+      if (!paused) voice?.update(...args);
     },
     lift(rev) {
-      return voice?.lift(rev) || 0;
+      return paused ? 0 : voice?.lift(rev) || 0;
     },
     close() {
       closed = true;
@@ -846,7 +860,7 @@ export function raceAudio({
     },
     pause() {
       paused = true;
-      sound.update(spec.idle, 0, false, false, true);
+      sound.pause();
     },
     resume() {
       paused = false;

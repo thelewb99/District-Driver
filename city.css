@@ -55,8 +55,8 @@
   text-align: left;
   align-items: center;
   gap: 13px;
-  border: 1px solid #94cc4e80;
-  background: linear-gradient(110deg, #223421, #111b24);
+  border: 1px solid #ed334580;
+  background: linear-gradient(110deg, #341920, #111b24);
   padding: 12px 14px;
   border-radius: 14px;
   color: var(--text, #fff);
@@ -75,7 +75,7 @@
 }
 #app .ct-hub small {
   display: block;
-  color: #b5c9be;
+  color: #c4bac4;
   font-weight: 500;
   font-size: 12px;
   margin-top: 4px;
@@ -282,5 +282,108 @@ body[data-screen="city"][data-city="run"] #app {
   .city-top {
     min-height: 46px;
     padding-block: 1px;
+  }
+}
+
+/* Personal collection. A single live preview keeps memory use independent of bay count. */
+.coll {
+  display: grid;
+  gap: 12px;
+  max-width: 740px;
+  margin: 0 auto;
+}
+.coll-feature {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #364754;
+  background: radial-gradient(ellipse at 53% 45%, #364856, #0b121b 84%);
+  border-radius: 18px;
+}
+.coll-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(154px, 26dvh, 320px);
+  overflow: hidden;
+}
+.coll-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.coll-active {
+  position: relative;
+  padding: 10px 16px 14px;
+  background: #0e1924bd;
+  border-top: 1px solid #334350;
+}
+.coll-active h2 {
+  font-style: italic;
+  font-size: 21px;
+  text-transform: uppercase;
+}
+.coll-active p,
+.coll-list p,
+.coll-name small {
+  display: block;
+  color: #afc2d2;
+  font-size: 13px;
+}
+.coll-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+  gap: 8px;
+}
+.coll-controls :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #344552;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  background: #14212c;
+  border-radius: 12px;
+}
+.coll-name {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.coll-name i {
+  display: block;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid #ffffff4a;
+}
+.coll-list .ct-card {
+  margin: 0;
+}
+.coll-list {
+  display: grid;
+  gap: 10px;
+  align-items: start;
+}
+.coll-list .coll-edit {
+  width: auto;
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.coll .coll-buy {
+  width: 100%;
+  font-size: 13px;
+}
+.coll .ct-grid button {
+  padding: 10px 5px;
+  font-size: 14px;
+}
+@media (min-width: 720px) {
+  .coll-list {
+    grid-template-columns: 1fr 1fr;
+  }
+  .coll-stage {
+    height: 290px;
   }
 }

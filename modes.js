@@ -70,8 +70,14 @@ function spec(s) {
     ...s,
   };
 }
+// Title defences take place in each district, but the rivals come back
+// with a top-tier track setup. Keep the visual start and target in sync.
+const rivalTier = (e) => e.opponentTier ?? e.district ?? 0;
+const rivalDelay = (e) =>
+  (e.tour ? 0.72 : e.boss ? 0.42 : 1.1) + Math.max(0, 5 - rivalTier(e)) * 0.12;
+
 function enemy(e) {
-  const rank = e.district || 0,
+  const rank = rivalTier(e),
     hp = e.hp || 140,
     weather = wet[e.weather] || 1;
   return spec({
@@ -247,23 +253,26 @@ const driftRate = (s) =>
 export function forecast(stats, e) {
   const p = spec(stats),
     a = enemy(e),
-    rank = e.district || 0;
-  const t = e.boss ? 1 : 0.93;
+    rank = rivalTier(e);
+  const t = e.boss || e.tour ? 1 : 0.93;
   let unit = "s",
     target,
     estimate;
   if (e.mode === "drift") {
     unit = "pts";
     estimate = driftRate(p) * 2200;
-    target = 1320 + rank * 125 + (e.boss ? 100 : 0);
+    target = 1320 + rank * 125 + (e.boss || e.tour ? 100 : 0);
   } else if (circuit(e) || corners(e)) {
     estimate = distance(e) / pace(p, e);
+    // Time attack has six braking zones and a standing start. Sustained
+    // lap pace overstates the win chance against a tightly matched rival.
+    if (e.tour && corners(e)) estimate *= 1.17;
     target = distance(e) / pace(a, e) / (t * (0.85 + 0.02 * rank));
   } else {
     const us = reference(p, e),
       them = reference(a, e);
     estimate = us.time + 0.28;
-    target = them.time + (e.boss ? 0.42 : 1.1) + Math.max(0, 5 - rank) * 0.12;
+    target = them.time + rivalDelay(e);
     if (e.mode === "trap") {
       unit = "mph";
       estimate = us.speed;
@@ -858,11 +867,7 @@ export function simulation(stats, e, rng = Math.random) {
   }
 
   function tickStrip(dt) {
-    if (
-      ahead(a, e) === false &&
-      r.elapsed >
-        (e.boss ? 0.42 : 1.1) + Math.max(0, 5 - (e.district || 0)) * 0.12
-    ) {
+    if (ahead(a, e) === false && r.elapsed > rivalDelay(e)) {
       if (rpmFraction(a) > 0.946) up(a);
       straight(a, dt);
     }
@@ -968,14 +973,14 @@ export function simulation(stats, e, rng = Math.random) {
 }
 
 const tip = {
-  drag: "Build launch pressure on amber. Tap on green and shift in the lime band.",
-  pink: "Your car is on the line. Quitting counts as a loss. Launch on green and shift in the lime band.",
+  drag: "Build launch pressure on amber. Tap on green and shift in the blue band.",
+  pink: "Your car is on the line. Quitting counts as a loss. Launch on green and shift in the blue band.",
   bracket:
     "Predict your time including reaction. Going faster breaks out. Lift with Eco boost if needed.",
   sprint:
     "First to two wins. The delay varies. Tap only on green. A false start loses the heat.",
   roll: "Choose a gear above 55% rpm, below the limiter. Build boost during amber, then punch it on green.",
-  mile: "Watch your heat. Ease off on Eco, then use full power once cool. Shift in the lime band.",
+  mile: "Watch your heat. Ease off on Eco, then use full power once cool. Shift in the blue band.",
   trap: "Build speed all the way to the camera. Silver or better wins. No early starts.",
   hill: "Automatic throttle. Hold brake at the warning and release at the target speed. Take three clean bends to qualify.",
   time: "Hold brake at the warning. Release at apex speed. Take three clean bends and beat the clock.",
@@ -1001,7 +1006,7 @@ function scenery(e) {
 function circuitSVG() {
   const path =
     "M44 110 Q12 98 39 76 L140 24 Q160 14 170 38 C192 93 216 80 269 46 Q325 15 339 49 Q352 74 318 95 L253 119 Q232 125 200 99 Q173 82 152 108 Q124 148 44 110Z";
-  return `<svg class="md-course" viewBox="0 0 370 152"><path id="md-road" d="${path}" fill="none" stroke="#59707c" stroke-width="12"/><path d="${path}" fill="none" stroke="#12202c" stroke-width="8"/><path d="${path}" fill="none" stroke="#7192a5" stroke-dasharray="2 5"/><path d="M40 120l8-20" stroke="white" stroke-width="4" stroke-dasharray="3"/>${["#f05676", "#81b9ff", "#cb98ff", "#ffc262", "#bcff48"].map((c, i) => `<circle cx="44" cy="110" r="${i === 4 ? 7 : 5}" stroke="#0a0d12" stroke-width="2" fill="${c}"/>`).join("")}</svg><div class="md-rain"></div>`;
+  return `<svg class="md-course" viewBox="0 0 370 152"><path id="md-road" d="${path}" fill="none" stroke="#59707c" stroke-width="12"/><path d="${path}" fill="none" stroke="#12202c" stroke-width="8"/><path d="${path}" fill="none" stroke="#7192a5" stroke-dasharray="2 5"/><path d="M40 120l8-20" stroke="white" stroke-width="4" stroke-dasharray="3"/>${["#f05676", "#81b9ff", "#cb98ff", "#ffc262", "#ff6976"].map((c, i) => `<circle cx="44" cy="110" r="${i === 4 ? 7 : 5}" stroke="#0a0d12" stroke-width="2" fill="${c}"/>`).join("")}</svg><div class="md-rain"></div>`;
 }
 function choices(r) {
   const { e, m, s } = r;

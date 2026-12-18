@@ -1,5 +1,5 @@
 .md-screen {
-  --glow: #bcff48;
+  --glow: #ff6976;
   --glass: #172330;
   --muted: #9eb4c7;
   font:
@@ -67,7 +67,7 @@
 }
 .md-screen button[aria-pressed="true"],
 .md-screen button:active {
-  background: #25391d;
+  background: #391c21;
   color: var(--glow);
   border-color: var(--glow);
 }
@@ -289,7 +289,7 @@
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  box-shadow: inset 0 -4px #7fad39;
+  box-shadow: inset 0 -4px #8a101d;
   touch-action: none;
 }
 .md-screen button[data-md="drive"]:not(.pressed) {
