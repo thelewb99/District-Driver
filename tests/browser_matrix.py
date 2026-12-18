@@ -204,7 +204,6 @@ def trial(browser, engine, url, dimensions, output, entry, full):
             assert page.locator('#track canvas').count()==2
             page.evaluate("""() => {
                 const tap = document.querySelector('#tap');
-                for(let n=0; n<16; n++) tap.click();
                 const shift=()=>{
                     if(!tap.isConnected)return;
                     const zone=document.querySelector('#greenZone'),needle=document.querySelector('#needle');
@@ -235,6 +234,11 @@ def trial(browser, engine, url, dimensions, output, entry, full):
             shot("redline")
             page.mouse.up()
             act('#leave')
+            page.wait_for_selector('#skipGift:visible, #carview canvas, .showingGift #leave:visible')
+            if page.locator('#skipGift').is_visible():
+                act('#skipGift')
+            if page.locator('.showingGift #leave').is_visible():
+                act('#leave')
             page.wait_for_selector('#carview canvas')
             assert save()['meets']==1 and save()['cash']>cash+425
         print(engine, "screens",len(shots), "issues",len(errors), flush=True)

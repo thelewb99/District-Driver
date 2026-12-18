@@ -44,21 +44,33 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     page.wait_for_selector('#rev:enabled')
     assert int(page.locator('#points').inner_text().split()[0]) > 10
     assert int(page.locator('#fans').inner_text().split()[0]) > 1
-    page.keyboard.down('Space')
-    # Lift before the noise limit. Repeated blips still earn full tips.
-    for _ in range(4):
-        page.wait_for_function("document.querySelector('.policeWarning') || document.querySelector('#tips').textContent==='+£30'")
-        if page.locator('#tips').inner_text()=='+£30':
-            break
-        page.keyboard.up("Space")
-        page.wait_for_timeout(215)
+    # Follow the actual revs on slow CI renderers. Short pulls and proper
+    # lifts can still earn every tip without saturating the noise meter.
+    page.locator("#rev").focus()
+    assert page.locator("#noiseMeter").get_attribute("aria-valuenow") == "0"
+    for _ in range(25):
         page.keyboard.down("Space")
-    page.wait_for_function("document.querySelector('#tips').textContent==='+£30'")
-    page.keyboard.up('Space')
+        page.wait_for_function("""() => document.querySelector('#tips').textContent==='+£30' ||
+            parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4500""")
+        page.keyboard.up("Space")
+        assert not page.locator(".busted").count()
+        if page.locator("#tips").inner_text()=="+£30":
+            break
+        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200
+            && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<30""")
+    assert page.locator("#tips").inner_text()=="+£30"
     assert state()['meets']==1 and state()['cash']==opening_cash
     page.locator('#leave').click()
-    assert state()['meetWins']==1 and state()['meetBoost']
+    # No offer, a successful handover and a stolen upgrade
+    # must lead back to the garage, with the same single battle payout.
+    outcome = '.handover[data-shot=received]:visible, .handover[data-shot=stolen]:visible'
+    page.wait_for_selector(f'#skipGift:visible, #carview canvas, {outcome}')
+    if page.locator('#skipGift').is_visible():
+        page.locator('#skipGift').click()
+    if page.locator(outcome).count():
+        page.locator('#leave').click()
     page.wait_for_selector('#carview canvas')
+    assert state()['meetWins']==1 and state()['meetBoost']
     page.reload()
     s = state()
     assert s['meets']==s['meetWins']==1 and s['invite'] is None

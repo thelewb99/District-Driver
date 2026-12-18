@@ -40,14 +40,33 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     snap("preview")
     tap('[data-world-start]')
     page.wait_for_selector('[data-md=start]:enabled')
+    # Duplicate start and rejected navigation must leave the staged race
+    # intact. It should still pay out exactly once on the finish screen.
+    page.evaluate("()=>{ddCity.go('run');ddCity.go('auction')}")
+    assert page.evaluate("ddCity.route === 'run' && ddCity.ctx.city.runs === 1")
+    assert not page.locator("#city-toast").count()
     snap("staged")
+    opening=state()
     tap('[data-md=start]')
+    page.wait_for_selector(".launchLights[data-light=yellow]")
+    assert not page.locator("[data-md=charge]").count()
+    tap('[data-md=drive]')
+    page.wait_for_selector('.launchLights[data-light=false]')
+    snap("early")
+    held=state()
+    assert held["cash"] == opening["cash"]-50
+    for k in ["wins","losses","runs","xp"]:
+        assert held["city"].get(k)==opening["city"].get(k)
+    assert '£50' in page.locator('[data-read=prompt]').inner_text()
+    assert not page.locator('[data-md=drive]').count()
+    tap('[data-md=start]')
+    assert state()["cash"] == held["cash"]
+    page.wait_for_selector(".launchLights[data-light=amber]")
+    snap("amber")
     page.evaluate("""()=>{
        function input(){
            const btn=document.querySelector('[data-md=drive]');
            if(!btn)return;
-           const charge=document.querySelector('[data-md=charge]');
-           if(charge&&!charge.hidden&&!charge.disabled)charge.click();
            const gauge=document.querySelector('.md-gauge b');
            if(btn.textContent==='LAUNCH'||(btn.textContent==='SHIFT'&&parseFloat(gauge.style.left)>=90))btn.click();
            requestAnimationFrame(input);
@@ -84,6 +103,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     page.once('dialog',lambda d:d.accept())
     tap('[data-world-start]')
     assert state()['city']['stake']['id']=='350z'
+    page.evaluate("()=>ddCity.go('run')")
+    assert page.evaluate("ddCity.route === 'run'") and state()['city']['stake']['id']=='350z'
     page.reload()
     garage()
     lost=state()

@@ -596,41 +596,71 @@
         margin: 0 0 12px;
         color: var(--muted);
       }
-      .boosts {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-        margin: 12px 0;
-      }
-      .boost {
-        height: 29px;
-        background: #293747;
-        border-radius: 5px;
-        transform: skew(-8deg);
+      .launchLights {
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        font-weight: 900;
-        color: #8293a4;
+        justify-content: space-evenly;
+        gap: 4px;
+        padding: 6px 8px;
+        border: 1px solid #38404d;
+        border-radius: 14px;
+        background: linear-gradient(#090c12,#151923);
+        box-shadow: inset 0 2px 8px #0007;
       }
-      .boost.on {
-        background: var(--lime);
-        color: #17230c;
-        box-shadow: 0 0 13px #ff5d6866;
+      .launchLights [data-lamp] {
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+        flex: 1;
+        color: #97a1b3;
+        text-transform: uppercase;
+        font: 750 10px/1.15 var(--dd-font,system-ui);
+        letter-spacing: .08em;
       }
-      .timerbar {
-        height: 6px;
-        background: #253545;
-        border-radius: 8px;
-        overflow: hidden;
-        margin: 10px 0;
+      .launchLights [data-lamp=yellow] { --lamp: #ffec56; }
+      .launchLights [data-lamp=amber] { --lamp: #ff9b32; }
+      .launchLights [data-lamp=green] { --lamp: #55f293; }
+      .launchLights [data-lamp]::before {
+        content: "";
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid #07090e;
+        background: radial-gradient(circle at 44% 33%,#38404c,#171c26 74%);
+        box-shadow: 0 0 0 1px #465263;
       }
-      .timerbar i {
-        display: block;
-        background: var(--lime);
-        height: 100%;
-        transition: width 0.1s linear;
+      .launchLights[data-light=yellow] [data-lamp=yellow],
+      .launchLights[data-light=amber] [data-lamp=amber],
+      .launchLights[data-light=green] [data-lamp=green] { color: var(--lamp); }
+      .launchLights[data-light=yellow] [data-lamp=yellow]::before,
+      .launchLights[data-light=amber] [data-lamp=amber]::before,
+      .launchLights[data-light=green] [data-lamp=green]::before,
+      .launchLights[data-light=false] [data-lamp]::before {
+        background: radial-gradient(circle at 42% 34%,white 0%,var(--lamp) 48%,#0002 145%),var(--lamp);
+        box-shadow: 0 0 0 1px var(--lamp),0 0 15px -1px var(--lamp);
+      }
+      .launchLights[data-light=false] [data-lamp] { --lamp: #ff374f; }
+      #launchUI { margin: 6px 0 9px; }
+      /* A menu colour fade would consume a third of the green window. */
+      #tap { transition: none; }
+      #app .racebody #raceTitle { font-size: clamp(18px, 5.8vw, 25px); }
+      @media (max-height: 560px) and (orientation: landscape) {
+        #app .racebody #raceTitle { font-size: 19px; }
+      }
+      #launchUI[data-light=green] ~ #tap {
+        background: #55f293;
+        color: #082017;
+        box-shadow: 0 4px 0 #248659;
+      }
+      #launchUI[data-light=false] ~ #tap {
+        background: #df293e;
+        color: #fff;
+      }
+      #app .racebody #raceHint { min-height: 2.55em; line-height: 1.25; }
+      #app .racebody #feedback { font-size: clamp(12px,3.3vw,15px); }
+      @media (max-height: 670px) {
+        #launchUI { padding-block: 4px; margin-block: 3px 5px; }
+        #launchUI [data-lamp]::before { width: 22px; height: 22px; }
       }
       .meter {
         height: 38px;
@@ -1637,16 +1667,16 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=18">
-<link rel="stylesheet" href="./settings.css?dd=18">
-<link rel="stylesheet" href="./city.css?dd=18">
-<link rel="stylesheet" href="./business.css?dd=18">
-<link rel="stylesheet" href="./engineering.css?dd=18">
-<link rel="stylesheet" href="./world.css?dd=18">
-<link rel="stylesheet" href="./modes.css?dd=18">
-<link rel="stylesheet" href="./dyno.css?dd=18">
-<link rel="stylesheet" href="./phone.css?dd=18">
-<link rel="stylesheet" href="./theme.css?dd=18">
+<link rel="stylesheet" href="./menu.css?dd=19">
+<link rel="stylesheet" href="./settings.css?dd=19">
+<link rel="stylesheet" href="./city.css?dd=19">
+<link rel="stylesheet" href="./business.css?dd=19">
+<link rel="stylesheet" href="./engineering.css?dd=19">
+<link rel="stylesheet" href="./world.css?dd=19">
+<link rel="stylesheet" href="./modes.css?dd=19">
+<link rel="stylesheet" href="./dyno.css?dd=19">
+<link rel="stylesheet" href="./phone.css?dd=19">
+<link rel="stylesheet" href="./theme.css?dd=19">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1668,42 +1698,42 @@
     <script type="importmap">
 {
   "imports": {
-    "./city.js": "./city.js?dd=18",
-    "./roster.js": "./roster.js?dd=18",
-    "./guide.js": "./guide.js?dd=18",
-    "./collection.js": "./collection.js?dd=18",
-    "./business.js": "./business.js?dd=18",
-    "./engineering.js": "./engineering.js?dd=18",
-    "./world.js": "./world.js?dd=18",
-    "./modes.js": "./modes.js?dd=18",
-    "./dyno.js": "./dyno.js?dd=18",
-    "./phone.js": "./phone.js?dd=18",
-    "./listen.js": "./listen.js?dd=18",
-    "./exhaust.js": "./exhaust.js?dd=18",
-    "./engine.js": "./engine.js?dd=18",
-    "./carlisten.js": "./carlisten.js?dd=18",
-    "./soundtrack.js": "./soundtrack.js?dd=18",
-    "./sponsor.js": "./sponsor.js?dd=18",
-    "./battle.js": "./battle.js?dd=18",
-    "./meet.js": "./meet.js?dd=18",
-    "./carpark.js": "./carpark.js?dd=18",
-    "./crowd.js": "./crowd.js?dd=18",
-    "./inspection.js": "./inspection.js?dd=18",
-    "./software.js": "./software.js?dd=18",
-    "./studio.js": "./studio.js?dd=18",
-    "./vantage.js": "./vantage.js?dd=18",
-    "./three.js": "./three.js?dd=18",
-    "./models.js": "./models.js?dd=18",
-    "./career.js": "./career.js?dd=18",
-    "./showroom.js": "./showroom.js?dd=18",
-    "./physics.js": "./physics.js?dd=18",
-    "./settings.js": "./settings.js?dd=18",
-    "./custom.js": "./custom.js?dd=18",
-    "./menu.js": "./menu.js?dd=18",
-    "./coachwork.js": "./coachwork.js?dd=18",
-    "./british.js": "./british.js?dd=18",
-    "./sport.js": "./sport.js?dd=18",
-    "./sculpt.js": "./sculpt.js?dd=18"
+    "./city.js": "./city.js?dd=19",
+    "./roster.js": "./roster.js?dd=19",
+    "./guide.js": "./guide.js?dd=19",
+    "./collection.js": "./collection.js?dd=19",
+    "./business.js": "./business.js?dd=19",
+    "./engineering.js": "./engineering.js?dd=19",
+    "./world.js": "./world.js?dd=19",
+    "./modes.js": "./modes.js?dd=19",
+    "./dyno.js": "./dyno.js?dd=19",
+    "./phone.js": "./phone.js?dd=19",
+    "./listen.js": "./listen.js?dd=19",
+    "./exhaust.js": "./exhaust.js?dd=19",
+    "./engine.js": "./engine.js?dd=19",
+    "./carlisten.js": "./carlisten.js?dd=19",
+    "./soundtrack.js": "./soundtrack.js?dd=19",
+    "./sponsor.js": "./sponsor.js?dd=19",
+    "./battle.js": "./battle.js?dd=19",
+    "./meet.js": "./meet.js?dd=19",
+    "./carpark.js": "./carpark.js?dd=19",
+    "./crowd.js": "./crowd.js?dd=19",
+    "./inspection.js": "./inspection.js?dd=19",
+    "./software.js": "./software.js?dd=19",
+    "./studio.js": "./studio.js?dd=19",
+    "./vantage.js": "./vantage.js?dd=19",
+    "./three.js": "./three.js?dd=19",
+    "./models.js": "./models.js?dd=19",
+    "./career.js": "./career.js?dd=19",
+    "./showroom.js": "./showroom.js?dd=19",
+    "./physics.js": "./physics.js?dd=19",
+    "./settings.js": "./settings.js?dd=19",
+    "./custom.js": "./custom.js?dd=19",
+    "./menu.js": "./menu.js?dd=19",
+    "./coachwork.js": "./coachwork.js?dd=19",
+    "./british.js": "./british.js?dd=19",
+    "./sport.js": "./sport.js?dd=19",
+    "./sculpt.js": "./sculpt.js?dd=19"
   }
 }
     </script>
@@ -1715,7 +1745,7 @@
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
       import { starters, retired, starterScreen, bindCarousel } from "./roster.js";
       import { polish, icon } from "./menu.js";
-      import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
+      import { advance, distanceFor, drivetrain, launchControl, launchFine, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
       import { raceAudio, installMenuAudio } from "./engine.js";
       import { startMeet, styleScore } from "./meet.js";
@@ -4106,10 +4136,10 @@
               rival:{id:rival.id, mods:rival.mods, redline:rival.spec.limit}
             }),
             prefs, night: (S.wins + S.losses) % 2 === 1,
-            paused:false, phase:"boost", loading:true, launch:0, taps:0, boost:0,
+            paused:false, phase:"countdown", loading:true, launch:0, signal:null,
             elapsed:0, reaction:null, budget:0, ticks:0, green:0, amber:0, red:0,
             distance:0, aiDistance:0, speed:0, aiSpeed:0, roadOffset:0, lastDraw:-Infinity,
-            feedback:"Build your launch boost!",feedbackUntil:0,finish:false,win:false
+            feedback:"",feedbackUntil:0,finish:false,win:false
           };
           tab = "race";
           const current = race;
@@ -4146,22 +4176,54 @@
         }
         function resumeRace() {
           race.paused = false;
+          race.lastDraw = -Infinity;
           race.sound?.resume();
           updateRaceUI();
           lastFrame = performance.now();
           raf = requestAnimationFrame(frame);
         }
         function raceUI() {
-          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>${race.crowdBoost ? "CROWD BOOST +5%" : race.tier < 8 ? "QUARTER MILE" : "HALF MILE"}</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / LAUNCH BOOST</div><h2 id="raceTitle">TAP FAST!</h2><p id="raceHint">16 taps fill all four boost bars. More boost = a faster launch.</p><div id="boostUI"><div class="boosts">${[1, 2, 3, 4].map((i) => `<div class="boost" id="b${i}">BOOST ${i}</div>`).join("")}</div><div class="timerbar"><i id="launchbar" style="width:100%"></i></div></div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>GREEN = SPEED UP</span></div></div><button class="tap" id="tap">TAP FOR BOOST</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
+          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>${race.crowdBoost ? "CROWD BOOST +5%" : race.tier < 8 ? "QUARTER MILE" : "HALF MILE"}</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / Staging</div>
+            <h2 id="raceTitle">PREPARING GRID</h2><p id="raceHint">Wait for green, then tap LAUNCH once.</p>
+            <div id="launchUI" class="launchLights" data-light="off" aria-hidden="true">
+              <span data-lamp="yellow">Yellow</span><span data-lamp="amber">Amber</span><span data-lamp="green">Green</span>
+            </div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>BLUE = PERFECT SHIFT</span></div></div><button class="tap" id="tap" aria-describedby="raceHint">LAUNCH</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
         }
-        const LAUNCH = 4;
         const greenHalf = () => 7.5 - race.tier*.28;
-        function go() {
-          if (race.phase !== "boost") return;
-          race.phase = "run";
-          if(race.crowdBoost || S.invite!==null){S.meetBoost=false;S.invite=null;save()}
-          stage(race.player,race.boost);
-          $("#boostUI").classList.add("hidden");
+        function falseStart() {
+          if (race.phase !== "countdown" || race.failed) return;
+          // End this attempt before touching the wallet. Retry builds a new
+          // grid, without calling finish() or spending a pending meet bonus.
+          race.phase = "false";
+          race.failed = true;
+          cancelAnimationFrame(raf);
+          race.sound?.close();
+          const fine = launchFine(S.cash);
+          S.cash -= fine;
+          save();
+          const balance = $(demo ? ".top strong" : ".wallet strong");
+          if (balance) balance.textContent = money(S.cash) + (demo ? " test credit" : "");
+          $("#launchUI").dataset.light = "false";
+          $("#raceTitle").textContent = "FALSE START";
+          $("#raceHint").textContent = "Too early. Retry when you're ready.";
+          $("#feedback").textContent = money(fine) + " fine · No loss recorded";
+          $("#feedback").className = "feedback redtext";
+          $("#tap").textContent = "RETRY";
+          $("#tap").className = "tap";
+        }
+        function launch(reaction) {
+          if (race.phase !== "run" || race.reaction !== null) return;
+          race.reaction = Math.min(reaction, launchControl.timeout);
+          race.auto = reaction >= launchControl.timeout;
+          const perfect = race.reaction <= launchControl.green + 1e-8;
+          race.launchGrade = perfect ? "Perfect" : race.auto ? "Auto" : "Late";
+          stage(race.player, perfect ? 4 : 0);
+          if (race.crowdBoost || S.invite !== null) {
+            S.meetBoost = false;
+            S.invite = null;
+            save();
+          }
+          $("#launchUI").classList.add("hidden");
           $("#shiftUI").classList.remove("hidden");
           for (const [selector,half] of [["#greenZone",greenHalf()],[".amberzone",17]]) {
             const band=$(selector);
@@ -4173,13 +4235,11 @@
           if (tab !== "race" || !race || race.loading || race.finish || document.hidden) return;
           if (race.failed) return startRace(race.tier);
           if (race.paused) return resumeRace();
-          if (race.phase === "boost") {
-            race.taps=Math.min(16,race.taps+1);
-            race.boost=Math.floor(race.taps/4);
-            stage(race.player,race.boost);
-          } else if (race.reaction===null) {
-            // Include the interval between the last drawn frame and the actual touch.
-            race.reaction=Math.min(.65,race.elapsed+clamp((performance.now()-lastFrame)/1000,0,.25));
+          if (race.phase === "countdown") return falseStart();
+          if (race.reaction === null) {
+            // Count the time since the last frame, honouring a visible green light.
+            const reaction = race.elapsed + race.budget + clamp((performance.now()-lastFrame)/1000,0,.25);
+            launch(race.signal === "green" ? Math.min(reaction, launchControl.green) : reaction);
           } else {
             if(!race.player.gate)return;
             const error=Math.abs(race.player.progress-76);
@@ -4196,13 +4256,9 @@
         }
         function simulate() {
           const {player,rival,split}=race;
-          if(race.reaction===null && race.elapsed>=.65) {
-            race.reaction=race.elapsed;
-            race.auto=true;
-          }
           if(race.elapsed>=rival.reaction && !rival.times[split]) rivalStep(rival);
           if(race.reaction!==null && race.elapsed>=race.reaction) {
-            if(player.progress>=100 || player.over>=.38) {
+            if(player.gear < player.ratios.length && (player.progress>=100 || player.over>=.38)) {
               grade("red");
               race.feedback="MISSED SHIFT";
             }
@@ -4216,7 +4272,7 @@
           finish(!rivalFinish || race.elapsed<=rivalFinish+Math.ceil(rival.reaction/step)*step);
         }
         function frame(now) {
-          if(tab!=="race"||!race||race.finish||race.paused)return;
+          if(tab!=="race"||!race||race.finish||race.paused||race.failed)return;
           if(document.hidden)return pauseRace();
           if(now-race.lastDraw<1000/race.prefs.fps-.6) {
             raf=requestAnimationFrame(frame);
@@ -4225,15 +4281,20 @@
           race.lastDraw=now;
           let dt=clamp((now-lastFrame)/1000,0,.25);
           lastFrame=now;
-          if(race.phase==="boost"){
-            race.launch+=dt;
-            if(race.launch>=LAUNCH){
-              dt=race.launch-LAUNCH;
-              go();
+          if (race.phase === "countdown") {
+            race.launch += dt;
+            stage(race.player, 4 * Math.min(1, race.launch / 1.4));
+            if (race.launch + 1e-8 >= launchControl.yellow + launchControl.amber) {
+              race.phase = "run";
+              // A slow device must still get the full visible green window.
+              dt = 0;
             }
           }
           if(race.phase==="run"){
             race.budget+=dt;
+            // Include the partial 120 Hz tick at the display boundary.
+            if (race.reaction === null && race.elapsed + race.budget + 1e-8 >= launchControl.timeout)
+              launch(launchControl.timeout);
             const d=race.player;
             const previous=d.progress;
             while(race.budget>=step){
@@ -4313,31 +4374,41 @@
           q("#aipercent", Math.floor(a * 100) + "%");
           const btn = $("#tap"),
             fb = $("#feedback");
-          if (race.phase === "boost") {
-            for (let i = 1; i <= 4; i++)
-              $("#b" + i).classList.toggle("on", race.boost >= i);
-            $("#launchbar").style.width =
-              100 * Math.max(0,1 - race.launch / LAUNCH) + "%";
-            q("#raceTitle", `${race.taps}/16 TAPS`);
-            q(
-              "#raceHint",
-              `Launch in ${Math.max(0, LAUNCH - race.launch).toFixed(1)}s · Tap to launch on GO`,
-            );
-            q("#tap", "TAP FOR BOOST");
+          if (race.reaction === null) {
+            if (race.loading) return;
+            const lamp = race.phase === "countdown"
+              ? race.launch + 1e-8 < launchControl.yellow ? "yellow" : "amber"
+              : race.elapsed + race.budget <= launchControl.green + 1e-8 ? "green" : "late";
+            if (race.signal !== lamp) {
+              race.signal = lamp;
+              $("#launchUI").dataset.light = lamp;
+              if (lamp !== "late") race.sound?.countdown(lamp === "green" ? 0 : lamp === "amber" ? 1 : 2);
+            }
+            const go = lamp === "green", late = lamp === "late";
+            q("#raceTitle", go ? "GO!" : late ? "LATE START" : lamp === "amber" ? "WAIT FOR GREEN" : "LAUNCH CONTROL ARMED");
+            q("#raceHint", go ? "Launch now for full power." : late
+              ? "Auto launch in " + Math.max(0,launchControl.timeout-race.elapsed).toFixed(1) + "s"
+              : "Wait for green, then tap LAUNCH once.");
+            q("#tap", go ? "LAUNCH!" : late ? "LAUNCH NOW" : "LAUNCH");
+            btn.className = go || late ? "tap" : "tap wait";
+            q("#feedback", go ? "GREEN · LAUNCH NOW" : late
+              ? "Late start · Reduced power"
+              : "Early launch · " + money(launchControl.fine) + " fine");
+            fb.className = go ? "feedback" : "feedback ambertext";
             return;
           }
-          const active=!!d.gate, reaction=race.reaction===null;
-          q("#phase",reaction?"02 / REACTION":`03 / GEAR ${d.gear} OF ${d.ratios.length}`);
-          q("#raceTitle",reaction?"GO!":active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(d.rpm)} RPM`);
-          q("#raceHint",reaction?"Tap now for a clean launch.":active?"Shift in the blue band.":
+          const active=!!d.gate;
+          q("#phase",`02 / GEAR ${d.gear} OF ${d.ratios.length}`);
+          q("#raceTitle",active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(d.rpm)} RPM`);
+          q("#raceHint",active?"Shift in the blue band.":
             d.gear===d.ratios.length?"Top gear":d.nitrous?"Nitrous flowing":`Redline ${d.spec.limit.toLocaleString("en-GB")} rpm`);
           $("#meter").classList.toggle("waiting", !active);
           $("#needle").style.left=d.progress+"%";
-          btn.className = "tap" + (active||reaction ? "" : " wait");
-          q("#tap",reaction?"LAUNCH!":active?"SHIFT!":d.gear===d.ratios.length?"TOP GEAR":"GET READY");
-          if(reaction||race.elapsed<1.5){
-            q("#feedback",reaction?"TAP TO LAUNCH":race.auto?"AUTO LAUNCH":`REACTION ${race.reaction.toFixed(3)}s`);
-            fb.className="feedback green";
+          btn.className = "tap" + (active ? "" : " wait");
+          q("#tap",active?"SHIFT!":d.gear===d.ratios.length?"TOP GEAR":"GET READY");
+          if (!race.lastGrade && race.elapsed < race.reaction + 1.5) {
+            q("#feedback", race.launchGrade.toUpperCase() + " LAUNCH · " + race.reaction.toFixed(3) + "s");
+            fb.className = race.launchGrade === "Perfect" ? "feedback" : "feedback ambertext";
             return;
           }
           if (race.elapsed < race.feedbackUntil) {
@@ -4407,7 +4478,7 @@
             <p>Strip times exclude reaction. A dash means you finished before reaching that speed or distance.</p></details>`;
         }
         function resultUI() {
-          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (race.replay ? "Replay won. More cash for your build." : S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div>${stripSlip()}<button class="primary" data-action="race">${!race.win ? "TRY AGAIN" : S.tier >= bots.length ? "REPLAY DISTRICT KING" : "RACE NEXT RIVAL"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
+          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (race.replay ? "Replay won. More cash for your build." : S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch</small><b>${race.launchGrade}</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div>${stripSlip()}<button class="primary" data-action="race">${!race.win ? "TRY AGAIN" : S.tier >= bots.length ? "REPLAY DISTRICT KING" : "RACE NEXT RIVAL"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
         }
         installSettings(() => { if (tab !== "race" && tab !== "meet") render(); });
         function showNotice(s) {
@@ -4440,7 +4511,7 @@
             return;
           }
           if (d.careerhome) {
-            location.assign("./?career=18");
+            location.assign("./?career=19");
             return;
           }
           if (d.browse) {
@@ -4706,7 +4777,7 @@
               break;
             case "quit":
               if (
-                confirm(`Quit this race? No cash or loss will be recorded.${race.crowdBoost && race.phase==="run"?" Your crowd boost has been used.":""}`)
+                confirm(`Leave this race? No loss will be recorded.${race.crowdBoost && race.reaction !== null?" Your crowd boost has been used.":""}`)
               ) {
                 cancelAnimationFrame(raf);
                 race.sound?.close();
@@ -4735,7 +4806,7 @@
           }
         });
         $("#app").addEventListener("pointerdown", (e) => {
-          if (e.target.closest("#tap")) {
+          if (e.target.closest("#tap") && e.button === 0 && e.isPrimary) {
             e.preventDefault();
             tap();
           }
@@ -4781,7 +4852,7 @@
         });
         window.addEventListener("pagehide", pauseRace);
         window.addEventListener("keydown", (e) => {
-          if (tab === "race" && e.code === "Space" && !e.target.closest?.("button:not(#tap)")) {
+          if (tab === "race" && (e.code === "Space" || e.key === "Enter") && !e.target.closest?.("button:not(#tap)")) {
             e.preventDefault();
             if (!e.repeat) tap();
           }

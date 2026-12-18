@@ -66,6 +66,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     tap('[data-chassis="2"] [data-col=drive]')
     assert state()['paint']['body']!='#891534' and not state()['stripBests']['celica']
     assert 'swap' not in state()['city']['fleet']['celica']
+    # A damaged half-mile must not break the profile when a duplicate is
+    # restored to the primary slot, or cost it its valid quarter-mile time.
+    p.evaluate("""() => {
+        const c=ddCity.ctx;
+        c.city.parked[0].best.half='invalid';
+        c.save();
+    }""")
     p.reload()
     ready()
     builds()
@@ -73,7 +80,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     assert p.locator('[data-chassis]').count()==1
     tap('[data-chassis="1"] [data-col=drive]')
     s=state()
-    assert s['paint']['body']=='#891534' and s['stripBests']['celica']['quarter']==10.88
+    assert s['paint']['body']=='#891534' and s['stripBests']['celica']=={'quarter':10.88}
     assert s['city']['fleet']['celica']['condition']['brakes']==71
     assert s['city']['fleet']['celica']['swap']=='k20'
     # Repairs lock a physical build. Clearing the order allows it to move again.

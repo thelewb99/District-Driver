@@ -70,7 +70,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap('[data-rival="0"]')
     page.wait_for_selector('#tap:enabled')
     signal("ladder grid")
-    page.wait_for_function("Number(document.querySelector('#aispeed').textContent) > 8")
+    # The rival can move while the player is still at the lights.
+    # Start on green and sample only once both engines are under load.
+    page.wait_for_function("document.querySelector('#launchUI')?.dataset.light==='green'")
+    tap('#tap')
+    page.wait_for_function("""() => ['#speed','#aispeed'].every(
+        id => Number(document.querySelector(id).textContent) > 8)""")
     signal("ladder launch")
     page.once('dialog', lambda dialog: dialog.accept())
     tap('[data-action=quit]')

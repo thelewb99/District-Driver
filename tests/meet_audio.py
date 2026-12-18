@@ -85,7 +85,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     def context(key, state):
         page.wait_for_function("([key,state])=>samples[key]?.ctx.state===state", arg=[key, state])
 
-    page.goto(f"http://127.0.0.1:{server.server_port}/meet-test.html?car=mustang&sponsor=18")
+    page.goto(f"http://127.0.0.1:{server.server_port}/meet-test.html?car=mustang&sponsor=19")
     page.wait_for_selector("#carview canvas")
     assert page.evaluate("Object.keys(samples).length") == 0
     tap("[data-settings]")
@@ -100,9 +100,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     context("beat", "suspended")
     signal("chatter", .045)
     assert page.evaluate("samples.chatter.loop")
-    page.wait_for_selector(".handover[data-shot=received]")
-    assert page.locator("#rev").is_disabled()
     page.wait_for_selector("#rev:enabled")
+    assert not page.locator("#skipGift").is_visible()
+    assert not page.locator("#viewGift").is_visible()
     assert not page.evaluate("counts.cheer")
     tap("#mute")
     context("chatter", "suspended")
@@ -110,12 +110,37 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap("#mute")
     context("chatter", "running")
     page.locator("#rev").focus()
-    page.keyboard.down("Space")
+    for _ in range(7):
+        page.keyboard.down("Space")
+        page.wait_for_function("parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4000")
+        page.keyboard.up("Space")
+        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<1700
+            && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<20""")
+        if page.evaluate("counts.cheer"):
+            break
     signal("cheer", .05)
     assert page.evaluate("!samples.cheer.loop && samples.chatter.ctx===samples.cheer.ctx")
-    page.wait_for_selector("#call.policeWarning")
+    tap("#leave")
+    page.wait_for_selector(".handover[data-shot=received]")
+    assert page.locator("#rev").is_disabled()
+    context("beat", "suspended")
+    page.wait_for_selector("#viewGift")
+    tap("#leave")
+    context("chatter", "closed")
+    signal("beat", .10)
+
+    # Force a shutdown in the same demo. There must be no part handover.
+    tap("[data-meet=join]")
+    page.wait_for_selector("#rev:enabled")
+    context("beat", "suspended")
+    context("chatter", "running")
+    page.locator("#rev").focus()
+    page.keyboard.down("Space")
+    page.wait_for_selector(".policeWarning")
     page.wait_for_selector(".busted")
     page.keyboard.up("Space")
+    assert not page.locator("#skipGift").is_visible()
+    assert not page.locator("#viewGift").is_visible()
     signal("patrol", .12)
     assert page.evaluate("samples.patrol.ctx===samples.chatter.ctx")
     tap("#mute")
@@ -125,7 +150,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap("#leave")
     context("patrol", "closed")
     signal("beat", .10)
-    assert page.evaluate("counts.beat===1 && counts.chatter===1 && counts.cheer>=1")
+    assert page.evaluate("counts.beat===1 && counts.chatter===2 && counts.cheer>=1")
     assert page.evaluate("localStorage.getItem('dragDistrictV2')") is None
     # In a separate, muted career, the fine caps at the player's cash.
     # Charge on arrival only, retain any earlier boost and ignore pending tips.

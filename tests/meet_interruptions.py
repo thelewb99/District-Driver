@@ -20,11 +20,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
-    page.set_default_timeout(30000)
+    page.set_default_timeout(45000)
     page.add_init_script("""window.voices=[];
         window.AudioContext=class extends AudioContext {constructor(){super();voices.push(this)}};
     """)
-    page.goto(f"http://127.0.0.1:{server.server_port}/meet-test.html?car=rcz")
+    page.goto(f"http://127.0.0.1:{server.server_port}/meet-test.html?car=rcz&sponsor=19")
 
     def photograph(name):
         if os.getenv("C2_SHOTS"):
@@ -38,8 +38,19 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     throttle.focus()
     page.keyboard.down("Enter")
     page.wait_for_selector("#rpm.redline")
-    page.wait_for_timeout(650)
+    meter = page.locator("#noiseMeter")
+    assert meter.get_attribute("role")=="meter"
+    page.wait_for_selector(".policeWarning")
     assert page.locator('#rpm.redline').count()
+    page.keyboard.up("Enter")
+    noise = float(meter.get_attribute("aria-valuenow"))
+    assert 40 < noise < 100, noise
+    # A lift cools the meter gradually. Releasing and immediately reapplying
+    # the pedal must not clear accumulated noise in a single frame.
+    page.wait_for_function("n=>Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<n-6",arg=noise)
+    page.wait_for_selector(".policeWarning",state="hidden")
+    page.keyboard.down("Enter")
+    page.wait_for_selector("#rpm.redline")
     photograph("c2-front")
     page.evaluate("window.dispatchEvent(new Event('pagehide'))")
     assert throttle.get_attribute("aria-pressed")=="false"
@@ -54,27 +65,36 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert int(page.locator('#points').inner_text().split()[0])>int(score.split()[0])
     page.locator("#mute").tap()
     assert page.locator("#mute").inner_text()=="Sound off"
+    page.wait_for_function("voices[0].state==='suspended'")
+    page.wait_for_function("Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<20")
     for _ in range(6):
         page.keyboard.down('Space')
         page.wait_for_timeout(110)
         page.keyboard.up('Space')
+        page.wait_for_function("parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<1800")
     page.locator("#mute").tap()
     page.locator("#tailcam").tap()
     assert page.locator("#tailcam").get_attribute("aria-pressed")=="true"
     page.keyboard.down("Space")
     page.wait_for_selector("#rpm.redline")
-    # Lift before the noise limit. Repeated blips still earn full tips.
-    for _ in range(4):
-        page.wait_for_function("document.querySelector('.policeWarning') || document.querySelector('#tips').textContent==='+£30'")
-        if page.locator('#tips').inner_text()=='+£30':
-            break
-        page.keyboard.up("Space")
-        page.wait_for_timeout(215)
-        page.keyboard.down("Space")
-    page.wait_for_function("document.querySelector('#tips').textContent==='+£30'")
     photograph("c2-exhaust")
-    assert throttle.get_attribute("aria-pressed")=="true"
     page.keyboard.up("Space")
+    for _ in range(25):
+        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200
+            && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<30""")
+        page.keyboard.down("Space")
+        page.wait_for_function("""() => document.querySelector('#tips').textContent==='+£30' ||
+            parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4500""")
+        assert throttle.get_attribute("aria-pressed")=="true"
+        page.keyboard.up("Space")
+        if page.locator("#tips").inner_text()=="+£30":
+            break
+    assert page.locator("#tips").inner_text()=="+£30"
+    assert not page.locator(".busted").count()
+    assert not page.locator("#viewGift").is_visible()
+    page.locator("#leave").tap()
+    page.locator("#skipGift").tap()
+    page.wait_for_selector("#viewGift")
     page.locator("#leave").tap()
     page.wait_for_function("voices[0].state==='closed'")
     page.locator("[data-meet=join]").first.tap()
@@ -82,7 +102,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert page.locator("#tips").inner_text()=="+£0"
     assert page.locator("#points").inner_text()=="0 pts"
     assert throttle.get_attribute("aria-pressed")=="false"
+    assert meter.get_attribute("aria-valuenow")=="0"
     page.locator("#leave").tap()
+    page.wait_for_selector("#skipGift:visible, #viewGift:visible, #carview canvas")
+    if page.locator("#skipGift").is_visible():
+        page.locator("#skipGift").tap()
+    if page.locator("#leave").is_visible():
+        page.locator("#leave").tap()
+    page.wait_for_selector("#carview canvas")
     assert page.evaluate("localStorage.getItem('dragDistrictV2')") is None
     assert not errors,errors
     browser.close()

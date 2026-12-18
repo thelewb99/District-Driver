@@ -92,7 +92,20 @@ function note(ctx, out, at, hz, target, duration, volume, type = "sine") {
 }
 // A short workshop fan tail behind garage interactions. Reuse a single
 // loop at the bench and let the audio context close when the player is idle.
-let uiCtx, releaseUi, workshop;
+let uiCtx, releaseUi, workshop, finishFade, pageLeaving=false;
+// Only the most recent audition needs a fade tail. A busy frame or a
+// frozen tab can delay timers long enough to retain several whole graphs.
+function fadeAndClose(ctx, voice, options) {
+  finishFade?.();
+  voice.fadeOut(!options.preview);
+  const finish = () => {
+    clearTimeout(timer);
+    finishFade=null;
+    ctx.close().catch(()=>{});
+  };
+  const timer=setTimeout(finish, options.preview ? 45 : options.track ? 74 : 158);
+  finishFade=finish;
+}
 function garageVent(ctx) {
   if (!workshop) {
     const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -151,7 +164,12 @@ function uiNote(volume, accept = false, garage = false) {
   }
 }
 export function installMenuAudio(enabled = () => true) {
-  const stopScore = installScore(enabled, mixer);
+  const stopScore = installScore(() => {
+    const audible=enabled();
+    // Apply settings stops any workshop tail started by the submit tap.
+    if (!audible && uiCtx) stopUi();
+    return audible;
+  }, mixer);
   const click = (e) => {
     const b = e.target.closest?.("button");
     if (
@@ -172,16 +190,27 @@ export function installMenuAudio(enabled = () => true) {
         !b.closest("nav,[data-tab],[data-cityto]"),
     );
   };
+  const onHide = () => {
+    pageLeaving=true;
+    stopUi();
+    finishFade?.();
+  };
+  const onShow = () => { pageLeaving=false; };
   const onVisibility = () => {
-    if (document.hidden) stopUi();
+    if (document.hidden) onHide();
+    else onShow();
   };
   document.addEventListener("visibilitychange", onVisibility);
   document.addEventListener("click", click, true);
-  window.addEventListener("pagehide", stopUi);
+  window.addEventListener("pagehide", onHide);
+  window.addEventListener("pageshow", onShow);
   return () => {
     document.removeEventListener("visibilitychange", onVisibility);
     document.removeEventListener("click", click, true);
-    window.removeEventListener("pagehide", stopUi);
+    window.removeEventListener("pagehide", onHide);
+    window.removeEventListener("pageshow", onShow);
+    onShow();
+    finishFade?.();
     stopScore();
     stopUi();
   };
@@ -515,6 +544,63 @@ const safetyCurve = Float32Array.from({ length: 2049 }, (_, i) => {
     : Math.sign(x) * (0.65 + 0.28 * Math.tanh((Math.abs(x) - 0.65) / 0.28));
 });
 
+// Modulate the existing firing pulses upstream of the player's exhaust.
+// Run the soft cut on the audio clock, so a slow display frame never
+// stretches a skipped ignition or changes the pulse cadence.
+function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake) {
+  const rate = 8000, firing = rpm * cylinders / 120;
+  const cadence = 5.6 + 1.2 / spec.rise + .9 * (rpm / spec.limit)
+    + .54 * Number(spec.turbo) - .17 * spec.litres;
+  const group = Math.max(5, Math.round(firing / cadence));
+  const cycles = 13, length = Math.round(cycles * rate * group / firing);
+  const src = ctx.createBufferSource();
+  const shape = ctx.createBuffer(1, length, rate);
+  const envelope = shape.getChannelData(0);
+  let start = 0;
+  // Vary the number of missed cylinders, with a softer recovery on
+  // heavy flywheels. The intake keeps turning while the exhaust cuts.
+  for (let j = 0; j < cycles; j++) {
+    const extra = Math.round(Math.sin(j * 2.4) * roughness);
+    const end = j === cycles - 1 ? length
+      : Math.round((j + 1) * length / cycles + extra * rate / firing);
+    const duty = (spec.antiLag ? .29 : .37) + .04 * Math.sin(j * 3.6);
+    const width = Math.round((end - start) * duty);
+    const depth = .91 + .084 * Math.cos(j * 2.8);
+    for (let i = 0; i < width; i++) {
+      const edge = clamp(Math.min(i / (.12 * width), (width - i) / (.39 * width)));
+      envelope[start + i] = depth * edge * edge * (3 - 2 * edge);
+    }
+    start = end;
+  }
+  src.buffer = shape;
+  src.loop = true;
+  const gate = ctx.createGain(), inertia = ctx.createBiquadFilter(), sag = ctx.createGain();
+  gate.gain.value = -(.49 + .13 * spec.pipe + .11 * spec.tune + (spec.antiLag ? .1 : 0));
+  src.connect(gate);
+  gate.connect(feed.gain);
+  inertia.type = "lowpass";
+  inertia.frequency.value = 14 / spec.rise;
+  inertia.Q.value = -3;
+  // Slight crank droop trails each group of skipped firings. Both
+  // combustion buffers have a nominal crank speed of 3,000 rpm.
+  sag.gain.value = (.028 + .008 * roughness) * rpm / 3000;
+  gate.connect(inertia);
+  inertia.connect(sag);
+  sag.connect(pipe.src.playbackRate);
+  sag.connect(intake.src.playbackRate);
+  src.onended = () => {
+    src.disconnect();
+    gate.disconnect();
+    inertia.disconnect();
+    sag.disconnect();
+  };
+  src.start();
+  return () => {
+    gate.gain.setTargetAtTime(0, ctx.currentTime, .006);
+    src.stop(ctx.currentTime + .08);
+  };
+}
+
 export function createVoice(
   ctx,
   spec,
@@ -756,15 +842,17 @@ export function createVoice(
     rotor.start();
   }
   // Garage ventilation gives way to road air and tyre noise at speed.
-  const roomFilter = filter("bandpass", track ? 318 : 185, 0.72),
-    room = run(noise(2.15), ambience, roomFilter);
+  // A race or meet has one acoustic environment. Rivals share the main
+  // backdrop rather than generating and filtering more room noise.
+  const roomFilter = !distant && mixer.ambience && filter("bandpass", track ? 318 : 185, 0.72),
+    room = roomFilter && run(noise(2.15), ambience, roomFilter);
   const skidFilter = track && !distant && filter("bandpass", 1550, 13);
   const skid = track && !distant && run(noise(0.94), effects, skidFilter);
   const spray = track && !distant && run(noise(1.43), effects, filter("highpass", 3550));
   const rain = !distant &&
     ({ rain: 0.055, heavy: 0.1, snow: 0.025, wet: 0.05 }[weather] || 0);
   const sprayRoad =
-    rain &&
+    rain && mixer.ambience &&
     run(
       noise(2.81),
       ambience,
@@ -775,7 +863,7 @@ export function createVoice(
   const crowd =
     !preview &&
     !dyno &&
-    !live &&
+    !live && mixer.ambience &&
     run(
       noise(1.87),
       ambience,
@@ -876,7 +964,8 @@ export function createVoice(
     return count;
   }
   let lastCut = -1,
-    wasCut = false;
+    wasCut = false,
+    releaseLimiter;
   let gear = 0,
     previousRev = 0,
     previousPedal = -1,
@@ -962,8 +1051,10 @@ export function createVoice(
         shot(breath, t + 0.002, 0.18, 5200, 1.2, 0.86, effects);
       injecting = !!telemetry.nitrous;
       gear = telemetry.gear || 0;
-      target(roomFilter.frequency, 310 + speed * 620);
-      target(room.gain, 0.014 + speed * speed * 0.145, 0.11);
+      if (room) {
+        target(roomFilter.frequency, 310 + speed * 620);
+        target(room.gain, 0.014 + speed * speed * 0.145, 0.11);
+      }
       if (!distant) {
         target(
           skidFilter.frequency,
@@ -973,7 +1064,7 @@ export function createVoice(
         target(skid.gain, Math.sqrt(spin) * 0.68, 0.022);
         target(spray.gain, injecting ? 0.073 : 0, 0.04);
       }
-    } else target(room.gain, 0.025 + 0.002 * Math.sin(t * 2.1), 0.19);
+    } else if (room) target(room.gain, 0.025 + 0.002 * Math.sin(t * 2.1), 0.19);
     if (sprayRoad)
       target(sprayRoad.gain, rain * (0.6 + clamp((telemetry.speed || 0) / 45)));
     if (crowd)
@@ -995,10 +1086,23 @@ export function createVoice(
     if (!cut) cutStart = -1;
     else if (cutStart < 0) cutStart = t;
     const staged = !!telemetry.staged || !!telemetry.launch;
+    const holding = track && staged && !spec.electric && !silent && !cut &&
+      rev > .15 && rev < .88 && (telemetry.launchControl ?? telemetry.launchCharge >= .99);
+    if (holding && !releaseLimiter) {
+      releaseLimiter = launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake);
+    } else if (!holding && releaseLimiter) {
+      releaseLimiter();
+      releaseLimiter = null;
+      if (!silent && !staged && pedal > .4) {
+        tipIn = t;
+        shot(pop, t + .008, .16 * sound.attack, 96 + spec.tone, 2.1, .75, effects);
+      }
+    }
     const limiting = track && !spec.electric && (cut || (staged && rev>.88 && pedal>.8));
     const phase = limiting ? ((t - cutStart) * (5 + spec.limit / 2200)) % 1 : 0;
     const firingCut = (cut || limiting) && phase < (spec.antiLag ? 0.32 : staged ? .41 : .48);
-    const throttle = limiting && !firingCut ? 0.92 : pedal;
+    const throttle = limiting && !firingCut ? 0.92
+      : holding ? .72 + .08 * Number(spec.antiLag) : pedal;
     const load = firingCut || clutchOut ? 0.13 : 0.23 + 0.77 * throttle;
     const attack = sound.attack * throttle * Math.exp(-(t - tipIn) / (0.053 * spec.rise));
     const coast = (1 - throttle) * rev * Math.exp(-(t - release) / 0.27);
@@ -1109,7 +1213,8 @@ export function createVoice(
     if (spool) {
       pressure = telemetry.boost == null ? rev * rev : clamp(telemetry.boost);
       const charge =
-        Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, load) * pressure;
+        Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, load) * pressure *
+        (holding ? 1.13 + .21 * Number(spec.antiLag) : 1);
       target(
         whineFilter.frequency,
         900 + Math.sqrt(charge) * 3950,
@@ -1232,12 +1337,13 @@ export function battleMix(ctx, spec, options) {
       for(const n of neighbours) n.voice.fadeOut(stopMotor);
       audience?.disperse();
     },
-    shutdown() {
+    shutdown(onEnd) {
       main.fadeOut(true);
       for(const n of neighbours) n.voice.fadeOut(true);
       audience?.disperse();
       engines.gain.setTargetAtTime(0,ctx.currentTime,.16);
-      siren(ctx,output,mixer.effects);
+      if (mixer.effects) siren(ctx,output,mixer.effects,onEnd);
+      else if (onEnd) setTimeout(onEnd,210); // let the engine rundown finish
     },
     opponent(state, player) {
       const {level,voice}=neighbours[0];
@@ -1292,6 +1398,8 @@ export function meetAudio(spec, options = {}) {
         context?.close().catch(() => {});
         context = null;
         voice = null;
+        releaseMusic?.();
+        releaseMusic = null;
       }
     },
     pause() {
@@ -1319,15 +1427,17 @@ export function meetAudio(spec, options = {}) {
       if (!paused) voice?.audience?.(...args);
     },
     shutdown(muted=false) {
-      if (busted) return;
+      if (closed || busted) return;
       busted=true;
-      if (muted || paused) {
-        // Never queue a siren on a suspended clock or start an engine
-        // when unmuting a scene that ended in silence.
+      // Close all three motors and the looping crowd when the last
+      // siren ends on the audio clock. Keep menu focus until exit.
+      const finish=()=>{
         voice=null;
         context?.close().catch(()=>{});
         context=null;
-      } else voice?.shutdown?.();
+      };
+      if (muted || paused || !voice?.shutdown) finish();
+      else voice.shutdown(finish);
     },
     opponent(...args) {
       if (!paused) voice?.opponent?.(...args);
@@ -1357,10 +1467,9 @@ export function meetAudio(spec, options = {}) {
       closed = true;
       releaseMusic?.();
       const owner=context;
-      if (owner?.state==="running" && voice && !paused && !busted) {
-        voice.fadeOut(!options.preview);
-        setTimeout(()=>owner.close().catch(()=>{}),options.preview ? 45 : options.track ? 74 : 158);
-      } else owner?.close().catch(()=>{});
+      if (owner?.state==="running" && voice && !paused && !busted && !pageLeaving)
+        fadeAndClose(owner,voice,options);
+      else owner?.close().catch(()=>{});
       context=null;
       voice=null;
     },

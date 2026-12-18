@@ -69,6 +69,20 @@ const attempt = (ctx, id, r) => {
   return sponsorPay(ctx, event(id), r);
 };
 assert.equal(sponsors.length, 9);
+{
+  const ctx = make(), offer = sponsors[0];
+  ctx.S.parts[offer.part] = 1;
+  assert(signDeal(ctx, offer.id) && fitDecal(ctx));
+  assert.equal(attempt(ctx, "race-a", win), offer.pay);
+  const deal = ctx.city.phone.contract;
+  deal.unique.push("race-a", null);
+  // Duplicate entries in an old contract must not trigger the variety bonus.
+  assert.equal(attempt(ctx, "race-a", win), offer.pay);
+  assert.deepEqual(deal.unique, ["race-a"]);
+  assert.equal(attempt(ctx, "race-b", win), 2 * offer.pay);
+  assert.equal(attempt(ctx, "race-c", win), offer.pay);
+  assert.equal(ctx.city.phone.contract, null);
+}
 for (const parts of [{system:5, exhaust:0}, {system:0, exhaust:3}]) {
   const ctx = make();
   Object.assign(ctx.S.parts,parts);

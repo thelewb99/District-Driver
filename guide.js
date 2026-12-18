@@ -17,7 +17,7 @@ export const paths = [
     "opponents",
     0,
     "Drag",
-    "Race the 12 rivals for quick cash. Tap to build boost, launch on GO and shift in the marked band.",
+    "Race the 12 rivals for quick cash. Launch on green, then shift in the marked band. An early launch costs £50.",
   ],
   [
     "dealer",

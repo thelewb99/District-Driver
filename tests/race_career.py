@@ -1,4 +1,4 @@
-"""Exercise real race logic, interruptions and both timing slips at 12.5 fps."""
+"""Exercise launch timing, penalties, interruptions and both slips at 12.5 fps."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -12,23 +12,30 @@ class Quiet(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as pw:
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--disable-webgl"])
+    engine = os.getenv("ENGINE", "chromium")
+    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--disable-webgl"]}
+    browser = pw.webkit.launch() if engine == "webkit" else pw.chromium.launch(**opts)
     page=browser.new_page(viewport={"width":375,"height":667},has_touch=True,is_mobile=True)
     errors=[]
     page.on("pageerror",lambda exc:(errors.append(str(exc)),print(exc,flush=True)))
     page.set_default_timeout(15000)
     page.add_init_script("""(()=>{
         const request=window.requestAnimationFrame,cancel=window.cancelAnimationFrame;
+        // The touch handler interpolates between frames using performance.now.
+        // Keep both clocks in sync even on a slow test machine.
+        const clock=performance.now.bind(performance);
         let queue=new Map(),id=0,now;
+        performance.now=()=>now??clock();
         window.requestAnimationFrame=fn=>{
             if(fn.name!=='frame')return request(fn);
-            if(!queue.size && now===undefined)now=performance.now();
+            if(now===undefined)now=clock();
             queue.set(--id,fn);
             return id;
         };
         window.cancelAnimationFrame=token=>{
             if(token>=0)return cancel(token);
-            if(queue.delete(token)) now=undefined;
+            queue.delete(token);
+            if(!queue.size)now=undefined;
         };
         window.fastFrame=()=>{
             if(queue.size>1)throw Error("duplicate race clock");
@@ -46,14 +53,76 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     def state():
         return page.evaluate("JSON.parse(localStorage.getItem('dragDistrictV2'))")
 
+    def advance(count):
+        page.evaluate("n=>{for(let i=0;i<n;i++)fastFrame()}",count)
+
+    def light(expected):
+        assert page.locator('#launchUI').is_visible()
+        assert page.locator('#launchUI').get_attribute('data-light') == expected
+        button={'green':'LAUNCH!', 'late':'LAUNCH NOW', 'false':'RETRY'}.get(expected,'LAUNCH')
+        assert page.locator('#tap').inner_text()==button
+        assert page.locator('#raceHint').inner_text()
+
+    def grid():
+        page.wait_for_selector('#tap:enabled')
+        light('yellow')
+
+    def replay():
+        page.locator('[data-tab=opponents]').tap()
+        page.locator('[data-rival="0"]').tap()
+        grid()
+
+    def interrupt():
+        page.evaluate("""()=>{
+            Object.defineProperty(document,'hidden',{value:true,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            for(let i=0;i<100;i++)fastFrame();
+            delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+
+    def false_start():
+        before=state()
+        page.locator('#tap').tap()
+        light('false')
+        assert page.locator('#raceTitle').inner_text()=='FALSE START'
+        fine=min(before['cash'],50)
+        assert f'£{fine}' in page.locator('#feedback').inner_text()
+        advance(100)
+        interrupt()
+        light('false')
+        assert page.locator('#raceTitle').inner_text()=='FALSE START'
+        after=state()
+        assert after['cash']==before['cash']-fine
+        for key in ('wins','losses','tier','meetBoost'):
+            assert after[key]==before[key],key
+
+    def green(pause=False):
+        advance(16)  # 1.28 seconds
+        light('yellow')
+        advance(1)
+        light('amber')
+        if pause:
+            interrupt()
+            assert page.locator('#tap').inner_text()=='RESUME' and state()['meetBoost']
+            page.keyboard.press('Space')
+            light('amber')
+        advance(12)  # 2.32 seconds
+        light('amber')
+        advance(1)
+        light('green')
+
+    def start(grade):
+        page.locator('#tap').tap()
+        assert grade+' LAUNCH' in page.locator('#feedback').inner_text().upper()
+        assert not state()['meetBoost']
+
     def finish(perfect):
         page.evaluate("""perfect=>{
             const $=s=>document.querySelector(s);
-            if(perfect)for(let i=0;i<16;i++)$('#tap').click();
             for(let i=0;i<1100&&$('#tap');i++){
                 fastFrame();
                 if(!perfect)continue;
-                if($('#tap')?.textContent==='LAUNCH!') $('#tap').click();
                 if($('#tap')?.textContent!=='SHIFT!') continue;
                 const n=parseFloat($('#needle').style.left);
                 if(n>=parseFloat($('#greenZone').style.left)&&
@@ -72,27 +141,44 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         localStorage.setItem('dragDistrictV2',JSON.stringify(s));
     }""")
     page.reload()
-    page.locator('[data-tab=opponents]').tap()
-    page.locator('[data-rival="0"]').tap()
-    page.wait_for_selector('#tap:enabled')
+    replay()
+    false_start()  # Yellow
+    assert not state()['stripBests']['celica']  # Corrupt entries repaired on first save.
     page.locator('#tap').tap()
-    assert page.locator('#raceTitle').inner_text()=='1/16 TAPS'
-    page.evaluate("""()=>{
-        Object.defineProperty(document,'hidden',{value:true,configurable:true});
-        document.dispatchEvent(new Event('visibilitychange'));
-        for(let i=0;i<100;i++)fastFrame();
-        delete document.hidden;
-        document.dispatchEvent(new Event('visibilitychange'));
-    }""")
-    assert page.locator('#tap').inner_text()=='RESUME' and state()['meetBoost']
-    page.keyboard.press('Space')
-    assert page.locator('#raceTitle').inner_text()=='1/16 TAPS'
+    grid()
+    assert state()['cash']==1750
+    advance(19)
+    light('amber')
+    false_start()
+    page.reload()
+    replay()
+    baseline=state()
+    assert baseline['cash']==1700 and baseline['meetBoost'] and not baseline['losses']
+    green(pause=True)
+    assert state()['meetBoost']
+    start('PERFECT')
     finish(True)
     saved=state()
-    assert saved['cash']==1800+285 and saved['wins']==2 and saved['tier']==1
+    assert saved['cash']==1700+285 and saved['wins']==2 and saved['tier']==1
     assert not saved['meetBoost'] and 'Replay won' in page.locator('.result').inner_text()
     quarter=saved['stripBests']['celica']['quarter']
     assert 12<quarter<18
+
+    # Compare the same car, crowd boost and shifts. Strip times exclude
+    # reaction, so a slower quarter proves the launch changes actual power.
+    page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',baseline)
+    page.reload()
+    replay()
+    green()
+    advance(5)  # 400 ms is the last clean launch.
+    light('green')
+    advance(1)
+    light('late')
+    assert state()['meetBoost']
+    start('LATE')
+    finish(True)
+    assert state()['stripBests']['celica']['quarter']>quarter
+    page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',saved)
     page.evaluate("""()=>{
         const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
         s.tier=11;s.wins=11;
@@ -100,7 +186,12 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     }""")
     page.reload()
     page.locator('[data-action=race]').first.tap()
-    page.wait_for_selector('#tap:enabled')
+    grid()
+    green()
+    advance(24)
+    light('late')
+    advance(1)
+    assert 'AUTO LAUNCH' in page.locator('#feedback').inner_text().upper()
     finish(False)
     assert state()['losses']==1 and state()['cash']==saved['cash'] and state()['tier']==11
     slower=state()['stripBests']['celica']['half']
@@ -112,14 +203,27 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     }""")
     page.reload()
     page.locator('[data-action=race]').first.tap()
-    page.wait_for_selector('#tap:enabled')
+    grid()
+    green()
+    start('PERFECT')
     finish(True)
     assert state()['tier']==12 and state()['cash']==saved['cash']+2735
     assert state()['stripBests']['celica']['half']<slower
     assert state()['stripBests']['celica']['quarter']==quarter
     assert page.locator('.result [data-action=race]').inner_text()=='REPLAY DISTRICT KING'
     assert page.locator('.result > .scoregrid .stat b').nth(4).inner_text()=='0'
+    page.evaluate("""()=>{
+        const s=JSON.parse(localStorage.dragDistrictV2);
+        s.cash=27;
+        localStorage.dragDistrictV2=JSON.stringify(s);
+    }""")
+    page.reload()
+    replay()
+    false_start()
+    page.reload()
+    page.wait_for_selector('#carview canvas')
+    assert state()['cash']==0 and state()['losses']==1
     assert not errors,errors
-    print('Passed interruption, independent slips, replay payout, auto launch, defeat and King completion')
+    print(engine,'passed false starts, capped fines, interruption, launch power, automatic launch, slips, replay, defeat and King completion')
     browser.close()
     server.shutdown()

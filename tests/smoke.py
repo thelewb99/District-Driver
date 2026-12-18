@@ -82,11 +82,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     click("[data-action=race]")
     page.wait_for_selector("#tap:enabled")
     page.evaluate("""()=>{
-        for(let i=0;i<16;i++)document.querySelector('#tap').click()
         function shift(){
             const button=document.querySelector('#tap')
             if(!button)return
             const needle=document.querySelector('#needle'),green=document.querySelector('#greenZone')
+            if(button.textContent==='LAUNCH!')button.click()
             if(button.textContent==='SHIFT!' && parseFloat(needle.style.left)>parseFloat(green.style.left))
                 button.click()
             requestAnimationFrame(shift)

@@ -213,6 +213,15 @@ export function polish({
   const list = document.createElement("div");
   list.className = "shopList";
   list.dataset.key = [S.carId, sub, selected, paintSelected, mode].join("-");
+  // The shop is rebuilt for each tap. Once detached, a scroller reports
+  // zero in Safari and Chrome, so capture its offset before the app redraws.
+  if (prev?.dataset.key === list.dataset.key)
+    list.dataset.offset = prev.dataset.offset || "0";
+  if (!expanded) {
+    const remember = () => { list.dataset.offset = String(list.scrollTop); };
+    garage.addEventListener("click", remember, true);
+    garage.addEventListener("change", remember, true);
+  }
   const toast = $(".notice");
   toast.remove();
   while ((cat || rail).nextElementSibling)
@@ -388,6 +397,25 @@ export function polish({
       }
     }
   }
+  if (audioShop && selected === "system") {
+    const options = list.querySelector(".options");
+    // Show model-specific options first without changing their stable save indices.
+    const items = [...options.children];
+    const rows = systems(S.carId);
+    for (const item of items.slice(1).filter((_, i) => !rows[i + 1].source))
+      options.append(item);
+    // The garage advances by catalogue index, but the visible rows put
+    // model-specific products first. Make the arrows follow that order.
+    const order = [...options.children].map((item) => items.indexOf(item));
+    const current = preview?.value ?? S.parts.system;
+    for (const arrow of stage.querySelectorAll("[data-cycle]")) {
+      const step = Number(arrow.dataset.cycle);
+      const next = (order.indexOf(current) + step + order.length) % order.length;
+      arrow.addEventListener("click", () => {
+        arrow.dataset.cycle = String(order[next] - current);
+      });
+    }
+  }
   if (audioShop && !expanded) {
     // Pass the original click through render() using the outgoing list.
     // Merely opening the shop or returning to it never starts an engine.
@@ -406,14 +434,6 @@ export function polish({
     const part = systemFor(S.carId, mods.system);
     const box = document.createElement("div");
     box.className = "ex-strip";
-    const options = list.querySelector(".options");
-    if (selected === "system") {
-      // Show model-specific options first without changing their stable save indices.
-      const items = [...options.children];
-      const rows = systems(S.carId);
-      for (const item of items.slice(1).filter((_, i) => !rows[i + 1].source))
-        options.append(item);
-    }
     const desc = document.createElement("div");
     const title = document.createElement("b");
     const source = document.createElement("span");
@@ -494,7 +514,7 @@ export function polish({
   // final layout before paint or the selected row can hide under the footer.
   queueMicrotask(() => {
     if (!list.isConnected) return;
-    if (list.dataset.key === prev?.dataset.key) list.scrollTop = prev.scrollTop;
+    if (list.dataset.offset) list.scrollTop = Number(list.dataset.offset);
     const marker = list.querySelector(
       ".choice.selected,.kitgrid .active,.finishgrid .active,.swatch.active",
     );

@@ -245,6 +245,10 @@ body[data-screen="city"][data-city="run"] #app {
   width: 100%;
   margin: 0 0 10px;
 }
+body[data-screen="race"] #city-toast,
+body[data-screen="meet"] #city-toast {
+  display: none;
+}
 #city-toast {
   position: fixed;
   pointer-events: none;

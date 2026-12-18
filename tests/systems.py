@@ -54,7 +54,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
             return wave.some(sample => Math.abs(sample) > .003);
         };
     }""")
-    tap('[data-preview="system:5"]')
+    # The visual list groups branded parts ahead of the generic options.
+    # Next from factory must pick the first visible product, not save index 1.
+    assert page.locator(".shopList .choice").nth(1).get_attribute("data-preview") == "system:5"
+    tap('[data-cycle="1"]')
     assert "HKS Full Dual" in page.locator(".inspectbar").inner_text()
     assert "/15325" in page.locator(".ex-strip a").get_attribute("href")
     assert state()["cash"] == 1800 and state()["parts"]["system"] == 0
@@ -107,8 +110,25 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
         tap(f'[data-preview="system:{option}"]')
         tap(f'[data-buy="system:{option}"]')
         assert state()["cash"] == 780 and state()["parts"]["system"] == option
-    before = state()
+    # Short portrait viewport with the browser toolbars open. Compare and
+    # checkout must be reachable without dragging the outer shop panel.
+    page.set_viewport_size({"width":320, "height":480})
+    tap("[data-sub=performance]")
+    tap('[data-cycle="1"]')
+    assert page.locator(".choice.selected").get_attribute("data-preview") == "system:6"
+    assert page.evaluate("""() => [...document.querySelectorAll('.fitActions button')].every(b => {
+        const r=b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    })""")
+    tap('[data-cycle="-1"]')
+    assert page.locator(".fitActions").count() == 0
     page.set_viewport_size({"width":320, "height":568})
+    tap('[data-part=wheels]')
+    page.locator(".choice").last.tap()
+    assert page.locator(".shopList").evaluate("e=>e.scrollTop") > 100
+    tap(".fitActions [data-cancel]")
+    assert page.locator(".shopList").evaluate("e=>e.scrollTop") > 100
+    before = state()
     page.goto(base + "/dist/meet/?car=mustang&v=16")
     for car, option, name in [
         ("mustang", 6, "MagnaFlow Street 3″"),

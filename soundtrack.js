@@ -41,28 +41,47 @@ export function takeFocus() {
 export function updateMusic() { syncMusic?.(); }
 export function installScore(enabled, levels) {
   let ctx, fader, track, loading, suspendTimer, engaged=false;
-  const allowed = () => !document.hidden && enabled() && !foreground &&
+  let away=false, suspended=false, target=0;
+  const allowed = () => !away && !document.hidden && enabled() && !foreground &&
     !["meet","race"].includes(document.body.dataset.screen) &&
     !document.querySelector("#app [data-gameplay]") && levels.music>0;
+  function pause() {
+    suspendTimer=null;
+    if (!ctx || suspended || ctx.state==="closed") return;
+    suspended=true;
+    const owner=ctx;
+    owner.suspend().catch(()=>{if(ctx===owner) suspended=false;});
+  }
   function sync() {
-    clearTimeout(suspendTimer);
-    if (!engaged) return;
+    if (!engaged || away) return;
     if (!allowed()) {
-      if (!ctx) return;
-      fader.gain.setTargetAtTime(0,ctx.currentTime,.035);
-      const pause=()=>ctx?.suspend().catch(()=>{});
-      if (document.hidden) pause();
-      else suspendTimer=setTimeout(pause,220);
+      if (!ctx || ctx.state==="closed" || suspended) return;
+      if (target) {
+        target=0;
+        fader.gain.setTargetAtTime(0,ctx.currentTime,.035);
+      }
+      if (document.hidden) {
+        clearTimeout(suspendTimer);
+        pause();
+      } else if (!suspendTimer) suspendTimer=setTimeout(pause,220);
       return;
     }
+    clearTimeout(suspendTimer);
+    suspendTimer=null;
     try {
       if (!ctx || ctx.state==="closed") {
         ctx=new (window.AudioContext || window.webkitAudioContext)();
         fader=gain(ctx,ctx.destination);
         track=loading=null;
+        target=0;
       }
-      if(ctx.state!=="running") ctx.resume().catch(()=>{});
-      fader.gain.setTargetAtTime(levels.music*.55,ctx.currentTime,.12);
+      // A suspend may still be queued while Safari reports "running".
+      if(suspended || ctx.state!=="running") ctx.resume().catch(()=>{});
+      suspended=false;
+      if(target!==levels.music*.55) {
+        target=levels.music*.55;
+        fader.gain.setTargetAtTime(target,ctx.currentTime,.12);
+      }
       if (!track && !loading) {
         const owner=ctx;
         loading=sample(ctx,"after-hours").then(buffer=>{
@@ -88,9 +107,14 @@ export function installScore(enabled, levels) {
   const events=["click","keydown","pointerup"];
   for(const type of events) document.addEventListener(type,unlock,true);
   document.addEventListener("visibilitychange",sync);
-  window.addEventListener("pageshow",sync);
+  const restore=()=>{away=false;sync();};
+  window.addEventListener("pageshow",restore);
   const stop=()=>{
+    // Focus can be released by a preview's pagehide handler after ours.
+    away=true;
     clearTimeout(suspendTimer);
+    suspendTimer=null;
+    suspended=false;
     ctx?.close().catch(()=>{});
     ctx=track=loading=null;
   };
@@ -99,7 +123,7 @@ export function installScore(enabled, levels) {
     route.disconnect();
     for (const type of events) document.removeEventListener(type,unlock,true);
     document.removeEventListener("visibilitychange",sync);
-    window.removeEventListener("pageshow",sync);
+    window.removeEventListener("pageshow",restore);
     window.removeEventListener("pagehide",stop);
     syncMusic=null;
     stop();
@@ -108,7 +132,7 @@ export function installScore(enabled, levels) {
 
 // Short yelps followed by a falling wail. Drive from the same clock and mute
 // controls as the meet, including when the page is interrupted mid-scene.
-export function siren(ctx, output, level) {
+export function siren(ctx, output, level, onEnd) {
   if (!level) return;
   const start=ctx.currentTime;
   const bus=gain(ctx,output);
@@ -124,6 +148,7 @@ export function siren(ctx, output, level) {
       tone.frequency.exponentialRampToValueAtTime((i%2?562:1170)*h,start+(i+1)*.17);
     tone.frequency.exponentialRampToValueAtTime(1040*h,start+3.34);
     tone.frequency.exponentialRampToValueAtTime(514*h,start+4.75);
+    if (h===1 && onEnd) tone.onended=onEnd;
     tone.start(start);tone.stop(start+4.9);
   }
 }

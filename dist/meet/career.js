@@ -41,6 +41,15 @@ export function storeCareer(key, value, reset = false) {
   localStorage.setItem(key, raw);
   if (reset) localStorage.removeItem(key + ".backup");
 }
+// Parked copies of a model can become the active car without a page reload.
+// Use the same timing rules for every chassis before it can be selected.
+export function repairStripBests(rec) {
+  return Object.fromEntries(
+    ["quarter", "half"]
+      .filter((k) => Number.isFinite(rec?.[k]) && rec[k] > 0)
+      .map((k) => [k, rec[k]]),
+  );
+}
 export function repairCareer(s, vehicles, bots) {
   s.schemaVersion = 4;
   for (const k of ["tier", "wins", "losses", "meets", "meetWins", "meetBest"])
@@ -53,17 +62,7 @@ export function repairCareer(s, vehicles, bots) {
   s.meetBoost = s.meetBoost === true;
   if (!plain(s.builds)) s.builds = null;
   s.stripBests = Object.fromEntries(
-    vehicles.map(([id]) => {
-      const rec = s.stripBests?.[id] || {};
-      return [
-        id,
-        Object.fromEntries(
-          ["quarter", "half"]
-            .filter((k) => Number.isFinite(rec[k]) && rec[k] > 0)
-            .map((k) => [k, rec[k]]),
-        ),
-      ];
-    }),
+    vehicles.map(([id]) => [id, repairStripBests(s.stripBests?.[id])]),
   );
 }
 export function repairPaint(build, stock) {

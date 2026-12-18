@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { pickGift, leader, rivalDriver, sponsorOutcome, limiterSeconds, shutdownTime, limitWarning } from "../battle.js";
+import { pickGift, leader, rivalDriver, sponsorOutcome, complaintLevel, noiseWarning, noiseDanger, redlineFraction } from "../battle.js";
 
 const stock = { parts: { x:0 }, owned:{ x:[0] } };
 const prices = [0,200,500,1000,4200];
@@ -59,8 +59,30 @@ assert.equal(losses,1000);
 assert.deepEqual(sponsorOutcome(null,false,()=>assert.fail()),{stolen:false,reward:null});
 assert.equal(sponsorOutcome(gift,"18").reward,gift);
 assert.equal(sponsorOutcome(gift,"theft").reward,null);
-assert.equal(limiterSeconds(5,.1,false,1),0);
-assert.equal(limiterSeconds(5,.1,true,.91),0);
-assert.equal(limiterSeconds(2.9,.1,true,.943),limitWarning);
-assert.equal(limiterSeconds(7.75,.25,true,1),shutdownTime);
-console.log("10% theft and continuous limiter thresholds passed");
+assert.equal(redlineFraction, .94);
+assert.equal(noiseWarning, 50);
+assert.equal(noiseDanger, 80);
+for (const hz of [4, 15, 30, 60, 120]) {
+  let noise = 0;
+  for (let i=1; i<=3*hz; i++) {
+    noise = complaintLevel(noise,1/hz,true);
+    if(i===hz || i===2*hz) assert(Math.abs(noise - (40 + 20*i/hz)) < 1e-7);
+    if(i<3*hz) assert(noise < 100);
+  }
+  assert.equal(noise,100);
+}
+assert.equal(complaintLevel(0,1,false),0);
+assert.equal(complaintLevel(0,3.1,true),100);
+assert.equal(complaintLevel(60,5,false),0);
+assert.equal(complaintLevel(30,10,false),0);
+const lifted = complaintLevel(complaintLevel(0,1,true),.25,false);
+assert.equal(lifted,57);
+assert(complaintLevel(lifted,.5,true)>noiseWarning);
+let repeated = 0;
+for(let i=0;i<5;i++){
+  repeated = complaintLevel(repeated,.8,true);
+  if (repeated===100) break;
+  repeated = complaintLevel(repeated,.2,false);
+}
+assert.equal(repeated,100);
+console.log("10% theft, cumulative complaints, cooling and 3s shutdown at 4–120 Hz passed");

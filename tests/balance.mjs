@@ -38,7 +38,7 @@ function garage(id) {
   return ctx;
 }
 // Observe the tachometer ten times per second. React on the first cue
-// after 290 ms, tap preload five times and shift on reaching the blue band.
+// after 290 ms and shift on reaching the blue band.
 function drive(ctx, event, reaction = 0.29, shift = true, dial = 0) {
   const s = ctx.stats(ctx.S.carId, event.weather);
   const { r, action, tick } = simulation(s, event, () => 0.95);
@@ -48,15 +48,7 @@ function drive(ctx, event, reaction = 0.29, shift = true, dial = 0) {
       if (event.mode === "bracket") action("dial", dial);
       action("start");
       next = 0;
-    } else if (r.phase === "lights") {
-      if (
-        event.mode !== "sprint" &&
-        shift &&
-        frame % 24 === 0 &&
-        r.charge < 0.85
-      )
-        action("charge");
-    } else if (r.elapsed >= next) {
+    } else if (r.phase === "run" && r.elapsed >= next) {
       if (r.reaction === null ? r.elapsed >= reaction : shift && r.d.rev >= 0.9)
         action("drive");
       next = r.elapsed + 0.1;
@@ -80,6 +72,25 @@ for (const id of starters) {
   assert(!drive(ctx, bracket, 0.29, true, -1).win);
 }
 assert(passiveWins < starters.length / 2);
+{
+  const ctx = garage("350z");
+  ctx.city.settled = 12;
+  ctx.city.records = {
+    "d0-0": { attempts: 2, wins: 1, best: "bad", classes: { 0: "?", 1: 9.5 } },
+    "d0-1": { attempts: 1, wins: 1, classes: "broken" },
+  };
+  ctx.city = migrateCity(ctx.S);
+  assert.equal(ctx.city.runs, 12);
+  assert.deepEqual(ctx.city.records["d0-0"].classes, { 1: 9.5 });
+  for (const race of eventsFor(ctx).slice(0, 2)) {
+    assert(race.repeated);
+    settle(ctx, race, { win: true, time: 9 });
+    const record = ctx.city.records[race.id];
+    assert.equal(record.best, 9);
+    assert.equal(record.wins, 2);
+    assert(Object.values(record.classes).includes(9));
+  }
+}
 console.log(
   starters.length +
     " stock starters passed manual launches, sprints and brackets.",

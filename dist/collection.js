@@ -1,4 +1,5 @@
 import { carButton } from "./carlisten.js";
+import { repairStripBests } from "./career.js";
 // Keep one ready-to-drive build per model in the original save slots. Other
 // chassis have an independent build, workshop history and timing records.
 const record = (x) => x && typeof x === "object" && !Array.isArray(x);
@@ -45,7 +46,7 @@ export function attachCollection(ctx) {
       return false;
     if (ctx.repairBuild) row.build = ctx.repairBuild(row.id, row.build);
     if (!record(row.fleet)) row.fleet = {};
-    if (!record(row.best)) row.best = {};
+    row.best = repairStripBests(row.best);
     register(row.fleet);
     return true;
   }));
@@ -142,6 +143,7 @@ export function collectionScreen(host, ctx) {
       };
     });
   const all = rows();
+  const bySerial = new Map(all.map((row) => [row.serial, row]));
   const here = all.find(active);
   const paint = (row) =>
     /^#[0-9a-f]{6}$/i.test(row.build.paint?.body)
@@ -165,6 +167,7 @@ export function collectionScreen(host, ctx) {
   const input = host.querySelector("input"),
     select = host.querySelector("select");
   function draw() {
+    const hasRoom = ctx.space() > 0;
     const order = {
       active: (a, b) => Number(active(b)) - Number(active(a)),
       power: (a, b) => b.hp - a.hp,
@@ -191,7 +194,7 @@ export function collectionScreen(host, ctx) {
           const isHere = active(row);
           const canBuy =
             Math.max(S.tier, city.unlocked * 2) >= car[6] &&
-            ctx.space() > 0 &&
+            hasRoom &&
             S.cash >= car[5];
           return `<article class="ct-card" data-chassis="${serial}">
           <div class="coll-name"><i style="background:${paint(row)}"></i><div><b>${label(row)}</b>
@@ -206,7 +209,7 @@ export function collectionScreen(host, ctx) {
             !ctx.retired?.has(id) &&
             city.fleet[id].serial === serial &&
             Math.max(S.tier, city.unlocked * 2) >= car[6]
-              ? `<button class="secondary coll-buy" data-col="new" ${canBuy ? "" : "disabled"}>Buy another · ${money(car[5])}${ctx.space() ? "" : " · No space"}</button>`
+              ? `<button class="secondary coll-buy" data-col="new" ${canBuy ? "" : "disabled"}>Buy another · ${money(car[5])}${hasRoom ? "" : " · No space"}</button>`
               : ""
           }
           </article>`;
@@ -216,7 +219,7 @@ export function collectionScreen(host, ctx) {
     // chassis serial, never by the model currently selected in the garage.
     for (const card of list.querySelectorAll("[data-chassis]")) {
       const {id, car, build, fleet, serial} =
-        all.find(row => row.serial === Number(card.dataset.chassis));
+        bySerial.get(Number(card.dataset.chassis));
       card.querySelector(".coll-sound").append(carButton(id, car[2] + " " + num(serial), {
         ...build.parts, swap:fleet.swap, tune:fleet.tune, powerStage:fleet.powerStage,
       }));
@@ -238,7 +241,7 @@ export function collectionScreen(host, ctx) {
     if (action === "dealer") return ctx.go("dealer");
     if (action === "parking") return ctx.go("workshop", "garage");
     const serial = Number(b.closest("[data-chassis]")?.dataset.chassis);
-    const row = all.find((r) => r.serial === serial);
+    const row = bySerial.get(serial);
     if (!row) return;
     if (action === "name") {
       const name = prompt(

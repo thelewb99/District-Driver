@@ -1403,3 +1403,41 @@ body[data-screen="garage"] #app:has(.tabs) {
   #app .ex-controls {gap: 2px;}
   #app .ex-controls button[data-listen] {min-width: 38px; font-size: 11px;}
 }
+/* Browser chrome can leave less than 550px of usable height. Keep the
+   comparison and checkout on screen alongside a usable preview. */
+@media (orientation: portrait) and (max-height: 555px) {
+  #app .garage:has(.ex-strip) .showcase {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #app .garage:has(.ex-strip) .carTitle { padding: 0 0 0 6px; gap: 0; }
+  #app .garage:has(.ex-strip) .specButton b {
+    font-size: 13px;
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #app .garage:has(.ex-strip) .specButton svg {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  #app .garage:has(.ex-strip) .specButton small { font-size: 10px; }
+  #app .garage:has(.ex-strip) .viewState {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #app .garage:has(.ex-strip) .inspectbar small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #app .garage:has(.ex-strip) .inspectbar,
+  #app .garage:has(.ex-strip) .views { grid-column: 1 / -1; }
+  #app .garage:has(.ex-strip):not(.expanded) #carview {
+    height: clamp(50px, calc(100dvh - 435px), 95px);
+  }
+}

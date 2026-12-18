@@ -693,7 +693,7 @@ button.primary,
 }
 
 /* The three bays stay in the same order as the cars in the front camera. */
-#app .hypeTitle, #app .meetActions, #app .sponsorGift {
+#app .hypeTitle, #app .meetActions {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
 }
 #app .hypeTitle {
@@ -719,21 +719,30 @@ button.primary,
 #app .meetActions {margin-top:9px}
 #app .meetActions button {margin:0;flex:1;min-width:0;min-height:44px;padding:9px 2px;font-size:13px}
 #app #viewGift {border-radius:10px;font-weight:700;background:#37222a;color:#fff;border:1px solid #fa5469}
-#app .sponsorGift {
-  position:absolute;top:7px;left:50%;transform:translateX(-50%);width:min(95%,415px);
-  background:linear-gradient(108deg,#2b1526fa,#11131df7 65%);padding:9px 12px;
-  color:white;box-shadow:0 5px 16px #03030c53;border:1px solid #834055;
-  border-left:3px solid #ff435e;border-radius:10px;pointer-events:none;
+#app .basement [hidden] {display:none!important}
+#app .revReadout {margin:8px 0}
+#app #call {min-height:1.35em;margin:8px 0}
+.noise {--signal:#b3bbd1; --light:#818ba5}
+.noise[data-risk=rising] {--signal:#ffc77d; --light:#f6ac55}
+.noise[data-risk=warning] {--signal:#ffac6f; --light:#ff813e}
+.noise[data-risk=danger] {--signal:#ff7489; --light:#ff334f}
+.noiseHeading {
+  display:flex;align-items:center;gap:6px;color:var(--signal);
+  text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.055em;
 }
-.sponsorGift small,.sponsorGift b,.sponsorGift span {display:block;line-height:1.35}
-.sponsorGift small {text-transform:uppercase;font-size:10px;letter-spacing:.075em;color:#ff99aa;font-weight:700}
-.sponsorGift b {font-size:14px}
-.sponsorGift span {font-size:11px;color:#d5d1dd}
-.sponsorGift strong {font:italic 700 23px var(--display);text-transform:uppercase}
+.noiseHeading span {color:#f1f1fc}
+#risk {margin-left:auto;font-weight:700}
+#noiseValue {font-variant-numeric:tabular-nums;text-align:right;min-width:3.5ch}
+#noiseMeter {height:8px;position:relative;overflow:hidden;border-radius:3px;background:#303244;margin-top:5px}
+#noiseMeter i {display:block;height:100%;background:var(--light);transform:scaleX(0);transform-origin:left}
+#noiseMeter::after {
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#11111c 0 5%);
+}
+.noise[data-risk=danger] #noiseMeter {box-shadow:0 0 10px #ff334f66}
+#app .basement .noise[data-risk=danger] + #call.policeWarning {color:#ff7489}
 @media(prefers-reduced-motion:no-preference) {
   .hypeRail i {transition:transform 90ms linear}
-  .sponsorGift {animation:meetArrival .4s ease-out both}
-  @keyframes meetArrival {from {opacity:0;transform:translate(-50%,-16px)}}
 }
 @media(max-height:730px),(orientation:landscape) and (max-height:560px) {
   #app .meetBody {padding:7px 8px}
@@ -742,9 +751,9 @@ button.primary,
   #app .meetLine {margin:6px 0}
   #app .meetActions {margin-top:5px}
   #app #call {font-size:12px;margin:4px 0;min-height:1.45em}
-  #app .sponsorGift {padding:5px 8px;top:4px}
-  .sponsorGift b {font-size:12px}
-  .sponsorGift span,.sponsorGift small {font-size:10px}
+  #app .noiseHeading {font-size:10px;gap:4px}
+  #noiseMeter {margin-top:3px;height:6px}
+  #app .hypeTitle {margin-bottom:4px}
 }
 
 @media(min-width:700px) and (min-height:561px) {
@@ -756,8 +765,24 @@ button.primary,
   #app .meetView canvas {max-height:calc(100dvh - 485px - env(safe-area-inset-top) - var(--btm))}
 }
 
-/* During the gift the caption takes the space normally used by the throttle.
-   Keep sound and exit accessible, even on a short landscape screen. */
+@media(orientation:portrait) and (max-width:699px) {
+  #app .basement:not(.showingGift) .meetView canvas {
+    max-height:max(119px,calc(100dvh - 507px - env(safe-area-inset-top) - var(--btm)));
+  }
+}
+@media(orientation:portrait) and (max-height:730px) {
+  #app .basement:not(.showingGift) .meetView canvas {
+    max-height:max(115px,calc(100dvh - 410px - env(safe-area-inset-top) - var(--btm)));
+  }
+}
+@media(orientation:landscape) and (max-height:370px) {
+  #app .meetLine {margin:4px 0}
+  #app .meetBody {padding-block:4px}
+  #app .hypeLane {padding:2px}
+  #app .revReadout small {display:none}
+  #app #rev {min-height:44px;padding:8px}
+}
+/* A sponsor visit replaces the throttle after the scores are saved. */
 #app .showingGift .meetBody > :not(.handover,.meetActions) {display:none}
 #app .handover {padding:4px 0 8px}
 .handoverHead {display:flex;align-items:center;justify-content:space-between;gap:5px}

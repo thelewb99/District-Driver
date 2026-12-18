@@ -63,8 +63,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
        function input(){
           const btn=document.querySelector('[data-md=drive]');
           if(!btn)return;
-          const charge=document.querySelector('[data-md=charge]');
-          if(charge&&!charge.hidden&&!charge.disabled)charge.click();
           const gauge=document.querySelector('.md-gauge b');
           if(btn.textContent==='LAUNCH'||(btn.textContent==='SHIFT'&&parseFloat(gauge.style.left)>=90))btn.click();
           requestAnimationFrame(input);

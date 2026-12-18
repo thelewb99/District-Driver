@@ -19,19 +19,24 @@ const city = {
   fleet:{c2:{serial:1, powerStage:1}}, xp:240, records:{},
   bosses:{}, inbox:[], unlocked:0,
 };
+let collectionReads = 0;
 const ctx = {
   S:{...build, carId:"c2", owned:{}, builds:{c2:build}, cash:100},
   city, vehicles:[car], getCar:()=>car, newBuild:()=>({ parts:{}, paint:{} }),
   catalog:()=>[["tyres","Tyres",null,["Stock","Road"],[0,125]]],
   money:n=>"£"+n, save(){}, log:text=>city.inbox.push({text}),
-  entries:()=>[
-    {id:"c2", serial:1, fleet:{powerStage:1}, build},
-    {id:"c2", serial:2, fleet:{nickname:"<Racer>"}, build:{parts:{}}},
-  ],
+  entries(){
+    collectionReads++;
+    return [
+      {id:"c2", serial:1, fleet:{powerStage:1}, build},
+      {id:"c2", serial:2, fleet:{nickname:"<Racer>"}, build:{parts:{}}},
+    ];
+  },
 };
 const host = {querySelector:()=>null, addEventListener(){}, removeEventListener(){}};
 const bank = () => phoneScreen(host,ctx,"bank")();
 bank();
+assert.equal(collectionReads, 1, "Build values and total should use one snapshot");
 assert.match(host.innerHTML,/&lt;Racer&gt; · #02/);
 assert.match(host.innerHTML,/£4875/);
 assert(judge(ctx,"budget").eligible);

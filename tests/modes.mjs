@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { simulation, forecast } from "../modes.js";
 import { stats } from "../engineering.js";
-import { drivetrain } from "../physics.js";
+import { drivetrain, launchControl, launchFine } from "../physics.js";
 import { eventsFor } from "../world.js";
 const parts = {},
   S = { carId: "celica", parts },
@@ -39,10 +39,7 @@ function play(s, e, options = {}) {
     } else if (r.decision) {
       decisions++;
       action("resolve", options.failure ? 1 : 0);
-    } else if (r.phase === "lights") {
-      if (options.jump) action("drive");
-      if (e.mode !== "sprint") action("charge");
-    } else {
+    } else if (r.phase === "run") {
       if (r.reaction === null && r.elapsed > 0.14) action("drive");
       if (r.d.rev > 0.925 && !options.miss) action("drive");
       if (e.mode === "drift") {
@@ -118,7 +115,42 @@ for (let district = 0; district < 8; district++) {
 }
 const [first, sprint] = eventsFor(ctx, 0);
 assert(play(stock, first).win);
-assert(!play(stock, sprint, { jump: true }).win);
+assert.equal(launchFine(1800), 50);
+assert.equal(launchFine(13), 13);
+assert.equal(launchFine(0), 0);
+for (const mode of ["drag","sprint","bracket","mile","roll","trap","pink"]) {
+  const event = { ...first, mode, from: 35, to: 80 };
+  const {r, action, tick} = simulation(stock, event, () => .5);
+  for (const delay of [.1, 2.1]) {
+    action("start");
+    for (let i=0; i<delay*100; i++) tick(.01);
+    assert.equal(action("drive"), "falseStart");
+    assert.equal(action("drive"), undefined);
+    assert(r.falseStart && r.phase==="grid" && !r.result);
+    assert.equal(r.elapsed, 0);
+    assert.equal(r.d.x, 0);
+    assert.equal(r.rounds.length, 0);
+  }
+  action("start");
+  while (r.phase==="lights") tick(.01);
+  assert.equal(r.charge, 1);
+  action("drive");
+  assert(!r.d.late && !r.falseStart && r.reaction === 0);
+}
+function launchAt(delay) {
+  const {r,action,tick}=simulation(stock, first);
+  action("start");
+  while (r.phase === "lights") tick(.01);
+  for (let i=0;i<delay*100 && r.reaction===null;i++) tick(.01);
+  if (delay<launchControl.timeout) action("drive");
+  for(let i=0;i<50;i++) tick(.01);
+  return r;
+}
+const fast=launchAt(.22), slow=launchAt(.52), unattended=launchAt(3);
+assert(fast.d.v > slow.d.v * 1.15);
+assert(!fast.d.late && slow.d.late && unattended.d.late);
+assert(unattended.reaction>=launchControl.timeout && unattended.reaction<2.02);
+console.log("Seven starting grids, false starts, launch strength and unattended release passed");
 assert(play(stock, first, { miss: true }).time > play(stock, first).time);
 const fragile = {
   ...stock,

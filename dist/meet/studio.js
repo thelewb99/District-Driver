@@ -3161,6 +3161,12 @@ function build(config, base) {
     },
   };
 }
+function sizeRenderer(w, h) {
+  // Three.js resets both drawing-buffer dimensions on every setSize, even
+  // at identical sizes. Keep the WebGL buffer between camera and car-park frames.
+  if (renderer.software || renderer.domElement.width !== w || renderer.domElement.height !== h)
+    renderer.setSize(w, h, false);
+}
 function draw(view) {
   const { canvas, model, role } = view;
   if (!model || !canvas.isConnected) return;
@@ -3180,7 +3186,8 @@ function draw(view) {
     w = Math.round(canvas.clientWidth * scale),
     h = Math.round(canvas.clientHeight * scale);
   if (!w || !h) return;
-  if (canvas.width !== w || canvas.height !== h) {
+  const resized = canvas.width !== w || canvas.height !== h;
+  if (resized) {
     canvas.width = w;
     canvas.height = h;
   }
@@ -3235,6 +3242,10 @@ function draw(view) {
         });
     } else view.travel = null;
   }
+  // Menu refreshes move the same canvas into new controls. Its 2D copy
+  // already has these exact pixels unless the camera, size or renderer changed.
+  if (!racing && !resized && !view.travel && view.paintedBy === renderer.domElement &&
+      view.pose?.every((value, i) => value === pose[i])) return;
   view.pose = pose;
   const [x, y, z, r, a, e, fov] = pose;
   camera.fov = fov;
@@ -3245,12 +3256,13 @@ function draw(view) {
     z + r * Math.cos(a) * Math.cos(e),
   );
   camera.lookAt(x, y, z);
-  renderer.setSize(w, h, false);
+  sizeRenderer(w, h);
   const ctx = canvas.getContext("2d");
   if (!racing) {
     renderer.render(scene, camera);
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(renderer.domElement, 0, 0);
+    view.paintedBy = renderer.domElement;
     return;
   }
   // The track camera is fixed. Cache the actual build and project its visible alloys
@@ -3324,8 +3336,6 @@ function draw(view) {
 }
 function controls(view) {
   const orbit = view.inspection || mainOrbit;
-  if (!view.inspection) showAngle(Object.keys(angles).find((k) =>
-    angles[k][0] === orbit.angle && angles[k][1] === orbit.elevation));
   const el = view.canvas,
     points = new Map();
   let gap = 0;
@@ -3418,6 +3428,9 @@ export async function mount(configs) {
     if (configs.some((c) => !useCard(c))) setup();
     const jobs = configs.map(async (config) => {
       let { host, role, id } = config;
+      // Body paint and kits both show the whole car. Switching those tabs
+      // alone doesn't require rebuilding the model or animating a close-up.
+      if (config.focus === "body") config = { ...config, focus: null };
       if (useCard(config)) {
         if ((await drawStockCard(host, id, () => ticket === generation)) || ticket !== generation)
           return;
@@ -3467,6 +3480,9 @@ export async function mount(configs) {
         }
       }
       host.replaceChildren(view.canvas);
+      if (role === "garage" && !view.inspection)
+        showAngle(Object.keys(angles).find((k) =>
+          angles[k][0] === mainOrbit.angle && angles[k][1] === mainOrbit.elevation));
       draw(view);
       view.size = [view.canvas.clientWidth, view.canvas.clientHeight];
       resize.observe(view.canvas);
@@ -3614,7 +3630,7 @@ export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene,
       cinematic?.(cut, cam);
       response?.move(raid,cam);
       cam.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
+      sizeRenderer(w, h);
       renderer.render(scene, cam);
       c.clearRect(0, 0, w, h);
       c.drawImage(renderer.domElement, 0, 0);

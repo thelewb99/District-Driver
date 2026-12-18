@@ -1,3 +1,16 @@
+# Revline 19
+
+[Try a C2 battle](https://district-driver.onrender.com/meet/?car=mustang&sponsor=19) · [See the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft) · [Career](https://district-driver.onrender.com/?career=19)
+
+- Launch control stages the car automatically. Press **Launch** once on green for full power. The green window lasts 0.4 seconds. A late launch bogs down and the car rolls away automatically after two seconds.
+- Jumping the lights costs up to £50. Restart on the same grid without another entry fee. The engine and fitted exhaust shape the sound as the revs build, hold and release.
+- Watch the noise meter above the throttle. One second on the limiter fills it to 60%. Three seconds brings the police. Lift early and let it cool between bursts.
+- Sponsor visits now happen when you finish the battle with **Leave meet**. A shutdown costs up to £250 and cancels this visit’s rewards. It skips the sponsor scene.
+- Fixed held controls during countdowns, pit decisions after switching apps, and repeated missed shifts in top gear.
+- Kept the active camera selected in the garage and reduced repeated 3D rendering. Small screens have more room for race and fitting controls. Exhaust arrows now reach every system.
+- Stopped workshop sound after mute, closed the engines after the police siren and reduced overlapping audio when switching previews.
+- Improved recovery of damaged timing records and prevented duplicate contract credit.
+
 # Revline 18
 
 [Compare exhausts](https://district-driver.onrender.com/meet/?car=mustang&sound=18) · [Sponsor handover](https://district-driver.onrender.com/meet/?car=mustang&sponsor=18) · [Theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft) · [Career](https://district-driver.onrender.com/?career=18)

@@ -1,4 +1,5 @@
 import { engineSpec, raceAudio } from "./engine.js";
+import { launchControl, launchFine } from "./physics.js";
 import { incident } from "./engineering.js";
 
 // Career race simulation. Distances in metres, speed m/s internally, clock seconds.
@@ -40,6 +41,14 @@ const escape = (t) =>
   );
 const circuit = (e) => ["endurance", "circuit"].includes(e.mode);
 const corners = (e) => ["hill", "time"].includes(e.mode);
+const manualStart = e => !circuit(e) && !corners(e) && e.mode !== "drift";
+function startLight(r) {
+  if (r.falseStart) return "false";
+  if (r.phase === "lights") return r.wait > launchControl.amber ? "yellow" : "amber";
+  if (r.phase === "run" && r.reaction === null)
+    return r.elapsed <= launchControl.green ? "green" : "late";
+  return "";
+}
 const distance = (e) => (e.mode === "mile" ? 1609.344 : e.distance || 402.336);
 function spec(s) {
   return {
@@ -81,8 +90,7 @@ const rivalDelay = (e) => {
   if (e.tour) return e.mode === "sprint" ? 0.86 : 0.72;
   if (e.boss) return (e.mode === "mile" ? 0.56 : 0.42) + allowance * 0.12;
   if (!tier || e.id === "d0-0") return 1.1 + allowance * 0.12;
-  // The opening sprint has no preload. Give the grid another five frames
-  // for a manual shift on the short first gear of the Z/28.
+  // Leave time for a manual shift on the Z/28's short first gear.
   if (e.id === "d0-1" && e.mode === "sprint") return 0.74;
   return e.mode === "sprint" ? 0.66 : 0.62 + allowance * 0.08;
 };
@@ -152,7 +160,9 @@ function straight(d, dt) {
     0.12,
     1,
   );
-  const throttle = d.shift > 0 ? 0 : cut ? 0.04 : d.gas;
+  // A late release drops out of launch control and bogs before recovering.
+  const pickup = d.late ? .28 + .72 * clamp(d.t / .72) : 1;
+  const throttle = d.shift > 0 ? 0 : cut ? 0.04 : d.gas * pickup;
   d.rpm = Math.round(r * s.redline);
   d.shift = Math.max(0, d.shift - dt);
   d.boost +=
@@ -482,7 +492,7 @@ export function simulation(stats, e, rng = Math.random) {
         !corners(e) &&
         m !== "drift" &&
         r.reaction !== null &&
-        r.reaction <= 0.26 &&
+        r.reaction <= launchControl.green &&
         !r.falseStart,
       reaction: r.reaction,
       allPerfect: r.shifts > 0 && r.perfect === r.shifts,
@@ -513,22 +523,30 @@ export function simulation(stats, e, rng = Math.random) {
         r.dial = clamp(Math.round((r.dial + value) * 10) / 10, 1, 60);
       if (k === "start") {
         r.phase = "lights";
-        r.wait = m === "sprint" ? 1.15 + rng() * 2.2 : 2.5;
+        r.falseStart = false;
+        r.wait = manualStart(e)
+          ? launchControl.yellow + launchControl.amber + (m === "sprint" ? rng() * 1.15 : 0)
+          : 2.5;
       }
       return;
     }
-    if (k === "charge" && r.phase === "lights") {
-      r.charge = clamp(r.charge + 0.18);
-      return;
-    }
-    if (k === "drive") {
+    if (k === "drive" && manualStart(e)) {
       if (r.phase === "lights") {
+        // Return to the same grid, keeping entry, stake, dial, earlier
+        // sprint heats and any meet bonus. No finish, prize or wear event.
         r.falseStart = true;
-        r.penalty = 1.5;
-        r.reaction = 0;
-        message("False start · +1.50 s");
-      } else if (r.reaction === null) r.reaction = r.elapsed;
-      else if (!d.shift && d.gear < s.ratios.length && d.rev >= 0.58) {
+        r.phase = "grid";
+        r.charge = d.boost = 0;
+        d.rpm = m === "roll" ? Math.round(rpmFraction(d) * s.redline) : 900;
+        return "falseStart";
+      }
+      if (r.reaction === null) {
+        r.reaction = r.elapsed;
+        d.late = r.reaction > launchControl.green;
+        if (d.late) r.charge = d.boost = 0;
+        else d.tyre += 16 * (s.launch || 1);
+        message((d.late ? "Late launch" : "Perfect launch") + " · " + seconds(r.reaction));
+      } else if (!d.shift && d.gear < s.ratios.length && d.rev >= 0.58) {
         const quality =
           d.rev >= 0.9 && d.rev < 1
             ? "perfect"
@@ -915,6 +933,8 @@ export function simulation(stats, e, rng = Math.random) {
           elapsed: 0,
           reaction: null,
           charge: 0,
+          message: "",
+          until: 0,
           falseStart: false,
           penalty: 0,
         });
@@ -951,6 +971,7 @@ export function simulation(stats, e, rng = Math.random) {
     if (r.phase === "grid" || r.decision || r.result) return;
     if (r.phase === "lights") {
       r.wait -= dt;
+      if (manualStart(e)) r.charge = clamp(r.charge + dt / .75);
       d.rpm = Math.round(
         m === "roll"
           ? Math.min(1, rpmFraction(d)) * s.redline
@@ -960,21 +981,19 @@ export function simulation(stats, e, rng = Math.random) {
       if (r.wait <= 0) {
         r.phase = "run";
         if (circuit(e) || m === "drift" || corners(e)) r.reaction = 0;
-        d.tyre += r.charge * 16 * (s.launch || 1);
+        else r.charge = 1;
       }
       return;
     }
     r.elapsed += dt;
+    if (manualStart(e) && r.reaction === null && r.elapsed >= launchControl.timeout)
+      action("drive");
     if (circuit(e)) tickTrack(dt);
     else if (m === "drift") tickDrift(dt);
     else if (corners(e)) tickHill(dt);
     else tickStrip(dt);
     if (!r.result && !r.decision && r.phase === "run" && r.reaction !== null)
       tactics();
-    if (r.reaction === null && r.elapsed > 6 && !r.result) {
-      finish(false, "Missed the start");
-      r.result.dnf = true;
-    }
     if (corners(e) || circuit(e) || m === "drift") {
       d.gear = clamp(Math.ceil(d.v / 14), 1, s.ratios.length);
       d.rpm = Math.round(
@@ -986,13 +1005,13 @@ export function simulation(stats, e, rng = Math.random) {
 }
 
 const tip = {
-  drag: "Build launch pressure on amber. Tap on green and shift in the blue band.",
+  drag: "Launch on green. An early start costs £50. Shift in the blue band.",
   pink: "Your car is on the line. Quitting counts as a loss. Launch on green and shift in the blue band.",
   bracket:
     "Predict your time including reaction. Going faster breaks out. Lift with Eco boost if needed.",
   sprint:
-    "First to two wins. The delay varies. Tap only on green. A false start loses the heat.",
-  roll: "Choose a gear above 55% rpm, below the limiter. Build boost during amber, then punch it on green.",
+    "First to two wins. Wait for green. Jumping the lights costs £50 and restarts the heat.",
+  roll: "Choose a gear above 55% rpm, below the limiter. Launch on green.",
   mile: "Watch your heat. Ease off on Eco, then use full power once cool. Shift in the blue band.",
   trap: "Build speed all the way to the camera. Silver or better wins. No early starts.",
   hill: "Automatic throttle. Hold brake at the warning and release at the target speed. Take three clean bends to qualify.",
@@ -1032,7 +1051,7 @@ function choices(r) {
   if (m === "drift")
     return `<div class="md-trio">${button("lean", "‹ Left", -1, "md-big")}${button("lean", "Right ›", 1, "md-big")}</div>`;
   if (corners(e)) return button("brake", "Hold to brake", "", "md-big");
-  return `<div class="md-trio">${m === "sprint" ? "" : button("charge", "Preload")}${extra}</div>${button("drive", "Launch", "", "md-big")}`;
+  return `<div class="md-trio">${extra}</div>${button("drive", "Launch", "", "md-big")}`;
 }
 function grid(r) {
   const { fc, e, m } = r;
@@ -1094,7 +1113,7 @@ function eventTelemetry(r, d, opponent) {
     (opponent ? !track && !d.t : r.reaction === null);
   const launch = waiting && r.m !== "roll";
   const charge = launch
-    ? opponent ? 0.35 + 0.07 * rivalTier(r.e) : r.charge
+    ? opponent && r.phase === "run" ? 1 : r.charge
     : 0;
   const pitting = !opponent && r.pit > 0;
   const finished = opponent && !track && ahead(d, r.e);
@@ -1108,6 +1127,7 @@ function eventTelemetry(r, d, opponent) {
       : opponent.redline * clamp(waiting ? rpmFraction(d) : rpm / d.s.redline);
   }
   if (waiting) throttle = launch ? 0.12 + charge * 0.52 : 0.24;
+  else if (d.late && d.t < .72) throttle *= .28 + .72 * d.t / .72;
   else if (pitting || finished || d.shift || r.brake) throttle = 0;
   else if (cut) throttle = 0.04;
   else if (track) {
@@ -1124,7 +1144,7 @@ function eventTelemetry(r, d, opponent) {
     distance: d.x, spin: finished ? 0 : d.spin, engineTemp: d.heat,
     boost, pressure: boost * d.s.boost, shift: d.shift, cut,
     nitrous: !waiting && d.spraying && d.nos > 0 && throttle > 0.25,
-    launch, staged: launch, launchCharge: charge,
+    launch, staged: launch, launchCharge: charge, launchControl: launch && charge >= .99,
   };
 }
 
@@ -1174,10 +1194,11 @@ export function raceScreen(host, ctx, e) {
    <div class="md-line">${readout("speed", "MPH")}${readout("time", "Clock")}${readout("main", track ? "Position" : drift ? "Combo" : bend ? "Apex" : "Gear")}</div></div>
    <div class="md-panel">
    <div class="md-prompt" data-read="prompt"></div>
+   <div class="launchLights" hidden aria-hidden="true"><span data-lamp="yellow">Yellow</span><span data-lamp="amber">Amber</span><span data-lamp="green">Green</span></div>
    <div class="md-gauge"><i></i><b></b></div>
    <div class="md-side" data-read="detail"></div>
    <div class="md-controls"></div></div>
-   <div class="md-modal" hidden></div>`;
+   <div class="md-modal" role="dialog" aria-modal="true" aria-labelledby="md-dialog-title" hidden></div>`;
   const $ = (q) => root.querySelector(q);
   const read = Object.fromEntries(
     [...root.querySelectorAll("[data-read]")].map((el) => [
@@ -1195,11 +1216,16 @@ export function raceScreen(host, ctx, e) {
     dialog = $(".md-modal"),
     player = $(".md-driver"),
     opponent = $(".md-rival");
+  const lamps = $(".launchLights");
   const gauge = $(".md-gauge"),
     pointer = $(".md-gauge b"),
     zone = $(".md-gauge i"),
     progress = $(".md-progress i");
   const scene = $(".md-scene");
+  const stage = $(".md-stage"), panel = $(".md-panel");
+  // Pointer IDs and keys have independent lifetimes. Releasing a thumb must
+  // not cancel the opposite thumb's steering or a brake held on the keyboard.
+  const held = new Map();
   if (bend || drift) scene.classList.add("md-solo");
   scene.style.setProperty(
     "--mist",
@@ -1238,6 +1264,7 @@ export function raceScreen(host, ctx, e) {
       });
   }
   function prompt() {
+    if (r.falseStart) return "False start · £" + r.fine + " fine";
     if (r.phase === "grid") {
       if (m === "roll")
         return (
@@ -1250,15 +1277,13 @@ export function raceScreen(host, ctx, e) {
       if (m === "bracket") return "Dial-in " + r.dial.toFixed(1) + " s";
       return track ? "Strategy briefing" : e.opponent + " · " + e.hp + " hp";
     }
-    if (r.phase === "lights" && r.falseStart) return "False start · +1.50 s";
-    if (r.phase === "lights")
-      return m === "sprint"
-        ? "Wait for green"
-        : (drift || bend || track ? "Ready" : "Preload") +
-            " · " +
-            Math.ceil(r.wait);
+    if (r.phase === "lights") {
+      if (!manualStart(e)) return "Ready · " + Math.ceil(r.wait);
+      return startLight(r) === "amber" ? "Amber · Get ready" :
+        (m === "roll" ? "Rolling start" : "Launch control") + " · Wait";
+    }
     if (r.reaction === null)
-      return m === "roll" ? "GO · accelerate" : "GO · launch now";
+      return startLight(r) === "green" ? "Green · Launch now!" : "Late · Launch now";
     if (bend && r.turn?.brake)
       return "BRAKE · " + toMph(r.turn.target) + " mph";
     if (r.message && r.elapsed < r.until) return r.message;
@@ -1285,9 +1310,19 @@ export function raceScreen(host, ctx, e) {
   function render() {
     if (closed) return;
     const gridPhase = r.phase === "grid";
-    if (phase !== r.phase) {
-      phase = r.phase;
-      row.innerHTML = gridPhase
+    const light = manualStart(e) && startLight(r);
+    if (lamps.dataset.light !== (light || "")) {
+      lamps.dataset.light = light || "";
+      lamps.hidden = !light;
+      gauge.hidden = !!light;
+    }
+    // Preserve captured controls when the countdown crosses zero.
+    const layout = gridPhase ? "grid" : "driving";
+    if (phase !== layout) {
+      phase = layout;
+      row.innerHTML = r.falseStart
+        ? button("start", "Retry", "", "md-big")
+        : gridPhase
         ? ready
           ? grid(r)
           : failed
@@ -1298,8 +1333,9 @@ export function raceScreen(host, ctx, e) {
     if (decision !== r.decision || dialog.hidden === (paused || !!r.decision)) {
       decision = r.decision;
       dialog.hidden = !decision && !paused;
+      stage.inert = panel.inert = !dialog.hidden;
       if (!dialog.hidden)
-        dialog.innerHTML = `<div><small>${paused ? "Paused" : "Pit radio"}</small><h2>${escape(paused ? modes[m] : decision.title)}</h2><p>${paused ? (m === "pink" ? "Quitting forfeits your car." : "Leaving ends this run.") : Math.round(d.heat) + "°C · " + (track ? "P" + r.position + " · " + Math.round(r.tyres) + "% tyres · " + Math.round(r.fuel) + "% fuel" : toMph(d.v) + " mph")}</p>
+        dialog.innerHTML = `<div><small>${paused ? "Paused" : "Pit radio"}</small><h2 id="md-dialog-title">${escape(paused ? modes[m] : decision.title)}</h2><p>${paused ? (m === "pink" ? "Quitting forfeits your car." : "Leaving ends this run.") : Math.round(d.heat) + "°C · " + (track ? "P" + r.position + " · " + Math.round(r.tyres) + "% tyres · " + Math.round(r.fuel) + "% fuel" : toMph(d.v) + " mph")}</p>
     ${paused ? button("resume", "Resume") + button("quit", m === "pink" ? "Forfeit car" : "Leave race") : decision.options.map(([label], i) => button("resolve", label, i)).join("")}</div>`;
     }
     set("speed", toMph(d.v));
@@ -1349,7 +1385,11 @@ export function raceScreen(host, ctx, e) {
     );
     set(
       "detail",
-      track
+      r.falseStart ? "Balance £" + ctx.S.cash.toLocaleString("en-GB") + " · Restart required"
+        : light === "green" ? d.rpm + " rpm · Full power ready"
+        : light === "late" ? "Auto launch in " + Math.max(0, launchControl.timeout - r.elapsed).toFixed(1) + "s"
+        : light ? d.rpm + " rpm · Early launch costs £" + launchControl.fine
+        : track
         ? Math.round(r.fuel) +
             "% fuel · " +
             Math.round(r.tyres) +
@@ -1451,10 +1491,9 @@ export function raceScreen(host, ctx, e) {
           label("N₂O " + d.nos.toFixed(1));
           b.setAttribute("aria-pressed", String(d.spraying));
         }
-        if (k === "boost") label(d.gas === 1 ? "Full power" : "Eco");
-        if (k === "charge") {
-          b.hidden = !staged;
-          b.disabled = r.charge === 1;
+        if (k === "boost") {
+          label(d.gas === 1 ? "Full power" : "Eco");
+          b.setAttribute("aria-pressed", String(d.gas === 1));
         }
         if (k === "pit") b.disabled = r.pit > 0;
         if (k === "pass" || k === "defend")
@@ -1462,9 +1501,9 @@ export function raceScreen(host, ctx, e) {
         if (k === "drive")
           label(
             staged
-              ? "Wait…"
+              ? "Launch"
               : r.reaction === null
-                ? "LAUNCH"
+                ? light === "green" ? "LAUNCH" : "LAUNCH NOW"
                 : d.gear === s.ratios.length
                   ? "TOP GEAR"
                   : "SHIFT",
@@ -1473,20 +1512,38 @@ export function raceScreen(host, ctx, e) {
     }
   }
 
-  function pause() {
+  function releaseControls() {
+    for (const b of held.values()) b.classList.remove("pressed");
+    held.clear();
     r.brake = false;
     r.nudge = 0;
+  }
+  function pause() {
+    // A pit-radio decision already freezes the clock and suspends audio.
+    // Pausing it again on app switch would leave the visible choices inert.
+    if (closed || paused || r.decision) return;
+    releaseControls();
     paused = true;
+    cancelAnimationFrame(raf);
+    raf = null;
     sound.pause();
     render();
+  }
+  function wake() {
+    if (paused || closed || r.decision || r.phase === "grid" || raf != null) return;
+    last = performance.now();
+    sound.resume();
+    raf = requestAnimationFrame(frame);
   }
   function cleanup() {
     if (closed) return;
     closed = true;
+    releaseControls();
     sound.close();
     cancelAnimationFrame(raf);
     document.removeEventListener("visibilitychange", hide);
     window.removeEventListener("blur", pause);
+    window.removeEventListener("pagehide", pause);
     window.removeEventListener("keydown", keys);
     window.removeEventListener("keyup", keys);
     root.remove();
@@ -1499,8 +1556,7 @@ export function raceScreen(host, ctx, e) {
     }
     if (key === "resume") {
       paused = false;
-      sound.resume();
-      last = performance.now();
+      wake();
       render();
       return;
     }
@@ -1521,35 +1577,56 @@ export function raceScreen(host, ctx, e) {
       return;
     }
     if (paused) return;
-    if (key === "start" || key === "resolve") {
-      last = performance.now();
-      sound.resume();
+    if (action(key, val) === "falseStart") {
+      r.fine = launchFine(ctx.S.cash);
+      ctx.S.cash -= r.fine;
+      ctx.save();
+      cancelAnimationFrame(raf);
+      raf = null;
+      sound.pause();
     }
-    action(key, val);
+    if (key === "start") countdown = 4;
+    if (key === "start" || key === "resolve") wake();
     render();
   }
   root.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-md]");
     if (!b || b.disabled) return;
     if (["lean", "brake"].includes(b.dataset.md)) return;
+    if (b.dataset.md === "drive" && ev.detail > 0) return;
     invoke(b.dataset.md, +b.dataset.val);
   });
-  root.addEventListener("pointerdown", (ev) => {
-    const b = ev.target.closest("[data-md]");
-    if (!b || !["lean", "brake"].includes(b.dataset.md) || paused) return;
-    ev.preventDefault();
-    b.setPointerCapture(ev.pointerId);
+  function hold(id, b) {
+    if (closed || paused || r.decision || !b) return;
+    held.set(id, b);
     b.classList.add("pressed");
     invoke(b.dataset.md, +b.dataset.val || 1);
-  });
-  function release(ev) {
-    const b = ev.target.closest("[data-md]");
-    if (!b || !b.classList.contains("pressed")) return;
-    b.classList.remove("pressed");
-    invoke(b.dataset.md, 0);
   }
+  function release(id) {
+    const b = held.get(id);
+    if (!b) return;
+    held.delete(id);
+    const remaining = [...held.values()];
+    if (!remaining.includes(b)) b.classList.remove("pressed");
+    const other = remaining.at(-1);
+    invoke(b.dataset.md, other ? +other.dataset.val || 1 : 0);
+  }
+  root.addEventListener("pointerdown", (ev) => {
+    const b = ev.target.closest("[data-md]");
+    if (!b || paused || r.decision || ev.button !== 0) return;
+    // Judge the press, not the lift. Holding yellow through green is early.
+    if (b.dataset.md === "drive") {
+      ev.preventDefault();
+      invoke("drive");
+      return;
+    }
+    if (!["lean", "brake"].includes(b.dataset.md)) return;
+    ev.preventDefault();
+    b.setPointerCapture(ev.pointerId);
+    hold(ev.pointerId, b);
+  });
   for (const k of ["pointerup", "pointercancel", "lostpointercapture"])
-    root.addEventListener(k, release);
+    root.addEventListener(k, (ev) => release(ev.pointerId));
   function keys(ev) {
     if (ev.repeat || closed || r.decision) return;
     const down = ev.type === "keydown";
@@ -1564,12 +1641,13 @@ export function raceScreen(host, ctx, e) {
         if (down && ready) invoke("start");
         return;
       }
-      if (bend) invoke("brake", down ? 1 : 0);
+      if (bend) down ? hold(ev.code, $('[data-md="brake"]')) : release(ev.code);
       else if (!track && !drift && down) invoke("drive");
     }
     if (drift && ["ArrowLeft", "ArrowRight"].includes(ev.code)) {
       ev.preventDefault();
-      invoke("lean", down ? (ev.code === "ArrowLeft" ? -1 : 1) : 0);
+      if (down) hold(ev.code, $(ev.code === "ArrowLeft" ? '[data-val="-1"]' : '[data-val="1"]'));
+      else release(ev.code);
     }
   }
   function hide() {
@@ -1577,10 +1655,12 @@ export function raceScreen(host, ctx, e) {
   }
   document.addEventListener("visibilitychange", hide);
   window.addEventListener("blur", pause);
+  window.addEventListener("pagehide", pause);
   window.addEventListener("keydown", keys);
   window.addEventListener("keyup", keys);
   function frame(now) {
-    if (closed) return;
+    raf = null;
+    if (closed || paused || r.decision || r.phase === "grid") return;
     if (now - last < 15) {
       raf = requestAnimationFrame(frame);
       return;
@@ -1592,6 +1672,8 @@ export function raceScreen(host, ctx, e) {
         const step = Math.min(dt, 1 / 90);
         tick(step);
         dt -= step;
+        // Start the reaction clock on the first visible green frame.
+        if (pre === "lights" && r.phase === "run" && r.reaction === null) break;
       }
       if (r.result) {
         cleanup();
@@ -1599,11 +1681,13 @@ export function raceScreen(host, ctx, e) {
         return;
       }
       if (r.decision) {
+        releaseControls();
         if (r.incident && r.decision.title.startsWith(r.incident.name))
           sound.failure();
         sound.pause();
       }
-      const count = r.phase === "lights" ? Math.ceil(r.wait) : 0;
+      const count = r.phase !== "lights" ? 0 : !manualStart(e) ? Math.ceil(r.wait)
+        : startLight(r) === "yellow" ? 2 : 1;
       if (count !== countdown) {
         countdown = count;
         sound.countdown(count);
@@ -1618,10 +1702,8 @@ export function raceScreen(host, ctx, e) {
       render();
     }
     last = now;
-    raf = requestAnimationFrame(frame);
+    if (!paused && !r.decision && r.phase !== "grid") raf = requestAnimationFrame(frame);
   }
   render();
-  last = performance.now();
-  raf = requestAnimationFrame(frame);
   return cleanup;
 }

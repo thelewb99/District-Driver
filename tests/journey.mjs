@@ -92,9 +92,7 @@ function journey(row) {
             action("gear", 1);
         if (e.mode === "bracket") action("dial", -0.7);
         action("start");
-      } else if (r.phase === "lights") {
-        if (e.mode !== "sprint") action("charge");
-      } else {
+      } else if (r.phase === "run") {
         if ((r.reaction === null && r.elapsed > 0.16) || d.rev > 0.933)
           action("drive");
         if (e.mode === "drift") {

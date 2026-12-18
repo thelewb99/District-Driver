@@ -219,6 +219,12 @@ export const chassis = {
   ],
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const launchControl = Object.freeze({
+  yellow: 1.3, amber: 1.1, green: .4, timeout: 2, fine: 50,
+});
+export function launchFine(balance) {
+  return Math.min(launchControl.fine, Math.max(0, balance));
+}
 export const mile = 1609.344,
   step = 1 / 120,
   mph = 1 / 0.44704;
@@ -509,9 +515,12 @@ export function stripTelemetry(d, coast = 0) {
     boost: coast ? 0 : d.boost,
     pressure: coast ? 0 : d.pressure,
     nitrous: !coast && d.nitrous,
-    launch: d.launch,
-    staged: d.launch,
+    launch: d.launch && !coast,
+    staged: d.launch && !coast,
     launchCharge: d.launchCharge,
+    // Charge persists through first gear for traction, but the two-step
+    // limiter must stop the instant the clutch takes up.
+    launchControl: d.launch && !coast && d.launchCharge >= .99,
   };
 }
 export function rivalStep(d) {

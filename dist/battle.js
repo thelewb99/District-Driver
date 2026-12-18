@@ -84,9 +84,15 @@ export function leader(scores) {
   return first === scores.lastIndexOf(best) ? first : -1;
 }
 
-export const limitWarning = 3, shutdownTime = 8, policeFine = 250;
-// Engine speed oscillates from .943 to 1 on the limiter. A lift always
-// breaks the streak. Rival activity and time in the background never count.
-export function limiterSeconds(previous, dt, pressed, rev) {
-  return pressed && rev >= .94 ? previous + dt : 0;
+// Only the player's throttle counts. The motor bounces between .943 and
+// 1 on the fuel cut. Up to 60% the meter fills in one second, then takes
+// two more to reach 100%. Integrate the point where the rate changes so
+// frame frequency and repeated tiny releases can't reset the warning.
+export const noiseWarning = 50, noiseDanger = 80, policeFine = 250;
+export const redlineFraction = .94;
+export function complaintLevel(level, seconds, onLimiter) {
+  if (!onLimiter) return Math.max(0, level - 12 * seconds);
+  const fast = Math.min(seconds, Math.max(0, (60 - level) / 60));
+  const next = level + fast * 60 + (seconds - fast) * 20;
+  return next >= 100 - 1e-8 ? 100 : next;
 }

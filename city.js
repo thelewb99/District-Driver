@@ -82,7 +82,10 @@ export function migrateCity(S) {
   ])
     city[key] = num(city[key]);
   city.unlocked = Math.min(city.unlocked, 7);
-  for (const key of ["records", "bosses", "fleet"])
+  // A partial save may retain the last settlement but lose its run counter.
+  // The next race must still receive a fresh number.
+  city.runs = Math.max(city.runs, num(city.settled));
+  for (const key of ["records", "bosses", "fleet", "full"])
     if (!obj(city[key])) city[key] = {};
   for (const id of Object.keys(S.builds))
     if (!obj(city.fleet[id])) city.fleet[id] = {};
@@ -98,6 +101,13 @@ export function migrateCity(S) {
     }
     rec.attempts = num(rec.attempts);
     rec.wins = num(rec.wins);
+    // Keep wins, medals and valid times if just one record was damaged.
+    for (const key of ["best", "score", "trap"])
+      if (!Number.isFinite(rec[key]) || rec[key] < 0) delete rec[key];
+    if (!obj(rec.classes)) delete rec.classes;
+    else
+      for (const [key, time] of Object.entries(rec.classes))
+        if (!Number.isFinite(time) || time <= 0) delete rec.classes[key];
   }
   if (!obj(city.series)) city.series = {};
   for (const [district, s] of Object.entries(city.series))
@@ -136,6 +146,8 @@ export function startCity(api) {
     city.inbox.length = Math.min(40, city.inbox.length);
   };
   function notify(text) {
+    // Keep trading and unlock notices clear of time-critical controls.
+    if (route === "run" || ["race", "meet"].includes(api.current?.())) return;
     let el = document.getElementById("city-toast");
     if (!el) {
       el = document.createElement("div");
@@ -262,6 +274,8 @@ export function startCity(api) {
   // Write the migrated save once. Subsequent idle visits should not replace a good backup.
   if (summary || api.upgraded) save();
   function release() {
+    clearTimeout(toastTimer);
+    document.getElementById("city-toast")?.remove();
     epoch++;
     const fn = dispose;
     dispose = null;
@@ -275,13 +289,6 @@ export function startCity(api) {
   }
   function go(to, arg, replace = false) {
     if (!route && routes.includes(api.current?.())) origin = api.current();
-    if (route === "run" && run) {
-      if (run.e.mode === "pink") {
-        finish({ win: false, reason: "Forfeited", details: [], stress: 0 });
-        return;
-      }
-      run = null;
-    }
     if (ctx.locked(to)) {
       notify(
         "Earn " +
@@ -300,6 +307,17 @@ export function startCity(api) {
       notify("Win a race to earn a C2 invitation.");
       return;
     }
+    // A duplicate start or rejected destination must never discard the
+    // current race or turn a pink slip into an unintended forfeit.
+    if (!routes.includes(to) && to !== "meet" && !screens[to] && to !== "slip")
+      return;
+    if (route === "run" && run) {
+      if (run.e.mode === "pink") {
+        finish({ win: false, reason: "Forfeited", details: [], stress: 0 });
+        return;
+      }
+      run = null;
+    }
     if (routes.includes(to) || to === "meet") {
       release();
       route = "";
@@ -310,7 +328,6 @@ export function startCity(api) {
     if (to === "event" && arg) {
       arg = eventsFor(ctx, arg.district).find((v) => v.id === arg.id) || arg;
     }
-    if (!screens[to] && to !== "slip") return;
     if (to === "phone" && (!arg || arg === "home")) {
       while (parents.at(-1)?.[0] === "phone") parents.pop();
       if (route === "phone") replace = true;

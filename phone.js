@@ -41,13 +41,19 @@ function state(ctx) {
   ])
     if (!dict(p[k])) p[k] = {};
   for (const k of ["sponsorIncome", "showIncome", "opened"]) p[k] = num(p[k]);
-  if (
-    !dict(p.contract) ||
-    !byId(p.contract.id) ||
-    !Number.isSafeInteger(p.contract.left) ||
-    p.contract.left <= 0
-  )
+  const deal = p.contract,
+    offer = dict(deal) && byId(deal.id);
+  if (!offer || !Number.isSafeInteger(deal.left) || deal.left <= 0)
     p.contract = null;
+  else {
+    // Older or partially restored contracts may have missing totals or
+    // duplicated event IDs. Neither can count as extra qualifying races.
+    deal.left = Math.min(deal.left, offer.rounds);
+    deal.wins = Math.min(Math.floor(num(deal.wins)), offer.rounds - deal.left);
+    const ids = Array.isArray(deal.unique) ? deal.unique : [];
+    deal.unique = [...new Set(ids.filter((id) => typeof id === "string" && id))]
+      .slice(0, deal.wins);
+  }
   return p;
 }
 const decals = [
@@ -266,7 +272,6 @@ export function sponsorPay(ctx, e, result) {
   if (result.win && valid) {
     bonus = Math.round(o.pay * replayMultiplier(e));
     deal.wins = num(deal.wins) + 1;
-    if (!Array.isArray(deal.unique)) deal.unique = [];
     if (!deal.unique.includes(e.id)) deal.unique.push(e.id);
     if (deal.wins >= o.goal && !p.completed[o.id]) {
       p.completed[o.id] = true;
@@ -568,8 +573,11 @@ const valueOf = (ctx, { id, build, fleet }) => {
     )
   );
 };
-const holdings = (ctx) =>
-  collection(ctx).reduce((sum, v) => sum + valueOf(ctx, v), 0);
+// Take one snapshot and value each chassis once, even in a full garage.
+function holdings(ctx) {
+  const cars = collection(ctx).map((car) => ({ car, value: valueOf(ctx, car) }));
+  return { cars, total: cars.reduce((sum, row) => sum + row.value, 0) };
+}
 function levelCard(ctx) {
   const { city: c } = ctx,
     level = rank(c.xp);
@@ -798,7 +806,8 @@ function dialogue(ctx, index) {
 }
 function stats(ctx) {
   const { city: c, S: s } = ctx,
-    p = state(ctx);
+    p = state(ctx),
+    garage = holdings(ctx);
   const wins = c.wins,
     attempts = wins + c.losses;
   const times = Object.values(c.records)
@@ -830,8 +839,8 @@ function stats(ctx) {
         ) +
         line("City earnings", ctx.money(c.earned)) +
         line("Models collected", count(p.seen) + " / " + ctx.vehicles.length) +
-        line("Cars in garage", collection(ctx).length) +
-        line("Garage build value", ctx.money(holdings(ctx))) +
+        line("Cars in garage", garage.cars.length) +
+        line("Garage build value", ctx.money(garage.total)) +
         line("Show trophies", count(p.trophies) + " / 10") +
         line("C2 wins", s.meetWins),
     ) +
@@ -901,7 +910,8 @@ function inbox(ctx, delivery) {
 }
 function bank(ctx) {
   const { S: s, city: c } = ctx,
-    p = state(ctx);
+    p = state(ctx),
+    garage = holdings(ctx);
   return (
     block(
       "Available balance",
@@ -914,16 +924,16 @@ function bank(ctx) {
     ) +
     block(
       "Garage build value",
-      collection(ctx)
-        .map((v) =>
+      garage.cars
+        .map(({ car: v, value }) =>
           line(
             (v.fleet?.nickname || ctx.getCar(v.id)[2]) +
               (v.serial ? " · #" + String(v.serial).padStart(2, "0") : ""),
-            ctx.money(valueOf(ctx, v)),
+            ctx.money(value),
           ),
         )
         .join("") +
-        line("Total", ctx.money(holdings(ctx))) +
+        line("Total", ctx.money(garage.total)) +
         sub(
           "List price plus fitted garage and engineering parts. Sale offers depend on condition.",
         ),
