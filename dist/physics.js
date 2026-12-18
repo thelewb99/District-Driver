@@ -492,6 +492,28 @@ export function rivalBuild(tier, id, stockHp) {
   d.grade = tier === 0 ? "red" : tier < 5 ? "amber" : "green";
   return d;
 }
+// Keep audio off the timing state. The opponent stops simulating at the
+// beam, but can still be heard lifting and rolling away as the player finishes.
+// d.temp is tyre heat here, so it must never drive engine-temperature effects.
+export function stripTelemetry(d, coast = 0) {
+  const rolling = Math.exp(-0.14 * coast);
+  return {
+    rpm: Math.max(d.spec.idle, d.rpm * rolling),
+    throttle: coast ? 0 : d.throttle,
+    cut: !coast && d.cut,
+    gear: d.gear,
+    shift: coast ? 0 : d.shift,
+    speed: d.speed * rolling,
+    distance: d.distance + d.speed * (1 - rolling) / 0.14,
+    spin: coast ? 0 : d.spin,
+    boost: coast ? 0 : d.boost,
+    pressure: coast ? 0 : d.pressure,
+    nitrous: !coast && d.nitrous,
+    launch: d.launch,
+    staged: d.launch,
+    launchCharge: d.launchCharge,
+  };
+}
 export function rivalStep(d) {
   if (d.progress >= (d.grade === "red" ? 95 : 76)) shift(d, d.grade);
   advance(d);

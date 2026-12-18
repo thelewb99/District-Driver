@@ -1637,9 +1637,9 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=17">
-<link rel="stylesheet" href="./settings.css?dd=17">
-<link rel="stylesheet" href="./theme.css?dd=17">
+<link rel="stylesheet" href="./menu.css?dd=18">
+<link rel="stylesheet" href="./settings.css?dd=18">
+<link rel="stylesheet" href="./theme.css?dd=18">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1660,43 +1660,47 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=17",
-    "./listen.js": "./listen.js?dd=17",
-    "./exhaust.js": "./exhaust.js?dd=17",
-    "./engine.js": "./engine.js?dd=17",
-    "./battle.js": "./battle.js?dd=17",
-    "./meet.js": "./meet.js?dd=17",
-    "./carpark.js": "./carpark.js?dd=17",
-    "./crowd.js": "./crowd.js?dd=17",
-    "./inspection.js": "./inspection.js?dd=17",
-    "./software.js": "./software.js?dd=17",
-    "./studio.js": "./studio.js?dd=17",
-    "./vantage.js": "./vantage.js?dd=17",
-    "./three.js": "./three.js?dd=17",
-    "./models.js": "./models.js?dd=17",
-    "./career.js": "./career.js?dd=17",
-    "./showroom.js": "./showroom.js?dd=17",
-    "./physics.js": "./physics.js?dd=17",
-    "./settings.js": "./settings.js?dd=17",
-    "./custom.js": "./custom.js?dd=17",
-    "./menu.js": "./menu.js?dd=17",
-    "./coachwork.js": "./coachwork.js?dd=17",
-    "./british.js": "./british.js?dd=17",
-    "./sport.js": "./sport.js?dd=17",
-    "./sculpt.js": "./sculpt.js?dd=17"
+    "./roster.js": "./roster.js?dd=18",
+    "./listen.js": "./listen.js?dd=18",
+    "./exhaust.js": "./exhaust.js?dd=18",
+    "./engine.js": "./engine.js?dd=18",
+    "./carlisten.js": "./carlisten.js?dd=18",
+    "./soundtrack.js": "./soundtrack.js?dd=18",
+    "./sponsor.js": "./sponsor.js?dd=18",
+    "./battle.js": "./battle.js?dd=18",
+    "./meet.js": "./meet.js?dd=18",
+    "./carpark.js": "./carpark.js?dd=18",
+    "./crowd.js": "./crowd.js?dd=18",
+    "./inspection.js": "./inspection.js?dd=18",
+    "./software.js": "./software.js?dd=18",
+    "./studio.js": "./studio.js?dd=18",
+    "./vantage.js": "./vantage.js?dd=18",
+    "./three.js": "./three.js?dd=18",
+    "./models.js": "./models.js?dd=18",
+    "./career.js": "./career.js?dd=18",
+    "./showroom.js": "./showroom.js?dd=18",
+    "./physics.js": "./physics.js?dd=18",
+    "./settings.js": "./settings.js?dd=18",
+    "./custom.js": "./custom.js?dd=18",
+    "./menu.js": "./menu.js?dd=18",
+    "./coachwork.js": "./coachwork.js?dd=18",
+    "./british.js": "./british.js?dd=18",
+    "./sport.js": "./sport.js?dd=18",
+    "./sculpt.js": "./sculpt.js?dd=18"
   }
 }
     </script>
     <script type="module">
       import { exhaustPart } from "./exhaust.js";
       import { newParts, addJaguarKit } from "./custom.js";
+      import { bindCarSounds } from "./carlisten.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { retired } from "./roster.js?dd=17";
+      import { retired } from "./roster.js?dd=18";
       import { polish } from "./menu.js";
-      import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
+      import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
-      import { raceAudio } from "./engine.js";
+      import { raceAudio, installMenuAudio } from "./engine.js";
       import { startMeet, styleScore } from "./meet.js";
       import { attribution } from "./models.js";
       import { labels, mount, preset, roll } from "./showroom.js";
@@ -3791,6 +3795,7 @@
             const id = opponentsById[race.tier],
               bot = newBuild(id);
             bot.paint.body = race.bot.color;
+            Object.assign(bot.parts, race.rival.mods);
             bot.parts.wheels = race.tier % 4;
             if (id === "r33") Object.assign(bot.parts, skylineKits[3][2]);
             return mount([
@@ -3826,18 +3831,29 @@
           })];
           startMeet({host:$("#app"),builds,name,style:styleScore(S,newBuild(S.carId)),tier:Math.max(0,S.tier-1),
             catalogue:parts, inventory:S,
-            sponsorDemo:demo && trialParams.get("sponsor")==="17",
-            onReady(gift){
+            policeBuild:config(null,"meet","e46",newBuild("e46")),
+            sponsorDemo:demo && demoOffer,
+            onReady(){
               S.invite=null;
               S.meets++;
               save();
             },
-            pay(amount){S.cash+=amount;save()},
-            finish(win,score){S.meetBest=Math.max(S.meetBest,score);if(win){S.meetWins++;S.meetBoost=true}save()},
-            leave(gift,viewGift){
+            fine(amount){ S.cash-=amount; save(); },
+            finish(win,score,tips,gift){
+              S.cash+=tips;
+              S.meetBest=Math.max(S.meetBest,score);
+              if(win){S.meetWins++;S.meetBoost=true}
+              if(gift){
+                S.owned[gift.key].push(gift.value);
+              }
+              save();
+            },
+            leave(gift,viewGift,lost,penalty){
               if(demo)S.invite=0;
               tab="garage";
-              notice=S.meetBoost?"Crowd boost ready · +5% next race":"";
+              notice=penalty!=null ? "Meet shut down · £"+penalty+" fine · No rewards" :
+                S.meetBoost?"Crowd boost ready · +5% next race":"";
+              if(lost) notice="Sponsor gift stolen · "+lost.name+(notice?" · "+notice:"");
               if(gift){
                 if(viewGift){
                   sub=gift.group;
@@ -3932,6 +3948,12 @@
                         ? raceUI()
                         : resultUI()) +
             (tab === "race" ? "" : footer());
+          if (tab === "start" || tab === "dealer") {
+            bindCarSounds($("#app"), getCar, id => {
+              if (tab === "start" || !S.builds[id]) return null;
+              return id === S.carId ? S.parts : S.builds[id].parts;
+            });
+          }
           if (tab === "race") updateRaceUI();
           polish({tab,S,sub,selected,activeMods:tab==="garage" ? S.parts : null,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
           const ready = updateModel();
@@ -3949,12 +3971,16 @@
           notice = "";
           const bot = bots[index], enemy = opponentsById[index];
           const prefs = raceSettings();
+          const player = drivetrain(S.carId, getCar(S.carId)[4], S.parts, S.meetBoost),
+            rival = rivalBuild(index,enemy,getCar(enemy)[4]);
           race = {
             bot, tier: index, replay: index < S.tier, payout: racePay(index), crowdBoost:S.meetBoost,
-            player: drivetrain(S.carId, getCar(S.carId)[4], S.parts, S.meetBoost),
-            rival: rivalBuild(index,enemy,getCar(enemy)[4]),
+            player, rival,
             length: distanceFor(index), split: index < 8 ? "quarter" : "half",
-            sound: raceAudio({id:S.carId,mods:S.parts,enabled:prefs.sound}),
+            sound: raceAudio({
+              id:player.id, mods:player.mods, redline:player.spec.limit, enabled:prefs.sound,
+              rival:{id:rival.id, mods:rival.mods, redline:rival.spec.limit}
+            }),
             prefs, night: (S.wins + S.losses) % 2 === 1,
             paused:false, phase:"boost", loading:true, launch:0, taps:0, boost:0,
             elapsed:0, reaction:null, budget:0, ticks:0, green:0, amber:0, red:0,
@@ -4110,7 +4136,9 @@
             if (el && el.textContent !== String(t)) el.textContent = t;
           };
           const d=race.player,DIST=race.length;
-          race.sound?.update(d);
+          const opponent = race.rival, crossed = opponent.times[race.split];
+          race.sound?.update(stripTelemetry(d), stripTelemetry(opponent,
+            crossed ? Math.max(0,race.elapsed-opponent.reaction-crossed) : 0));
           const info = d.nitrous ? "N₂O" : d.spin>.23 ? "WHEELSPIN" :
             d.spec.turbo||d.spec.blower ? d.pressure.toFixed(2)+" BAR" : Math.round(d.temp)+"°C";
           q(".track-label",d.axle+" · "+Math.round(d.rpm)+" RPM · "+info);
@@ -4251,6 +4279,7 @@
         function resultUI() {
           return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (race.replay ? "Replay won. More cash for your build." : S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div>${stripSlip()}<button class="primary" data-action="race">${!race.win ? "TRY AGAIN" : S.tier >= bots.length ? "REPLAY DISTRICT KING" : "RACE NEXT RIVAL"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
         }
+        installMenuAudio(()=>raceSettings().sound);
         installSettings(() => { if (tab !== "race" && tab !== "meet") render(); });
         function showNotice(s) {
           notice = s;
@@ -4273,7 +4302,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=17" : "./?career=17");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=18" : "./?career=18");
             return;
           }
           if (d.browse) {
@@ -4472,6 +4501,7 @@
               S.owned[key].push(i);
             }
             S.parts[key] = i;
+            if (key==="system") delete S.parts.legacyPipe;
             preview = null;
             save();
             showNotice(p[3][i] + " fitted.");
@@ -4606,10 +4636,12 @@
           }
         });
         const trialParams = new URLSearchParams(location.search);
+        const offerMode = trialParams.get("sponsor");
+        const demoOffer = ["17","18","theft"].includes(offerMode) && offerMode;
         const soundCheck = trialParams.has("sound");
         document.addEventListener("change",e=>{
           if(e.target.id!=="testcar")return;
-          const mode = soundCheck ? "&sound=16" : trialParams.has("review") ? "&review=16" : trialParams.get("sponsor")==="17" ? "&sponsor=17" : "&v=17";
+          const mode = soundCheck ? "&sound=16" : trialParams.has("review") ? "&review=16" : demoOffer ? "&sponsor="+demoOffer : "&v=18";
           location.replace("?car=" + encodeURIComponent(e.target.value) + mode);
         });
         if(!new URLSearchParams(location.search).has("garage")){
@@ -4626,7 +4658,7 @@
             inspect = true;
           }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=17");
+          location.replace("../?career=18");
           return;
         }
         render();

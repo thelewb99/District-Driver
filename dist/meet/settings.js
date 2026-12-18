@@ -1,3 +1,5 @@
+import {levels, setVolume} from "./engine.js";
+import {updateMusic} from "./soundtrack.js";
 const storageKey = "dragDistrictDevice1";
 const presets = {
   low: [0.7, "off", "low", "low", false, false, false, false, 30],
@@ -88,7 +90,7 @@ const names = {
   particles: "Particles",
   blur: "Motion blur",
   bloom: "Bloom",
-  sound: "Engine sound",
+  sound: "Game sound",
   haptics: "Touch feedback",
   battery: "Battery saver",
   fps: "Frame limit",
@@ -113,7 +115,8 @@ export function installSettings(onApply) {
   panel.className = "device";
   panel.setAttribute("aria-labelledby", "deviceTitle");
   document.body.append(panel);
-  let draft;
+  let draft, mix;
+  const slider = (key,label) => '<label><span>'+label+'</span><input type="range" aria-label="'+label+'" data-mix="'+key+'" min="0" max="100" value="'+Math.round(mix[key]*100)+'"><output>'+Math.round(mix[key]*100)+'%</output></label>';
   function draw() {
     const current = resolve(draft);
     const row = (key) => {
@@ -175,6 +178,7 @@ export function installSettings(onApply) {
         .join("") +
       "<h3>Sound & controls</h3>" +
       row("sound") +
+      slider("music","Menu music") + slider("crowd","Meet crowd") +
       ("vibrate" in navigator ? row("haptics") : "") +
       "<p>Preferences apply on this device. Changing a preset resets graphics overrides.</p>" +
       "<small>Studio 12 · " +
@@ -185,7 +189,13 @@ export function installSettings(onApply) {
       '<footer><button type="button" data-defaults>Defaults</button><button type="submit">Apply settings</button></footer></form>';
     panel.querySelector("section").scrollTop = top;
   }
+  panel.oninput = ({target}) => {
+    if (!target.dataset.mix) return;
+    mix[target.dataset.mix] = Number(target.value)/100;
+    target.nextElementSibling.textContent=target.value+"%";
+  };
   panel.onchange = (e) => {
+    if (e.target.dataset.mix) return;
     const t = e.target,
       k = t.name;
     draft[k] =
@@ -204,6 +214,7 @@ export function installSettings(onApply) {
     if (e.target === panel || e.target.hasAttribute("data-close"))
       panel.close();
     if (e.target.hasAttribute("data-defaults")) {
+      mix = {music:.33, crowd:.38};
       draft = { mode: "auto", sound: true, haptics: true, battery: false };
       draw();
     }
@@ -212,6 +223,8 @@ export function installSettings(onApply) {
     e.preventDefault();
     prefs = draft;
     active = resolve(prefs);
+    for(const k of ["music","crowd"]) setVolume(k,mix[k]);
+    updateMusic();
     try {
       localStorage.setItem(storageKey, JSON.stringify(prefs));
     } catch {
@@ -230,6 +243,7 @@ export function installSettings(onApply) {
       navigator.vibrate(7);
     if (b.hasAttribute("data-settings")) {
       draft = { ...prefs };
+      mix = levels();
       draw();
       panel.showModal();
       panel.querySelector("section").scrollTop = 0;

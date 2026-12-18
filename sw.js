@@ -1,4 +1,4 @@
-const version = "revline-17";
+const version = "revline-18";
 const shell = [
   "./",
   "./index.html",
@@ -42,6 +42,12 @@ const shell = [
   "./coachwork.js",
   "./british.js",
   "./sport.js",
+  "./audio/after-hours.mp3",
+  "./audio/c2.mp3",
+  "./audio/applause.mp3",
+  "./carlisten.js",
+  "./soundtrack.js",
+  "./sponsor.js",
   "./battle.js",
   "./meet.js",
   "./carpark.js",
@@ -80,10 +86,10 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
-  if (path.search === "?dd=17" && /\.(js|css)$/.test(path.pathname)) path.search = "";
+  if (path.search === "?dd=18" && /\.(js|css)$/.test(path.pathname)) path.search = "";
   // The career bookmark uses the same HTML as the home screen. Keep
   // the real navigation URL intact so the app can still select the map.
-  if (req.mode === "navigate" && /^\?career=(13|14|15|16|17)$/.test(path.search) &&
+  if (req.mode === "navigate" && /^\?career=(13|14|15|16|17|18)$/.test(path.search) &&
       path.pathname === new URL("./", self.location.href).pathname)
     path.search = "";
   const mesh =

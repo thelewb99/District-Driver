@@ -32,6 +32,13 @@ export function pickGift(catalogue, build, draw = Math.random(), random = Math.r
   return null;
 }
 
+// This second roll only occurs for an eligible offer. Neither outcome can
+// target existing inventory. The unsaved showroom can rehearse either ending.
+export function sponsorOutcome(offer, demo = false, random = Math.random) {
+  const stolen = Boolean(offer && (demo ? demo === "theft" : random() < .10));
+  return {stolen, reward: stolen ? null : offer};
+}
+
 export function interest(seconds, motion) {
   return 3 * seconds + 9 * motion.load + 16 * motion.rise;
 }
@@ -75,4 +82,11 @@ export function leader(scores) {
   const best = Math.max(...scores);
   const first = scores.indexOf(best);
   return first === scores.lastIndexOf(best) ? first : -1;
+}
+
+export const limitWarning = 3, shutdownTime = 8, policeFine = 250;
+// Engine speed oscillates from .943 to 1 on the limiter. A lift always
+// breaks the streak. Rival activity and time in the background never count.
+export function limiterSeconds(previous, dt, pressed, rev) {
+  return pressed && rev >= .94 ? previous + dt : 0;
 }

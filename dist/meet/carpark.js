@@ -407,3 +407,103 @@ export function tailFX(body, tips = []) {
     }
   };
 }
+
+// A marked response car pulls across the exit lane. Reuse the garage shell,
+// wheels and lights. The light bar and graphics are local to this visit.
+export function patrol(park, model, reduced) {
+  const unit = new T.Group();
+  park.add(unit);
+  unit.visible=false;
+  const {tools,body,height,width,rotors,R}=model;
+  for (const child of [...model.scene.children])
+    if(child.isGroup || child.isMesh) unit.add(child);
+  const block=(k,x,y,z,w,h,d,r=.009)=>tools.box(k,x,y,z,w,h,d,r,body);
+  const blue = new T.MeshBasicMaterial({color:0x0047dc,toneMapped:false});
+  const yellow = new T.MeshBasicMaterial({color:0xeaff25,toneMapped:false});
+  const light = new T.MeshBasicMaterial({color:0xd9faff,toneMapped:false});
+  const sign=document.createElement("canvas");
+  sign.width=768;sign.height=192;
+  const ctx=sign.getContext("2d");
+  ctx.fillStyle="#092d89";ctx.fillRect(0,0,768,192);
+  ctx.fillStyle="white";ctx.font="900 171px Arial";ctx.textAlign="center";
+  ctx.fillText("POLICE",384,157,719);
+  const map=new T.CanvasTexture(sign);
+  map.colorSpace=T.SRGBColorSpace;
+  const label=new T.MeshBasicMaterial({map,toneMapped:false,side:T.DoubleSide});
+  const barY=height+.103;
+  block("black",0,barY-.045,-.17,1.22,.056,.2);
+  block("graphite",0,barY,-.17,1.25,.078,.22);
+  const lamps=[];
+  for(const s of [-1,1]){
+    block("black",s*.412,height+.012,-.17,.064,.149,.113);
+    const lens=new T.MeshBasicMaterial({color:0x128cff,toneMapped:false});
+    block(lens,s*.43,barY+.028,-.17,.39,.073,.224);
+    const beacon=block(light,s*.43,barY+.031,-.17,.239,.05,.231);
+    lamps.push({lens,beacon,side:s,point:new T.Vector3()});
+    const x=s*(width/2+.007);
+    for(let i=0;i<6;i++){
+      for(let j=0;j<2;j++){
+        block((i+j)%2 ? blue:yellow,x,.395+.2*j,(i-2.5)*.305,.015,.198,.304,.002);
+      }
+    }
+    tools.add(new T.PlaneGeometry(1.045,.232),label,x+s*.013,.767,0,body).rotation.y=s*Math.PI/2;
+    block(blue,s*.489,.405,2.24,.147,.046,.043);
+  }
+  tools.add(new T.PlaneGeometry(.427,.108),label,0,barY+.015,-.049,body);
+  const wash=new T.DirectionalLight(0x087dff,0);
+  wash.position.set(-3,2,5);
+  park.add(wash);
+  return {
+    move(time,cam) {
+      unit.visible=true;
+      const t=reduced ? 3.6 : time;
+      const roll=Math.max(0,1-t/2.68)**2;
+      const back=1-Math.min(1,Math.max(0,(t-2.7)/1.63));
+      unit.position.set(-.16-7.6*roll,0,5.74-.71*roll);
+      unit.rotation.y=1.12+.41*roll;
+      body.rotation.x=.023*Math.sin(Math.max(0,t-2.06)*6)*Math.max(0,1-Math.max(0,t-2.47));
+      for (const wheel of rotors) wheel.rotation.x=unit.position.x/R;
+      const phase=reduced?0:Math.sin(t*10);
+      for(const {lens,beacon,side} of lamps) {
+        lens.color.set(phase*side>=0 ? 0x1a94ff : 0x0734df);
+        beacon.visible=phase*side>=0;
+      }
+      wash.intensity=1.6+1.5*phase;
+      // Hold the parked cars in the establishing shot, then cut to the
+      // roadblock at bonnet height. Keep the horizon steady.
+      const wide=t<2.65;
+      cam.position.set(wide ? -1.71+2.44*(1-roll) : 2.2-.47*back,wide?1.38:1.02,wide?11.54:10.32);
+      const x=wide?-2.36*roll:.13;
+      cam.lookAt(x,wide?1.03:.887,5.48);
+      const span=wide ? Math.min(9.68,7.18*cam.aspect) : 5.37+.64*back;
+      const d=cam.position.distanceTo(new T.Vector3(x,1,5.48));
+      cam.fov=2*Math.atan(Math.max(span/cam.aspect,2.13)/(2*d))*180/Math.PI;
+    },
+    glow(c,w,h,cam) {
+      c.save();
+      c.globalCompositeOperation="screen";
+      for (const {beacon,point} of lamps) {
+        if (!beacon.visible) continue;
+        point.setFromMatrixPosition(beacon.matrixWorld).project(cam);
+        if (Math.abs(point.x)>1.38) continue;
+        const x=w*(1+point.x)/2,y=h*(1-point.y)/2;
+        const glow=(cx,cy,rx,ry,base)=>{
+          c.save();
+          c.translate(cx,cy);
+          c.scale(rx,ry);
+          const g=c.createRadialGradient(0,0,0,0,0,1);
+          g.addColorStop(0,base);
+          g.addColorStop(.31,"#067fff67");
+          g.addColorStop(1,"#0047ff00");
+          c.fillStyle=g;
+          c.fillRect(-1,-1,2,2);
+          c.restore();
+        };
+        glow(x,y,w*.157,w*.146,"#b4f7ffdc");
+        glow(x,y,w*.302,w*.02,"#eefffff3");
+        glow(x,h*.5+.24*w,w*.13,w*.165,"#339eff88");
+      }
+      c.restore();
+    },
+  };
+}

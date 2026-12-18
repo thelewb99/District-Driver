@@ -8,6 +8,7 @@ import { chassis, ratedPower, drivetrain } from "../physics.js";
 const turboCars = new Set(["r33", "tt", "mini", "alpine", "laguna", "rcz"]);
 const sources = new Set();
 const namedSounds = new Set();
+const responseCurves = new Set();
 // Reject an exhaust that differs only in price, level or overrun settings.
 // The firing rate must still be determined by the engine and actual RPM.
 const profileBounds = {
@@ -15,6 +16,8 @@ const profileBounds = {
   pulse: [0.58, 1.45], ring: [0.2, 2.4], grain: [0.25, 2.85],
   reflection: [-0.63, 0.55], length: [0.5, 1.5], collector: [0.15, 1.4],
   cutoff: [0.54, 1.85], crackle: [0.46, 1.75],
+  droneHz: [95, 225], drone: [0, 3.5], bite: [0, 4.5],
+  attack: [0.7, 1.4], burble: [0, 0.52],
 };
 function signature({ peak, rasp, pulse, ring, cutoff, grain, reflection, length, collector }) {
   return JSON.stringify([peak, rasp, pulse, ring, cutoff, grain, reflection, length, collector]);
@@ -74,6 +77,15 @@ for (const id of Object.keys(chassis)) {
   assert.ok(rows[2].sound.grain > rows[1].sound.grain, id);
   assert.ok(rows[2].sound.crackle > rows[1].sound.crackle, id);
 
+  // Stock stays restrained on lift. The street system has more body, and
+  // the open pipe responds most strongly of the three when pushed.
+  const [factory, street, open, mid, full] = rows.map(row => row.sound);
+  assert.equal(factory.burble, 0, id);
+  for (const k of ["drone", "bite", "attack", "burble"])
+    assert.ok(factory[k] < street[k] && street[k] < open[k], id + " " + k);
+  assert.ok(mid.attack > street.attack, id);
+  assert.ok(full.attack > street.attack && full.drone < open.drone, id);
+
   for (const [system, row] of rows.entries()) {
     const label = id + " / " + row.name;
     assert.equal(systemFor(id, system), row);
@@ -87,6 +99,10 @@ for (const id of Object.keys(chassis)) {
       sources.add(row.source);
       namedSounds.add(signature(row.sound));
     } else assert.equal(row.source, undefined, label);
+    const { droneHz, drone, bite, attack, burble } = row.sound;
+    const curve = JSON.stringify([droneHz, drone, bite, attack, burble]);
+    assert.ok(!responseCurves.has(curve), "Duplicate acoustic response · " + label);
+    responseCurves.add(curve);
     assert.ok(Object.isFrozen(row.sound), label);
     for (const [field, [min, max]] of Object.entries(profileBounds)) {
       if (!system && field === "peak") continue;
@@ -139,6 +155,7 @@ for (const id of Object.keys(chassis)) {
       engineSpec({ id, mods: { system: 1 } }).pipe,
   );
 }
+assert.equal(responseCurves.size, upgrades + Object.keys(chassis).length);
 assert.equal(sources.size, 30);
 assert.equal(namedSounds.size, sources.size);
 // Renderer inputs. A zero diameter keeps the factory outlets intact.
@@ -153,5 +170,5 @@ assert.equal(systemFor("clk", 5).shape, "quad");
 assert.equal(systemFor("350z", 5).finish, "titanium");
 assert.equal(systemFor("vantage", 5).mm, 0);
 console.log(
-  `22 cars, ${upgrades} upgrades, ${sources.size} references, manifold types, power, audio and outlet profiles passed.`,
+  `22 cars, ${upgrades} upgrades, ${sources.size} references, ${responseCurves.size} response curves, power and outlet profiles passed.`,
 );

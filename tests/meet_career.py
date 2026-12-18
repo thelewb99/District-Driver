@@ -45,10 +45,19 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     assert int(page.locator('#points').inner_text().split()[0]) > 10
     assert int(page.locator('#fans').inner_text().split()[0]) > 1
     page.keyboard.down('Space')
+    # Lift before the noise limit. Repeated blips still earn full tips.
+    for _ in range(4):
+        page.wait_for_function("document.querySelector('.policeWarning') || document.querySelector('#tips').textContent==='+£30'")
+        if page.locator('#tips').inner_text()=='+£30':
+            break
+        page.keyboard.up("Space")
+        page.wait_for_timeout(215)
+        page.keyboard.down("Space")
     page.wait_for_function("document.querySelector('#tips').textContent==='+£30'")
     page.keyboard.up('Space')
-    assert state()['meetWins']==1 and state()['meetBoost']
+    assert state()['meets']==1 and state()['cash']==opening_cash
     page.locator('#leave').click()
+    assert state()['meetWins']==1 and state()['meetBoost']
     page.wait_for_selector('#carview canvas')
     page.reload()
     s = state()

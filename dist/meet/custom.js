@@ -391,8 +391,8 @@ function project({ T, body, cache, L, W, height, axles }, kind, index) {
   body.add(wrap);
 }
 
-const neon = [0, 0x19beff, 0xb5ff3f, 0xff176b, 0x8e41ff, 0xff9c16, 0xff2e20];
-const lamps = [0, 0x55bbff, 0xff8c2d, 0xffef43, 0xb78bff, 0x33ffba];
+export const neon = [0, 0x19beff, 0xb5ff3f, 0xff176b, 0x8e41ff, 0xff9c16, 0xff2e20];
+export const lamps = [0, 0x55bbff, 0xff8c2d, 0xffef43, 0xb78bff, 0x33ffba];
 function glow({ T, scene, body, box, axles, L, W, config }, colour) {
   const length = axles[0] - axles[1],
     mid = (axles[0] + axles[1]) / 2;

@@ -114,7 +114,7 @@ for (const [swap, layout, turbo] of [
 const boostKit = engineSpec({ id: "350z", mods: { powerStage: 4, ecu: 3 } });
 assert(boostKit.turbo && boostKit.antiLag && boostKit.overrun > 0);
 const original = levels();
-for (const key of ["engine", "effects", "ambience", "interface"]) {
+for (const key of ["engine", "effects", "ambience", "interface", "music", "crowd"]) {
   setVolume(key, 3);
   assert.equal(levels()[key], 1);
   setVolume(key, -0.3);
@@ -127,5 +127,5 @@ assert.deepEqual(levels(), original);
 console.log(
   "Passed " +
     Object.keys(chassis).length +
-    " vehicle dyno curves, 11 tuning groups, 6 presets, 4 swap voices and 4 mix levels.",
+    " vehicle dyno curves, 11 tuning groups, 6 presets, 4 swap voices and 6 mix levels.",
 );

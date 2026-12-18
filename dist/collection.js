@@ -1,3 +1,4 @@
+import { carButton } from "./carlisten.js";
 // Keep one ready-to-drive build per model in the original save slots. Other
 // chassis have an independent build, workshop history and timing records.
 const record = (x) => x && typeof x === "object" && !Array.isArray(x);
@@ -196,7 +197,8 @@ export function collectionScreen(host, ctx) {
           <div class="coll-name"><i style="background:${paint(row)}"></i><div><b>${label(row)}</b>
           <small>${num(serial)} · ${fleet.nickname ? esc(car[2]) + " · " : ""}${hp} hp${isHere ? " · Driving" : ""}</small></div>
           <button class="secondary coll-edit" data-col="name">Rename</button></div>
-          <p>${fleet.used?.barn && !fleet.used.restored ? "Barn project · " : ""}${engine} · ${level ? "Stage " + Number(level) : "Base tune"}${Number.isFinite(best?.quarter) ? " · ¼ mile " + best.quarter.toFixed(3) + " s" : ""}</p>
+          <div class="coll-sound"><p>${fleet.used?.barn && !fleet.used.restored ? "Barn project · " : ""}${engine} · ${level ? "Stage " + Number(level) : "Base tune"}${Number.isFinite(best?.quarter) ? " · ¼ mile " + best.quarter.toFixed(3) + " s" : ""}</p>
+          </div>
           <div class="ct-grid"><button class="secondary" data-col="engine" ${repairing ? "disabled" : ""}>Engineering</button>
             <button class="primary" data-col="drive" ${repairing ? "disabled" : ""}>${isHere ? "Customise" : "Drive"}</button></div>
           ${repairing ? "<p>Finish the repair on the other car before switching.</p>" : ""}
@@ -210,6 +212,15 @@ export function collectionScreen(host, ctx) {
           </article>`;
         })
         .join("") || '<p class="ct-muted">No matching cars.</p>';
+    // Parked duplicates have their own swaps and exhausts. Resolve by
+    // chassis serial, never by the model currently selected in the garage.
+    for (const card of list.querySelectorAll("[data-chassis]")) {
+      const {id, car, build, fleet, serial} =
+        all.find(row => row.serial === Number(card.dataset.chassis));
+      card.querySelector(".coll-sound").append(carButton(id, car[2] + " " + num(serial), {
+        ...build.parts, swap:fleet.swap, tune:fleet.tune, powerStage:fleet.powerStage,
+      }));
+    }
   }
   input.oninput = () => {
     filter = input.value.trim().toLowerCase();

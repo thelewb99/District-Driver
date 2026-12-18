@@ -83,7 +83,7 @@
   max-width: 58%;
   font-weight: 500;
 }
-.device input {
+.device input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
   width: 48px;
@@ -93,7 +93,7 @@
   margin: 8px 0;
   cursor: pointer;
 }
-.device input::before {
+.device input[type="checkbox"]::before {
   content: "";
   display: block;
   background: #fff;
@@ -274,3 +274,6 @@
 .startup [hidden] {
   display: none;
 }
+
+.device input[type=range] {width:40%;height:44px;min-width:0;margin-left:auto;accent-color:#fd334a}
+.device label output {width:43px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}

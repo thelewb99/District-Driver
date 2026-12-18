@@ -1,3 +1,13 @@
+# Revline 18
+
+[Compare exhausts](https://district-driver.onrender.com/meet/?car=mustang&sound=18) · [Sponsor handover](https://district-driver.onrender.com/meet/?car=mustang&sponsor=18) · [Theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft) · [Career](https://district-driver.onrender.com/?career=18)
+
+- Each engine responds to throttle and load. Listen for the different firing patterns, shift cuts and lift-off sounds. Hear your opponent alongside you on track.
+- Audition an exhaust at idle, blip the throttle, hold a note or sweep to the limiter. Switch between **Fitted** and **Preview** at the same RPM. All 118 upgrades and 22 factory profiles keep their existing IDs.
+- Listen to cars in the starter picker, dealership and My Builds. Adjust menu music and meet crowds independently.
+- At C2, watch the sponsor hand over a part. There’s a 10% chance that someone steals it. Leave safely to collect the remaining rewards.
+- Lift when the police warning appears after three seconds on the limiter. At eight continuous seconds the police shut down the meet, cancel this visit’s rewards and fine you up to £250.
+
 # Revline 17
 
 [Try a C2 rev battle with a sponsor gift](https://district-driver.onrender.com/meet/?car=mustang&sponsor=17) · [Career](https://district-driver.onrender.com/?career=17)

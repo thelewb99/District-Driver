@@ -1,4 +1,4 @@
-import { raceAudio } from "./engine.js";
+import { engineSpec, raceAudio } from "./engine.js";
 import { incident } from "./engineering.js";
 
 // Career race simulation. Distances in metres, speed m/s internally, clock seconds.
@@ -1071,6 +1071,81 @@ function grid(r) {
       (fc.unit === "s" ? seconds(fc.target) : Math.ceil(fc.target) + " pts");
   return `<p>${tip[m]}</p><div class="md-note">${note}</div><div class="md-trio">${extra}</div>${button("start", "Race →", "", "md-big")}`;
 }
+// Event opponents have a named car and a power target, but no owned parts
+// record. Derive a sound-only build from the target, never the player's fleet.
+function opponentVoice(ctx, e) {
+  if (corners(e) || e.mode === "drift") return;
+  const id = ctx.vehicles.some((v) => v[0] === e.carId) ? e.carId : "350z";
+  const hp = ctx.getCar(id)[4];
+  const gain = Math.max(0, (e.hp || hp) / hp - 1);
+  const mods = {
+    engine: Math.round(clamp(gain * 6, 0, 6)),
+    ecu: Math.round(clamp(gain * 2, 0, 3)),
+    powerStage: Math.round(clamp((gain - 0.55) * 2, 0, 6)),
+    system: gain < 0.05 ? 0 : gain < 0.35 ? 1 : gain < 0.8 ? 3 : 4,
+  };
+  const { idle, limit } = engineSpec({ id, mods });
+  return { id, mods, idle, redline: limit };
+}
+
+function eventTelemetry(r, d, opponent) {
+  const track = circuit(r.e);
+  const waiting = r.phase === "lights" ||
+    (opponent ? !track && !d.t : r.reaction === null);
+  const launch = waiting && r.m !== "roll";
+  const charge = launch
+    ? opponent ? 0.35 + 0.07 * rivalTier(r.e) : r.charge
+    : 0;
+  const pitting = !opponent && r.pit > 0;
+  const finished = opponent && !track && ahead(d, r.e);
+  const cut = !d.shift && !finished && d.rev >= 1;
+  let rpm = d.rpm, throttle = d.gas;
+  if (opponent) {
+    // The AI gearbox uses a common simulated redline. Keep the shift points
+    // and engine-speed fraction, but play the actual rival's register.
+    rpm = launch
+      ? opponent.idle + charge * (opponent.redline - opponent.idle) * 0.46
+      : opponent.redline * clamp(waiting ? rpmFraction(d) : rpm / d.s.redline);
+  }
+  if (waiting) throttle = launch ? 0.12 + charge * 0.52 : 0.24;
+  else if (pitting || finished || d.shift || r.brake) throttle = 0;
+  else if (cut) throttle = 0.04;
+  else if (track) {
+    const attack = r.action === "pass" && r.elapsed < r.actionUntil;
+    const lift = Math.max(0, Math.sin(d.x / r.len * r.laps * 6 * Math.PI));
+    throttle *= (attack ? 1 : [0.6, 0.84, 1][r.style]) * (1 - 0.85 * lift);
+  } else if (r.m === "drift") throttle *= 0.26 + 0.78 * d.spin;
+  const boost = waiting ? charge * 0.85
+    : track || corners(r.e) || r.m === "drift"
+      ? throttle * clamp((rpm / d.s.redline - 0.17) * 3.4)
+      : finished ? 0 : d.boost;
+  return {
+    rpm: pitting ? 850 : rpm, throttle, gear: d.gear, speed: d.v,
+    distance: d.x, spin: finished ? 0 : d.spin, engineTemp: d.heat,
+    boost, pressure: boost * d.s.boost, shift: d.shift, cut,
+    nitrous: !waiting && d.spraying && d.nos > 0 && throttle > 0.25,
+    launch, staged: launch, launchCharge: charge,
+  };
+}
+
+// Circuit opponents are simulated as distances only. Sonify the named car
+// in the field from its actual travel; avoid four extra voices on mobile.
+function circuitTelemetry(r, rival, last) {
+  const { a, elapsed, others: [distance] } = r;
+  const speed = elapsed > last.time ? (distance - last.distance) / (elapsed - last.time) : 0;
+  last.time = elapsed;
+  last.distance = distance;
+  const gear = clamp(Math.ceil(speed / 14), 1, a.s.ratios.length);
+  const rpm = clamp(speed * wheel(a, gear) * 9.5493, rival.idle, rival.redline);
+  const launch = r.phase === "lights";
+  const throttle = launch ? 0.22 : 0.69 + 0.31 * Math.cos(r.d.x / r.len * r.laps * 6 * Math.PI);
+  const boost = throttle * clamp((rpm / rival.redline - 0.17) * 3.4);
+  return {
+    rpm, throttle, gear, speed, distance, boost, pressure: boost * a.s.boost,
+    spin: 0, nitrous: false, shift: 0, cut: false, launch, staged: launch,
+  };
+}
+
 export function raceScreen(host, ctx, e) {
   const s = ctx.stats(ctx.S.carId, e.weather);
   const { r, action, tick } = simulation(s, e),
@@ -1078,15 +1153,12 @@ export function raceScreen(host, ctx, e) {
   const track = circuit(e),
     bend = corners(e),
     drift = m === "drift";
-  const fleet = ctx.city.fleet[ctx.S.carId] || {};
+  const rival = opponentVoice(ctx, e);
+  const lastRival = { time: 0, distance: 0 };
   const sound = raceAudio({
     id: ctx.S.carId,
-    mods: {
-      ...ctx.S.parts,
-      swap: fleet.swap,
-      powerStage: fleet.powerStage,
-      tune: fleet.tune,
-    },
+    mods: s.mods,
+    rival,
     redline: s.redline,
     enabled: ctx.sound !== false,
     weather: e.weather,
@@ -1536,25 +1608,13 @@ export function raceScreen(host, ctx, e) {
         countdown = count;
         sound.countdown(count);
       }
-      sound.update({
-        rpm: d.rpm,
-        throttle: r.brake
-          ? 0.08
-          : d.shift
-            ? 0.05
-            : r.phase === "lights"
-              ? 0.2 + r.charge * 0.4
-              : d.gas,
-        gear: d.gear,
-        speed: d.v,
-        spin: d.spin,
-        nitrous: d.spraying && d.nos > 0,
-        boost: d.boost,
-        cut: d.limiter > 0 && d.rpm >= s.redline * 0.985,
-        shift: d.shift,
-        launch: r.phase === "lights",
-      });
       if (r.phase === "grid" && pre === "run") sound.pause();
+      else if (!r.decision && ctx.sound !== false)
+        sound.update(
+          eventTelemetry(r, d),
+          track ? circuitTelemetry(r, rival, lastRival)
+            : rival && eventTelemetry(r, r.a, rival),
+        );
       render();
     }
     last = now;

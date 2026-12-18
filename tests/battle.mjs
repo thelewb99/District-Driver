@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { pickGift, leader, rivalDriver } from "../battle.js";
+import { pickGift, leader, rivalDriver, sponsorOutcome, limiterSeconds, shutdownTime, limitWarning } from "../battle.js";
 
 const stock = { parts: { x:0 }, owned:{ x:[0] } };
 const prices = [0,200,500,1000,4200];
@@ -47,3 +47,20 @@ for (const side of [0,1]) {
   }
 }
 console.log("10,000 tickets, price boundaries, eligibility, ties, rival RPM and scores passed");
+
+const gift = pickGift(shop, stock, .20);
+let losses = 0;
+for (let i=0;i<10000;i++){
+  const result=sponsorOutcome(gift,false,()=>i/10000);
+  if (result.stolen) losses++;
+  assert.equal(result.reward,i<1000 ? null : gift);
+}
+assert.equal(losses,1000);
+assert.deepEqual(sponsorOutcome(null,false,()=>assert.fail()),{stolen:false,reward:null});
+assert.equal(sponsorOutcome(gift,"18").reward,gift);
+assert.equal(sponsorOutcome(gift,"theft").reward,null);
+assert.equal(limiterSeconds(5,.1,false,1),0);
+assert.equal(limiterSeconds(5,.1,true,.91),0);
+assert.equal(limiterSeconds(2.9,.1,true,.943),limitWarning);
+assert.equal(limiterSeconds(7.75,.25,true,1),shutdownTime);
+console.log("10% theft and continuous limiter thresholds passed");

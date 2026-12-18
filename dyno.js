@@ -708,8 +708,10 @@ export function audioScreen(host, ctx) {
   const labels = {
     engine: "Engine & exhaust",
     effects: "Mechanical effects & race cues",
-    ambience: "Garage, crowds & weather",
+    ambience: "Garage, track & weather",
     interface: "Menu sounds",
+    music: "Menu music",
+    crowd: "Meet crowd",
   };
   host.innerHTML = `<main class="ct-page ddDyno"><span class="ct-tag">Sound mixer</span><h2>Audio levels</h2>
  <p class="dyIntro">${settings().sound ? "These levels apply on this device." : "Sound is off. Enable engine sound in Settings to hear changes."}</p>

@@ -2,7 +2,7 @@ import * as T from "./three.js";
 
 // Each fan has a small articulated rig. All visible rigs write into shared
 // buffers by fabric/skin tone, so even a full meet costs only a few draw calls.
-export function addCrowd(scene, sponsor = false) {
+export function addCrowd(scene, cast = false) {
   const groups = new Map(),
     rigs = [],
     poses = new T.Group();
@@ -31,8 +31,9 @@ export function addCrowd(scene, sponsor = false) {
     [3.5, -3.05],
     [-3.45, -2.97],
   ];
-  // First in the batch so this guest walks in independently of fan score.
-  if (sponsor) places.unshift([1.04, 3.36]);
+  // The two speaking characters are a separate batch from the cheering fans.
+  if (cast) places.splice(0, places.length, [0.54, 3.4], [-0.54, 3.4]);
+  if (cast === "theft") places.push([0, 2.93]);
   const joint = (parent, x, y, z) => {
     const g = new T.Group();
     g.position.set(x, y, z);
@@ -85,14 +86,14 @@ export function addCrowd(scene, sponsor = false) {
       4,
     );
   for (const [index, [x, z]] of places.entries()) {
-    const rep = sponsor && index === 0;
-    const i = rep ? 17 : index - Number(sponsor);
-    const scale = 0.911 + ((i * 13) % 9) * 0.018,
-      coat = rep ? 0xef193c : jackets[(i * 3 + Math.floor(i / 7) * 4) % 7],
-      face = skin[(i + 1) % 4];
+    const rep = cast && index === 0, driver = cast && index === 1, runner = cast && index === 2;
+    const i = rep ? 17 : runner ? 3 : index;
+    const scale = cast ? 1.03 : 0.911 + ((i * 13) % 9) * 0.018,
+      coat = rep ? 0xef193c : driver ? ink : runner ? 0x078c94 : jackets[(i * 3 + Math.floor(i / 7) * 4) % 7],
+      face = (driver || runner) ? ink : skin[(i + 1) % 4];
     const jeans = [denim, ink, grey, denim, ink][i % 5],
       hat = i % 4,
-      filming = !rep && (i % 3 === 0 || i === 5 || i === 7);
+      filming = !cast && (i % 3 === 0 || i === 5 || i === 7);
     const root = joint(poses, x, 0, z),
       hip = joint(root, 0, 0.89, 0);
     root.scale.setScalar(scale);
@@ -121,91 +122,120 @@ export function addCrowd(scene, sponsor = false) {
       ],
       9,
     );
-    shape(neck, face, 0, 0, 0, [
-      [-0.081, 0.059],
-      [0.096, 0.066],
-    ]);
-    shape(
-      neck,
-      face,
-      0,
-      0,
-      0.016,
-      [
-        [0.007, 0.055, 0.069, 0.033],
-        [0.059, 0.092, 0.096, 0.017],
-        [0.151, 0.098, 0.111],
-        [0.217, 0.073, 0.086],
-        [0.241, 0.039, 0.051],
-      ],
-      8,
-    );
-    for (const s of [-1, 1]) {
-      patch(neck, ink, s * 0.038, 0.111, 0.124, 0.032, 0.012, 0.012);
-      patch(neck, face, s * 0.098, 0.096, 0.006, 0.022, 0.056, 0.03);
-    }
-    patch(neck, face, 0, 0.082, 0.132, 0.026, 0.046, 0.022);
-    shape(
-      neck,
-      ink,
-      0,
-      0,
-      0.001,
-      [
-        [0.146, 0.113, 0.121],
-        [0.218, 0.092, 0.106],
-        [0.252, 0.044, 0.051],
-      ],
-      8,
-    );
-    if (hat === 0 || hat === 3) {
-      shape(
-        neck,
-        coat,
-        0,
-        0,
-        -0.057,
-        [
-          [-0.088, 0.149, 0.127],
-          [0.061, 0.156, 0.125],
-          [0.211, 0.126, 0.119],
-          [0.278, 0.062, 0.064],
-        ],
-        8,
-      );
-      for (const s of [-1, 1])
-        patch(torso, white, 0.045 * s, 0.426, 0.144, 0.007, 0.148, 0.008);
-    } else if (hat === 1) {
-      shape(
-        neck,
-        denim,
-        0,
-        0,
-        0.019,
-        [
-          [0.144, 0.122, 0.131],
-          [0.213, 0.11, 0.12],
-          [0.243, 0.067, 0.073],
-        ],
-        8,
-      );
-      patch(neck, denim, 0, 0.156, 0.154, 0.191, 0.014, 0.128);
+    const mouth = rep && joint(neck, 0, 0.047, 0.122);
+    if (driver) {
+      // Full-face helmet with a tinted visor and stepped chin guard.
+      shape(neck, white, 0, 0, 0, [
+        [-0.025,0.107,0.118,0.031],[0.014,0.133,0.163,0.024],
+        [0.106,0.142,0.157],[0.187,0.138,0.148],[0.234,0.107,0.114],[0.263,0.055,0.069]
+      ],20);
+      shape(neck, ink, 0, 0, 0, [[0.049,0.139,0.144,0.029],[0.102,0.15,0.163,0.026],[0.17,0.148,0.151,0.019]],20);
+      shape(neck, 0x5276ac, 0, 0, 0, [[0.125,0.15,0.16,0.027],[0.14,0.152,0.162,0.024]],20);
+      shape(neck, 0xd41635, 0, 0, 0, [[0.177,0.145,0.155],[0.202,0.137,0.145]],20);
+      patch(neck,ink,0,0.015,0.188,0.099,0.026,0.009);
+      for (const side of [-1,1]) {
+        patch(neck,grey,side*0.149,0.121,0,0.015,0.042,0.042);
+        patch(torso,0xc72946,side*0.117,0.354,0.108,0.058,0.26,0.045);
+        patch(torso,white,side*0.115,0.401,0.133,0.069,0.034,0.025);
+      }
     } else {
-      shape(neck, ink, 0, 0, -0.081, [
-        [-0.135, 0.12, 0.073],
-        [0.075, 0.13, 0.087],
-        [0.223, 0.087, 0.066],
+      shape(neck, face, 0, 0, 0, [
+        [-0.081, 0.059],
+        [0.096, 0.066],
       ]);
+      shape(
+        neck,
+        face,
+        0,
+        0,
+        0.016,
+        [
+          [0.007, 0.055, 0.069, 0.033],
+          [0.059, 0.092, 0.096, 0.017],
+          [0.151, 0.098, 0.111],
+          [0.217, 0.073, 0.086],
+          [0.241, 0.039, 0.051],
+        ],
+        8,
+      );
+      for (const s of [-1, 1]) {
+        patch(neck, runner ? white : ink, s * 0.038, 0.111, 0.114, 0.032, 0.012, 0.019);
+        patch(neck, face, s * 0.098, 0.096, 0.006, 0.022, 0.056, 0.03);
+      }
+      patch(neck, face, 0, 0.082, 0.119, 0.026, 0.046, 0.039);
+      shape(
+        neck,
+        ink,
+        0,
+        0,
+        0.001,
+        [
+          [0.146, 0.113, 0.121],
+          [0.218, 0.092, 0.106],
+          [0.252, 0.044, 0.051],
+        ],
+        8,
+      );
+      if (hat === 0 || hat === 3) {
+        shape(
+          neck,
+          coat,
+          0,
+          0,
+          -0.057,
+          [
+            [-0.088, 0.149, 0.127],
+            [0.061, 0.156, 0.125],
+            [0.211, 0.126, 0.119],
+            [0.278, 0.062, 0.064],
+          ],
+          8,
+        );
+        for (const s of [-1, 1])
+          patch(torso, white, 0.045 * s, 0.426, 0.144, 0.007, 0.148, 0.008);
+      } else if (hat === 1) {
+        shape(
+          neck,
+          denim,
+          0,
+          0,
+          0.019,
+          [
+            [0.144, 0.122, 0.131],
+            [0.213, 0.11, 0.12],
+            [0.243, 0.067, 0.073],
+          ],
+          8,
+        );
+        patch(neck, denim, 0, 0.156, 0.154, 0.191, 0.014, 0.128);
+      } else {
+        shape(neck, ink, 0, 0, -0.081, [
+          [-0.135, 0.12, 0.073],
+          [0.075, 0.13, 0.087],
+          [0.223, 0.087, 0.066],
+        ]);
+      }
     }
     if (rep) {
-      // Contrasting pit jacket, race stripes, lanyard and a sponsor pass.
+      // Stubble, brows, cap trim and a mouth for the sponsor close-up.
+      shape(neck,0x543533,0,0,0,[[0.001,0.056,0.077,0.032],[0.034,0.086,0.105,0.023],[0.061,0.097,0.1,0.013]],14);
+      patch(mouth,0x331925,0,0,0.007,0.053,0.008,0.006);
       for (const side of [-1,1]) {
-        patch(torso, white, 0, 0.35, side * 0.143, 0.44, 0.064, 0.024);
-        patch(torso, ink, 0, 0.29, side * 0.147, 0.43, 0.045, 0.028);
-        patch(torso, ink, side * 0.04, 0.41, 0.168, 0.018, 0.26, 0.014);
+        patch(neck,ink,side*0.039,0.135,0.107,0.041,0.008,0.018);
+        patch(neck,ink,side*0.092,0.109,0.053,0.01,0.094,0.026);
       }
-      patch(torso, white, 0, 0.25, 0.174, 0.118, 0.148, 0.018);
-      patch(torso, coat, 0, 0.273, 0.187, 0.091, 0.045, 0.012);
+      patch(neck,white,0,0.187,0.145,0.049,0.024,0.009);
+      patch(neck,coat,0,0.159,0.215,0.18,0.013,0.01);
+      // Contrasting pit jacket, race stripes, lanyard and a sponsor pass.
+      shape(torso, white,0,0,0,[[.32,.224,.161],[.382,.244,.167]],14);
+      shape(torso, ink,0,0,0,[[.281,.218,.159],[.32,.226,.161]],14);
+      for (const side of [-1,1]) {
+        patch(torso,ink,side*.033,.43,.146,.013,.207,.014);
+      }
+      patch(torso, white, 0, 0.28, 0.164, 0.118, 0.128, 0.018);
+      patch(torso, coat, 0, 0.31, 0.176, 0.091, 0.028, 0.012);
+    } else if (driver) {
+      patch(torso,white,0,0.23,0.146,0.266,0.021,0.018);
     } else if (i % 2 === 1) {
       patch(torso, ink, 0, 0.209, 0.151, 0.013, 0.484, 0.013);
       patch(torso, white, 0.107, 0.365, 0.139, 0.085, 0.025, 0.012);
@@ -289,6 +319,12 @@ export function addCrowd(scene, sponsor = false) {
         ],
         6,
       );
+      if (cast) {
+        for (const y of [-0.12,-0.156])
+          shape(shoulder, driver && y < -0.14 ? 0xcd1e40 : white,0,y,0,[[-0.011,0.084],[0.011,0.084]],10);
+        patch(hand,face,-side*0.039,-0.036,0.024,0.032,0.066,0.032);
+        if (driver) patch(hand,white,side*0.041,-0.026,0,0.009,0.027,0.046);
+      }
       const phone = filming && side === (z > 2 ? Math.sign(x) : 1);
       if (phone) {
         patch(hand, ink, 0, -0.11, 0.052, 0.099, 0.182, 0.024);
@@ -297,7 +333,7 @@ export function addCrowd(scene, sponsor = false) {
       }
       arms.push({ shoulder, elbow, hand, side, phone });
     }
-    rigs.push({ root, hip, torso, neck, arms, legs, x, z });
+    rigs.push({ root, hip, torso, neck, arms, legs, mouth, x, z });
   }
   for (const [color, b] of groups) {
     const g = new T.BufferGeometry();
@@ -356,17 +392,16 @@ export function addCrowd(scene, sponsor = false) {
   const arrivals = [];
   let energy = 0,
     last = 0;
-  function update(t, headcount, rev = 0) {
+  function update(t, headcount, rev = 0, pose) {
     const dt = Math.min(0.125, Math.max(0, t - last));
     last = t;
     energy +=
       (Math.min(1, Math.max(0, rev)) - energy) * (1 - Math.exp(-dt * 5));
 
-    const count = t < 3.6 ? 0 : Math.min(rigs.length,
-      Math.max(0, Math.floor(headcount)) + Number(sponsor));
+    const count = pose ? rigs.length : t < 3.6 ? 0 : Math.min(rigs.length, Math.max(0, Math.floor(headcount)));
     for (let i = 0; i < count; i++) {
       const { root, hip, torso, neck, arms, legs, x, z } = rigs[i];
-      const rep = sponsor && i === 0;
+      if (pose) { pose(rigs[i], i); continue; }
       arrivals[i] ??= Math.max(3.6, t);
       const time = Math.max(0, t - arrivals[i]);
       const front = z > 2;
@@ -375,7 +410,7 @@ export function addCrowd(scene, sponsor = false) {
         0,
         Math.min(
           1,
-          (time - 0.068 * (i % 7)) / (rep ? 2.15 : z > 0 ? 1.54 : 1.2 + 0.09 * (i % 4)),
+          (time - 0.068 * (i % 7)) / (z > 0 ? 1.54 : 1.2 + 0.09 * (i % 4)),
         ),
       );
       const walk = 1 - u * u * (3 - 2 * u),
@@ -384,13 +419,13 @@ export function addCrowd(scene, sponsor = false) {
       const aisle = !front && z > -2;
       // Cars occupy x=0 and ±2.65. Enter through the two open aisles
       // and the space behind the line, staying inside the rear wall.
-      const startZ = rep ? 4.62 : front ? z + 0.24 : aisle ? (z > 0 ? -2.42 : -3.62) : -4.44;
+      const startZ = front ? z + 0.24 : aisle ? (z > 0 ? -2.42 : -3.62) : -4.44;
       const startX = front
         ? x + Math.sign(x) * 3.4
         : aisle
           ? x
           : x + Math.sign(x) * 0.68;
-      const surge = rep ? 0 : energy * (1 - walk);
+      const surge = energy * (1 - walk);
       root.position.set(
         x + walk * (startX - x) - (front ? 0.26 * Math.sign(x) * surge : 0),
         0,
@@ -399,7 +434,6 @@ export function addCrowd(scene, sponsor = false) {
       root.rotation.y = front
         ? -Math.sign(x) * (Math.PI / 2 + (0.58 + 0.16 * surge) * (1 - walk))
         : (aisle ? -0.74 * Math.sign(x) : -0.21 * x) * (1 - walk);
-      if (rep) root.rotation.y = -1.92 - 0.52 * (1 - walk);
       hip.position.y =
         0.89 +
         (0.008 + 0.005 * (i % 3) + 0.103 * surge) * bounce +
@@ -431,12 +465,6 @@ export function addCrowd(scene, sponsor = false) {
             0.063 * Math.sin(phase));
         elbow.rotation.x =
           -0.34 - (1 - walk) * (phone ? 1.13 : up ? 0.29 : 0.175);
-        if (rep && side === 1) {
-          const wave = (1 - walk) * Math.max(0, Math.min(1, (5.2 - time) * 2));
-          shoulder.rotation.x -= 1.55 * wave;
-          shoulder.rotation.z += (0.45 + 0.21 * Math.sin(time * 8.3)) * wave;
-          elbow.rotation.x -= 0.81 * wave;
-        }
         hand.rotation.x = phone
           ? -Math.PI - shoulder.rotation.x - elbow.rotation.x
           : 0;

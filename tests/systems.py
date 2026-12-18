@@ -31,25 +31,65 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     tap('[data-starter="350z"]')
     tap("[data-sub=performance]")
     page.wait_for_selector(".ex-listen")
+    assert page.locator(".ex-listen").get_attribute("aria-pressed") == "false"
     assert "Turbo-back" not in page.locator(".shopList").inner_text()
     assert "Headers" in page.locator(".category").inner_text()
+    # Listen after the final limiter. A silent graph or a second voice that
+    # merely draws the same RPM during a comparison must fail this check.
+    page.evaluate("""() => {
+        const connect = AudioNode.prototype.connect;
+        window.engines = [];
+        AudioNode.prototype.connect = function(to, ...args) {
+            if (this instanceof WaveShaperNode && to === this.context.destination) {
+                const analyser = this.context.createAnalyser();
+                connect.call(this, analyser);
+                engines.push(analyser);
+            }
+            return connect.call(this, to, ...args);
+        };
+        window.audible = () => {
+            if (engines.length !== 1 || engines[0].context.state !== 'running') return false;
+            const wave = new Float32Array(engines[0].fftSize);
+            engines[0].getFloatTimeDomainData(wave);
+            return wave.some(sample => Math.abs(sample) > .003);
+        };
+    }""")
     tap('[data-preview="system:5"]')
     assert "HKS Full Dual" in page.locator(".inspectbar").inner_text()
     assert "/15325" in page.locator(".ex-strip a").get_attribute("href")
     assert state()["cash"] == 1800 and state()["parts"]["system"] == 0
-    tap(".ex-listen")
-    assert page.locator(".ex-listen").get_attribute("aria-pressed") == "true"
-    page.wait_for_function("document.querySelector('.ex-listen').textContent.startsWith('■ ')")
-    # Re-selecting a different exhaust during a pull should audition it too.
+    # Choosing a part explicitly starts an idle. Latch a sustained note
+    # and keep the very same RPM across parts and both sides of A/B.
+    assert page.locator("[data-listen=idle]").get_attribute("aria-pressed") == "true"
+    page.wait_for_function("audible()")
+    tap("[data-listen=hold]")
+    rpm = "parseInt(document.querySelector('.ex-listen').textContent.slice(2))"
+    page.wait_for_function(f"{rpm} > 3700")
+    page.wait_for_timeout(200)
+    held = page.evaluate(rpm)
     for choice in [1, 5]:
         tap(f'[data-preview="system:{choice}"]')
-        assert page.locator(".ex-listen").get_attribute("aria-pressed") == "true"
-        assert state()["parts"]["system"] == 0
-    tap("[data-compare]")
-    assert page.locator(".fitActions .buy").is_disabled()
-    assert page.locator(".ex-listen").get_attribute("aria-pressed") == "false"
-    tap("[data-compare]")
+        assert page.locator(".ex-source").text_content() == "Preview"
+        assert page.evaluate(rpm) == held and state()["parts"]["system"] == 0
+    for source in ["Fitted", "Preview"]:
+        tap("[data-compare]")
+        assert page.locator(".ex-source").text_content() == source
+        assert page.locator(".fitActions .buy").is_disabled() == (source == "Fitted")
+        assert page.locator("[data-listen=hold]").get_attribute("aria-pressed") == "true"
+        page.wait_for_function("audible()")
+        assert page.evaluate(rpm) == held and state()["parts"]["system"] == 0
+    tap("[data-listen=hold]")  # Lift
+    page.wait_for_function(f"{rpm} < 1100")
+    tap("[data-listen=blip]")
+    page.wait_for_function(f"{rpm} > 2300")
+    page.wait_for_function(f"{rpm} < 1500")
+    tap("[data-listen=sweep]")
+    page.wait_for_function(f"{rpm} > 3500")
+    tap("[data-listen=idle]")
+    page.wait_for_function(f"{rpm} < 1100")
     tap('[data-buy="system:5"]')
+    page.wait_for_function("engines[0].context.state === 'closed'")
+    assert page.locator(".ex-listen").get_attribute("aria-pressed") == "false"
     assert state()["cash"] == 780 and state()["parts"]["system"] == 5
     page.reload()
     tap("[data-sub=performance]")
@@ -96,11 +136,16 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     page.select_option("#testcar", "camaro")
     page.wait_for_url("**/?car=camaro&sound=16")
     page.wait_for_selector(".ex-listen")
+    assert page.locator(".ex-listen").get_attribute("aria-pressed") == "false"
     tap(".ex-listen")
     assert page.locator(".ex-listen").get_attribute("aria-pressed") == "true"
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     tap(".ex-listen")
     assert page.locator(".ex-listen").get_attribute("aria-pressed") == "false"
+    page.evaluate("localStorage.dragDistrictDevice1 = JSON.stringify({sound:false})")
+    page.reload()
+    tap('[data-preview="system:5"]')
+    assert page.locator(".ex-listen").is_disabled()
     assert before == state() and not errors, errors
     print(engine, "passed audition, compare, purchase, reload, refit, power, all four imports and R33 trial isolation")
     browser.close()

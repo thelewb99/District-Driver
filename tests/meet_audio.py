@@ -1,0 +1,162 @@
+"""Exercise real soundtrack decoding, mix levels and C2 audio ownership."""
+import os
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+from playwright.sync_api import sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+# Observe existing connections. Parallel analysers listen after each fader,
+# so silent decoding, zeroed gain and a disconnected bus all fail the test.
+MONITOR = """(() => {
+  const destinations=new WeakMap();
+  const connect=AudioNode.prototype.connect;
+  AudioNode.prototype.connect=function(to,...args){
+    destinations.set(this,to);
+    return connect.call(this,to,...args);
+  };
+  const start=AudioBufferSourceNode.prototype.start;
+  window.samples={};
+  window.counts={};
+  function monitor(bus) {
+    const ctx=bus.context;
+    const analyser=ctx.createAnalyser();
+    const data=new Float32Array(analyser.fftSize);
+    connect.call(bus,analyser);
+    return {ctx, rms(){
+      analyser.getFloatTimeDomainData(data);
+      return Math.sqrt(data.reduce((a,x)=>a+x*x,0)/data.length);
+    }};
+  }
+  AudioBufferSourceNode.prototype.start=function(...args){
+    const buffer=this.buffer;
+    if(buffer?.numberOfChannels===2 && buffer.duration>4) {
+      const key=buffer.duration>30?'beat':buffer.duration>10?'chatter':'cheer';
+      const bus=destinations.get(this);
+      if (!destinations.has(bus)) throw Error(key+' has no output');
+      counts[key]=(counts[key]||0)+1;
+      samples[key]={...monitor(bus),duration:buffer.duration,loop:this.loop};
+    }
+    return start.apply(this,args);
+  };
+  const sound=OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start=function(...args){
+    if(document.querySelector('.busted')) {
+      const bus=destinations.get(destinations.get(this));
+      if(bus && !samples.patrol) samples.patrol=monitor(bus);
+    }
+    return sound.apply(this,args);
+  };
+})()"""
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() as pw:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    engine = os.getenv("ENGINE", "chromium")
+    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--disable-webgl"]} if engine == "chromium" else {}
+    browser = getattr(pw, engine).launch(**opts)
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    errors = []
+    page.set_default_timeout(45000)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script(MONITOR)
+
+    def tap(selector):
+        page.locator(selector).first.tap()
+
+    def signal(key, maximum):
+        page.wait_for_function("""key=>{
+          const s=samples[key];
+          if(!s || s.ctx.state!=='running') return false;
+          s.since ??= s.ctx.currentTime;
+          s.level=Math.max(s.level||0,s.rms());
+          return s.ctx.currentTime-s.since>.46 && s.level>.002;
+        }""", arg=key)
+        level = page.evaluate("key=>samples[key].level", key)
+        assert 0.002 < level < maximum, (key, level)
+        page.evaluate("key=>{samples[key].level=0; delete samples[key].since}", key)
+        print(engine, key, "post-fader RMS", round(level, 4), flush=True)
+
+    def context(key, state):
+        page.wait_for_function("([key,state])=>samples[key]?.ctx.state===state", arg=[key, state])
+
+    page.goto(f"http://127.0.0.1:{server.server_port}/meet-test.html?car=mustang&sponsor=18")
+    page.wait_for_selector("#carview canvas")
+    assert page.evaluate("Object.keys(samples).length") == 0
+    tap("[data-settings]")
+    signal("beat", .10)
+    assert page.evaluate("samples.beat.loop")
+    for name, value in [("music", 27), ("crowd", 33)]:
+        page.locator(f'.device [data-mix="{name}"]').fill(str(value))
+    tap(".device [type=submit]")
+    levels = page.evaluate("JSON.parse(localStorage.dragDistrictVolumes1)")
+    assert levels["music"] == .27 and levels["crowd"] == .33
+    tap("[data-meet=join]")
+    context("beat", "suspended")
+    signal("chatter", .045)
+    assert page.evaluate("samples.chatter.loop")
+    page.wait_for_selector(".handover[data-shot=received]")
+    assert page.locator("#rev").is_disabled()
+    page.wait_for_selector("#rev:enabled")
+    assert not page.evaluate("counts.cheer")
+    tap("#mute")
+    context("chatter", "suspended")
+    context("beat", "suspended")
+    tap("#mute")
+    context("chatter", "running")
+    page.locator("#rev").focus()
+    page.keyboard.down("Space")
+    signal("cheer", .05)
+    assert page.evaluate("!samples.cheer.loop && samples.chatter.ctx===samples.cheer.ctx")
+    page.wait_for_selector("#call.policeWarning")
+    page.wait_for_selector(".busted")
+    page.keyboard.up("Space")
+    signal("patrol", .12)
+    assert page.evaluate("samples.patrol.ctx===samples.chatter.ctx")
+    tap("#mute")
+    context("patrol", "suspended")
+    tap("#mute")
+    context("patrol", "running")
+    tap("#leave")
+    context("patrol", "closed")
+    signal("beat", .10)
+    assert page.evaluate("counts.beat===1 && counts.chatter===1 && counts.cheer>=1")
+    assert page.evaluate("localStorage.getItem('dragDistrictV2')") is None
+    # In a separate, muted career, the fine caps at the player's cash.
+    # Charge on arrival only, retain any earlier boost and ignore pending tips.
+    page.goto(f"http://127.0.0.1:{server.server_port}/")
+    tap('[data-starter="350z"]')
+    page.wait_for_selector("#carview canvas")
+    page.evaluate("""()=>{
+      const s=JSON.parse(localStorage.dragDistrictV2);
+      Object.assign(s,{cash:73,invite:0,meetBoost:true});
+      localStorage.dragDistrictV2=JSON.stringify(s);
+      localStorage.dragDistrictDevice1=JSON.stringify({sound:false});
+    }""")
+    page.emulate_media(reduced_motion="reduce")
+    page.reload()
+    tap("[data-meet=join]")
+    page.wait_for_selector("#rev:enabled")
+    assert page.locator("#mute").inner_text()=="Sound off"
+    page.locator("#rev").focus()
+    page.keyboard.down("Space")
+    page.wait_for_selector(".busted")
+    page.keyboard.up("Space")
+    assert "£73" in page.locator("#sceneLine").inner_text()
+    assert page.evaluate("Object.keys(samples).length") == 0
+    assert page.evaluate("JSON.parse(localStorage.dragDistrictV2).cash") == 0
+    tap("#leave")
+    page.reload()
+    page.wait_for_selector("#carview canvas")
+    saved=page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
+    assert saved["cash"] == saved["meetBest"] == saved["meetWins"] == 0
+    assert saved["meetBoost"] and saved["invite"] is None
+    assert not errors, errors
+    browser.close()
+    server.shutdown()
+    print("Menu music, sponsor, chatter, cheers, mute, siren clean exit and low-balance fine passed")

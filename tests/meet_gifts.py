@@ -23,23 +23,27 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     home = f"http://127.0.0.1:{server.server_port}/"
     # Stub only the award ticket on the local career copy. Demo on dist
     # and the rest of the game's randomness stay untouched.
-    draw = 0.411
+    draw, risk = 0.411, 0.5
     def fixture(route):
         code = Path("meet.js").read_text()
-        route.fulfill(body=code.replace("sponsorDemo ? 0 : Math.random()", str(draw)),
+        route.fulfill(body=code.replace("sponsorDemo ? 0 : Math.random()", str(draw)).replace("sponsorOutcome(gift, sponsorDemo)","sponsorOutcome(gift, sponsorDemo, ()=>"+str(risk)+")"),
                       content_type="text/javascript")
-    page.route("**/meet.js?dd=17", fixture)
+    page.route("**/meet.js?dd=18", fixture)
     def save():
         return page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
     def tap(selector):
         page.locator(selector).first.tap()
-    def invite():
+    def invite(skip=False):
         page.evaluate("""() => {
           const s=JSON.parse(localStorage.dragDistrictV2);
           s.invite=0; localStorage.dragDistrictV2=JSON.stringify(s)
         }""")
         page.reload()
         tap("[data-meet=join]")
+        if skip:
+            page.wait_for_selector("#skipGift")
+            assert page.locator("#rev").is_disabled()
+            tap("#skipGift")
         page.wait_for_selector("#rev:enabled")
 
     page.goto(home)
@@ -49,13 +53,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     before=save()
     invite()
     assert page.locator(".sponsorGift").is_visible()
-    after=save()
-    assert after["cash"] == before["cash"] and after["parts"] == before["parts"]
-    added = [(key,v) for key,row in after["owned"].items() for v in row if v not in before["owned"][key]]
-    assert len(added)==1, added
-    key,index = added[0]
-    assert after["owned"] == after["builds"]["mustang"]["owned"]
-    assert after["invite"] is None and after["meets"]==1
+    assert save()["owned"]==before["owned"]
     assert int(page.locator(".sponsorGift span").inner_text().split(" ")[0][1:].replace(",",""))>1000
     # Independent engines change score and RPM without throttle input.
     page.wait_for_function("""() => {
@@ -66,6 +64,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert page.locator(".hypeRail[aria-valuenow]").count()==3
     assert page.locator("#points").inner_text()=="0 pts"
     tap("#viewGift")
+    after=save()
+    assert after["cash"] == before["cash"] and after["parts"] == before["parts"]
+    added = [(key,v) for key,row in after["owned"].items() for v in row if v not in before["owned"][key]]
+    assert len(added)==1, added
+    key,index = added[0]
+    assert after["owned"] == after["builds"]["mustang"]["owned"]
+    assert after["invite"] is None and after["meets"]==1
     assert page.locator(".fitActions .buy").inner_text()=="Fit free"
     tap(f'[data-buy="{key}:{index}"]')
     assert save()["cash"] == before["cash"] and save()["parts"][key]==index
@@ -80,12 +85,48 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap("#leave")
     saved=save()
     assert saved["meets"]==2 and saved["owned"]==after["owned"]
-    page.unroute("**/meet.js?dd=17", fixture)
-    page.goto(home+"dist/meet/?car=escort&sponsor=17")
+    draw,risk=.2,.099
+    invite(True)
+    assert page.locator(".sponsorGift.stolen").is_visible()
+    assert not page.locator("#viewGift").is_visible()
+    tap("#leave")
+    assert save()["owned"]==saved["owned"] and save()["cash"]==saved["cash"]
+    # Safe gift but a shutdown. Existing parts and balance must be isolated.
+    risk=.1
+    invite(True)
+    assert page.locator("#viewGift").is_visible()
+    page.keyboard.down("Space")
+    page.wait_for_selector("#call.policeWarning")
+    page.keyboard.up("Space")
+    assert not page.locator(".policeWarning").count()
+    assert int(page.locator("#tips").inner_text()[2:])>0
+    page.keyboard.down("Space")
+    page.wait_for_selector(".busted")
+    page.keyboard.up("Space")
+    assert save()["cash"]==saved["cash"]-250
+    assert not page.locator("#viewGift").is_visible()
+    for k in ("parts","owned","meetWins","meetBest","meetBoost"):
+        assert save()[k]==saved[k], k
+    tap("#leave")
+    page.reload()
+    page.wait_for_selector("#carview canvas")
+    assert save()["cash"]==saved["cash"]-250 and save()["invite"] is None
+    # Reduced motion skips the scene, but keeps the same random outcome.
+    page.emulate_media(reduced_motion="reduce")
+    risk=.01
+    invite()
+    assert page.locator(".sponsorGift.stolen").is_visible()
+    tap("#leave")
+    saved=save()
+    page.emulate_media(reduced_motion="no-preference")
+    page.unroute("**/meet.js?dd=18", fixture)
+    page.goto(home+"dist/meet/?car=escort&sponsor=18")
     tap("[data-meet=join]")
+    page.wait_for_selector(".handover[data-shot=part]")
+    page.wait_for_selector(".handover[data-shot=received]")
     page.wait_for_selector(".sponsorGift")
     tap("#viewGift")
     tap(".fitActions .buy")
     assert save()==saved and not errors, errors
     browser.close()
-    print(engine,"rare gift, rev battle, fit, reload, no prize and demo isolation passed")
+    print(engine,"rare gift, rev battle, fit, reload, no prize, theft, shutdown, fine, reduced motion and demo isolation passed")

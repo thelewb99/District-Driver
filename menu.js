@@ -1,5 +1,5 @@
 import { systems, systemFor } from "./exhaust.js";
-import { listenButton, stopListening } from "./listen.js";
+import { listenControls, stopListening } from "./listen.js";
 // Both game entries share touch controls and may load them offline.
 // The image viewer, the editor and the parts receipt resize independently.
 const d = {
@@ -103,7 +103,12 @@ export function polish({
   projected,
   stockPaint,
 }) {
-  const listening = stopListening();
+  const audioShop = tab === "garage" && sub === "performance" &&
+    (selected === "system" || selected === "manifold");
+  // A purchase or cancelling a preview finishes playback. A/B and other
+  // choices keep the same audio session while the visual shop is rebuilt.
+  const audition = prev?.dataset.audition === "1";
+  if (!audioShop || expanded || (!preview && !audition)) stopListening();
   const top = $("#app>.top");
   if (tab !== "race")
     top.insertAdjacentHTML(
@@ -383,12 +388,21 @@ export function polish({
       }
     }
   }
-  if (
-    sub === "performance" &&
-    (selected === "system" || selected === "manifold")
-  ) {
+  if (audioShop && !expanded) {
+    // Pass the original click through render() using the outgoing list.
+    // Merely opening the shop or returning to it never starts an engine.
+    const auditionOnTap = (button) => {
+      button.dataset.trymix = "";
+      button.addEventListener("click", () => { list.dataset.audition = "1"; });
+    };
+    list.querySelectorAll(".choice").forEach(auditionOnTap);
+    stage.querySelectorAll("[data-cycle]").forEach(auditionOnTap);
     const mods = { ...activeMods };
-    if (preview?.type === "part" && !compare) mods[selected] = preview.value;
+    const candidate = preview?.type === "part" && !compare;
+    if (candidate) {
+      mods[selected] = preview.value;
+      if (selected === "system") delete mods.legacyPipe;
+    }
     const part = systemFor(S.carId, mods.system);
     const box = document.createElement("div");
     box.className = "ex-strip";
@@ -402,8 +416,11 @@ export function polish({
     }
     const desc = document.createElement("div");
     const title = document.createElement("b");
-    title.textContent =
-      selected === "system" ? part.note : "Headers & manifold";
+    const source = document.createElement("span");
+    source.className = "ex-source";
+    source.textContent = candidate ? "Preview" : "Fitted";
+    source.setAttribute("role", "status");
+    title.append(source, selected === "system" ? part.note : "Headers & manifold");
     const detail = document.createElement("small");
     if (selected === "system" && part.source) {
       const source = document.createElement("a");
@@ -421,14 +438,9 @@ export function polish({
           : "Simulated sound",
     );
     desc.append(title, detail);
-    const listen = listenButton(mods, S.carId);
-    box.append(desc, listen);
+    desc.className = "ex-desc";
+    box.append(desc, listenControls({ mods, id: S.carId, key: selected, audition }));
     shop.append(box);
-    // Changing the preview while listening restarts the identical sweep from
-    // the same tap. Comparing, fitting or leaving the shop always stops it.
-    if (listening?.id === S.carId && !compare && preview?.type === "part" &&
-        preview.key === selected && listening[selected] !== preview.value)
-      listen.click();
   }
   if (action) {
     footer.remove();
@@ -444,6 +456,14 @@ export function polish({
       "beforebegin",
       `<button data-compare class="compareBtn" aria-label="${compare ? "Show preview" : "Compare with fitted car"}" aria-pressed="${compare}">${compare ? "After" : "Before"}</button>`,
     );
+    if (audioShop && !expanded) {
+      const ab = action.querySelector("[data-compare]");
+      ab.classList.add("ex-compare");
+      ab.textContent = compare ? "Preview" : "Fitted";
+      ab.setAttribute("aria-label", compare ? "Compare with preview" : "Compare with fitted exhaust");
+      ab.dataset.trymix = "";
+      ab.addEventListener("click", () => { list.dataset.audition = "1"; });
+    }
   }
   shop.append(list, action || footer);
   if (

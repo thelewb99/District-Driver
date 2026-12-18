@@ -1294,3 +1294,112 @@ body[data-screen="garage"] #app:has(.tabs) {
   #app .expanded .views [data-light] { grid-area: 1 / 4 / span 2; }
   #app .expanded .views:has([data-inspect]) [data-light] { grid-row: 1; }
 }
+
+/* One-handed exhaust audition. Keep the listening controls outside the
+   scrolling parts list so every choice can be heard at the same RPM. */
+#app .shop .ex-strip {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 2px;
+  padding: 3px 7px 5px;
+}
+#app .ex-strip .ex-desc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+#app .ex-strip .ex-desc b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+#app .ex-desc .ex-source {
+  display: inline-block;
+  margin-right: 8px;
+  color: #ff8794;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+  font-size: 10px;
+  font-weight: 750;
+}
+#app .ex-strip .ex-desc small {white-space:nowrap;}
+#app .ex-strip .ex-desc small:has(a) {font-size:0}
+#app .ex-strip .ex-desc small a {font-size:11px;}
+#app .ex-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #d9cbd1;
+  font-size: 13px;
+}
+#app .ex-controls button[data-listen] {
+  flex: 1;
+  min-width: 42px;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 2px;
+  background: #322830;
+  border: 1px solid #59424b;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f6ecf2;
+}
+#app .ex-controls button[data-listen][aria-pressed="true"] {
+  background: #591c29;
+  border-color: #ff6175;
+  color: white;
+}
+#app .ex-controls button[hidden] { display:none; }
+#app .fitActions .ex-compare {
+  padding: 3px 6px;
+  background: #3f2834;
+  border: 1px solid #744451;
+}
+#app .fitActions .ex-compare::before {
+  display: block;
+  color: #ffadb6;
+  content: "COMPARE";
+  font-size: 9px;
+  letter-spacing: .04em;
+  line-height: 1.4;
+}
+#app .ex-controls .ex-listen { width: 96px; padding: 4px 2px; white-space:nowrap; }
+@media (max-width:355px), (max-height:615px) {
+  #app .shop .ex-strip { padding: 2px 4px;gap:0; }
+  #app .ex-controls { gap: 3px; }
+  #app .ex-strip .ex-desc small a { padding-block:2px; }
+  #app .ex-controls .ex-listen { width: 86px; font-size: 12px; }
+}
+
+@media (orientation: portrait) {
+  #app .garage:has(.ex-strip):not(.expanded) #carview {
+    max-height: max(94px, calc(100dvh - 560px));
+  }
+}
+/* Retain scroll access to all rows on compact phones in landscape or
+   when Safari's toolbars leave less than a full row below the controls. */
+#app .shop:has(.ex-strip) {overflow-y:auto}
+#app .shop:has(.ex-strip) > * {flex-shrink:0}
+#app .shop .ex-strip + .shopList {min-height:58px}
+/* When the phone is on its side, use both columns for the exhaust bay.
+   The car and sound controls sit together, leaving the fitting action on screen. */
+@media (orientation:landscape) and (max-height:370px) and (min-width:568px) {
+  #app .garage:has(.ex-strip):not(.expanded) {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  #app .garage:has(.ex-strip) .visual { margin-bottom: 72px; }
+  #app .garage .shop:has(.ex-strip) { position: static; overflow: visible; }
+  #app .garage .shop .ex-strip {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: calc(50% - 2px);
+    border-radius: 10px;
+  }
+  #app .ex-controls {gap: 2px;}
+  #app .ex-controls button[data-listen] {min-width: 38px; font-size: 11px;}
+}

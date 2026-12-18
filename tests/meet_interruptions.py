@@ -63,6 +63,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert page.locator("#tailcam").get_attribute("aria-pressed")=="true"
     page.keyboard.down("Space")
     page.wait_for_selector("#rpm.redline")
+    # Lift before the noise limit. Repeated blips still earn full tips.
+    for _ in range(4):
+        page.wait_for_function("document.querySelector('.policeWarning') || document.querySelector('#tips').textContent==='+£30'")
+        if page.locator('#tips').inner_text()=='+£30':
+            break
+        page.keyboard.up("Space")
+        page.wait_for_timeout(215)
+        page.keyboard.down("Space")
     page.wait_for_function("document.querySelector('#tips').textContent==='+£30'")
     photograph("c2-exhaust")
     assert throttle.get_attribute("aria-pressed")=="true"
