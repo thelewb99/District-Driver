@@ -1,3 +1,11 @@
+# Revline 21
+
+[Try a launch with test credit](https://district-driver.onrender.com/meet/?car=mustang&review=21) · [Engine references](https://district-driver.onrender.com/recordings.html) · [Career](https://district-driver.onrender.com/?career=21)
+
+- Watch the paired lights on the track and press **Launch** when the bottom pairs light up. A reaction within 150 ms adds up to 5% drive force for the first second. The clean launch window lasts 400 ms.
+- Each car builds and holds revs at its own RPM. The engine note and tachometer ease into gear together. A race ECU or upgraded launch control gives the hold a sharper cut.
+- Superchargers whine with engine speed. Larger turbos whistle more under boost. Panel filters and cold air intakes change the rush of air on each shift.
+
 # Revline 20
 
 [Compare exhausts](https://district-driver.onrender.com/meet/?car=mustang&sound=20) · [Engine recordings](https://district-driver.onrender.com/recordings.html) · [Career](https://district-driver.onrender.com/?career=20)

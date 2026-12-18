@@ -5,6 +5,7 @@ import json
 
 root = Path(__file__).resolve().parents[1]
 data = json.loads((root / 'tools/engine-sources.json').read_text())
+references = json.loads((root / 'tools/launch-references.json').read_text())
 licences = {
     'CC0': 'https://creativecommons.org/publicdomain/zero/1.0/',
     'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/',
@@ -31,6 +32,12 @@ def card(car):
         _, title, credit, url, licence = data['recordings'][source]
         lines.append(f'<li><a href="{escape(url)}">{escape(title)}</a><br>'
                      f'{escape(credit)} · <a href="{licences[licence]}">{licence}</a></li>')
+    if car in references:
+        ref = references[car]
+        links = f'<a href="{escape(ref["video"])}">{escape(ref["caption"])}</a>'
+        if 'technical' in ref:
+            links += f' · <a href="{escape(ref["technical"])}">Technical reference</a>'
+        lines.append(f'<li>Launch target in game · {ref["rpm"]:,} RPM<br>{links}</li>')
     return (f'<details id="{car}"><summary><strong>{escape(name)}</strong>'
             f'<span>{escape(note)}</span></summary><ul>{"".join(lines)}</ul></details>')
 
@@ -65,11 +72,12 @@ li a:first-child{color:#eef1fb}
 <main><h1>Engine recordings</h1>
 <p>Each car blends three recordings as the revs rise. Some use a related engine or another generation of the car. Tap a model to see the original clips and licences.</p>
 <p>The exhaust shop changes the sound of these recordings. It simulates each system’s resonance, rasp and muffling. Some source cars already had modified exhausts.</p>
+<p>Each current car and engine swap also has a launch reference. The videos are for comparison only. Launch targets are game settings and can change with tuning.</p>
 """
 for heading, keys in groups.items():
     page += f'<h2>{heading}</h2>\n' + '\n'.join(card(key) for key in keys.split()) + '\n'
 page += """<h2>About the audio</h2>
-<p>Revline trimmed, filtered, pitch-aligned, looped and compressed the recordings. Playback speed follows the simulated engine. Additional effects include the starter, turbo, ignition cuts and exhaust pops.</p>
+<p>Revline trimmed, filtered, pitch-aligned, looped and compressed the recordings. Playback speed follows the simulated engine. Additional effects include the starter, turbo whistle, supercharger whine, intake rush, ignition cuts and exhaust pops.</p>
 <p>The adapted BMW M3 GT2 recording by Edvvc is available separately in the
 <a href="./audio/goodwood.js">Goodwood audio bank</a> under
 <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.

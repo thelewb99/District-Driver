@@ -1,3 +1,4 @@
+import { stagingFor } from "./staging.js";
 import { recordedMotor } from "./recorded.js";
 import { installScore, updateMusic, spectators, siren, takeFocus } from "./soundtrack.js";
 import { systemFor } from "./exhaust.js";
@@ -291,7 +292,11 @@ export function engineSpec({
     rise: rise / (1 + 0.27 * tune + 0.025 * (mods.intake || 0)),
     sound: system.sound,
     tone: tone * system.pitch * (1 + 0.08 * manifold),
-    turbine: turbo && mods.system === 4 ? 1.44 : 1,
+    staging: stagingFor(donor ? swap : id, mods, turbo),
+    turbine: turbo && system.name === "Turbo-back" ? 1.44 : 1,
+    turboSize: turbo ? clamp(Math.max(stage, fuel >= 4 ? (fuel - 2)/4 : 0,
+        mods.compressor === 1 ? .45 : 0, donor ? .35 : 0)) : 0,
+    airflow: clamp(Math.max((mods.intake || 0)/2, fuel >= 4 && !blower ? .62 : fuel === 1 ? .22 : 0)),
     turbo,
     blower,
     pipe,
@@ -555,18 +560,29 @@ const safetyCurve = Float32Array.from({ length: 2049 }, (_, i) => {
 // Run the soft cut on the audio clock, so a slow display frame never
 // stretches a skipped ignition or changes the pulse cadence.
 function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake, motor) {
+  const {style,wander} = spec.staging;
+  const manual=style==="hold", hard=style==="cut";
   const rate = 8000, firing = rpm * cylinders / 120;
   const cadence = 5.6 + 1.2 / spec.rise + .9 * (rpm / spec.limit)
     + .54 * Number(spec.turbo) - .17 * spec.litres;
   const group = Math.max(5, Math.round(firing / cadence));
-  const cycles = 13, length = Math.round(cycles * rate * group / firing);
+  const cycles = 19, length = hard ? Math.round(cycles * rate * group / firing) : rate*3;
   const src = ctx.createBufferSource();
   const shape = ctx.createBuffer(1, length, rate);
   const envelope = shape.getChannelData(0);
+  // Throttle corrections rather than ignition cuts on a driver-held
+  // launch. Integral periods keep the modulation continuous across the loop.
+  if (!hard) {
+    for (let i=0; i<length; i++) {
+      const phase=i*2*Math.PI/length;
+      envelope[i] = .55*Math.sin(phase*(manual ? 4 : 9)) +
+        .29*Math.sin(phase*(manual ? 7 : 14)) + .16*Math.sin(phase*17);
+    }
+  }
   let start = 0;
   // Vary the number of missed cylinders, with a softer recovery on
   // heavy flywheels. The intake keeps turning while the exhaust cuts.
-  for (let j = 0; j < cycles; j++) {
+  for (let j = 0; hard && j < cycles; j++) {
     const extra = Math.round(Math.sin(j * 2.4) * roughness);
     const end = j === cycles - 1 ? length
       : Math.round((j + 1) * length / cycles + extra * rate / firing);
@@ -582,14 +598,17 @@ function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake,
   src.buffer = shape;
   src.loop = true;
   const gate = ctx.createGain(), inertia = ctx.createBiquadFilter(), sag = ctx.createGain();
-  gate.gain.value = -(.49 + .13 * spec.pipe + .11 * spec.tune + (spec.antiLag ? .1 : 0));
+  const depth = hard ? .41 + .12*spec.pipe + .09*spec.tune + (spec.antiLag ? .1 : 0)
+    : (manual ? .088 : .044)*wander;
+  gate.gain.value = 0;
+  gate.gain.setTargetAtTime(-depth, ctx.currentTime, .025);
   src.connect(gate);
   gate.connect(feed.gain);
   inertia.type = "lowpass";
   inertia.frequency.value = 14 / spec.rise;
   inertia.Q.value = -3;
   // Apply the same droop in cents to all three recorded speed ranges.
-  const droop=.028+.008*roughness;
+  const droop = hard ? .028+.008*roughness : (manual ? .017 : .008)*wander/depth;
   sag.gain.value = motor ? 1731* droop : droop*rpm/3000;
   gate.connect(inertia);
   inertia.connect(sag);
@@ -894,6 +913,10 @@ export function createVoice(
   const rotor = spec.blower && ctx.createOscillator();
   const whine = rotor && ctx.createGain();
   if (rotor) {
+    // Belt-driven rotors and their meshing gears track crank speed.
+    // Keep the fundamental dominant, with a lighter upper pair.
+    rotor.setPeriodicWave(ctx.createPeriodicWave(
+      new Float32Array(4), new Float32Array([0,1,.23,.082])));
     rotor.frequency.value = spec.idle * 0.29;
     whine.gain.value = 0;
     rotor.connect(whine);
@@ -953,6 +976,16 @@ export function createVoice(
   function ignition(at, energy) {
     if (energy > 0.38 && spec.overrun > 0.54)
       flash(at - ctx.currentTime, energy);
+  }
+  // A filtered airbox transient, independent of ECU crackles and the
+  // turbo bypass valve. Naturally aspirated engines also inhale on shifts.
+  function shiftAir(t, rev, down) {
+    if (!spec.airflow || spec.electric) return;
+    const size = spec.airflow, airSpeed = .38+.62*rev;
+    const gain = (.19+.56*size)*airSpeed*(down ? .76 : 1);
+    const centre = (1220 + resonance*.85 + 1360*rev)*(1-.17*size);
+    shot(breath,t+.007,gain,centre,1.42,.98-.23*size);
+    shot(breath,t+.042,gain*.4,centre*1.74,.94,1.45);
   }
   let lastBurst = -1;
   function lift(rev, releaseSpeed=1, shift=false) {
@@ -1079,9 +1112,11 @@ export function createVoice(
         clutchOut = true;
         shot(pop, t + 0.004, 0.44 * sound.attack, 115 + spec.tone * 0.49, 2.7, 0.7, effects);
         shot(pop, t + 0.018, 0.11, 820, 1.2, 1.48, effects);
+        shiftAir(t, previousRev, false);
         if (!spec.electric) lift(previousRev, .91, true);
       } else if (!silent && !spec.electric && telemetry.gear>0 && gear>telemetry.gear) {
         // The throttle blip and driveline lash are distinct from an upshift.
+        shiftAir(t, rev, true);
         tipIn=t;
         shot(breath,t,.12*sound.attack,920+rev*940,1.1,1.63);
         shot(pop,t+.023,.24,160+spec.tone,2.4,.67,effects);
@@ -1160,8 +1195,10 @@ export function createVoice(
     const limiting = track && !spec.electric && (cut || (staged && rev>.88 && pedal>.8));
     const phase = limiting ? ((t - cutStart) * (5 + spec.limit / 2200)) % 1 : 0;
     const firingCut = (cut || limiting) && phase < (spec.antiLag ? 0.32 : staged ? .41 : .48);
-    const throttle = limiting && !firingCut ? 0.92
-      : holding ? .72 + .08 * Number(spec.antiLag) : pedal;
+    const throttle = limiting && !firingCut ? 0.92 : holding
+      ? spec.staging.style === "cut" ? .72 + .08 * Number(spec.antiLag)
+        : spec.staging.style === "soft" ? .53 : .44 + .15*rev
+      : pedal;
     const load = firingCut || clutchOut ? 0.13 : 0.23 + 0.77 * throttle;
     const attack = sound.attack * throttle * Math.exp(-(t - tipIn) / (0.053 * spec.rise));
     const coast = (1 - throttle) * rev * Math.exp(-(t - release) / 0.27);
@@ -1263,13 +1300,16 @@ export function createVoice(
         0.024,
       );
     target(airFilter.frequency, 450 + rev * 2100);
-    target(air.gain,(.013+rev*.103)*(1+spec.intake*.5)*load*(1+.18*braking));
+    target(air.gain,(.013+rev*.103)*(1+spec.airflow*.84)*load*(1+.18*braking));
     if (rotor) {
       target(rotor.frequency, speed * 0.29, 0.013);
-      target(whine.gain, load * rev * .073*(1+variation), .029);
+      target(whine.gain, (.18 + .82*load)*rev * (.111+.026*spec.airflow)
+        * (1+variation), .028);
     }
     if (spool) {
-      pressure = telemetry.boost == null ? rev * rev : clamp(telemetry.boost);
+      // Free revs build less boost than a loaded pull. A larger wheel
+      // spools more slowly and whistles lower, retaining speed on a lift.
+      pressure = telemetry.boost == null ? rev*rev : clamp(telemetry.boost);
       const charge =
         Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, load) * pressure *
         (holding ? 1.13 + .21 * Number(spec.antiLag) : 1);
@@ -1279,14 +1319,15 @@ export function createVoice(
         spec.antiLag ? 0.052 : 0.106,
       );
       const drive = charge * spec.turbine * spec.boost;
-      const lag = spec.antiLag ? 0.071 : 0.055 + 0.028 * spec.litres;
+      const lag = (spec.antiLag ? .071 : .055 + .028*spec.litres) + .065*spec.turboSize;
       target(spool.gain, drive * (.285+.122*spec.pipe), 0.08);
       target(
         turbine.frequency,
-        810 + Math.sqrt(charge) * (1180 + resonance),
+        810 + Math.sqrt(charge) * (1180 + resonance) * (1-.22*spec.turboSize),
         lag,
       );
-      target(whistle.gain, drive * (.012+.012*spec.pipe)*(1+variation), lag);
+      target(whistle.gain, drive * (.021+.012*spec.pipe+.042*spec.turboSize+.008*spec.airflow)
+        * (1+variation), lag);
     }
     if (
       !silent &&

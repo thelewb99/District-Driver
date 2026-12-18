@@ -10,6 +10,7 @@ import gt2 from '../audio/goodwood.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const {recordings, engines: manifest, shared, sha256} = JSON.parse(read('tools/engine-sources.json'));
+const refs = JSON.parse(read('tools/launch-references.json'));
 const credits = read('recordings.html');
 const banks = {...engines, m3:gt2};
 const live = Object.keys(chassis).filter(id => !retired.has(id));
@@ -21,6 +22,10 @@ const used = new Set();
 const clips = new Set();
 for(const id of ids) {
   const spec = engineSpec(Object.hasOwn(chassis,id) ? {id} : {id:'mini',swap:id});
+  if (!retired.has(id)) {
+    assert.equal(refs[id].rpm, spec.staging.rpm, id);
+    assert(credits.includes(refs[id].video), id);
+  }
   assert.equal(spec.voiceId,id);
   assert.equal(recordingFor(spec.voiceId),shared[id]??id);
   assert(credits.includes('id="'+id+'"'),id);

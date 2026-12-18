@@ -86,7 +86,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
             const button=document.querySelector('#tap')
             if(!button)return
             const needle=document.querySelector('#needle'),green=document.querySelector('#greenZone')
-            if(button.textContent==='LAUNCH!')button.click()
+            if(button.textContent==='LAUNCH' && document.querySelector('#track .launchLights[data-light=green]'))button.click()
             if(button.textContent==='SHIFT!' && parseFloat(needle.style.left)>parseFloat(green.style.left))
                 button.click()
             requestAnimationFrame(shift)

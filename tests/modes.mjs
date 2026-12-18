@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { simulation, forecast } from "../modes.js";
 import { stats } from "../engineering.js";
-import { drivetrain, launchControl, launchFine } from "../physics.js";
+import { drivetrain, launchControl, launchFine, launchGrade, launchFactor } from "../physics.js";
 import { eventsFor } from "../world.js";
 const parts = {},
   S = { carId: "celica", parts },
@@ -146,6 +146,16 @@ function launchAt(delay) {
   for(let i=0;i<50;i++) tick(.01);
   return r;
 }
+assert.equal(launchGrade(.15), "Perfect");
+assert.equal(launchGrade(.151), "Good");
+assert.equal(launchGrade(.4), "Good");
+assert.equal(launchGrade(.401), "Late");
+assert.equal(launchFactor(true,0),1.05);
+assert.equal(launchFactor(false,0),1);
+assert.equal(launchFactor(true,1),1);
+const boosted=launchAt(.15), clean=launchAt(.16);
+assert(boosted.d.perfectStart && !clean.d.perfectStart && !clean.d.late);
+assert(boosted.d.v > clean.d.v*1.03 && boosted.d.v < clean.d.v*1.1);
 const fast=launchAt(.22), slow=launchAt(.52), unattended=launchAt(3);
 assert(fast.d.v > slow.d.v * 1.15);
 assert(!fast.d.late && slow.d.late && unattended.d.late);

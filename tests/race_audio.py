@@ -72,7 +72,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     signal("ladder grid")
     # The rival can move while the player is still at the lights.
     # Start on green and sample only once both engines are under load.
-    page.wait_for_function("document.querySelector('#launchUI')?.dataset.light==='green'")
+    page.wait_for_function("document.querySelector('#track .launchLights')?.dataset.light==='green'")
     tap('#tap')
     page.wait_for_function("""() => ['#speed','#aispeed'].every(
         id => Number(document.querySelector(id).textContent) > 8)""")
@@ -86,7 +86,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap('[data-world-start]')
     tap('[data-md=start]:enabled')
     signal("career grid")
-    page.wait_for_function("document.querySelector('[data-md=drive]')?.textContent === 'LAUNCH'")
+    page.wait_for_function("document.querySelector('.md-scene .launchLights')?.dataset.light==='green'")
     tap('[data-md=drive]')
     # Use the event clock. The opening rival waits 1.7 s after green.
     page.wait_for_function("parseFloat(document.querySelector('[data-read=time]').textContent) > 2.1")

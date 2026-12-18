@@ -1,3 +1,4 @@
+import { stagedRPM, takeUp } from "./staging.js";
 // Original longitudinal game calibrations, not manufacturer test figures.
 // kg, drive, front mass fraction, CdA, rolling radius, final drive, ratios,
 // relative torque at 0/20/40/60/80/100% of the limiter.
@@ -220,8 +221,21 @@ export const chassis = {
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const launchControl = Object.freeze({
-  yellow: 1.3, amber: 1.1, green: .4, timeout: 2, fine: 50,
+  red: 1.3, amber: 1.1, green: .4, perfect: .15, timeout: 2, fine: 50,
+  bonus: .05, duration: 1,
 });
+// Time starts at the first displayed release frame. Do not round the
+// reaction for judging. Both simulations use the same boundary rules.
+export function launchGrade(seconds) {
+  if (seconds <= launchControl.perfect + 1e-8) return "Perfect";
+  if (seconds <= launchControl.green + 1e-8) return "Good";
+  return seconds >= launchControl.timeout ? "Auto" : "Late";
+}
+export function launchFactor(perfect, seconds) {
+  if (!perfect || seconds >= launchControl.duration) return 1;
+  // A brief traction advantage. Taper over the final quarter second.
+  return 1 + launchControl.bonus * Math.min(1, (launchControl.duration - seconds) * 4);
+}
 export function launchFine(balance) {
   return Math.min(launchControl.fine, Math.max(0, balance));
 }
@@ -324,16 +338,16 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
     progress: 0,
     shaftRPM: 0,
     launchCharge: 0,
+    perfectStart: false,
   };
 }
 export function stage(d, bars) {
   d.launchCharge = bars / 4;
-  d.rpm = Math.round(
-    d.spec.idle + (d.spec.limit - d.spec.idle) * d.launchCharge * 0.45,
-  );
+  d.rpm = stagedRPM(d.spec,d.launchCharge);
+  if (bars || !d.stagedRPM) d.stagedRPM = d.rpm;
   d.throttle = 0.16 + 0.5 * d.launchCharge;
   d.temp = 23 + bars * 5;
-  d.boost = d.spec.turbo ? d.launchCharge * 0.45 : 0;
+  d.boost = d.launchCharge * d.spec.staging.boost;
   d.pressure = d.boost * d.peakBar;
 }
 export function shift(d, grade) {
@@ -451,7 +465,7 @@ export function advance(d, dt = step) {
     drive,
     limit * (1 - (0.22 - 0.15 * d.launchCharge) * d.spin),
   );
-  d.accel = (force - resistance) / (d.mass * 1.04);
+  d.accel = (force * launchFactor(d.perfectStart, d.clock) - resistance) / (d.mass * 1.04);
   d.speed = Math.max(0, v + d.accel * dt);
   d.distance = x + (v + d.speed) * 0.5 * dt;
   timing(d, v, x, dt);
@@ -504,7 +518,7 @@ export function rivalBuild(tier, id, stockHp) {
 export function stripTelemetry(d, coast = 0) {
   const rolling = Math.exp(-0.14 * coast);
   return {
-    rpm: Math.max(d.spec.idle, d.rpm * rolling),
+    rpm: Math.max(d.spec.idle, takeUp(d.spec,d.stagedRPM,d.rpm,d.clock) * rolling),
     throttle: coast ? 0 : d.throttle,
     cut: !coast && d.cut,
     gear: d.gear,

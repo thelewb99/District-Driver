@@ -79,6 +79,39 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
               if (bottom > innerHeight+1 || host.scrollWidth > host.clientWidth+1)
                 issues.push([mode,phase,bottom,innerHeight]);
             }
+            if (!document.querySelector('[data-md=drive]')) continue;
+            const scene=document.querySelector('.md-scene');
+            const tree=scene.querySelector('.launchLights');
+            const bounds=scene.getBoundingClientRect();
+            const pedal=document.querySelector('[data-md=drive]');
+            const start=pedal.getBoundingClientRect();
+            if (!tree || document.querySelector('.md-panel .launchLights')) {
+              issues.push([mode,'missing or duplicate tree']);
+              continue;
+            }
+            for (const signal of ['red','amber','green']) {
+              for (let i=0; i<55 && tree.dataset.light!==signal; i++) advance(1);
+              if (tree.dataset.light!==signal) {
+                issues.push([mode,'expected',signal,'got',tree.dataset.light]);
+                break;
+              }
+              const rows=tree.querySelectorAll('[data-lamp='+signal+']');
+              if (rows.length!==2) issues.push([mode,'lamp pairs',signal,rows.length]);
+              for (const row of rows) {
+                if (getComputedStyle(row.querySelector('.lit')).opacity!=='1')
+                  issues.push([mode,'inactive lamp',signal]);
+                const b=row.getBoundingClientRect();
+                if (!b.width || !b.height || b.left<bounds.left-1 || b.right>bounds.right+1 ||
+                    b.top<bounds.top-1 || b.bottom>bounds.bottom+1)
+                  issues.push([mode,'clipped lamp',signal,b.toJSON()]);
+              }
+              const box=pedal.getBoundingClientRect();
+              if (pedal.innerText!=='LAUNCH' || Math.abs(box.top-start.top)>1 || Math.abs(box.left-start.left)>1)
+                issues.push([mode,'pedal changed',signal,pedal.innerText,box.top,start.top]);
+              const cue=document.querySelector('[data-read=prompt]').innerText;
+              if (/\\b(red|yellow|amber|green|go)\\b/i.test(cue))
+                issues.push([mode,'written start cue',cue]);
+            }
           }
         return issues;
         }""")

@@ -1,4 +1,4 @@
-"""Check the actual two-step sound at the strip and after the clutch engages."""
+"""Compare driver-held or regulated stock launches with a race ECU two-step."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -102,7 +102,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     browser.close()
     server.shutdown()
     assert len({p[3] for p in profiles}) >= 5
+    stock = {p[0]:p[2] for p in profiles if not p[1]}
     for profile in profiles:
-        _, _, cut, _, running, gain, level = profile
-        assert cut > .075 and cut > running*2 and gain > .3 and level > .001, profile
+        car, modified, cut, _, running, gain, level = profile
+        assert gain > .3 and level > .001, profile
+        if modified:
+            # Only the race map should produce pronounced repeating cuts.
+            assert cut > .15 and cut > running*2 and cut > stock[car]+.075, profile
+        else:
+            assert cut < .13, profile
     print(engine, len(profiles), "staging, limiter and launch renders passed")

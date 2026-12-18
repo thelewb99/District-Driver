@@ -1,5 +1,7 @@
+import { stagedRPM, takeUp } from "./staging.js";
 import { engineSpec, raceAudio } from "./engine.js";
-import { launchControl, launchFine } from "./physics.js";
+import { startingTree, showTree } from "./start.js";
+import { launchControl, launchFine, launchGrade, launchFactor } from "./physics.js";
 import { incident } from "./engineering.js";
 
 // Career race simulation. Distances in metres, speed m/s internally, clock seconds.
@@ -44,9 +46,9 @@ const corners = (e) => ["hill", "time"].includes(e.mode);
 const manualStart = e => !circuit(e) && !corners(e) && e.mode !== "drift";
 function startLight(r) {
   if (r.falseStart) return "false";
-  if (r.phase === "lights") return r.wait > launchControl.amber ? "yellow" : "amber";
+  if (r.phase === "lights") return r.wait > launchControl.amber ? "red" : "amber";
   if (r.phase === "run" && r.reaction === null)
-    return r.elapsed <= launchControl.green ? "green" : "late";
+    return r.elapsed <= launchControl.green + 1e-8 ? "green" : "late";
   return "";
 }
 const distance = (e) => (e.mode === "mile" ? 1609.344 : e.distance || 402.336);
@@ -131,6 +133,7 @@ function car(s, e) {
     heat: 84,
     oil: 88,
     scale: 1,
+    perfectStart: false,
     nos: s.nitrous || 0,
     spraying: false,
     used: false,
@@ -207,7 +210,7 @@ function straight(d, dt) {
   d.tyre += dt * (12 * d.spin + 0.02 * v - 0.04 * (d.tyre - s.ambient));
   const resistance = 0.612 * s.aero * v * v + 0.012 * s.weight * 9.81;
   d.a =
-    (Math.min(force, limit * (1 - 0.15 * d.spin)) - resistance) /
+    (Math.min(force, limit * (1 - 0.15 * d.spin)) * launchFactor(d.perfectStart, d.t) - resistance) /
     (1.04 * s.weight);
   d.v = clamp(v + d.a * dt, 0, s.topSpeed / MPH);
   d.x = x + 0.5 * (v + d.v) * dt;
@@ -345,6 +348,7 @@ export function simulation(stats, e, rng = Math.random) {
     len,
     laps,
     phase: "grid",
+    motor: engineSpec({id:s.id || "350z",mods:s.mods}),
     clock: 0,
     elapsed: 0,
     style: 1,
@@ -402,7 +406,7 @@ export function simulation(stats, e, rng = Math.random) {
     ];
     if (!circuit(e) && !corners(e) && m !== "drift") {
       details.push(
-        ["Reaction", r.falseStart ? "Red light" : seconds(r.reaction || 0)],
+        ["Reaction", seconds(r.reaction || 0) + (d.perfectStart ? " · +5%" : "")],
         ["Perfect shifts", r.perfect + "/" + r.shifts],
       );
       for (const [i, [t, v]] of d.trap.entries())
@@ -492,7 +496,7 @@ export function simulation(stats, e, rng = Math.random) {
         !corners(e) &&
         m !== "drift" &&
         r.reaction !== null &&
-        r.reaction <= launchControl.green &&
+        d.perfectStart &&
         !r.falseStart,
       reaction: r.reaction,
       allPerfect: r.shifts > 0 && r.perfect === r.shifts,
@@ -525,7 +529,7 @@ export function simulation(stats, e, rng = Math.random) {
         r.phase = "lights";
         r.falseStart = false;
         r.wait = manualStart(e)
-          ? launchControl.yellow + launchControl.amber + (m === "sprint" ? rng() * 1.15 : 0)
+          ? launchControl.red + launchControl.amber + (m === "sprint" ? rng() * 1.15 : 0)
           : 2.5;
       }
       return;
@@ -542,10 +546,12 @@ export function simulation(stats, e, rng = Math.random) {
       }
       if (r.reaction === null) {
         r.reaction = r.elapsed;
-        d.late = r.reaction > launchControl.green;
+        const grade = launchGrade(r.reaction);
+        d.perfectStart = grade === "Perfect";
+        d.late = grade === "Late" || grade === "Auto";
         if (d.late) r.charge = d.boost = 0;
         else d.tyre += 16 * (s.launch || 1);
-        message((d.late ? "Late launch" : "Perfect launch") + " · " + seconds(r.reaction));
+        message(grade + " launch · " + r.reaction.toFixed(3) + "s" + (d.perfectStart ? " · +5%" : ""));
       } else if (!d.shift && d.gear < s.ratios.length && d.rev >= 0.58) {
         const quality =
           d.rev >= 0.9 && d.rev < 1
@@ -971,11 +977,11 @@ export function simulation(stats, e, rng = Math.random) {
     if (r.phase === "grid" || r.decision || r.result) return;
     if (r.phase === "lights") {
       r.wait -= dt;
-      if (manualStart(e)) r.charge = clamp(r.charge + dt / .75);
+      if (manualStart(e)) r.charge = clamp(r.charge + dt / 1.4);
       d.rpm = Math.round(
         m === "roll"
           ? Math.min(1, rpmFraction(d)) * s.redline
-          : 900 + r.charge * s.redline * 0.46,
+          : stagedRPM(r.motor,r.charge),
       );
       d.boost = r.charge * 0.85;
       if (r.wait <= 0) {
@@ -1005,13 +1011,13 @@ export function simulation(stats, e, rng = Math.random) {
 }
 
 const tip = {
-  drag: "Launch on green. An early start costs £50. Shift in the blue band.",
-  pink: "Your car is on the line. Quitting counts as a loss. Launch on green and shift in the blue band.",
+  drag: "Watch the bottom lights. Launch within 0.15 s for a 5% boost. Shift in the blue band.",
+  pink: "Your car is on the line. Quitting counts as a loss. Launch on the bottom pair and shift in the blue band.",
   bracket:
     "Predict your time including reaction. Going faster breaks out. Lift with Eco boost if needed.",
   sprint:
-    "First to two wins. Wait for green. Jumping the lights costs £50 and restarts the heat.",
-  roll: "Choose a gear above 55% rpm, below the limiter. Launch on green.",
+    "First to two wins. Watch the bottom lights. Jumping the lights costs £50 and restarts the heat.",
+  roll: "Choose a gear above 55% rpm, below the limiter. Launch on the bottom pair.",
   mile: "Watch your heat. Ease off on Eco, then use full power once cool. Shift in the blue band.",
   trap: "Build speed all the way to the camera. Silver or better wins. No early starts.",
   hill: "Automatic throttle. Hold brake at the warning and release at the target speed. Take three clean bends to qualify.",
@@ -1103,8 +1109,8 @@ function opponentVoice(ctx, e) {
     powerStage: Math.round(clamp((gain - 0.55) * 2, 0, 6)),
     system: gain < 0.05 ? 0 : gain < 0.35 ? 1 : gain < 0.8 ? 3 : 4,
   };
-  const { idle, limit } = engineSpec({ id, mods });
-  return { id, mods, idle, redline: limit };
+  const motor = engineSpec({id,mods});
+  return { id, mods, motor, idle:motor.idle, redline:motor.limit };
 }
 
 function eventTelemetry(r, d, opponent) {
@@ -1118,14 +1124,14 @@ function eventTelemetry(r, d, opponent) {
   const pitting = !opponent && r.pit > 0;
   const finished = opponent && !track && ahead(d, r.e);
   const cut = !d.shift && !finished && d.rev >= 1;
-  let rpm = d.rpm, throttle = d.gas;
-  if (opponent) {
-    // The AI gearbox uses a common simulated redline. Keep the shift points
-    // and engine-speed fraction, but play the actual rival's register.
-    rpm = launch
-      ? opponent.idle + charge * (opponent.redline - opponent.idle) * 0.46
-      : opponent.redline * clamp(waiting ? rpmFraction(d) : rpm / d.s.redline);
-  }
+  const motor = opponent?.motor || r.motor;
+  let rpm = opponent
+    ? opponent.redline * clamp(waiting ? rpmFraction(d) : d.rpm/d.s.redline)
+    : d.rpm;
+  if (launch) rpm = stagedRPM(motor,charge);
+  else if (!waiting && manualStart(r.e) && r.m !== "roll")
+    rpm = takeUp(motor,stagedRPM(motor,1),rpm,d.t);
+  let throttle = d.gas;
   if (waiting) throttle = launch ? 0.12 + charge * 0.52 : 0.24;
   else if (d.late && d.t < .72) throttle *= .28 + .72 * d.t / .72;
   else if (pitting || finished || d.shift || r.brake) throttle = 0;
@@ -1135,7 +1141,7 @@ function eventTelemetry(r, d, opponent) {
     const lift = Math.max(0, Math.sin(d.x / r.len * r.laps * 6 * Math.PI));
     throttle *= (attack ? 1 : [0.6, 0.84, 1][r.style]) * (1 - 0.85 * lift);
   } else if (r.m === "drift") throttle *= 0.26 + 0.78 * d.spin;
-  const boost = waiting ? charge * 0.85
+  const boost = waiting ? charge * motor.staging.boost
     : track || corners(r.e) || r.m === "drift"
       ? throttle * clamp((rpm / d.s.redline - 0.17) * 3.4)
       : finished ? 0 : d.boost;
@@ -1188,13 +1194,12 @@ export function raceScreen(host, ctx, e) {
   host.replaceChildren(root);
   root.innerHTML = `<div class="md-stage">
    <header><div><small>${modes[m]} · ${drift ? "19 s" : m === "roll" ? e.from + "–" + e.to + " mph" : Math.round(r.len) + " m"}</small><h2>${escape(e.name)}</h2></div>${button("pause", "Pause")}</header>
-   <div class="md-scene">${track ? circuitSVG() : scenery(e)}</div>
+   <div class="md-scene">${track ? circuitSVG() : scenery(e)}${manualStart(e) ? startingTree("eventTree") : ""}</div>
    <div class="md-progress"><i></i></div>
    <div class="md-info"><b data-read="weather"></b><span data-read="place"></span></div>
    <div class="md-line">${readout("speed", "MPH")}${readout("time", "Clock")}${readout("main", track ? "Position" : drift ? "Combo" : bend ? "Apex" : "Gear")}</div></div>
    <div class="md-panel">
    <div class="md-prompt" data-read="prompt"></div>
-   <div class="launchLights" hidden aria-hidden="true"><span data-lamp="yellow">Yellow</span><span data-lamp="amber">Amber</span><span data-lamp="green">Green</span></div>
    <div class="md-gauge"><i></i><b></b></div>
    <div class="md-side" data-read="detail"></div>
    <div class="md-controls"></div></div>
@@ -1277,13 +1282,9 @@ export function raceScreen(host, ctx, e) {
       if (m === "bracket") return "Dial-in " + r.dial.toFixed(1) + " s";
       return track ? "Strategy briefing" : e.opponent + " · " + e.hp + " hp";
     }
-    if (r.phase === "lights") {
-      if (!manualStart(e)) return "Ready · " + Math.ceil(r.wait);
-      return startLight(r) === "amber" ? "Amber · Get ready" :
-        (m === "roll" ? "Rolling start" : "Launch control") + " · Wait";
-    }
-    if (r.reaction === null)
-      return startLight(r) === "green" ? "Green · Launch now!" : "Late · Launch now";
+    if (r.phase === "lights" && !manualStart(e)) return "Ready · " + Math.ceil(r.wait);
+    if (r.phase === "lights" || r.reaction === null)
+      return startLight(r) === "late" ? "Late start" : "Watch the bottom lights";
     if (bend && r.turn?.brake)
       return "BRAKE · " + toMph(r.turn.target) + " mph";
     if (r.message && r.elapsed < r.until) return r.message;
@@ -1311,9 +1312,8 @@ export function raceScreen(host, ctx, e) {
     if (closed) return;
     const gridPhase = r.phase === "grid";
     const light = manualStart(e) && startLight(r);
-    if (lamps.dataset.light !== (light || "")) {
-      lamps.dataset.light = light || "";
-      lamps.hidden = !light;
+    if (lamps) {
+      showTree(lamps, light || (r.phase === "run" && !d.late ? "away" : "off"), d.x, m === "roll");
       gauge.hidden = !!light;
     }
     // Preserve captured controls when the countdown crosses zero.
@@ -1339,7 +1339,7 @@ export function raceScreen(host, ctx, e) {
     ${paused ? button("resume", "Resume") + button("quit", m === "pink" ? "Forfeit car" : "Leave race") : decision.options.map(([label], i) => button("resolve", label, i)).join("")}</div>`;
     }
     set("speed", toMph(d.v));
-    set("time", r.elapsed.toFixed(2) + "s");
+    set("time", (r.reaction === null ? 0 : r.elapsed).toFixed(2) + "s");
     set(
       "main",
       track
@@ -1386,7 +1386,6 @@ export function raceScreen(host, ctx, e) {
     set(
       "detail",
       r.falseStart ? "Balance £" + ctx.S.cash.toLocaleString("en-GB") + " · Restart required"
-        : light === "green" ? d.rpm + " rpm · Full power ready"
         : light === "late" ? "Auto launch in " + Math.max(0, launchControl.timeout - r.elapsed).toFixed(1) + "s"
         : light ? d.rpm + " rpm · Early launch costs £" + launchControl.fine
         : track
@@ -1471,8 +1470,7 @@ export function raceScreen(host, ctx, e) {
     gauge.classList.toggle("hot", track || bend);
     root.classList.toggle(
       "md-go",
-      r.phase === "run" &&
-        (r.reaction === null || (!bend && !track && !drift && d.rev >= 0.9)),
+      r.phase === "run" && r.reaction !== null && !bend && !track && !drift && d.rev >= 0.9,
     );
     if (!gridPhase) {
       for (const b of row.querySelectorAll("button")) {
@@ -1500,10 +1498,8 @@ export function raceScreen(host, ctx, e) {
           b.disabled = r.elapsed < r.actionUntil;
         if (k === "drive")
           label(
-            staged
-              ? "Launch"
-              : r.reaction === null
-                ? light === "green" ? "LAUNCH" : "LAUNCH NOW"
+            r.reaction === null
+              ? "LAUNCH"
                 : d.gear === s.ratios.length
                   ? "TOP GEAR"
                   : "SHIFT",
@@ -1577,6 +1573,19 @@ export function raceScreen(host, ctx, e) {
       return;
     }
     if (paused) return;
+    // Apply the part of the frame preceding a tap while the player is
+    // still stationary. Otherwise a low frame rate gives a free head start.
+    if (key === "drive" && r.phase === "run" && r.reaction === null && manualStart(e)) {
+      const now = performance.now();
+      let dt = clamp((now - last) / 1000, 0, .18);
+      while (dt > 0) {
+        const step = Math.min(dt, 1 / 90);
+        tick(step);
+        dt -= step;
+      }
+      last = Math.max(last, now);
+      if (r.reaction !== null) return render();
+    }
     if (action(key, val) === "falseStart") {
       r.fine = launchFine(ctx.S.cash);
       ctx.S.cash -= r.fine;
@@ -1614,7 +1623,7 @@ export function raceScreen(host, ctx, e) {
   root.addEventListener("pointerdown", (ev) => {
     const b = ev.target.closest("[data-md]");
     if (!b || paused || r.decision || ev.button !== 0) return;
-    // Judge the press, not the lift. Holding yellow through green is early.
+    // Judge the press, not the lift. Holding through the countdown is early.
     if (b.dataset.md === "drive") {
       ev.preventDefault();
       invoke("drive");
@@ -1686,9 +1695,10 @@ export function raceScreen(host, ctx, e) {
           sound.failure();
         sound.pause();
       }
-      const count = r.phase !== "lights" ? 0 : !manualStart(e) ? Math.ceil(r.wait)
-        : startLight(r) === "yellow" ? 2 : 1;
-      if (count !== countdown) {
+      // Manual starts use the strip tree alone. Keep the countdown tones
+      // for automatically started circuits, drift and hill events.
+      const count = r.phase === "lights" ? Math.ceil(r.wait) : 0;
+      if (!manualStart(e) && count !== countdown) {
         countdown = count;
         sound.countdown(count);
       }

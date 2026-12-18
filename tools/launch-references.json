@@ -1,0 +1,102 @@
+{
+  "mustang": {
+    "video": "https://www.youtube.com/watch?v=hbfsCZdJJKA",
+    "rpm": 2450,
+    "caption": "289 V8, manual pull-away"
+  },
+  "camaro": {
+    "video": "https://www.youtube.com/watch?v=xKM2eXM9-YI",
+    "rpm": 3050,
+    "technical": "https://www.caranddriver.com/reviews/a15109335/2014-chevrolet-camaro-z-28-road-test-review/",
+    "caption": "LS7 Z/28, start and free revs"
+  },
+  "corvette": {
+    "video": "https://www.youtube.com/watch?v=PHDGri99H8w",
+    "rpm": 4500,
+    "technical": "https://www.caranddriver.com/reviews/a16579585/2010-chevrolet-corvette-grand-sport-review/",
+    "caption": "LS3, six-speed acceleration"
+  },
+  "challenger": {
+    "video": "https://www.youtube.com/watch?v=zQSGIVbo-oo",
+    "rpm": 1950,
+    "technical": "https://motorweek.org/road_tests/2009_dodge_challenger_v6/",
+    "caption": "3.5 V6 automatic, standing start"
+  },
+  "350z": {
+    "video": "https://www.youtube.com/watch?v=U47K44VMFmk",
+    "rpm": 3500,
+    "caption": "VQ35, manual road test"
+  },
+  "r33": {
+    "video": "https://www.youtube.com/watch?v=03cQTF05xSU",
+    "rpm": 6000,
+    "caption": "RB26, tuned launch and acceleration"
+  },
+  "celica": {
+    "video": "https://www.youtube.com/watch?v=KGO9WKiqDpg",
+    "rpm": 4200,
+    "technical": "https://media.toyota.co.uk/celica-t-sport/",
+    "caption": "2ZZ-GE, stock ECU acceleration"
+  },
+  "k20": {
+    "video": "https://www.youtube.com/watch?v=uW00LrYgHjQ",
+    "rpm": 4400,
+    "technical": "https://hondata.com/help/kmanager/revlimits.htm",
+    "caption": "K20 Civic, launch control"
+  },
+  "jz": {
+    "video": "https://www.youtube.com/watch?v=N5-AxX-pRdI",
+    "rpm": 5500,
+    "caption": "2JZ-GTE, two-step limiter"
+  },
+  "tt": {
+    "video": "https://www.youtube.com/watch?v=Wevsaeg4JGs",
+    "rpm": 2600,
+    "technical": "https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_386_6speed_TwinClutch_DSG_Audi.pdf#page=80",
+    "caption": "2.0 TFSI, DSG standing start"
+  },
+  "e46": {
+    "video": "https://www.youtube.com/watch?v=ItSC_wfxL1U",
+    "rpm": 2850,
+    "caption": "330Ci, standing start and acceleration"
+  },
+  "m3": {
+    "video": "https://www.youtube.com/watch?v=ZiV64QrZ45Q",
+    "rpm": 5000,
+    "caption": "M3, launch control"
+  },
+  "s85": {
+    "video": "https://www.youtube.com/watch?v=XJjHDdjYQJM",
+    "rpm": 4000,
+    "technical": "https://5series.net/info/M5_Product_Information.pdf#page=27",
+    "caption": "M5 V10, modified exhaust launch"
+  },
+  "alpine": {
+    "video": "https://www.youtube.com/watch?v=40w4MvdCuA4",
+    "rpm": 2700,
+    "technical": "https://alpine-sport.net/images/stories/2018/A110_2018/ALPINE_premiere_edition_notice_entretien.pdf#page=92",
+    "caption": "A110, standing start and acceleration"
+  },
+  "mini": {
+    "video": "https://www.youtube.com/watch?v=BaV622HtXwY",
+    "rpm": 3200,
+    "caption": "F56 manual, road test"
+  },
+  "escort": {
+    "video": "https://www.youtube.com/watch?v=pO-GSCEdiJo",
+    "rpm": 3750,
+    "caption": "XR3i Mk4, stock exhaust"
+  },
+  "vantage": {
+    "video": "https://www.youtube.com/watch?v=2mfvoPVoYA0",
+    "rpm": 3750,
+    "technical": "https://astonmartins.com/wp-content/uploads/2013/01/aston_martin_v8_vantage_2006_brochure-1.pdf#page=26",
+    "caption": "4.3 V8, warm-up and revs"
+  },
+  "ls": {
+    "video": "https://www.youtube.com/watch?v=PHDGri99H8w",
+    "rpm": 3750,
+    "technical": "https://www.caranddriver.com/reviews/a16579585/2010-chevrolet-corvette-grand-sport-review/",
+    "caption": "Corvette LS3, six-speed acceleration"
+  }
+}

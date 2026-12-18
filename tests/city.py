@@ -48,10 +48,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     snap("staged")
     opening=state()
     tap('[data-md=start]')
-    page.wait_for_selector(".launchLights[data-light=yellow]")
+    page.wait_for_selector(".md-scene .launchLights[data-light=red]")
     assert not page.locator("[data-md=charge]").count()
     tap('[data-md=drive]')
-    page.wait_for_selector('.launchLights[data-light=false]')
+    page.wait_for_selector('.md-scene .launchLights[data-light=false]')
     snap("early")
     held=state()
     assert held["cash"] == opening["cash"]-50
@@ -61,14 +61,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     assert not page.locator('[data-md=drive]').count()
     tap('[data-md=start]')
     assert state()["cash"] == held["cash"]
-    page.wait_for_selector(".launchLights[data-light=amber]")
+    page.wait_for_selector(".md-scene .launchLights[data-light=amber]")
     snap("amber")
     page.evaluate("""()=>{
        function input(){
            const btn=document.querySelector('[data-md=drive]');
            if(!btn)return;
            const gauge=document.querySelector('.md-gauge b');
-           if(btn.textContent==='LAUNCH'||(btn.textContent==='SHIFT'&&parseFloat(gauge.style.left)>=90))btn.click();
+           const signal=document.querySelector('.md-scene .launchLights')?.dataset.light;
+           if(btn.textContent==='LAUNCH' && signal==='green')btn.click();
+           else if(btn.textContent==='SHIFT' && parseFloat(gauge.style.left)>=90)btn.click();
            requestAnimationFrame(input);
        }
        input()

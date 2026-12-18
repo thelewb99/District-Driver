@@ -207,7 +207,7 @@ def trial(browser, engine, url, dimensions, output, entry, full):
                 const shift=()=>{
                     if(!tap.isConnected)return;
                     const zone=document.querySelector('#greenZone'),needle=document.querySelector('#needle');
-                    if(tap.textContent==='LAUNCH!') tap.click();
+                    if(tap.textContent==='LAUNCH' && document.querySelector('#track .launchLights[data-light=green]')) tap.click();
                     if(tap.textContent==='SHIFT!' && needle && zone && parseFloat(needle.style.left)>=parseFloat(zone.style.left))tap.click();
                     requestAnimationFrame(shift);
                 };

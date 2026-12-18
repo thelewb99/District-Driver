@@ -1,5 +1,6 @@
 """Exercise launch timing, penalties, interruptions and both slips at 12.5 fps."""
 import os
+import re
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
@@ -56,16 +57,36 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     def advance(count):
         page.evaluate("n=>{for(let i=0;i<n;i++)fastFrame()}",count)
 
+    tree = page.locator('#track #launchUI.launchLights')
     def light(expected):
-        assert page.locator('#launchUI').is_visible()
-        assert page.locator('#launchUI').get_attribute('data-light') == expected
-        button={'green':'LAUNCH!', 'late':'LAUNCH NOW', 'false':'RETRY'}.get(expected,'LAUNCH')
-        assert page.locator('#tap').inner_text()==button
+        assert tree.is_visible()
+        assert tree.get_attribute('data-light') == expected
+        lit=tree.evaluate("""tree=>Array.from(tree.querySelectorAll('[data-lamp]'))
+          .filter(row=>getComputedStyle(row.querySelector('.lit')).opacity==='1')
+          .map(row=>row.dataset.lamp)""")
+        colour='red' if expected=='false' else expected
+        assert lit==([] if expected=='late' else [colour,colour]),(expected,lit)
         assert page.locator('#raceHint').inner_text()
+        button=page.locator('#tap')
+        if expected=='false':
+            assert button.inner_text()=='RETRY'
+        elif expected=='late':
+            assert 'LAUNCH' in button.inner_text()
+        else:
+            assert button.inner_text()=='LAUNCH'
+            cues=' '.join(page.locator(el).inner_text() for el in ('#raceTitle','#raceHint','#feedback'))
+            assert not re.search(r'\b(red|yellow|amber|green|go)\b', cues, re.I), cues
+        return button.bounding_box()
 
     def grid():
         page.wait_for_selector('#tap:enabled')
-        light('yellow')
+        light('red')
+        assert page.locator('.racebody .launchLights').count()==0
+        assert not tree.inner_text().strip()
+        assert tree.evaluate("""tree=>Array.from(tree.querySelectorAll('[data-lamp]'),
+          row=>[row.dataset.lamp,row.querySelectorAll('.lit use').length])""")==[
+            [colour,2] for colour in ('red','amber','green') for _ in range(2)
+        ]
 
     def replay():
         page.locator('[data-tab=opponents]').tap()
@@ -99,9 +120,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
 
     def green(pause=False):
         advance(16)  # 1.28 seconds
-        light('yellow')
+        button=light('red')
         advance(1)
-        light('amber')
+        assert light('amber')==button
         if pause:
             interrupt()
             assert page.locator('#tap').inner_text()=='RESUME' and state()['meetBoost']
@@ -110,11 +131,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         advance(12)  # 2.32 seconds
         light('amber')
         advance(1)
-        light('green')
+        assert light('green')==button
 
     def start(grade):
         page.locator('#tap').tap()
-        assert grade+' LAUNCH' in page.locator('#feedback').inner_text().upper()
+        feedback=page.locator('#feedback').inner_text().upper()
+        assert grade+' LAUNCH' in feedback,feedback
+        assert ('+5%' in feedback)==(grade=='PERFECT'),feedback
         assert not state()['meetBoost']
 
     def finish(perfect):
@@ -142,7 +165,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     }""")
     page.reload()
     replay()
-    false_start()  # Yellow
+    false_start()  # Top pair of rows
     assert not state()['stripBests']['celica']  # Corrupt entries repaired on first save.
     page.locator('#tap').tap()
     grid()
@@ -164,8 +187,19 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     quarter=saved['stripBests']['celica']['quarter']
     assert 12<quarter<18
 
-    # Compare the same car, crowd boost and shifts. Strip times exclude
-    # reaction, so a slower quarter proves the launch changes actual power.
+    # Strip times exclude reaction. Repeat with the same car, crowd boost
+    # and shifts to measure the extra acceleration separately from timing.
+    page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',baseline)
+    page.reload()
+    replay()
+    green()
+    advance(2)  # 160 ms still earns a clean launch but misses the 150 ms bonus.
+    light('green')
+    start('GOOD')
+    finish(True)
+    clean=state()['stripBests']['celica']['quarter']
+    assert clean>quarter,(clean,quarter)
+
     page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',baseline)
     page.reload()
     replay()
@@ -177,7 +211,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     assert state()['meetBoost']
     start('LATE')
     finish(True)
-    assert state()['stripBests']['celica']['quarter']>quarter
+    assert state()['stripBests']['celica']['quarter']>clean
     page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',saved)
     page.evaluate("""()=>{
         const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
