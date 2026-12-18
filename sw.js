@@ -1,4 +1,4 @@
-const version = "drag-district-studio-12";
+const version = "drag-district-city-13";
 const shell = [
   "./",
   "./index.html",
@@ -53,6 +53,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || req.headers.has("range")) return;
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
+  // The matching release can reuse its locally cached modules offline.
+  if (path.search === "?dd=13" && path.pathname.endsWith(".js")) path.search = "";
   const mesh =
     path.pathname.endsWith(".glb") || path.pathname.endsWith(".webp") ||
     path.href === new URL("./r33-district.glb", self.location.href).href;
@@ -66,7 +68,7 @@ self.addEventListener("fetch", (e) => {
       let cache, hit;
       try {
         cache = await caches.open(version);
-        hit = await cache.match(req);
+        hit = await cache.match(path.href);
       } catch { return fetch(req); }
       if (hit) return hit;
       const response = await fetch(req);

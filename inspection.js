@@ -1,3 +1,5 @@
+// Previously cached garage documents still import their labels here.
+export { labels } from "./showroom.js";
 import * as T from "./three.js";
 const tau = Math.PI * 2;
 const internal = new Set([

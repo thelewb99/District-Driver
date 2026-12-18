@@ -1653,6 +1653,32 @@
         boot.querySelector("button").hidden=false;
       }, 12000);
     </script>
+    <!-- Bypass older workers while a bookmarked deep link starts a new build. -->
+    <script type="importmap">
+{
+  "imports": {
+    "./engine.js": "./engine.js?dd=13",
+    "./meet.js": "./meet.js?dd=13",
+    "./carpark.js": "./carpark.js?dd=13",
+    "./crowd.js": "./crowd.js?dd=13",
+    "./inspection.js": "./inspection.js?dd=13",
+    "./software.js": "./software.js?dd=13",
+    "./studio.js": "./studio.js?dd=13",
+    "./three.js": "./three.js?dd=13",
+    "./models.js": "./models.js?dd=13",
+    "./career.js": "./career.js?dd=13",
+    "./showroom.js": "./showroom.js?dd=13",
+    "./physics.js": "./physics.js?dd=13",
+    "./settings.js": "./settings.js?dd=13",
+    "./custom.js": "./custom.js?dd=13",
+    "./menu.js": "./menu.js?dd=13",
+    "./coachwork.js": "./coachwork.js?dd=13",
+    "./british.js": "./british.js?dd=13",
+    "./sport.js": "./sport.js?dd=13",
+    "./sculpt.js": "./sculpt.js?dd=13"
+  }
+}
+    </script>
     <script type="module">
       import { newParts } from "./custom.js";
       import { installSettings } from "./settings.js";
