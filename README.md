@@ -1,6 +1,6 @@
 # Revline
 
-[Start a career](https://district-driver.onrender.com/?career=14) · [Try the Mustang GT at a meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=15) · [Try the Mustang GT at a meet](https://district-driver.onrender.com/meet/?car=mustang&v=15) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
 ## Your first race
 
@@ -28,9 +28,13 @@ Tap **Career → The Backstreets → Orchard Row** or use **Guide → Start with
 
 Already own a retired car? You can still drive and modify it. The 14 current models appear under **View all 14 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
 
-A confirmed pink slip risks your active vehicle. Losing, quitting or reloading forfeits that build. The game protects your last car. Your workshop earns for up to eight hours away. The market and auction opponents are simulated locally.
+Win a championship again to unlock another prize car after a successful pink slip. A confirmed pink slip risks your active vehicle. Losing, quitting or reloading forfeits that build. The game protects your last car. Your workshop earns for up to eight hours away. The market and auction opponents are simulated locally.
 
 ## Driving and building
+
+Expand the garage view for six angles, including straight-on views of the nose and tail. In the [unsaved garage](https://district-driver.onrender.com/meet/?car=mustang&review=15), switch cars with the selector above the model.
+
+For the supercharged Jaguar, choose **XK8 → Kits → XKR-style conversion**. The preview shows a new grille, twin bonnet vents, a boot lip and a 370 hp virtual build. The complete conversion costs £3,345 from stock. It keeps your XK8 in the same garage slot.
 
 - Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
@@ -46,13 +50,15 @@ A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amoun
 
 ## Vehicle gallery
 
+Four original meshes were revised for Revline 15. Photo references include a [2003 Mustang GT](https://carsandbids.com/auctions/3BwPWXG6/2003-ford-mustang-gt-premium-coupe), [Camaro Z28](https://www.basilclassiccars.com/vehicles/522/2000-chevrolet-camaro-z28), [MINI Cooper S Coupé](https://www.autoweek.com/drives/g1748226/2012-mini-cooper-s-coupe-review-notes/) and [Jaguar XK8](https://www.handh.co.uk/auction/lot/106-1998-jaguar-xk8-coupe/?lot=59754). Their shapes, fittings and materials are approximations.
+
 The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
 The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelbase. References include the [UK C2 brochure](https://autocatalogarchive.com/wp-content/uploads/2022/10/Citroen-C2-2006-UK-.pdf) and [2004 owner photographs](https://www.autoweek.nl/reviews/artikel/citroen-c2-14-vtr-2004-8/). Rebuild with `node tools/c2.mjs`. Specifications and upgrade effects are tuned for gameplay.
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=14). Use `/meet-test.html?car=mustang&v=14` for the underground meet and `/meet-test.html?car=350z&review=14` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=15). Use `/meet-test.html?car=mustang&v=15` for the underground meet and `/meet-test.html?car=350z&review=15` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.

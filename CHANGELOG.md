@@ -1,3 +1,20 @@
+# Revline 15
+
+[Career](https://district-driver.onrender.com/?career=15) · [Unsaved garage](https://district-driver.onrender.com/meet/?car=mustang&review=15) · [Underground meet](https://district-driver.onrender.com/meet/?car=camaro&v=15)
+
+## Garage
+
+- Rebuilt the Mustang GT, Camaro Z28, MINI Coupé and XK8. Check the Mustang’s fenders and lights, the Camaro’s roof and hatch, the MINI’s visor and the Jaguar’s bonnet and rear haunches.
+- Expand the garage for straight-on front and rear views alongside the four familiar angles. The installed game now allows rotation.
+- The XK8 has a six-part XKR-style conversion. Existing builds keep their part numbers. The test garage gives £75,000 in temporary credit.
+- The two garages use versioned scripts and refreshed vehicle previews. The original career save and site address remain in place.
+
+## Engines and races
+
+- Revised the synthesised firing pulses, intake resonance and exhaust sound by engine. Turbo response and supercharger whine follow the build. Lift off after a rev to hear overrun on a suitably modified car.
+- Earlier sprints reward manual shifting. Bracket races suggest a dial-in for your build, and deliberately lowering power no longer earns a bracket underdog bonus.
+- Repeat career race bonuses are capped at 25%. Winning a pink slip now requires another championship victory before the rival offers another car.
+
 # Revline 14
 
 [Career](https://district-driver.onrender.com/?career=14) · [Unsaved Mustang GT meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Full car list](README.md#cars-and-saves)

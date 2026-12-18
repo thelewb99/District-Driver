@@ -1,5 +1,19 @@
 # Revline development checklist
 
+## Revline 15 · development/finish15
+
+[Play](https://district-driver.onrender.com/?career=15) · [Test garage](https://district-driver.onrender.com/meet/?car=xk8&review=15)
+
+- [x] Rebuild the GT, Z28, R58 and X100 from reference photos. Check the exported dimensions and review the four preview cards. Rebuild the GT and MINI after merging the shared generator and compare the exported files byte for byte.
+- [x] Test the supercharged Jaguar preview and purchase, reload the saved build and try all six angles in the isolated garage. Run `python tests/xkr.py` in Chromium and with `ENGINE=webkit`.
+- [x] Run `node tests/balance.mjs` across all nine starters and 96 replay purses. Check late starts, manual shifts, bracket breakouts, championship rematches and repeat pink slips.
+- [x] Run `python tests/audio.py` and `python tests/exhaust_audio.py` in Chromium and WebKit. Check the free rev limiter, payout cap, interruptions, mute, camera and return visits with `python tests/meet_interruptions.py`.
+- [x] Check 77 mobile screens and 70 city layouts in each of Chromium and WebKit. Confirm the offline career bookmark in `python tests/device.py`.
+- [ ] Confirm sound through physical iPhone speakers and headphones. Check performance, memory pressure and interruptions during longer sessions on a device.
+- [ ] Gather real player feedback on shift timing, rewards and the four car shapes. The photo-guided bodies are hand-built approximations and the exhaust audio is synthesised.
+
+For the release package run `sh prepare-render.sh` followed by `git diff --exit-code -- dist` and `python tests/garage_views.py`. The gallery test reaches retired cars through direct review links because the selector only lists the current range.
+
 ## Revline 14 · development/finish14
 
 [Career entry](https://district-driver.onrender.com/?career=14) · [Mustang GT meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Roster and player guide](README.md#cars-and-saves)

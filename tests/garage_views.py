@@ -62,7 +62,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler) as server, sync_playwri
         name = f"{car}-source.glb" if replacement else f"{car}.glb"
         version = replacement["version"] if replacement else "15"
         with page.expect_response(lambda r: r.url.endswith(f"/models/{name}?v={version}")) as asset:
-            if index:
+            # Retired vehicles can be reviewed via their direct URLs, but
+            # cannot be selected from a fresh dealership or trial list.
+            if index and page.locator(f'#testcar option[value="{car}"]').count():
                 page.select_option("#testcar", car)
             else:
                 page.goto(f"{garage}?car={car}&review=15")
