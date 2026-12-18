@@ -183,6 +183,13 @@ export function polish({
     $(".shop .spread"),
   ])
     el?.remove();
+  if (expanded) {
+    const views = $(".views");
+    views.querySelector('[data-view="front"]').insertAdjacentHTML("beforebegin",
+      '<button data-view="nose" aria-label="Straight front view">Front</button>');
+    views.querySelector('[data-view="rear"]').insertAdjacentHTML("afterend",
+      '<button data-view="tail" aria-label="Straight rear view">Rear</button>');
+  }
   const light = $("[data-light]");
   light.setAttribute("aria-label", light.textContent.trim() + " lighting");
   light.innerHTML = icon(

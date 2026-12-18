@@ -60,12 +60,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler) as server, sync_playwri
     for index, car in enumerate(CARS):
         replacement = REPLACEMENTS.get(car)
         name = f"{car}-source.glb" if replacement else f"{car}.glb"
-        version = replacement["version"] if replacement else "14"
+        version = replacement["version"] if replacement else "15"
         with page.expect_response(lambda r: r.url.endswith(f"/models/{name}?v={version}")) as asset:
             if index:
                 page.select_option("#testcar", car)
             else:
-                page.goto(f"{garage}?car={car}&review=14")
+                page.goto(f"{garage}?car={car}&review=15")
         assert asset.value.ok, car
         assert asset.value.body() == Path(f"models/{name}").read_bytes(), car
         canvas = page.locator("#carview canvas")
@@ -76,6 +76,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler) as server, sync_playwri
             page.locator(f"[data-view={view}]").click()
             hashes.add(canvas.evaluate(CHECK))
         assert len(hashes) == 4, (car, "missing camera angle")
+        page.locator("[data-expand]").tap()
+        page.wait_for_selector(".expanded #carview canvas")
+        for angle in ("nose", "tail"):
+            page.locator(f"[data-view={angle}]").tap()
+            hashes.add(canvas.evaluate(CHECK))
+        assert len(hashes) == 6, (car, "missing head-on camera")
+        page.locator("[data-expand]").tap()
+        page.locator("[data-view=front]").tap()
         page.locator("[data-light]").click()
         dark = page.locator(".afterhours #carview canvas")
         assert dark.evaluate(CHECK) not in hashes, (car, "night mode unchanged")

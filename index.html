@@ -1637,16 +1637,16 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=14">
-<link rel="stylesheet" href="./settings.css?dd=14">
-<link rel="stylesheet" href="./city.css?dd=14">
-<link rel="stylesheet" href="./business.css?dd=14">
-<link rel="stylesheet" href="./engineering.css?dd=14">
-<link rel="stylesheet" href="./world.css?dd=14">
-<link rel="stylesheet" href="./modes.css?dd=14">
-<link rel="stylesheet" href="./dyno.css?dd=14">
-<link rel="stylesheet" href="./phone.css?dd=14">
-<link rel="stylesheet" href="./theme.css?dd=14">
+<link rel="stylesheet" href="./menu.css?dd=15">
+<link rel="stylesheet" href="./settings.css?dd=15">
+<link rel="stylesheet" href="./city.css?dd=15">
+<link rel="stylesheet" href="./business.css?dd=15">
+<link rel="stylesheet" href="./engineering.css?dd=15">
+<link rel="stylesheet" href="./world.css?dd=15">
+<link rel="stylesheet" href="./modes.css?dd=15">
+<link rel="stylesheet" href="./dyno.css?dd=15">
+<link rel="stylesheet" href="./phone.css?dd=15">
+<link rel="stylesheet" href="./theme.css?dd=15">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1668,44 +1668,44 @@
     <script type="importmap">
 {
   "imports": {
-    "./city.js": "./city.js?dd=14",
-    "./roster.js": "./roster.js?dd=14",
-    "./guide.js": "./guide.js?dd=14",
-    "./collection.js": "./collection.js?dd=14",
-    "./business.js": "./business.js?dd=14",
-    "./engineering.js": "./engineering.js?dd=14",
-    "./world.js": "./world.js?dd=14",
-    "./modes.js": "./modes.js?dd=14",
-    "./dyno.js": "./dyno.js?dd=14",
-    "./phone.js": "./phone.js?dd=14",
-    "./listen.js": "./listen.js?dd=14",
-    "./exhaust.js": "./exhaust.js?dd=14",
-    "./engine.js": "./engine.js?dd=14",
-    "./meet.js": "./meet.js?dd=14",
-    "./carpark.js": "./carpark.js?dd=14",
-    "./crowd.js": "./crowd.js?dd=14",
-    "./inspection.js": "./inspection.js?dd=14",
-    "./software.js": "./software.js?dd=14",
-    "./studio.js": "./studio.js?dd=14",
-    "./vantage.js": "./vantage.js?dd=14",
-    "./three.js": "./three.js?dd=14",
-    "./models.js": "./models.js?dd=14",
-    "./career.js": "./career.js?dd=14",
-    "./showroom.js": "./showroom.js?dd=14",
-    "./physics.js": "./physics.js?dd=14",
-    "./settings.js": "./settings.js?dd=14",
-    "./custom.js": "./custom.js?dd=14",
-    "./menu.js": "./menu.js?dd=14",
-    "./coachwork.js": "./coachwork.js?dd=14",
-    "./british.js": "./british.js?dd=14",
-    "./sport.js": "./sport.js?dd=14",
-    "./sculpt.js": "./sculpt.js?dd=14"
+    "./city.js": "./city.js?dd=15",
+    "./roster.js": "./roster.js?dd=15",
+    "./guide.js": "./guide.js?dd=15",
+    "./collection.js": "./collection.js?dd=15",
+    "./business.js": "./business.js?dd=15",
+    "./engineering.js": "./engineering.js?dd=15",
+    "./world.js": "./world.js?dd=15",
+    "./modes.js": "./modes.js?dd=15",
+    "./dyno.js": "./dyno.js?dd=15",
+    "./phone.js": "./phone.js?dd=15",
+    "./listen.js": "./listen.js?dd=15",
+    "./exhaust.js": "./exhaust.js?dd=15",
+    "./engine.js": "./engine.js?dd=15",
+    "./meet.js": "./meet.js?dd=15",
+    "./carpark.js": "./carpark.js?dd=15",
+    "./crowd.js": "./crowd.js?dd=15",
+    "./inspection.js": "./inspection.js?dd=15",
+    "./software.js": "./software.js?dd=15",
+    "./studio.js": "./studio.js?dd=15",
+    "./vantage.js": "./vantage.js?dd=15",
+    "./three.js": "./three.js?dd=15",
+    "./models.js": "./models.js?dd=15",
+    "./career.js": "./career.js?dd=15",
+    "./showroom.js": "./showroom.js?dd=15",
+    "./physics.js": "./physics.js?dd=15",
+    "./settings.js": "./settings.js?dd=15",
+    "./custom.js": "./custom.js?dd=15",
+    "./menu.js": "./menu.js?dd=15",
+    "./coachwork.js": "./coachwork.js?dd=15",
+    "./british.js": "./british.js?dd=15",
+    "./sport.js": "./sport.js?dd=15",
+    "./sculpt.js": "./sculpt.js?dd=15"
   }
 }
     </script>
     <script type="module">
       import { exhaustPart } from "./exhaust.js";
-      import { newParts } from "./custom.js";
+      import { newParts, addJaguarKit } from "./custom.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
       import { starters, retired, starterScreen } from "./roster.js";
@@ -2662,6 +2662,7 @@
           );
           ks.push(["Revline Street", "Custom road trim", pack(["front","rear","skirts","splitter","mirrors","spoiler","exhaust"],false), null],
             ["Revline Circuit", "Wide arches and track aero", pack(["front","rear","hood","roof","skirts","splitter","diffuser","mirrors","fenders","spoiler","exhaust"],true), null]);
+          if (id === "xk8") addJaguarKit(body, ks);
           const performance = skylineParts
             .filter((p) => p[2] === "performance")
             .map((p) => [
@@ -2937,7 +2938,7 @@
           France: "🇫🇷",
           UK: "🇬🇧",
         };
-        const cityEntry=new URLSearchParams(location.search).get("career")?.match(/^(13|14)$/);
+        const cityEntry=new URLSearchParams(location.search).get("career")?.match(/^(13|14|15)$/);
         let starter = starters[0],
           dealerCountry = "All",
           dealerPage = 0;
@@ -3179,7 +3180,7 @@
             ref: "https://upload.wikimedia.org/wikipedia/commons/f/f8/Coup%C3%A9_406_bleu_byzance_1998.jpg",
           },
           mustang: {
-            d: [4.65, 1.86, 1.35, 2.573, 1.02, 0.323],
+            d: [4.65, 1.86, 1.35, 2.573, 1.15, 0.323],
             b: [
               [0, 0.76, 0.78],
               [0.035, 0.85, 0.94],
@@ -4058,7 +4059,7 @@
             )
             .join("")}</div>${
             sub === "kits"
-              ? `<p>Tap a kit to preview. Only the listed parts change. Revline designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).map(k=>parts.find(p=>p[0]===k)[1]).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
+              ? `<p>Tap a kit to preview. Only the listed parts change. Revline designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.entries(kitMods(kitSelected)).map(([k,n])=>{const p=parts.find(p=>p[0]===k);return kitMods(kitSelected).compressor ? p[3][n] : p[1]}).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
               : sub === "paint"
                 ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" && preview.value !== S.paint[paintSelected] ? "" : "disabled"}>${preview?.type === "paint" && !paintCost(preview.value) ? (preview.value === S.paint[paintSelected] ? "Fitted" : "Equip") : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
                 : `<div class="category">${parts

@@ -1265,3 +1265,32 @@ body[data-screen="garage"] #app:has(.tabs) {
 #app .fitActions .compareBtn {
   min-width: 54px;
 }
+
+/* Keep all six fixed camera positions accessible with one hand in portrait. */
+#app .expanded .views {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) 46px;
+  align-content: center;
+  flex-shrink: 0;
+  padding: 4px 8px;
+}
+#app .expanded .views:has([data-inspect]) {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) 46px 82px;
+}
+#app .expanded .views [data-view] {
+  font-size: 13px;
+  min-width: 0;
+  min-height: 44px;
+}
+#app .expanded .views [aria-pressed=true] {
+  color: #ff7781;
+  background: #391c26;
+  border-radius: 10px;
+}
+@media (max-width: 550px) {
+  #app .expanded .views, #app .expanded .views:has([data-inspect]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 76px;
+  }
+  #app .expanded .views [data-light] { grid-area: 1 / 4 / span 2; }
+  #app .expanded .views:has([data-inspect]) [data-light] { grid-row: 1; }
+}
