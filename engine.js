@@ -1,3 +1,4 @@
+import { systemFor } from "./exhaust.js";
 // Audio tuning for the meet, in game RPM. These are synthetic voices.
 // Layout, displacement, idle, limiter, unloaded spin-up time, exhaust resonance, induction.
 const voices = {
@@ -218,7 +219,9 @@ export function engineSpec({
     !electric &&
     !blower &&
     (stage > 0 || mods.compressor === 1 || induction === "turbo");
-  const pipe = [0, 0.22, 0.5, 0.7, 0.76, 0.72, 1][mods.exhaust] || 0;
+  const system = systemFor(id, mods.system);
+  const original = mods.system===undefined || mods.legacyPipe===mods.exhaust;
+  const pipe = system.open || (original ? [0, 0.22, 0.5, 0.7, 0.76, 0.72, 1][mods.exhaust] : 0) || 0;
   const ecu = (mods.ecu || 0) / 3,
     fueling = (mods.fuel || 0) / 3,
     manifold = (mods.manifold || 0) / 3;
@@ -244,7 +247,8 @@ export function engineSpec({
         limitMult,
     ),
     rise: rise / (1 + 0.27 * tune + 0.025 * (mods.intake || 0)),
-    tone: tone * (1 + 0.08 * manifold),
+    tone: tone * system.pitch * (1 + 0.08 * manifold),
+    turbine: turbo && mods.system === 4 ? 1.44 : 1,
     turbo,
     blower,
     pipe,
@@ -408,7 +412,7 @@ export function createVoice(
   ctx,
   spec,
   random = Math.random,
-  { track = false, dyno = false, weather = "dry", flash = () => {} } = {},
+  { track = false, dyno = false, preview = false, weather = "dry", flash = () => {} } = {},
 ) {
   const bus = ctx.createGain(),
     mix = ctx.createGain(),
@@ -530,7 +534,7 @@ export function createVoice(
   // Alternating vocal formants respond to engine load at meets. A narrow
   // roller resonance replaces the spectators when on the dyno.
   const crowd =
-    !dyno &&
+    !preview && !dyno &&
     run(
       noise(1.87),
       ambience,
@@ -710,7 +714,7 @@ export function createVoice(
         : Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, load) *
             pressure *
             0.29 *
-            spec.boost,
+            (spec.turbine || 1) * spec.boost,
       spec.blower ? 0.029 : 0.08,
     );
     if (

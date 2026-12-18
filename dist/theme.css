@@ -730,3 +730,90 @@ button.primary,
     font-size: 14px;
   }
 }
+#app .ex-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  background: #23191f;
+  border-bottom: 1px solid #59303a;
+}
+#app .ex-strip b,
+#app .ex-strip small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+}
+#app .ex-strip small {
+  color: #d5c3ca;
+  font-size: 11px;
+}
+#app .ex-strip a {
+  display: inline-block;
+  color: #ff9099;
+  padding-block: 4px;
+}
+#app .ex-listen {
+  min-width: 86px;
+  min-height: 44px;
+  padding: 5px 8px;
+  font-size: 13px;
+  border: 1px solid #ff5c6e;
+  background: #411c25;
+  color: white;
+}
+#app .ex-listen[aria-pressed="true"] {
+  background: #bc1229;
+}
+#app .ex-strip + .shopList .choice > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#app .ex-strip + .shopList .choice > strong {
+  flex-shrink: 0;
+}
+@media (max-height: 710px) {
+  #app .ex-strip {
+    padding-block: 0;
+  }
+  #app .ex-strip b {
+    font-size: 12px;
+  }
+}
+#app .ex-listen {
+  border-radius: 10px;
+  font-weight: 700;
+}
+#app .top:has([data-exit]) strong {
+  white-space: nowrap;
+  font-size: clamp(11px, 3.4vw, 14px);
+}
+#app .top:has([data-exit]) .kicker {
+  white-space: nowrap;
+  font-size: clamp(9px, 2.65vw, 11px);
+}
+#app .top [data-exit] {
+  padding: 6px 10px;
+  min-width: 58px;
+  font-size: 13px;
+}
+@media (max-width: 360px) {
+  #app .top:has([data-exit]) {
+    gap: 2px;
+  }
+  #app .top [data-exit] {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+/* Safari counts the intrinsic width of the invisible model picker. */
+#app .switchTest {
+  overflow: hidden;
+  flex: 0 0 44px;
+}
+#app .switchTest #testcar {
+  max-width: 44px;
+  min-width: 0;
+}

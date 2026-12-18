@@ -31,6 +31,8 @@ const shell = [
   "./menu.js",
   "./settings.js",
   "./career.js",
+  "./exhaust.js",
+  "./listen.js",
   "./engine.js",
   "./physics.js",
   "./studio.js",

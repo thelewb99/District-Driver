@@ -1,4 +1,45 @@
-# Drag District development checklist
+# Revline development checklist
+
+## Revline 14 · development/finish14
+
+[Career entry](https://district-driver.onrender.com/?career=14) · [Mustang GT meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Roster and player guide](README.md#cars-and-saves)
+
+### Gameplay checks
+
+- [x] Check the red REV and white LINE wordmark, nine free starters and five additional models. Keep the seven retired models available to their existing owners.
+- [x] Replace the phone grid with **Driver → Driver hub**. Verify the Guide, first-visit tips, replay control and the five unlocks at 15, 30, 60, 75 and 120 XP. Preserve full menu access for existing careers.
+- [x] Keep multiple examples of the same model separate. Check purchases, names, swaps, paint, wear, timed runs, sales and recovery from a confirmed pink slip. Fill all 50 spaces and reload the garage.
+- [x] Run the eight championships and repeat the eight-stop Crown Tour. Confirm the prize and season rollover survive reloading without a duplicate payment.
+- [x] Rebuild bodywork and trim on the Mustang GT, Camaro Z28, MINI Coupé, 330Ci, CLK 320 and XK8. Check model dimensions and renders. Keep the CLK available for existing owners only.
+- [x] Check touch layouts in WebKit and Chromium, including portrait and landscape.
+
+- [x] Check the 29 named exhaust options, header and turbo manifold types and existing builds. Inspect all 14 active cars from the rear. Confirm the 350Z dual-exit alignment after correction.
+- [x] Compare a rev at matched volume on three engines and test tuned overrun. Use WebKit and Chromium for the purchase, audition, comparison, refit, reload and unsaved test drives.
+
+### Evidence for version 14
+
+- The red menu build passed 77 WebKit checkpoints. The city layout test covered 14 screens at five viewport sizes in each engine, giving 70 checks per engine. These checks used mobile browser emulation.
+- WebKit and Chromium passed `tests/guide.py` and `tests/collection.py`. The migration fixture retained seven retired cars while showing 14 in the dealership. The capacity fixture loaded 50 distinct serial numbers after a refresh.
+- All nine starters completed the eight championships and 12 title defence seasons in the extended simulation. A legacy Citroën C2 also completed the career. The script pays for upgrades and servicing along the way. Reproduce the extended run with `TOUR_SEASONS=12 node tests/journey.mjs`.
+- In `tests/crown.py`, WebKit and Chromium used a late-career fixture to race the last stop with a 350Z and check its payout, carbon finish and season rollover. Scripted results establish a path through the game. Human completion times and difficulty still need playtesting.
+
+Run `node tests/exhaust.mjs`, `python tests/exhaust_audio.py` and `python tests/systems.py` for the exhaust checks. Set `ENGINE=webkit` for the second shop pass. Older fitted exhausts keep their original benefit when no new system is installed. Cosmetic tips on new cars leave power unchanged. An aftermarket system replaces the original exhaust effect.
+
+### Remaining checks and limits
+
+- [ ] Verify the deployed career and unsaved Mustang meet with the release commit.
+- [ ] Measure sustained frame rate, battery, memory pressure and audio interruptions on a physical iPhone.
+- [ ] Playtest long sessions to tune payouts, progression speed and endgame difficulty.
+- [ ] Review hand-built bodywork against further references, including the retired C2 widebody arch. The revised shapes are approximate. The 330Ci retains elements of its E46 M3 source.
+- [ ] Replace or relicense the supplied noncommercial Honda body before any commercial release. See the [model credits](README.md#additional-models).
+
+The map, races, workshop and auction opponents are local simulations. Engine voices are synthesised. The exhaust catalogue uses linked product references, with in-game tuning for prices, sounds and performance. Clearing browser data removes both the career and its local backup.
+
+---
+
+## Drag District archive
+
+The following checks describe earlier releases. Historical public links use the same address as Revline and can now open a newer version.
 
 ## Studio 12 • baseline 7900821
 
@@ -6,8 +47,7 @@
 - [x] Audit the 20-car catalogue and test the four replacement bodies.
 - [x] Check upgrade previews, timing slips, C2, the rev limiter and existing saves.
 - [x] Verify GitHub Actions and the Render deployment.
-- [ ] Replace the six remaining approximate vehicle bodies with verified, freely licensed models.
-- [ ] Measure frame pacing, sound and thermal performance on a physical iPhone.
+- At this point six bodies still needed review and the physical iPhone test remained outstanding.
 
 ## City career • development/city13
 
@@ -26,13 +66,13 @@ A box is checked after integration and a passing check. The legacy ladder, test 
 - [x] Check portrait and landscape, existing browser tests and offline launch.
 - [x] Publish a tested commit to the existing Render service and verify the live site.
 
-## Release evidence
+## Career 13 release evidence
 
 [548976f](https://github.com/thelewb99/District-Driver/commit/548976f79dd79ec152d5c0d1575526fe284bbb14) went live on the existing Render service on 18 December 2026. Render deployment `dep-dciaeass728c7388f2qg` completed at 03:23 UTC. The public [career link](https://district-driver.onrender.com/?career=13) opened on France with 21 cars in the catalogue. Selecting the Circuit preview and rear camera in the [unsaved garage](https://district-driver.onrender.com/meet/?car=c2&review=13) rendered the C2 and its kit.
 
 In the [unsaved meet test](https://district-driver.onrender.com/meet/?car=c2&v=13), the 1.4-litre C2 reversed into place. One throttle hold brought the crowd from one to three people, awarded 24 points and earned £5. Results vary with throttle and build. No starter was selected in the public career during this check.
 
-## Regression notes
+## Career 13 regression notes
 
 Older service workers can answer an updated page with an outdated module, including an engine with no race audio export. The reverse can happen during a reload. Release-specific module URLs and a backwards-compatible inspection export protect both paths.
 
@@ -43,13 +83,3 @@ Older service workers can answer an updated page with an outdated module, includ
 - The browser matrix passed 188 checkpoints in WebKit, Chromium and Firefox. A separate city matrix passed 120 viewport checks across 12 screens in mobile WebKit and Chromium, including rotation. Phone layouts covered 320 × 568, 375 × 667, 390 × 844, 393 × 852, 430 × 932 and landscape. Blender loaded the assets. Customisation and garage checks included the new C2.
 - A local Lighthouse run on the starter menu scored 90 for performance, 100 for accessibility and 100 for best practices, with 441 KiB transferred. This measures the initial menu on one test machine. It does not measure 3D race frame rates.
 - A prior cached build migrated with paid paint and funds intact. The offline career bookmark initially missed the cached entry page. The backup loader also left the corrupt primary value behind. Both cases have regression coverage in tests/device.py.
-
-## Remaining checks and limits
-
-- [ ] Measure sustained frame rate, battery, memory pressure and audio interruptions on a physical iPhone. Current mobile results come from browser emulation.
-- [ ] Playtest longer sessions to tune payouts, progression speed and endgame difficulty. This release has no measured play-time guarantee.
-- [ ] Resolve a small visible arch seam on the C2 widebody kit and replace the remaining approximate Mustang GT, Camaro Z28, 330Ci, CLK 320, MINI Coupé and XK8 meshes when suitable assets are available.
-- [ ] Support duplicate builds of a single model before using all 50 possible spaces. The current save stores one build per model, for 21 distinct cars.
-- [ ] Replace or relicense the supplied noncommercial Honda body before any commercial release. Consult the credits for each imported model.
-
-The city uses the existing car catalogue for its eight rivals. The map and event stages are original, with simulated circuit and endurance decisions. The engines, tuning curves, workshop finances, opponent bids and procedural sound are game simulations. The phone and market are local to the save. Clearing browser data removes the career and its local backup.

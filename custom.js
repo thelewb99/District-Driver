@@ -1,3 +1,4 @@
+import { stockTurbo } from "./exhaust.js";
 // Option indices and costs form part of the career save format. Append only.
 const hardware = [
   [
@@ -151,14 +152,33 @@ const style = [
   ],
 ];
 export function newParts(id) {
-  return [...hardware, ...style].map(([key, name, options, costs, effect]) => [
-    key,
-    name,
-    effect === undefined ? "body" : "performance",
-    options,
-    costs,
-    options.map((_, i) => ((effect || 0) * i) / (options.length - 1)),
-  ]);
+  return [...hardware, ...style].map(([key, name, options, costs, effect]) => {
+    if (key === "manifold") {
+      const turbo = stockTurbo.has(id);
+      name = turbo ? "Turbo manifold" : "Headers";
+      options = turbo
+        ? [
+            "Factory manifold",
+            "High-flow cast manifold",
+            "Equal-length turbo manifold",
+            "Tubular race manifold",
+          ]
+        : [
+            "Factory manifold",
+            "Stainless headers",
+            "Equal-length headers",
+            "Ceramic race headers",
+          ];
+    }
+    return [
+      key,
+      name,
+      effect === undefined ? "body" : "performance",
+      options,
+      costs,
+      options.map((_, i) => ((effect || 0) * i) / (options.length - 1)),
+    ];
+  });
 }
 // The collection of original masks is shared by every car, including rivals.
 const masks = new Map();
@@ -191,7 +211,8 @@ function vinyl(T, kind, index) {
       g.font = "italic 900 90px Arial,sans-serif";
       g.strokeStyle = index === 3 ? "#13191d" : "#f8f9ff";
       g.lineWidth = 5;
-      const left = g.measureText("REV").width, right = g.measureText("LINE").width;
+      const left = g.measureText("REV").width,
+        right = g.measureText("LINE").width;
       const textWidth = left + right;
       g.save();
       g.translate(250, 122);

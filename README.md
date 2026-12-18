@@ -1,43 +1,65 @@
-# Drag District
+# Revline
 
-[Play Drag District](https://district-driver.onrender.com) on a phone or desktop. Choose a free starter from five countries and spend £1,800 on upgrades. Select **All 21 cars** or **Cars** to visit the dealership. Each test drive gives you £75,000 of temporary credit. Exit or reload to return to your own career.
+[Start a career](https://district-driver.onrender.com/?career=14) · [Try the Mustang GT at a meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
-[Open Kestrel Bay](https://district-driver.onrender.com/?career=13) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+## Your first race
 
-## Start a career
+Pick one of nine free starters and keep **£1,800** for upgrades. You can test-drive each car first with £75,000 of temporary credit. **Exit test** returns you to the game without spending your career cash.
 
-Choose France for the Citroën C2. Tap **Map → The Backstreets → Orchard Row · First light**. On the grid, read the launch instructions, then tap Race. Win different events to reach the local boss. Use the phone for Service, Dyno and Workshop. **Race** still opens the original ladder.
+Tap **Career → The Backstreets → Orchard Row** or use **Guide → Start with Orchard Row**. Read the launch instructions on the grid. Win different events to challenge each district champion. After all eight championships, the **Crown Tour** lets you defend your title in any order. Beat all eight challengers to collect £100,000 and start the next season. You also earn a woven carbon finish while eligible panels remain.
 
-A pink slip puts the active vehicle at risk. After confirmation, a loss, quit or reload forfeits the car. The game protects your last car. Save data stays on this browser and the workshop accrues at most eight hours away. The market, auction opponents and phone are part of the single-player simulation.
+| Menu | What to do |
+| --- | --- |
+| Garage | Preview kits, body parts, tuning and paint. Open **Tuning → Engineering** for repairs, tyres and swaps. |
+| Career | Explore the map, choose a race and see the requirements for your next championship. |
+| Drag | Race the original 12 rivals and improve your quarter-mile and half-mile times. |
+| Cars | Visit the dealership, switch cars in **My builds** or use **Workshop** to earn cash and add parking. |
+| Driver | Check records and open **Driver hub** for messages, rewards and competitions. |
+
+**Guide** shows your next unlock and lets you turn tips off or replay them. New careers unlock **Used cars** at 15 XP, **Dyno** at 30 XP, **Car shows** at 60 XP, **Sponsors** at 75 XP and **Auctions** at 120 XP. Existing careers retain access to their tools.
+
+## Cars and saves
+
+| Availability | Models |
+| --- | --- |
+| Free starter or later purchase | Nissan 350Z, Toyota Celica T-Sport, Chevrolet Camaro Z28, Ford Mustang GT, Dodge Challenger SE, BMW 330Ci E46, Audi TT 2.0 TFSI, Jaguar XK8, MINI Cooper S Coupé |
+| Later purchase | Chevrolet Corvette C6, Nissan Skyline GT-R R33, BMW M3 E92, Alpine A110, Aston Martin V8 Vantage |
+| Retired from new games and the dealership | Honda CR-Z, Mercedes-Benz CLK 320, Peugeot 406 Coupé V6, Renault Laguna Coupé 2.0T, Peugeot RCZ THP 200, Citroën C2 1.4i, MGB GT |
+
+Already own a retired car? You can still drive and modify it. The 14 current models appear under **View all 14 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
+
+A confirmed pink slip risks your active vehicle. Losing, quitting or reloading forfeits that build. The game protects your last car. Your workshop earns for up to eight hours away. The market and auction opponents are simulated locally.
 
 ## Driving and building
 
 - Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
-- Tap 16 times before launch for full boost. Tap on GO, then shift when the needle reaches the green zone for each shift. On desktop use Space. Beat all 12 rivals to complete the ladder.
-- Saves use dragDistrictV2 in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
+- In Drag, tap 16 times before launch for full boost. Tap on GO, then shift in the blue band. On desktop use Space. Beat all 12 rivals to complete the ladder.
+- Open **Garage → Tuning → Exhaust systems**. Tap an option, then **Hear rev** to audition it before fitting. **Reference** opens the product source for a named system. Depending on the engine, you can choose a cat-back, turbo-back, sports cat or straight pipe. Headers and turbo manifolds have their own category. **Body → Tailpipes** changes the outlets separately. The game synthesises each sound and simulates prices and power gains.
+- Saves use the existing key `dragDistrictV2` in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
 
 ## Underground meets
 
-Win a race to get your first invite from the defeated driver. After that the next invite arrives after two to four wins. Join from the results or garage before the next launch. Fitted parts and paint count towards your opening score and crowd size. Hold the rev button or Space as long as you like. A tap blips the throttle. Tips stop at £30 per visit. First place earns 5% more drive force on your next run. Launching uses the perk even if you quit afterwards. Meets, wins and scores are tracked in Stats.
+Win a race to get your first invite from the defeated driver. After that the next invite arrives after two to four wins. Join from the results or garage before the next launch. Fitted parts and paint count towards your opening score and crowd size. Hold the rev button or Space as long as you like. A tap blips the throttle. Tips stop at £30 per visit. First place earns 5% more drive force on your next run. Launching uses the perk even if you quit afterwards. Meets, wins and scores are tracked in Driver. C2 is the name of the underground car park.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
 ## Vehicle gallery
 
-Thirteen cars use adapted GLBs, six use original GLBs and two use procedural surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
+The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
 The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelbase. References include the [UK C2 brochure](https://autocatalogarchive.com/wp-content/uploads/2022/10/Citroen-C2-2006-UK-.pdf) and [2004 owner photographs](https://www.autoweek.nl/reviews/artikel/citroen-c2-14-vtr-2004-8/). Rebuild with `node tools/c2.mjs`. Specifications and upgrade effects are tuned for gameplay.
 
 ## Development
 
-Run `python3 -m http.server 8080` and visit http://localhost:8080. Use `/meet/?car=rcz` for the underground meet and `/meet/?car=c2&review=13` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=14). Use `/meet-test.html?car=mustang&v=14` for the underground meet and `/meet-test.html?car=350z&review=14` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
+- `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
 - `engineering.js` and `dyno.js` handle service history, wear, swap compatibility and tuning. `business.js` and `phone.js` manage trading, workshop operations, messages, shows and sponsors.
 - `studio.js`, `software.js` and `inspection.js` handle rendering. `showroom.js` defers Three.js until a car needs it.
 - `physics.js`, `custom.js` and `engine.js` contain vehicle and upgrade simulation. `career.js` manages storage. `menu.js` and `settings.js` run the touch menus and preferences.
-- `node bake.mjs` rebuilds the original shells. Prepared artist bodies have priority. To regenerate the four new bodies from original uploads in a sibling upload folder, install NumPy, SciPy and Pillow and use the following commands.
+- `node bake.mjs` rebuilds the original shells. Prepared artist bodies have priority. To regenerate the four previously supplied bodies from original uploads in a sibling upload folder, install NumPy, SciPy and Pillow and use the following commands.
 
 ```sh
 python3 tools/compact_source.py ../upload
@@ -48,9 +70,11 @@ python3 tools/catalogue.py
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 
-For the simulated C2 career, run `node tests/journey.mjs`. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
+Run `node tests/journey.mjs` for the nine starters and a legacy C2. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 
 ## Credits and references
+
+- The red REV and white LINE wordmark uses [Barlow Condensed](fonts/barlow-condensed-LICENSE.txt). Menu text uses [Inter](fonts/inter-LICENSE.txt). Both are bundled under the SIL Open Font License.
 
 - [Nissan Skyline GTR R33 by Black Snow](https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96), supplied as r33-district.glb under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The existing export has optimised data and reassigned materials. Runtime edits separate paint regions and wing surfaces, reshape panels and substitute rolling stock, exhaust and aero parts.
 - [Three.js r175](https://github.com/mrdoob/three.js/tree/r175) is bundled locally with GLTFLoader, RoomEnvironment and RoundedBoxGeometry. See [MIT licence](THREE-LICENSE.txt).
@@ -58,7 +82,7 @@ For the simulated C2 career, run `node tests/journey.mjs`. For a browser playthr
 
 ## Inspecting parts
 
-In Tuning or Body parts, select a category and use the arrows below the close-up to compare the options before buying. Full car switches back to the fitted exterior with preview changes. Inspection poses never carry into gameplay. The inspection.js module builds the brakes and illustrates internal assemblies. Internal cutaways are shared visual interpretations across the roster. ECU and other software changes are represented schematically.
+In Tuning or Body, select a category and use the arrows below the close-up to compare the options before buying. Full car switches back to the fitted exterior with preview changes. Inspection poses never carry into gameplay. The inspection.js module builds the brakes and illustrates internal assemblies. Internal cutaways are shared visual interpretations across the roster. ECU and other software changes are represented schematically.
 
 ![Brake and filter close-ups](review/inspection.jpg)
 

@@ -38,11 +38,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         tap('[data-kit="3"]')
         tap(".kitDetail")
         sheet = page.locator("#packageList[open]")
-        # The Z33 has dedicated widebody panels. Its District Circuit kit
+        # The Z33 has dedicated widebody panels. Its Revline Circuit kit
         # lists the eight parts it actually changes.
         assert sheet.locator("li").all_inner_texts() == [
             "Rear bumper", "Bonnet / hood", "Roof", "Front splitter",
-            "Rear diffuser", "Wing mirrors", "Spoiler", "Exhaust",
+            "Rear diffuser", "Wing mirrors", "Spoiler", "Tailpipes",
         ]
         sheet.locator("[data-dismiss]").tap()
         assert not sheet.count()

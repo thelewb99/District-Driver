@@ -1,3 +1,4 @@
+import { systemFor } from "./exhaust.js";
 import { drawStockCard, useCard } from "./showroom.js";
 import { settings } from "./settings.js";
 import { applyCustom } from "./custom.js";
@@ -2700,6 +2701,9 @@ function build(config, base) {
       // Exhaust exits follow each bumper, with a silencer and inner return
       // extending forward so no loose tips float behind the car.
       const n = m.exhaust || 0;
+      // A body-kit tip is an explicit cosmetic override. Keep the pipe,
+      // sound and tune when a player changes just the rear trim.
+      const system=systemFor(id,n ? 0 : m.system);
       const [locations, stockY] = {
         challenger: [[0.575, -0.575], 0.312],
         celica: [[0.459], 0.277],
@@ -2707,12 +2711,12 @@ function build(config, base) {
         m3: [[0.24, 0.337, -0.24, -0.337], 0.285],
         e46: [[0.304, 0.401], 0.266],
         tt: [[0.543, -0.543], 0.269],
-        "350z": [[0.542, -0.542], 0.23],
+        "350z": [[0.396, -0.396], 0.273],
         mgb: [[0.306], 0.259],
         vantage: [[0.575, -0.575], 0.24],
         alpine: [[0], 0.245],
         c2: [[0.4], 0.22],
-        mini: [[0.051, -0.051], 0.245],
+        mini: [[0.056, -0.056], 0.245],
         r33: [[0.422, 0.523], 0.319],
         mustang: [[0.572, -0.572], 0.237],
         camaro: [[0.527, -0.527], 0.237],
@@ -2722,8 +2726,12 @@ function build(config, base) {
         rcz: [[0.321, 0.434], 0.285],
       }[id] || [[0.428, 0.522], 0.233];
       // The Coupé's valance has a centre cut-out even with a sports pipe.
+      const layout = system.shape;
+      const outlets = layout === "single" ? [id === "r33" ? .472 : locations[0]] :
+         layout === "twin" ? [locations[0]-.051,locations[0]+.051] :
+         layout === "quad" ? [.414,.514,-.414,-.514] : locations;
       const tips = !n
-        ? locations
+        ? outlets
         : id === "mini"
           ? [
               null,
@@ -2769,7 +2777,7 @@ function build(config, base) {
                   ? -stockInset[id]
                   : base
                     ? id === "350z"
-                      ? 0.03
+                      ? -0.026
                       : id === "challenger"
                         ? 0.043
                         : id === "mgb"
@@ -2778,11 +2786,12 @@ function build(config, base) {
                     : m.diffuser || m.rear
                       ? -0.006
                       : -0.037;
-      const r = n
+      const gap = tips.length > 1 ? Math.min(...tips.flatMap((x,i)=>tips.slice(i+1).map(v=>Math.abs(v-x)))) : 1;
+      const r = system.mm ? Math.min(system.mm / 2000, gap*.48) : n
         ? [0, 0.052, 0.064, 0.066, 0.056, 0.051, 0.065][n]
         : id === "alpine"
-          ? 0.061
-          : 0.043;
+          ? 0.046
+          : id === "e46" ? 0.036 : id === "mini" ? 0.037 : 0.043;
       if (focus === "exhaust" && frame) {
         frame[0] =
           tips.length === 1
@@ -2813,20 +2822,23 @@ function build(config, base) {
             end + from + len * 0.5,
           );
           tip.rotation.x = PI / 2;
+          if (layout === "oval") tip.scale.z = 0.72;
           return tip;
         };
         sleeve("disc", r * 1.2, 0.298, 0.133, false);
-        const metal = id === "alpine" && !n ? "black" : "chrome";
+        const metal = system.finish === "dark" ? "graphite" :
+          id === "alpine" && !n && !system.mm ? "black" : "chrome";
         sleeve(n === 6 ? "ceramic" : metal, r, 0.225, 0, true);
         sleeve("black", r * 0.881, 0.094, 0.007, false);
-        add(
+        const lip=add(
           new T.TorusGeometry(r - 0.003, 0.004, 6, 32),
-          n === 3 ? "anodised" : metal,
+          n === 3 || system.finish === "titanium" ? "anodised" : metal,
           x,
           y,
           end,
         );
-        if (n === 3) sleeve("anodised", r + 0.001, 0.022, 0.003, true);
+        if (layout === "oval") lip.scale.y = .72;
+        if (n === 3 || system.finish === "titanium") sleeve("anodised", r + 0.001, 0.022, 0.003, true);
       }
     }
     if (m.spoiler && !(skyline && m.spoiler === 2)) {

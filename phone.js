@@ -115,7 +115,7 @@ export const sponsors = [
     "tunnel",
     "Tunnel Tone",
     "Exhaust systems",
-    "exhaust",
+    "system",
     4,
     1800,
     300,
@@ -193,7 +193,8 @@ export const sponsors = [
   }),
 );
 const byId = (id) => sponsors.find((x) => x.id === id);
-const hasPart = (ctx, o) => num(ctx.S.parts[o.part]) > 0;
+const hasPart = (ctx, o) => num(ctx.S.parts[o.part]) > 0 ||
+  (o.id === "tunnel" && num(ctx.S.parts.exhaust)>0);
 function pay(ctx, amount, ledger) {
   const p = state(ctx);
   ctx.S.cash += amount;
@@ -419,7 +420,7 @@ export function judge(ctx, id) {
     2 + engine * 2,
     2 + num(v[6]) + Number(restored) * 5,
     1 +
-      flags("headlights", "exhaust", "brakes", "mirrors", "decal") * 2 +
+      flags("headlights", "system", "exhaust", "brakes", "mirrors", "decal") * 2 +
       (paint.includes("caliper") ? 2 : 0),
     2 +
       Math.min(matched, 2) * 2 +
@@ -1009,7 +1010,7 @@ function offers(ctx) {
   const p = state(ctx),
     d = p.contract,
     active = d && byId(d.id);
-  const partName = (o) =>
+  const partName = (o) => o.id === "tunnel" ? "Exhaust system or tailpipes" :
     ctx.catalog(ctx.S.carId).find((row) => row[0] === o.part)?.[1] || o.part;
   const current = active
     ? block(

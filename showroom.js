@@ -43,6 +43,7 @@ export const labels = {
   mirror: "Door mirror",
   glass: "Windows",
   exhaust: "Tailpipes",
+  system: "Exhaust system",
 };
 
 // Avoid starting a WebGL context or decoding five GLBs just to see the list.

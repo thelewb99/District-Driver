@@ -14,7 +14,7 @@ import {
 } from "../phone.js";
 
 const upgrades =
-  "tyres wheels engine intake turbo manifold fuel ecu nitrous fitment profile rimSize suspension camber weight tint front rear hood skirts fenders headlights exhaust brakes mirrors livery decal".split(
+  "tyres wheels engine intake turbo manifold fuel ecu nitrous fitment profile rimSize suspension camber weight tint front rear hood skirts fenders headlights exhaust system brakes mirrors livery decal".split(
     " ",
   );
 const make = (origin = "Japan") => {
@@ -69,6 +69,11 @@ const attempt = (ctx, id, r) => {
   return sponsorPay(ctx, event(id), r);
 };
 assert.equal(sponsors.length, 9);
+for (const parts of [{system:5, exhaust:0}, {system:0, exhaust:3}]) {
+  const ctx = make();
+  Object.assign(ctx.S.parts,parts);
+  assert(signDeal(ctx,"tunnel"));
+}
 for (const o of sponsors) {
   const ctx = make(),
     { S, city } = ctx;

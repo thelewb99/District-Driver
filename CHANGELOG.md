@@ -1,3 +1,29 @@
+# Revline 14
+
+[Career](https://district-driver.onrender.com/?career=14) · [Unsaved Mustang GT meet](https://district-driver.onrender.com/meet/?car=mustang&v=14) · [Full car list](README.md#cars-and-saves)
+
+## Finding your way
+
+- Drag District is now **Revline**. The wordmark has a red REV and white LINE, with a matching home-screen icon. The site address and career save key stay the same.
+- Five tabs lead to Garage, Career, Drag, Cars and Driver. **Driver → Driver hub** replaces the phone grid. **Guide** explains each menu, shows the next unlock and restores dismissed tips.
+- New careers unlock Used cars at 15 XP, Dyno at 30 XP, Car shows at 60 XP, Sponsors at 75 XP and Auctions at 120 XP. Older careers keep their access.
+
+## Cars and tuning
+
+- Nine free starters and five further models make up the active dealership. Seven retired cars remain usable in existing saves.
+- The workshop can expand parking to 50 cars. Buy a second example in **Cars → My builds** and keep separate builds, service histories and best times.
+- Revised bodywork, glass, lights and trim on several cars, including the Mustang GT, Camaro Z28, MINI Coupé, 330Ci and XK8. The hand-modelled cars and individual trim details remain approximate.
+- **Tuning → Exhaust systems** offers model-specific systems and generic options. Hear a simulated pull, compare with the fitted system and check the reference for named parts. Headers or turbo manifolds and visual tailpipes have separate controls.
+
+## Racing and rewards
+
+- Ordinary career replays pay 55%, 40% and then 25% of the base reward, with the difficulty multiplier capped at 1×. The separate Drag ladder awards 15 XP for a new win or 3 XP for a replay win.
+- Winning eight championships opens the Crown Tour. Each season has eight title defences, weather changes and a £100,000 completion prize. The game remembers the fewest starts taken to win a season.
+
+---
+
+The following notes record earlier releases. Older menus, vehicle counts and starter instructions describe those builds. Use the [current guide](README.md#your-first-race) to play Revline.
+
 # Career 13 • Kestrel Bay
 
 [Enter the city](https://district-driver.onrender.com/?career=13) or choose **Map** in your existing garage. A new career starts with a free car and £1,800. Pick France to try the 75 hp Citroën C2 1.4i.

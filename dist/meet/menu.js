@@ -1,3 +1,5 @@
+import { systems, systemFor } from "./exhaust.js";
+import { listenButton, stopListening } from "./listen.js";
 // Both game entries share touch controls and may load them offline.
 // The image viewer, the editor and the parts receipt resize independently.
 const d = {
@@ -33,7 +35,8 @@ function sheet(id, title, body) {
 // measured against the current build, including a return to factory parts.
 function effect(key, index, current) {
   const diff = index - current;
-  const signed = value => (value > 0 ? "+" : "") + Math.round(value * 10) / 10;
+  const signed = (value) =>
+    (value > 0 ? "+" : "") + Math.round(value * 10) / 10;
   if (key === "wheels") {
     const kg = Math.min(current, 10) * 0.8 - Math.min(index, 10) * 0.8;
     return kg ? signed(kg) + " kg vs fitted" : "Same weight as fitted";
@@ -46,19 +49,35 @@ function effect(key, index, current) {
   if (key === "nitrous") return signed(diff * 1.6) + " s at standard flow";
   if (key === "weight") return [0, 2.5, 7, 13][index] + "% off base weight";
   if (key === "fitment") return signed(diff * 16) + " mm track width";
-  if (key === "finalDrive") return [
-    "Factory gearing", "Longer gears", "Shorter gears", "Shortest gears",
-  ][index];
+  if (key === "finalDrive")
+    return [
+      "Factory gearing",
+      "Longer gears",
+      "Shorter gears",
+      "Shortest gears",
+    ][index];
   return {
-    brakes: "Stopping power", pads: "Braking under load",
-    tyres: "Launch and corner grip", differential: "Traction under power",
+    brakes: "Stopping power",
+    pads: "Braking under load",
+    tyres: "Launch and corner grip",
+    differential: "Traction under power",
     launch: "Standing start traction",
-    fenders: "Arch width and wheel position", spoiler: "Downforce and drag",
-    hood: "Bonnet profile and airflow", splitter: "Front downforce",
-    diffuser: "Rear downforce", headlights: "Light colour", tint: "Window shade",
-    mirrors: "Mirror housings", roof: "Roof finish", front: "Front profile",
-    rear: "Rear profile", skirts: "Side profile", profile: "Tyre sidewall",
-    camber: "Wheel angle", decal: "Side graphics", livery: "Body graphics",
+    fenders: "Arch width and wheel position",
+    spoiler: "Downforce and drag",
+    hood: "Bonnet profile and airflow",
+    splitter: "Front downforce",
+    diffuser: "Rear downforce",
+    headlights: "Light colour",
+    tint: "Window shade",
+    mirrors: "Mirror housings",
+    roof: "Roof finish",
+    front: "Front profile",
+    rear: "Rear profile",
+    skirts: "Side profile",
+    profile: "Tyre sidewall",
+    camber: "Wheel angle",
+    decal: "Side graphics",
+    livery: "Body graphics",
     underglow: "Underbody lights",
   }[key];
 }
@@ -68,6 +87,7 @@ export function polish({
   S,
   sub,
   selected,
+  activeMods,
   paintSelected,
   preview,
   expanded,
@@ -83,6 +103,7 @@ export function polish({
   projected,
   stockPaint,
 }) {
+  stopListening();
   const top = $("#app>.top");
   if (tab !== "race")
     top.insertAdjacentHTML(
@@ -144,7 +165,7 @@ export function polish({
     status.textContent = compare ? "Fitted" : "Preview";
     caption.append(status);
     if (compare && preview.type === "part" && $(".inspectbar")) {
-      const fitted = parts.find(p => p[0] === selected);
+      const fitted = parts.find((p) => p[0] === selected);
       $(".inspectbar b").textContent = fitted[3][S.parts[selected]];
       $(".inspectbar small").textContent = "Fitted · " + fitted[1];
     }
@@ -225,17 +246,36 @@ export function polish({
     option.remove();
     if (preview) {
       action = option;
-      const name = action.querySelector("b").textContent.replace(/ package$/, "");
+      const name = action
+        .querySelector("b")
+        .textContent.replace(/ package$/, "");
       const note = action.querySelector("small");
       const ref = note.querySelector("a");
-      const names = note.firstChild.textContent.split(" · ").map(n => n.trim()).filter(Boolean);
-      const contents = names.map(n => "<li>" + n + "</li>").join("");
-      shop.insertAdjacentHTML("beforeend", sheet("packageList", name,
-        '<ul class="kitContents">' + contents + "</ul>" + (ref?.outerHTML || "")));
+      const names = note.firstChild.textContent
+        .split(" · ")
+        .map((n) => n.trim())
+        .filter(Boolean);
+      const contents = names.map((n) => "<li>" + n + "</li>").join("");
+      shop.insertAdjacentHTML(
+        "beforeend",
+        sheet(
+          "packageList",
+          name,
+          '<ul class="kitContents">' +
+            contents +
+            "</ul>" +
+            (ref?.outerHTML || ""),
+        ),
+      );
       const info = document.createElement("button");
       info.dataset.sheet = "packageList";
       info.className = "kitDetail";
-      info.innerHTML = "<b>" + name + "</b><small>" + names.length + " parts · Details</small>";
+      info.innerHTML =
+        "<b>" +
+        name +
+        "</b><small>" +
+        names.length +
+        " parts · Details</small>";
       action.firstElementChild.replaceWith(info);
     }
   } else if (sub === "paint") {
@@ -291,16 +331,32 @@ export function polish({
       const choice = document.createElement("button");
       choice.className = "choice";
       const worn = i === S.parts[selected];
-      const change = sub === "performance" || selected === "exhaust"
-        ? Math.round(horsepower({ ...S.parts, [selected]: i })) - currentPower
-        : 0;
+      const change =
+        sub === "performance" || selected === "exhaust"
+          ? Math.round(horsepower({ ...S.parts, [selected]: i })) - currentPower
+          : 0;
       const info = el.querySelector("small");
       const impact = effect(selected, i, S.parts[selected]);
       if (worn) info.textContent = "On your car";
-      else if (change) info.textContent = (change > 0 ? "+" : "") + change + " hp vs fitted";
-      else if (info.textContent === "Factory fitment") info.textContent = "Return to stock";
+      else if (change)
+        info.textContent = (change > 0 ? "+" : "") + change + " hp vs fitted";
+      else if (info.textContent === "Factory fitment")
+        info.textContent = "Return to stock";
       else info.textContent = impact || p[1];
-      choice.setAttribute("aria-pressed", preview && !compare ? preview.value === i : worn);
+      if (selected === "system") {
+        const part = systemFor(S.carId, i);
+        info.textContent =
+          part.section +
+          (worn
+            ? " · Fitted"
+            : change
+              ? " · " + (change > 0 ? "+" : "") + change + " hp"
+              : "");
+      }
+      choice.setAttribute(
+        "aria-pressed",
+        preview && !compare ? preview.value === i : worn,
+      );
       if (worn) choice.dataset.cancel = "1";
       else choice.dataset.preview = selected + ":" + i;
       choice.innerHTML =
@@ -319,6 +375,47 @@ export function polish({
         action = el;
       }
     }
+  }
+  if (
+    sub === "performance" &&
+    (selected === "system" || selected === "manifold")
+  ) {
+    const mods = { ...activeMods };
+    if (preview?.type === "part" && !compare) mods[selected] = preview.value;
+    const part = systemFor(S.carId, mods.system);
+    const box = document.createElement("div");
+    box.className = "ex-strip";
+    const options = list.querySelector(".options");
+    if (selected === "system") {
+      // Show model-specific options first without changing their stable save indices.
+      const items = [...options.children];
+      const rows = systems(S.carId);
+      for (const item of items.slice(1).filter((_, i) => !rows[i + 1].source))
+        options.append(item);
+    }
+    const desc = document.createElement("div");
+    const title = document.createElement("b");
+    title.textContent =
+      selected === "system" ? part.note : "Headers & manifold";
+    const detail = document.createElement("small");
+    if (selected === "system" && part.source) {
+      const source = document.createElement("a");
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.href = part.source;
+      source.textContent = "Reference ↗";
+      detail.append(source, " · ");
+    }
+    detail.append(
+      mods.exhaust
+        ? "Custom tips fitted"
+        : mods.swap
+          ? "Swap adaptation"
+          : "Simulated sound",
+    );
+    desc.append(title, detail);
+    box.append(desc, listenButton(mods, S.carId));
+    shop.append(box);
   }
   if (action) {
     footer.remove();
@@ -372,7 +469,8 @@ export function polish({
       const first = marker.getBoundingClientRect(),
         area = list.getBoundingClientRect();
       if (first.bottom > area.bottom || first.top < area.top)
-        list.scrollTop += first.top - area.top - (area.height - first.height) / 2;
+        list.scrollTop +=
+          first.top - area.top - (area.height - first.height) / 2;
     }
   });
   if (cat) {

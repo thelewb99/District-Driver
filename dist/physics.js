@@ -1,6 +1,7 @@
 // Original longitudinal game calibrations, not manufacturer test figures.
 // kg, drive, front mass fraction, CdA, rolling radius, final drive, ratios,
 // relative torque at 0/20/40/60/80/100% of the limiter.
+import { systemFor } from "./exhaust.js";
 import { engineSpec } from "./engine.js";
 export const chassis = {
   c2: [950,"FWD",0.62,0.658,0.293,3.77,[3.42,1.81,1.27,0.98,0.77],[0.58,0.78,0.96,1,0.93,0.76]],
@@ -227,7 +228,9 @@ export function ratedPower(id, stockHp, mods = {}) {
     0.077 * engine +
     0.06 * turbo +
     0.035 * intake +
-    0.012 * exhaust +
+    // The rear trim used to be the only exhaust upgrade. Keep that
+    // benefit on old builds without giving a second full exhaust bonus.
+    (systemFor(id,mods.system).gain || (mods.system === undefined || mods.legacyPipe === exhaust ? 0.012 * exhaust : 0)) +
     0.026 * ecu +
     0.021 * manifold +
     0.018 * fuel +
