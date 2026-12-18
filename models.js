@@ -100,7 +100,7 @@ export function attribution(id) {
     terms.textContent = license;
     return "Adapted mesh by " + anchor.outerHTML + " · " + terms.outerHTML;
   }
-  if (districtFit[id]) return "Original Drag District mesh";
+  if (districtFit[id]) return "Original Revline mesh";
   if (!credits[id]) return "Hand-shaped 3D study";
   const [name, link] = credits[id];
   const note =

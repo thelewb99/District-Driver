@@ -7,6 +7,7 @@ import { softwareRenderer } from "./software.js";
 import { coachwork, sample } from "./coachwork.js";
 import { coachwork as british } from "./british.js";
 import { coachwork as sports } from "./sport.js";
+import { vantage } from "./vantage.js";
 import { fit, districtFit, shapeShell, replacements } from "./models.js";
 import {
   tyreTread,
@@ -225,7 +226,7 @@ async function vehicleSource(id) {
         .loadAsync(
           replacement
             ? "./models/" + id + "-source.glb?v=" + replacement.version
-            : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=10" : ""),
+            : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=14" : ""),
         )
         .then(({ scene }) => {
           const meshes = [];
@@ -384,6 +385,42 @@ function lampGlow(body, cache, L) {
   }
 }
 
+// Factory-inspired wheel sections. Pattern gives the number of spokes,
+// half width at full breadth, angular sweep and optional paired spokes.
+// Shape is the radial profile from hub (0) to the bead seat (1).
+const factoryCastings = {
+  c2: {
+    pattern: [5, 0.032, -0.035], metal: "alloy", cap: 0.022,
+    shape: [[0, 0.72], [0.12, 1.27], [0.47, 1.15], [0.81, 0.88], [1, 1.32]],
+  },
+  mustang: {
+    pattern: [5, 0.032, 0], metal: "graphite", cap: 0.026,
+    dish: 0.018, crown: 0.014,
+    shape: [[0, 0.72], [0.11, 1.1], [0.33, 1.25], [0.7, 1.13], [0.9, 0.91], [1, 0.82]],
+  },
+  camaro: {
+    pattern: [10, 0.0195, -0.095], metal: "alloy", cap: 0.021, crown: 0.004,
+    shape: [[0, 0.77], [0.14, 1.18], [0.41, 1], [0.76, 0.75], [0.93, 0.93], [1, 1.48]],
+  },
+  xk8: {
+    pattern: [5, 0.043, 0.106], metal: "alloy", cap: 0.024,
+    dish: 0.017, crown: 0.009,
+    shape: [[0, 0.8], [0.16, 1.08], [0.43, 0.93], [0.71, 0.7], [0.89, 0.76], [1, 1.42]],
+  },
+  mini: {
+    pattern: [8, 0.018, 0.012], metal: "graphite", cap: 0.025, crown: 0.003,
+    shape: [[0, 0.83], [0.1, 1.37], [0.35, 1.14], [0.8, 0.91], [0.95, 1.51], [1, 2.29]],
+  },
+  clk: {
+    pattern: [7, 0.033, 0], metal: "alloy", cap: 0.026, crown: 0.002,
+    shape: [[0, 0.74], [0.11, 1.12], [0.26, 1.18], [0.6, 0.89], [0.83, 0.94], [1, 1.61]],
+  },
+  e46: {
+    pattern: [5, 0.011, 0, 0.12], metal: "alloy", cap: 0.024, dish: 0.025,
+    shape: [[0, 0.84], [0.07, 1.27], [0.24, 1.14], [0.66, 0.89], [0.91, 0.91], [1, 1.43]],
+  },
+};
+
 function build(config, base) {
   const { id, spec, mods: m, colors, fin, night } = config;
   const imported = !!replacements[id];
@@ -393,7 +430,7 @@ function build(config, base) {
   const coarse = low || config.role !== "garage";
   const coat =
     !low && graphics.reflections === "high" && config.role === "garage";
-  const detailed = hasRebuiltShell(id) && !imported;
+  const detailed = (hasRebuiltShell(id) || id === "vantage") && !imported;
   const scene = new T.Scene(),
     body = new T.Group(),
     rotors = [],
@@ -418,8 +455,16 @@ function build(config, base) {
   rim.position.set(-3, 2, -4);
   scene.add(rim);
   function material(k) {
+    // On the R58 the moulded extensions follow the wheelhouse. The kit
+    // replaces the black cladding with painted parts on these same seams.
+    if (k === "mini_arch") k = m.fenders ? "fenders" : "rubber";
+    if (k === "mini_sill") k = m.skirts ? "skirts" : "rubber";
     if (cache[k]) return cache[k];
     const fixed = {
+      tailRuby: [0x570510, 0.24, 0.16],
+      graphite: [0x58616b, 0.69, 0.27],
+      alloy: [0xc9cdd1, 0.75, 0.22],
+      badge: [id === "xk8" || id === "vantage" ? 0x164434 : id === "mustang" ? 0x19345f : 0x232832, 0.35, 0.18],
       projector: [0xc6d4e6, 0.44, 0.09],
       reflector: [0x8a99a6, 0.75, 0.125],
       trimCloth: [id === "xk8" ? 0x594532 : 0x22242a, 0.02, 0.78],
@@ -630,8 +675,11 @@ function build(config, base) {
     if (base) {
       for (const { geo, key: slot, name, original } of base) {
         if (slot.startsWith("factory_") && m.spoiler) continue;
-        const key = slot.replace(/^factory_/, "");
+        if (slot.startsWith("scoop_") && m.hood) continue;
+        const key = slot.replace(/^(?:factory|scoop)_/, "");
         if (key === "spoiler" && m.spoiler) continue;
+        if (id === "c2" && key === "skirts" && m.skirts) continue;
+        if (key === "mini_sill" && m.skirts) continue;
         if (key === "wing" && m.spoiler !== 2) continue;
         let k =
           {
@@ -748,11 +796,13 @@ function build(config, base) {
       const bespoke = ["crz", "mini", "mustang"].includes(id);
       const shell = bespoke
         ? sculpt
-        : ["xk8", "vantage"].includes(id)
-          ? british
-          : ["camaro", "clk"].includes(id)
-            ? sports
-            : coachwork;
+        : id === "vantage"
+          ? vantage
+          : id === "xk8"
+            ? british
+            : ["camaro", "clk"].includes(id)
+              ? sports
+              : coachwork;
       shell({
         add,
         material,
@@ -789,7 +839,9 @@ function build(config, base) {
             y = p.getY(i),
             z = p.getZ(i),
             end = Math.sign(z);
-          const edge = clamp((Math.abs(z) - L + 0.61) / 0.61, 0, 1);
+          // The Vantage module already turns the valances and wings in.
+          const edge =
+            id === "vantage" ? 0 : clamp((Math.abs(z) - L + 0.61) / 0.61, 0, 1);
           const bow = bespoke ? 0.049 : 0.152;
           const center = end > 0 ? 0.416 : 0.514;
           const depth = bow * ((y - center) / 0.48) ** 2;
@@ -1108,13 +1160,13 @@ function build(config, base) {
           const z = 2.023 + r * v * Math.sin(u * 2 * PI);
           return [
             r * v * Math.cos(u * 2 * PI) - 0.004,
-            0.8 - 0.406 * (z - 2.023) + d,
+            0.781 - 0.352 * (z - 2.023) + d,
             z,
           ];
         });
       }
     }
-    if (detailed && id !== "c2") {
+    if (detailed && id !== "c2" && id !== "alpine") {
       // Front seat centres, top of dash, screen header and wheel plane (metres).
       const [seat, dash, header, wheelZ] = {
         crz: [-0.25, 0.877, 0.188, 0.347],
@@ -1124,6 +1176,7 @@ function build(config, base) {
         camaro: [-0.238, 0.795, 0.18, 0.381],
         clk: [-0.21, 0.857, 0.227, 0.387],
         xk8: [-0.336, 0.792, 0.095, 0.26],
+        vantage: [-0.367, 0.777, 0.129, 0.234],
         406: [-0.203, 0.817, 0.25, 0.388],
         rcz: [-0.243, 0.862, 0.174, 0.358],
         laguna: [-0.209, 0.866, 0.218, 0.393],
@@ -1823,7 +1876,7 @@ function build(config, base) {
         }
     }
     for (const s of sides) {
-      if (m.mirrors || !base || (!imported && districtFit[id] && id !== "c2")) {
+      if (m.mirrors || !base || (!imported && districtFit[id] && id !== "c2" && id !== "alpine")) {
         const slim = m.mirrors === 2;
         const mx = W + (slim ? 0.064 : 0.085),
           my = mirrorY,
@@ -1891,9 +1944,11 @@ function build(config, base) {
           ).rotation.y = s * 0.28;
       }
       if (m.skirts) {
-        const start = axles[1] + R + 0.035,
-          end = axles[0] - R - 0.035;
+        const clearance = id === "c2" ? 0.05 : 0.035;
+        const start = axles[1] + R + clearance,
+          end = axles[0] - R - clearance;
         const [half, baseY] = {
+          c2: [0.781, 0.112],
           "350z": [0.879, 0.147],
           celica: [0.825, 0.153],
           challenger: [0.855, 0.175],
@@ -1977,7 +2032,49 @@ function build(config, base) {
       }
       for (const [a, z] of axles.entries()) {
         const wide = flare(a);
-        if (wide) {
+        // The C2 and R58 have folded lips, straight arch legs and
+        // continuous liners. The deformation above moves them together.
+        // A second, circular extension would cut through the stamped lip.
+        const formedArch = base && is("c2", "mini");
+        if (formedArch && m.fenders === 2) {
+          // Seat the rivets on the actual deformed folded lip. Its trailing
+          // edge differs from the front edge. Batch one draw per wheel well.
+          const seats = Array(9);
+          for (const part of body.children) {
+            if (part.userData.slot !== (id === "mini" ? "mini_arch" : "fenders")) continue;
+            const p = part.geometry.attributes.position;
+            for (let i = 0; i < p.count; i++) {
+              const x = s * p.getX(i), y = p.getY(i) - R, dz = p.getZ(i) - z;
+              if (x < W || y < 0 || Math.abs(dz) > 0.378) continue;
+              const angle = Math.atan2(y, dz), j = Math.floor(9 * angle / PI);
+              if (j >= seats.length) continue;
+              const error = Math.abs(Math.hypot(y, dz) - (id === "mini" ? 0.36 : 0.352))
+                + 0.35 * Math.abs(angle - (j + 0.5) * PI / 9);
+              if (error < 0.025 && (!seats[j] || seats[j].error > error))
+                seats[j] = { x, y: y + R, z: dz + z, error };
+            }
+          }
+          const points = [], indices = [];
+          for (const seat of seats) {
+            if (!seat) continue;
+            const first = points.length / 3;
+            points.push(s * (seat.x + 0.005), seat.y, seat.z);
+            for (let j = 0; j <= 8; j++) {
+              const angle = j * PI / 4;
+              points.push(s * (seat.x + 0.0004),
+                seat.y + 0.007 * Math.cos(angle), seat.z + 0.007 * Math.sin(angle));
+              if (j) indices.push(first, first + j, first + j + 1);
+            }
+          }
+          if (indices.length) {
+            const g = new T.BufferGeometry();
+            g.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+            g.setIndex(indices);
+            g.computeVertexNormals();
+            add(g, "disc");
+          }
+        }
+        if (wide && !formedArch) {
           const bolted = skyline ? m.fenders === 1 : m.fenders === 2;
           const archWidth = lb ? 0.157 : bolted ? 0.092 : 0.121;
           const overhang = Math.min(0.12, (L - Math.abs(z) - R - 0.037) * 0.5);
@@ -2011,12 +2108,16 @@ function build(config, base) {
         const detail =
           a === 0 &&
           s === 1 &&
-          ["wheels", "rimSize", "rim", "tyres", "fenders"].includes(focus);
+          ["wheels", "profile", "rimSize", "rim", "tyres", "fenders"].includes(focus);
         const size = (m.rimSize || 0) + ([0, -0.6, 0.6, 1.1][m.profile] || 0),
           design = m.wheels || 0;
         const factory =
           {
             mgb: 14,
+            c2: 15,
+            camaro: 16,
+            mustang: 17,
+            mini: 17,
             406: 16,
             crz: 16,
             celica: 17,
@@ -2024,7 +2125,7 @@ function build(config, base) {
             e46: 17,
             tt: 17,
             challenger: 17,
-            clk: 17,
+            clk: 16,
             rcz: 18,
             laguna: 18,
             xk8: 17,
@@ -2038,6 +2139,13 @@ function build(config, base) {
         const half =
           ({
             mgb: 0.086,
+            c2: 0.095,
+            mini: 0.102,
+            camaro: 0.121,
+            mustang: 0.121,
+            e46: a ? 0.125 : 0.112,
+            clk: a ? 0.112 : 0.102,
+            xk8: 0.122,
             crz: 0.098,
             406: 0.103,
             corvette: a ? 0.14 : 0.12,
@@ -2148,7 +2256,12 @@ function build(config, base) {
             [half + 0.001, rr + 0.016],
             [half - 0.001, rr + 0.019],
           ]);
-        const deep = [2, 3, 4, 7, 11].includes(design);
+        // Model-specific castings use the same tyre and brake geometry as
+        // purchased wheels. Keep the polished rim independent of spoke paint.
+        const casting = !design && factoryCastings[id];
+        const castMetal = casting && colors.rim === "#a4adba" && !fin.rim
+          ? casting.metal : "rim";
+        const deep = [2, 3, 4, 7, 11].includes(design) || (casting && id === "mustang");
         lathe("black", [
           [-half, rr],
           [-half + 0.004, 0],
@@ -2156,7 +2269,7 @@ function build(config, base) {
           [face - 0.097, rr - 0.013],
           [face - 0.04, rr - 0.013],
         ]);
-        lathe("rim", [
+        lathe(casting && id === "mustang" ? "alloy" : castMetal, [
           [face - 0.044, rr - 0.012],
           [face - 0.007, rr - 0.012],
           [face + 0.002, rr - 0.006],
@@ -2171,45 +2284,43 @@ function build(config, base) {
             [face + 0.004, rr - 0.005],
             [face + 0.004, rr + 0.001],
           ]);
-        const hub = face - (deep ? 0.021 : 0.012);
-        lathe("rim", [
+        const hub = face - (casting?.dish || (deep ? 0.021 : 0.012));
+        lathe(castMetal, [
           [hub - 0.032, 0],
           [hub - 0.029, 0.057],
           [hub - 0.011, 0.058],
           [hub + 0.008, 0.048],
           [hub + 0.009, 0],
         ]);
-        lathe("black", [
-          [hub + 0.009, 0.024],
-          [hub + 0.011, 0.022],
+        const cap = casting?.cap || 0.024;
+        lathe(casting ? "badge" : "black", [
+          [hub + 0.009, cap],
+          [hub + 0.011, cap - 0.002],
           [hub + 0.012, 0],
         ]);
+        if (detail && casting) {
+          lathe("chrome", [[hub + 0.008, cap + 0.001],
+            [hub + 0.012, cap], [hub + 0.012, cap - 0.002],
+            [hub + 0.010, cap - 0.0025]]);
+        }
         // Taper, sweep, dish and fork of each painted spoke vary by design.
         const wire = !design && id === "mgb";
         // Stock wheel patterns: count, spoke half-width, sweep and optional fork.
-        const stock =
-          !design &&
+        const stock = casting?.pattern || (!design &&
           {
-            c2: [5, 0.022, 0.035, 0.14],
-            mini: [8, 0.009, 0.026, 0.131],
-            xk8: [10, 0.014, -0.041],
             vantage: [7, 0.011, 0.02, 0.126],
-            mustang: [5, 0.034, 0.012],
-            camaro: [5, 0.031, 0.137],
             challenger: [5, 0.028, 0, 0.113],
             crz: [5, 0.018, 0.069, 0.167],
             celica: [6, 0.021, 0.032],
             "350z": [6, 0.025, 0.015],
-            e46: [17, 0.008, 0.022],
             m3: [5, 0.014, 0.004, 0.175],
             tt: [9, 0.015, 0.023],
-            clk: [7, 0.022, 0.057],
             rcz: [5, 0.014, 0.16, 0.249],
             laguna: [10, 0.016, 0.13],
             406: [6, 0.028, 0.003],
             alpine: [8, 0.009, 0.097, 0.14],
             corvette: [5, 0.024, -0.07],
-          }[id];
+          }[id]);
         const n =
           [
             skyline ? 5 : wire ? 28 : stock?.[0] || spec.sp,
@@ -2262,7 +2373,7 @@ function build(config, base) {
         const coords = [],
           indices = [],
           uvs = [];
-        const profile = [
+        const profile = casting?.shape || [
           [0, 0.6],
           [0.035, 1.26],
           [0.24, 1],
@@ -2290,7 +2401,9 @@ function build(config, base) {
                   (wire
                     ? 0.28 * (2 * v - 1)
                     : stock?.[3]
-                      ? 0.024 + stock[3] * v ** 1.35
+                      ? id === "e46"
+                        ? 0.0118 / r + 0.066 * (1 - v) ** 2 + 0.06 * v ** 4
+                        : 0.024 + stock[3] * v ** 1.35
                       : design === 6
                         ? 0.015 / r
                         : design === 7 || design === 4
@@ -2299,24 +2412,17 @@ function build(config, base) {
               const d =
                 hub +
                 0.005 +
-                (face - hub - 0.005 - (deep ? 0.029 : 0)) * Math.sin(v * 1.5);
+                (face - hub - 0.005 - (deep ? 0.029 : 0)) * Math.sin(v * 1.5) +
+                (casting?.crown || 0) * Math.sin(v * PI);
               for (let q = 0; q < cross.length; q++) {
                 const [side, depth] = cross[q],
                   offset =
                     side *
                     w *
                     breadth *
-                    (!stock
-                      ? 1
-                      : id === "mustang"
-                        ? 0.65 + 0.46 * Math.sin(PI * v)
-                        : id === "mini" || id === "406"
-                          ? 0.73 + 0.72 * v
-                          : id === "crz" || id === "rcz"
-                            ? 1.09 + 0.4 * Math.sin(v * PI)
-                            : id === "camaro"
-                              ? 1.31 - 0.48 * v
-                              : 1);
+                    (stock && id === "406" ? 0.73 + 0.72 * v
+                      : stock && (id === "crz" || id === "rcz")
+                        ? 1.09 + 0.4 * Math.sin(v * PI) : 1);
                 const index = coords.length / 3,
                   next =
                     index + (q === cross.length - 1 ? 1 - cross.length : 1);
@@ -2343,9 +2449,9 @@ function build(config, base) {
         geom.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
         geom.setIndex(indices);
         geom.computeVertexNormals();
-        add(geom, "rim", 0, 0, 0, wheel).userData.spoke = true;
+        add(geom, castMetal, 0, 0, 0, wheel).userData.spoke = true;
         if (detail) {
-          const bolts = ["mgb", "406", "celica", "mini"].includes(id) ? 4 : 5;
+          const bolts = ["mgb", "406", "c2", "mini"].includes(id) ? 4 : 5;
           for (let j = 0; j < bolts; j++) {
             const angle = (2 * PI * (j + 0.5)) / bolts;
             for (const inset of [true, false]) {
@@ -2372,6 +2478,7 @@ function build(config, base) {
       // Air dams meet the shell at different depths, especially the recessed
       // Celica and MGB valances. The inward return always overlaps the floor.
       const [inset, bow, baseY, half] = {
+        c2: [0.075, 0.214, 0.141, 0.768],
         r33: [0.014, 0.232, 0.154, 0.872],
         rcz: [0.05, 0.44, 0.152, 0.764],
         laguna: [0.06, 0.452, 0.151, 0.741],
@@ -2383,6 +2490,7 @@ function build(config, base) {
         m3: [0.021, 0.262, 0.146, 0.868],
         corvette: [0.012, 0.39, 0.117, 0.875],
         mgb: [0.114, 0.207, 0.168, 0.698],
+        vantage: [0.139, 0.308, 0.149, 0.806],
       }[id] || [0.033, is("mustang", "mini") ? 0.246 : 0.352, 0.148, W * 0.91];
       const y =
         baseY -
@@ -2422,7 +2530,9 @@ function build(config, base) {
               height * v +
               (wrap ? 0.006 * tip : 0.026 * tip + (0.02 + 0.028 * t) * t),
             nose(x) -
-              (wrap ? Math.min(0.42, nose(x) - axles[0] - R - 0.052) : 0.308) *
+              (wrap || id === "c2"
+                ? Math.min(wrap ? 0.42 : 0.28, nose(x) - axles[0] - R - 0.052)
+                : 0.308) *
                 t,
           ];
         });
@@ -2484,7 +2594,7 @@ function build(config, base) {
           surface(apron, 12, 3, (u, v) => [
             s * (span - 0.014 + 0.01 * v),
             y + 0.019 + v * (0.083 + 0.014 * (n % 3)) * Math.sin(PI * u * 0.9),
-            nose(0.994) - 0.31 * u,
+            nose(0.994) - (id === "c2" ? 0.21 : 0.31) * u,
           ]);
         }
         if (skyline && [3, 5, 6].includes(n)) {
@@ -2508,9 +2618,11 @@ function build(config, base) {
       e46: [0.099, 0.22, 0.178],
       rcz: [0.046, 0.204, 0.168],
       laguna: [0.046, 0.195, 0.168],
+      c2: [0.032, 0.143, 0.095],
       crz: [0.046, 0.184, 0.168],
       corvette: [0.157, 0.243, 0.149],
       mgb: [0.173, 0.292, 0.155],
+      vantage: [0.113, 0.151, 0.222],
       r33: [0.085, 0.215, 0.188],
     }[id] || [-0.007, 0.139, 0.168];
     const valanceZ = (x) =>
@@ -2554,7 +2666,8 @@ function build(config, base) {
             return [
               s * x,
               baseY + h + (x / half) ** 6 * 0.045,
-              valanceZ(x) - reach + d,
+              // Keep the short C2 rear overhang clear of the wheelhouse.
+              valanceZ(x) - reach + (id === "c2" ? 0.31 * d : d),
             ];
           },
         );
@@ -2576,7 +2689,7 @@ function build(config, base) {
               (u, d, h) => [
                 s * (x + u * 0.012 + (1 - d / 0.31) * x * 0.057),
                 baseY + h + 0.024 * (x / half) ** 6,
-                valanceZ(x) - reach + d - 0.015,
+                valanceZ(x) - reach + (id === "c2" ? 0.46 * d : d) - 0.015,
               ],
             );
           }
@@ -2608,17 +2721,28 @@ function build(config, base) {
         laguna: [[0.5, -0.5], 0.287],
         rcz: [[0.321, 0.434], 0.285],
       }[id] || [[0.428, 0.522], 0.233];
-      const tips = n
-        ? [
-            null,
-            [0.414, 0.527],
-            [0.458],
-            [0.451],
-            [0.53, -0.53],
-            [0.42, 0.544, -0.42, -0.544],
-            [0.442],
-          ][n]
-        : locations;
+      // The Coupé's valance has a centre cut-out even with a sports pipe.
+      const tips = !n
+        ? locations
+        : id === "mini"
+          ? [
+              null,
+              [0.059, -0.059],
+              [0],
+              [0],
+              [0.071, -0.071],
+              [0.334, 0.459, -0.334, -0.459],
+              [0],
+            ][n]
+          : [
+              null,
+              [0.414, 0.527],
+              [0.458],
+              [0.451],
+              [0.53, -0.53],
+              [0.42, 0.544, -0.42, -0.544],
+              [0.442],
+            ][n];
       const y =
         stockY -
         (m.rear ? 0.016 : 0) +
@@ -2627,7 +2751,7 @@ function build(config, base) {
       const stockInset = {
         tt: 0.072,
         xk8: 0.08,
-        vantage: 0.106,
+        vantage: 0.007,
         rcz: 0.057,
         laguna: 0.13,
         406: 0.105,
@@ -2692,11 +2816,12 @@ function build(config, base) {
           return tip;
         };
         sleeve("disc", r * 1.2, 0.298, 0.133, false);
-        sleeve(n === 6 ? "ceramic" : "chrome", r, 0.225, 0, true);
+        const metal = id === "alpine" && !n ? "black" : "chrome";
+        sleeve(n === 6 ? "ceramic" : metal, r, 0.225, 0, true);
         sleeve("black", r * 0.881, 0.094, 0.007, false);
         add(
           new T.TorusGeometry(r - 0.003, 0.004, 6, 32),
-          n === 3 ? "anodised" : "chrome",
+          n === 3 ? "anodised" : metal,
           x,
           y,
           end,

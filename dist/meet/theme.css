@@ -1,0 +1,732 @@
+/* Shared by the career and the isolated vehicle studio. */
+@font-face {
+  font-family: InterDD;
+  src: url("fonts/Inter_400Regular.woff") format("woff");
+  font-weight: 400 550;
+  font-display: swap;
+}
+@font-face {
+  font-family: InterDD;
+  src: url("fonts/Inter_700Bold.woff") format("woff");
+  font-weight: 551 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: BarlowDD;
+  src: url("fonts/BarlowCondensed_700Bold_Italic.woff") format("woff");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+:root {
+  --lime: #ff626d;
+  --hot: #d91f36;
+  --ink: #f7f7f9;
+  --bg: #0e0e12;
+  --panel: #1a1a20;
+  --line: #36363e;
+  --muted: #b8b8c4;
+  --dd-font: InterDD, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: BarlowDD, "Arial Narrow", sans-serif;
+  accent-color: #ec3345;
+}
+html,
+body,
+body[data-screen],
+body[data-screen="city"] {
+  background: #0e0e12;
+  color: var(--ink);
+  font-family: var(--dd-font);
+}
+body[data-screen="start"] {
+  background:
+    radial-gradient(ellipse at 50% -20%, #382029 0%, transparent 58%), #0e0e12;
+}
+body button,
+body input,
+body select,
+.md-screen,
+.ph-hub,
+.city-host,
+.ddSheet {
+  font-family: var(--dd-font);
+}
+#app .brand,
+#app .section > h2,
+.howto > h2,
+.ct-results h1,
+.sport-start h1,
+.st-spec h2,
+.city-host h2,
+.top .brand,
+.brand,
+.meetHead h2,
+#app .model h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+#app .brand {
+  font-size: clamp(25px, 7.25vw, 34px);
+  letter-spacing: -0.018em;
+}
+#app .brand,
+#app .revmark {
+  color: #fff;
+  white-space: nowrap;
+}
+#app .brand span,
+#app .revmark span {
+  color: #ff354b;
+}
+#app .revmark {
+  font-family: var(--display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 1.2em;
+  letter-spacing: -0.015em;
+}
+#app .brand:before {
+  background: #f12940;
+  border-left: 2px solid white;
+  box-shadow: inset 2px 0 #101015;
+}
+#app .top .wallet strong,
+#ct-cash {
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.04em;
+}
+#app .top .wallet {
+  padding: 0 4px;
+}
+#app .primary,
+#app .raceNext button,
+#app .fitActions button.buy,
+#app .buy:not(.owned, .equipped),
+button.primary,
+#app .md-screen button.md-big:not([data-md="drive"]),
+#app .md-screen.md-go button[data-md="drive"],
+#app button.md-big.pressed {
+  background: linear-gradient(170deg, #e32a3c, #c4162d);
+  color: white;
+  box-shadow:
+    inset 0 1px #ffffff24,
+    0 2px 0 #7c0b19;
+  border-color: transparent;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+#app button:focus-visible {
+  outline: 2px solid #ff7980;
+  outline-offset: 2px;
+}
+#app .secondary,
+#app .ct-card,
+.ct-card,
+#app .panel,
+.ddSheet,
+.guide-group {
+  border-color: #373840;
+  background: #1c1c23;
+  color: #f7f7fa;
+}
+#app .secondary.active,
+#app .origins button.active,
+#app .subtabs button.active,
+#app .shopList .kitgrid button.active,
+#app .choice.selected,
+#app .option.previewing,
+#app .views button[aria-pressed="true"],
+#app .paintModes button.active,
+#app .category button.active,
+#app .allParts button.active,
+#app .oppgrid .opp.active {
+  background: #361a22;
+  color: #ff7983;
+  border-color: #ed4053;
+}
+#app .oppgrid .opp,
+#app .stat,
+#app .option,
+#app .vehiclebody,
+#app .choice,
+#app .category button,
+#app .kitgrid button,
+#app .allParts button {
+  background-color: #15151b;
+  border-color: #323139;
+}
+#app .top,
+#app .garage .panel,
+#app .origin,
+#app .dealership {
+  background: transparent;
+}
+#app .tabs,
+.city-top,
+#app .subtabs,
+#app .paintModes,
+#app .origins,
+#app .shop,
+#app .raceNext,
+#app .fitActions,
+#app .views {
+  background: #16161c;
+  border-color: #303037;
+}
+#app .tabs button {
+  font-family: var(--dd-font);
+  letter-spacing: 0.015em;
+  font-size: 11px;
+  color: #b5b5bf;
+  text-transform: capitalize;
+}
+#app .tabs button:not(.active) svg {
+  color: inherit;
+}
+#app .tabs button.active {
+  background: linear-gradient(#ff20351a, transparent);
+  color: #ff6671;
+}
+#app .tabs button.active:before {
+  background: #f02e44;
+}
+#app .garage .showcase,
+#app .showcase {
+  border-color: #36373e;
+}
+#app .specButton b {
+  font-family: var(--display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 20px;
+  letter-spacing: 0.01em;
+}
+#app .ct-hub,
+#app .invite,
+#app .new-menu,
+#app .meetBadge {
+  background: linear-gradient(110deg, #37181e, #20181e);
+  border-color: #7f303e;
+  color: #fff;
+}
+#app .new-menu {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  font-weight: 700;
+  border: 1px solid #cf3e52;
+  border-radius: 12px;
+  margin-top: 9px;
+}
+#app .ct-hub svg,
+#app .ct-hub i,
+#app .ct-tag,
+.ct-tag,
+#app .kicker {
+  color: #ff717c;
+}
+#app .ct-hub small,
+.ct-muted {
+  color: var(--muted);
+}
+#app .city-top {
+  padding: 5px 12px;
+  gap: 7px;
+}
+#app .city-top strong {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+#app .city-top button[data-ct="back"] {
+  background: #222229;
+  border-color: #35343c;
+}
+#app .city-top button.guide-pill,
+#app .top button.guide-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 51px;
+  width: auto;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 44px;
+  line-height: 1.1;
+  padding: 4px 7px;
+  border: 1px solid #39383f;
+  border-radius: 12px;
+  background: #201f25;
+  color: #fff;
+}
+#app .guide-pill small {
+  color: #ff7480;
+  font-size: 10px;
+}
+#app .ct-rail button {
+  min-height: 46px;
+  font-size: 13px;
+  padding: 7px 4px;
+}
+#app .ct-rail small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+#app .city-host h2 {
+  font-size: clamp(23px, 5.8vw, 30px);
+}
+#app .ct-price,
+.city-host .ct-price {
+  color: #ff707a;
+}
+#app .city-host .ct-grid {
+  gap: 8px;
+}
+#app .coll-list .coll-buy {
+  margin-top: 9px;
+}
+#app .coll .coll-active {
+  background: #202026;
+}
+#app .coll .coll-controls :is(input, select) {
+  background: #1f1f26;
+  border-color: #36363d;
+}
+#app .first-tip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #291b22;
+  border: 1px solid #5e333e;
+  margin: 0 auto 10px;
+  text-align: left;
+  max-width: 740px;
+}
+#app .city-host > .first-tip {
+  margin: 10px 12px;
+}
+#app .first-tip b {
+  color: #ff7b85;
+  font-size: 13px;
+}
+#app .first-tip p {
+  font-size: 12px;
+  line-height: 1.42;
+  margin: 2px 0;
+  color: #ece4e7;
+}
+#app .first-tip button,
+.guide-tips {
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  border: 0;
+  border-radius: 9px;
+  background: #443039;
+  min-height: 44px;
+  padding: 9px;
+  white-space: nowrap;
+}
+#app .first-tip button.first-race {
+  color: #ff838c;
+  background: none;
+  text-align: left;
+  padding: 5px 0;
+  font-size: 14px;
+}
+#app .howto {
+  max-width: 760px;
+  display: grid;
+  gap: 13px;
+  padding-bottom: 30px;
+}
+#app .howto h2 {
+  font-size: 34px;
+}
+#app .howto h3 {
+  font-size: 18px;
+  margin: 8px 0 2px;
+}
+.guide-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #ff7984;
+}
+.guide-meter span {
+  color: white;
+  font-weight: 700;
+}
+.howto progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  accent-color: #ed3346;
+}
+.howto progress::-webkit-progress-value {
+  background: #f33949;
+  border-radius: 6px;
+}
+.howto progress::-webkit-progress-bar {
+  background: #36343d;
+  border-radius: 6px;
+}
+#app .guide-tips {
+  background: #282830;
+}
+#app .guide-group {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid #35353d;
+}
+#app .guide-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 0;
+  font-size: 15px;
+}
+#app .guide-row + .guide-row {
+  border-top: 1px solid #36363e;
+}
+#app .guide-row strong {
+  font-size: 19px;
+  color: #ff7682;
+  white-space: nowrap;
+}
+#app .guide-row[aria-disabled="true"] strong {
+  font-size: 12px;
+}
+#app .guide-row small {
+  display: block;
+  font-size: 13px;
+  color: #b9bac4;
+  line-height: 1.45;
+  font-weight: 400;
+  margin-top: 4px;
+}
+#app .howto > .secondary {
+  min-height: 46px;
+}
+#app .sw-map,
+#app .sw-event {
+  --zone: #ff707d !important;
+}
+#app .sw-map .sw-switch button[aria-pressed="true"] {
+  background: #cb1d34;
+  color: white;
+}
+#app .sw-map .sw-switch,
+#app .sw-map .sw-dir,
+#app .sw-map .sw-scale {
+  background: #2a2931;
+}
+#app .sw-map .sw-entry {
+  background: #1a1b22;
+  border-color: #34333d;
+}
+.md-screen {
+  --glow: #ff6975;
+}
+#app .md-screen .md-gauge:not(.hot) i {
+  background: #78d8ff;
+}
+#app .md-screen.md-go .md-prompt {
+  color: #a8e5ff;
+}
+#app .green {
+  color: #fafafa;
+}
+#app .sport-start {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: clamp(10px, 2.1dvh, 28px) 0 4px;
+}
+#app .sport-start p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c2bfc9;
+  margin: 6px 0;
+}
+.st-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: #ff6674;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.st-caption small,
+.st-caption strong {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  font-weight: 550;
+  color: #c1bec9;
+}
+.sport-start h1 {
+  font-size: clamp(35px, 10vw, 52px);
+  margin: 6px 0;
+}
+.st-line {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  margin: 18px -1px 14px;
+  padding-bottom: 2px;
+}
+.st-line::-webkit-scrollbar {
+  display: none;
+}
+.st-line .st-model {
+  border-radius: 12px;
+  background: #1e1d24;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  min-width: 66px;
+  flex: 1;
+  border: 1px solid #34343c;
+  scroll-snap-align: center;
+}
+.st-model b {
+  font-size: 12px;
+}
+.st-model span {
+  font-size: 17px;
+  line-height: 1.1;
+}
+.st-line .st-model[aria-pressed="true"] {
+  background: #431e28;
+  color: #ff838c;
+  border-color: #ff4354;
+}
+.st-main {
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid #383842;
+  background: #1b1a20;
+}
+.st-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: pan-y;
+  background: radial-gradient(
+    ellipse at 53% 61%,
+    #44434d 0,
+    #272832 55%,
+    #16161b 99%
+  );
+}
+.st-art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    115deg,
+    #ffffff04 0 1px,
+    transparent 1px 22px
+  );
+}
+.st-art-code {
+  position: absolute;
+  left: 11%;
+  top: -16%;
+  font: italic 700 clamp(154px, 49vw, 240px)/1 var(--display);
+  color: #ffffff0c;
+  letter-spacing: -0.05em;
+  z-index: -1;
+}
+.st-render {
+  width: 100%;
+  height: clamp(162px, 29.5dvh, 306px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.st-render canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.st-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0;
+  background: #08080b69;
+  border: none;
+  border-radius: 0 12px 12px 0;
+  width: 44px;
+  height: 60px;
+  font-size: 30px;
+  font-weight: 400;
+  z-index: 3;
+}
+.st-arrow[data-stepcar="1"] {
+  right: 0;
+  left: auto;
+  border-radius: 12px 0 0 12px;
+}
+.st-spec {
+  padding: 16px;
+}
+.st-spec h2 {
+  margin: 8px 0 14px;
+  font-size: clamp(27px, 7vw, 38px);
+}
+.st-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 11px 0;
+  border-block: 1px solid #373640;
+  gap: 9px;
+}
+.st-facts span {
+  color: #bbbcc7;
+  font-size: 11px;
+}
+.st-facts span:not(:first-child) {
+  border-left: 1px solid #393840;
+  padding-left: 13px;
+}
+.st-facts b {
+  display: block;
+  color: #fff;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+#app .st-spec p {
+  font-size: 13px;
+  margin: 12px 0 15px;
+  min-height: 37px;
+}
+.st-actions {
+  display: grid;
+  grid-template-columns: 4fr 5fr;
+  gap: 10px;
+}
+#app .st-actions button,
+.st-dealer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  padding: 13px 6px;
+  min-height: 48px;
+}
+.st-dealer {
+  background: none;
+  width: 100%;
+  margin: 8px 0 0;
+  border: 0;
+  color: #dbdbe4;
+  font-weight: 700;
+}
+@media (max-height: 740px) {
+  #app .sport-start {
+    padding: 3px 0;
+  }
+  .st-line {
+    margin: 10px 0;
+  }
+  .st-spec {
+    padding: 12px;
+  }
+  .st-render {
+    height: clamp(143px, 25dvh, 188px);
+  }
+  .st-spec h2 {
+    margin: 6px 0 9px;
+  }
+  .st-facts {
+    padding: 8px 0;
+  }
+  #app .st-spec p {
+    margin: 8px 0;
+  }
+  .st-dealer {
+    margin: 0;
+  }
+  .sport-start h1 {
+    font-size: 32px;
+  }
+}
+@media (min-width: 880px) {
+  #app .sport-start {
+    max-width: 960px;
+  }
+  .st-main {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .st-render {
+    height: 100%;
+    min-height: 350px;
+  }
+  .st-spec {
+    padding: 28px 24px;
+    align-self: center;
+  }
+  .st-spec h2 {
+    margin-bottom: 24px;
+  }
+  .st-line {
+    gap: 10px;
+    margin: 24px 0;
+  }
+  .st-model b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  #app .top .wallet strong {
+    font-size: 13px;
+  }
+  #app .brand {
+    font-size: 23px;
+  }
+  #app .guide-pill {
+    min-width: 46px;
+  }
+  #app .tabs button {
+    font-size: 10px;
+  }
+  .st-facts span:not(:first-child) {
+    padding-left: 7px;
+  }
+  .st-facts b {
+    font-size: 14px;
+  }
+}

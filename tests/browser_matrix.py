@@ -118,15 +118,14 @@ def trial(browser, engine, url, dimensions, output, entry, full):
 
     try:
         page.goto(url)
-        page.wait_for_selector("[data-starter=celica]")
+        page.wait_for_selector('[data-starter="350z"]')
         assert save() is None
         page.wait_for_function("""() => Array.from(document.querySelectorAll('[data-card]')).every(
             el => el.querySelector('canvas')?.width || el.querySelector('img')?.naturalWidth)""")
         shot("start", True)
-        act('[data-country="France"]')
-        act('[data-starter=rcz]')
+        act('[data-starter="350z"]')
         page.wait_for_selector('#carview canvas')
-        assert save()["cash"] == 1800 and save()["carId"] == "rcz"
+        assert save()["cash"] == 1800 and save()["carId"] == "350z"
         # Seed only the funding for the high-cost collection test.
         page.evaluate("""() => {
             const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
@@ -182,7 +181,7 @@ def trial(browser, engine, url, dimensions, output, entry, full):
         cash=save()['cash']
         page.reload()
         page.wait_for_selector('#carview canvas')
-        assert save()['cash']==cash and save()['builds']['rcz']['paint']['body']==colour
+        assert save()['cash']==cash and save()['builds']['350z']['paint']['body']==colour
         act('[data-tab=dealer]')
         act('[data-dealercountry=Japan]')
         page.wait_for_selector('[data-card=celica] canvas, [data-card=celica] img')
@@ -191,8 +190,8 @@ def trial(browser, engine, url, dimensions, output, entry, full):
         assert save()['carId']=='celica' and save()['cash']<cash
         cash=save()['cash']
         act('[data-tab=dealer]')
-        act('[data-dealercountry=France]')
-        act('[data-vehicle=rcz]')
+        act('[data-dealercountry=Japan]')
+        act('[data-vehicle="350z"]')
         page.wait_for_selector('#carview canvas')
         assert save()['cash']==cash and save()['parts']['wheels']==1
         act('[data-tab=profile]')

@@ -67,9 +67,9 @@
 }
 .eng .eng-tabs [aria-pressed="true"],
 .eng .eng-active {
-  background: #20321d;
-  border-color: #94bf57;
-  color: var(--lime, #bcff48);
+  background: #331921;
+  border-color: #ec5867;
+  color: var(--lime, #ff6976);
 }
 .eng .eng-grid {
   display: grid;
@@ -89,7 +89,7 @@
 .eng .eng-track i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #70c2a4, #bcff48);
+  background: linear-gradient(90deg, #70c2a4, #ff6976);
 }
 .eng .eng-order {
   display: flex;
@@ -104,7 +104,7 @@
   font-size: 14px;
 }
 .eng .eng-order.secondary b {
-  color: var(--lime, #bcff48);
+  color: var(--lime, #ff6976);
 }
 .eng .eng-order b {
   flex-shrink: 0;

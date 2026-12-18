@@ -28,12 +28,15 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
 
     click('[data-browse=dealer]')
     ids=[]
-    for n in range(5):
+    for n in range(3):
         page.wait_for_selector('[data-card] canvas')
         ids.extend(page.locator('[data-card]').evaluate_all('els=>els.map(el=>el.dataset.card)'))
-        if n!=4:click('[data-dealerpage="1"]')
+        if n!=2:click('[data-dealerpage="1"]')
     print(ids, flush=True)
-    assert len(set(ids))==21
+    assert len(ids)==len(set(ids))==14
+    assert not {"c2","crz","406","laguna","mgb","rcz","clk"}.intersection(ids)
+    assert {"r33","alpine","m3","corvette","vantage"}.issubset(ids)
+    click('[data-dealercountry=UK]')
     click('[data-demo=vantage]')
     page.wait_for_selector('#carview canvas')
     click('[data-light]')
@@ -47,7 +50,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     click('[data-tab=profile]')
     page.wait_for_selector('.scoregrid')
     click('[data-tab=dealer]')
-    click('[data-demo="1"]')
+    click('[data-dealercountry=Japan]')
+    click('[data-demo=r33]')
     page.wait_for_selector('#carview canvas')
     click('[data-kit="4"]')
     click('[data-buykit="4"]')

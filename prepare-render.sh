@@ -3,14 +3,16 @@
 set -eu
 cd "$(dirname "$0")"
 for dest in dist dist/meet; do
-  mkdir -p "$dest/models/cards"
-  cp showroom.js engine.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
+  mkdir -p "$dest/models/cards" "$dest/fonts"
+  cp fonts/* "$dest/fonts/"
+  cp theme.css "$dest/"
+  cp roster.js vantage.js showroom.js engine.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
     models.js software.js sculpt.js studio.js three.js THREE-LICENSE.txt r33-district.glb \
     custom.js physics.js career.js settings.js settings.css menu.js menu.css "$dest/"
   cp models/*.glb "$dest/models/"
   cp models/cards/*.webp "$dest/models/cards/"
 done
-cp city.js city.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js modes.css world.js world.css dist/
+cp roster.js guide.js collection.js city.js city.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js modes.css world.js world.css dist/
 cp icon-192.png icon.svg manifest.webmanifest dist/meet/
 cp meet-test.html dist/meet/index.html
 cp review/comparison.jpg dist/meet/comparison.jpg

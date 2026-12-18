@@ -1,3 +1,4 @@
+import { fittedValue } from "./engineering.js";
 // Workshop economics and time-based settlement use local career time. No network services.
 const minute = 60000,
   rotation = 5 * minute,
@@ -166,11 +167,11 @@ export function benefits(ctx) {
   };
 }
 export function space(ctx) {
-  return Math.max(0, benefits(ctx).capacity - Object.keys(ctx.S.builds).length);
+  return Math.max(0, benefits(ctx).capacity - (ctx.countCars?.() ?? Object.keys(ctx.S.builds).length) - (ctx.city.stake ? 1 : 0));
 }
 export function barnList(ctx) {
   const b = state(ctx);
-  return ['mgb', 'xk8', 'r33', 'vantage'].map((id, i) => ({
+  return [ctx.retired?.has('mgb') ? 'celica' : 'mgb', 'xk8', 'r33', 'vantage'].map((id, i) => ({
     id,
     name: ctx.getCar(id)[2],
     district: 2 * i,
@@ -209,7 +210,9 @@ function value(ctx, id, t, f, parts) {
 const owned = (ctx, id) => Object.hasOwn(ctx.S.builds, id) && !!ctx.S.builds[id];
 export function appraisal(ctx, id, t = Date.now()) {
   const b = state(ctx);
-  const worth = value(ctx, id, t, data(ctx, id), ctx.S.builds[id].parts);
+  const f = data(ctx, id);
+  const hardware = fittedValue(id, f) * 0.22 * (health(f)/100);
+  const worth = value(ctx, id, t, f, ctx.S.builds[id].parts) + hardware;
   return round(worth * (0.9 + (b.gear.display ? 0.02 : 0) + level(b, 'paint') * 0.006));
 }
 function order(ctx, t, kind, id) {
@@ -268,6 +271,7 @@ function order(ctx, t, kind, id) {
 }
 export function listings(ctx, t, kind) {
   const ids = ctx.vehicles
+    .filter(v=>!ctx.retired?.has(v[0]))
     .map((v) => v[0])
     .sort((a, b) => seed(kind + bucket(t) + a) - seed(kind + bucket(t) + b));
   if (kind === 'auction') {
@@ -329,9 +333,13 @@ function acquire(ctx, o, paid) {
     b.spares[o.part] = (b.spares[o.part] || 0) + 1;
     return true;
   }
-  if (!space(ctx) || owned(ctx, o.id)) return false;
+  if (!space(ctx)) return false;
   const build = ctx.newBuild(o.id);
   for (const [k, v] of Object.entries(o.mods)) install(build, k, v);
+  if (ctx.deliver) {
+    const delivered = ctx.deliver(o.id,build,{used:{...o.used,paid},condition:{...o.condition}});
+    return !!delivered;
+  }
   if (!ctx.add(o.id, build)) return false;
   const f = data(ctx, o.id);
   f.used = { ...o.used, paid };
@@ -386,7 +394,7 @@ function updateLot(ctx, l, t, notes) {
         notes.push('Delivered ' + l.o.name + ' · auction won');
       } else {
         ctx.S.cash += l.held;
-        notes.push('Auction refunded · duplicate or full garage');
+        notes.push('Auction refunded · full garage');
       }
       l.held = 0;
     } else if (l.watch) notes.push('Watchlist closed · ' + l.o.name);
@@ -505,7 +513,6 @@ export function offline(ctx, now = Date.now()) {
   return settle(ctx, now);
 }
 function canPurchase(ctx, item) {
-  if (item.id && owned(ctx, item.id)) return 'Already in your garage';
   if (item.kind === 'auction' && ctx.getCar(item.id)[6] > 0 && !ctx.city.wins)
     return 'Win a career race to enter rare vehicle auctions';
   if (item.id && !space(ctx)) return 'Add parking in Workshop first';
@@ -585,7 +592,7 @@ function execute(ctx, cmd, key, t) {
       cmd === 'recover' ? find(ctx, key, t) : listings(ctx, t, 'used').find((x) => x.uid === key);
     if (!o) return 'Listing expired';
     const record = (b.seen[o.uid] ??= {});
-    if (record.sold || owned(ctx, o.id)) return 'Sold';
+    if (record.sold) return 'Sold';
     if (cmd === 'inspect') {
       if (record.inspected) return 'Already checked';
       if (!spend(b.gear.diagnostics ? 0 : 35)) return no;
@@ -629,12 +636,12 @@ function execute(ctx, cmd, key, t) {
     return 'Parts ordered';
   }
   if (cmd === 'sell' || cmd === 'consign') {
-    if (!owned(ctx, key) || Object.keys(S.builds).length < 2) return 'Keep at least one car';
+    if (!owned(ctx, key) || (ctx.countCars?.() ?? Object.keys(S.builds).length) < 2) return 'Keep at least one car';
     if (b.orders[key]) return 'Finish repairs first';
     const base = appraisal(ctx, key, t),
       name = ctx.getCar(key)[2];
     if (!ctx.remove(key)) return 'Cannot transfer vehicle';
-    delete ctx.city.fleet[key];
+    if (!S.builds[key]) delete ctx.city.fleet[key];
     if (cmd === 'sell') {
       cashIn(ctx, base);
       return 'Sold ' + name + ' · ' + ctx.money(base);
@@ -707,14 +714,14 @@ const title = (title, right = '') =>
   `<div class="ct-row"><h3>${esc(title)}</h3><strong class="ct-price">${esc(right)}</strong></div>`;
 const controls = (...buttons) => `<div class="bz-actions">${buttons.join('')}</div>`;
 const meter = (value, label) =>
-  `<div class="bz-meter"><div class="ct-row"><b>${esc(label)}</b><span>${round(value)}%</span></div><i><u style="width:${clamp(round(value), 0, 100)}%;background:${value < 45 ? '#ff8167' : value < 70 ? '#ffc172' : '#bcff48'}"></u></i></div>`;
+  `<div class="bz-meter"><div class="ct-row"><b>${esc(label)}</b><span>${round(value)}%</span></div><i><u style="width:${clamp(round(value), 0, 100)}%;background:${value < 45 ? '#ff8167' : value < 70 ? '#ffc172' : '#ff6976'}"></u></i></div>`;
 const timer = (t) => `<time data-deadline="${t}"></time>`;
 const clock = (n) => {
   const secs = Math.max(0, Math.ceil(n / 1000));
   return Math.floor(secs / 60) + 'm ' + String(secs % 60).padStart(2, '0') + 's';
 };
 const thumb = (id) =>
-  `<img class="bz-thumb" loading="lazy" alt="" src="./models/cards/${esc(id)}.webp">`;
+  `<img class="bz-thumb" loading="lazy" alt="" src="./models/cards/${esc(id)}.webp?v=14">`;
 const views = {
   market: [
     ['used', 'Buy'],
@@ -737,7 +744,7 @@ const names = { market: 'Motor exchange', workshop: 'Workshop', auction: 'Auctio
 function header(ctx, route, view, b) {
   const t = views[route];
   const slots = benefits(ctx).capacity;
-  return `<div class="bz-header"><div class="ct-tag">${properties[b.property][0]}</div><div class="ct-row"><h2>${names[route]}</h2><span>${Object.keys(ctx.S.builds).length} / ${slots} cars</span></div>
+  return `<div class="bz-header"><div class="ct-tag">${properties[b.property][0]}</div><div class="ct-row"><h2>${names[route]}</h2><span>${ctx.countCars?.() ?? Object.keys(ctx.S.builds).length} / ${slots} cars</span></div>
  <div class="bz-tabs">${t.map(([v, n]) => button(n, 'tab', v, v === view)).join('')}</div></div>`;
 }
 function report(o, checked) {
@@ -768,7 +775,7 @@ function usedListings(ctx, b, t) {
     listings(ctx, t, 'used')
       .map((o) => {
         const x = b.seen[o.uid] || {},
-          sold = x.sold || owned(ctx, o.id);
+          sold = x.sold;
         const price = ask(b, o),
           err = canPurchase(ctx, o);
         if (sold) return card(title(o.name, owned(ctx, o.id) ? 'Owned' : 'Sold'));
@@ -833,9 +840,7 @@ function projects(ctx, b, t) {
               'Unverified engine, missing clutch and brakes. Restore all three stages to unlock a heritage paint scheme and race roundels.',
             ) +
             controls(
-              owned(ctx, x.id)
-                ? button('View my cars', 'tab', 'sell')
-                : !space(ctx)
+              !space(ctx)
                   ? button('Add parking', 'go', 'workshop:garage')
                   : button(
                       'Recover · ' + ctx.money(o.price),
@@ -852,9 +857,11 @@ function projects(ctx, b, t) {
 }
 function myCars(ctx, b, t, auction) {
   const { S, money } = ctx,
-    ids = Object.keys(S.builds);
+    ids = Object.keys(S.builds), total = ctx.countCars?.() ?? ids.length;
   return (
-    (ids.length === 1
+    (total > ids.length ? controls(button('Switch parked builds', 'go', 'collection')) +
+       muted('Select the build to sell or restore in My builds. Each quote applies to the numbered car below.') : '') +
+    (total === 1
       ? muted('Keep one car to race. Acquire another before selling.')
       : muted(
           auction
@@ -867,7 +874,7 @@ function myCars(ctx, b, t, auction) {
           u = f.used,
           price = appraisal(ctx, id, t),
           ongoing = b.orders[id],
-          locked = ids.length === 1 || ongoing;
+          locked = total === 1 || ongoing;
         const profit = u ? price - u.paid : 0;
         const stage = u?.stage || 0,
           fix = u && !u.restored ? restoration(ctx, b, id) : null;
@@ -875,7 +882,7 @@ function myCars(ctx, b, t, auction) {
         const cashflow = u
           ? `<br>${Number(u.miles).toLocaleString('en-GB')} miles · ${money(u.paid)} purchase & workshop · ${profit < 0 ? '−' : '+'}${money(Math.abs(profit))} vs offer`
           : '';
-        let body = title(ctx.getCar(id)[2], money(price)) + muted(priceInfo + cashflow);
+        let body = title(ctx.getCar(id)[2] + (f.serial ? " #"+String(f.serial).padStart(2,"0") : ""), money(price)) + muted(priceInfo + cashflow);
         if (auction)
           return card(body + controls(button('List at auction', 'consign', id, false, locked)));
         if (u?.barn)
@@ -1232,6 +1239,8 @@ function screen(host, ctx, route, initial) {
   ctx.save();
   render();
   host.addEventListener('click', transact);
+  const resume = () => render();
+  host.addEventListener('resume-trade', resume);
   const interval = setInterval(() => {
     if (document.hidden || !host.isConnected) return;
     const now = Math.max(b.last || 0, Date.now());
@@ -1253,6 +1262,7 @@ function screen(host, ctx, route, initial) {
   }, 1000);
   return () => {
     clearInterval(interval);
+    host.removeEventListener("resume-trade", resume);
     host.removeEventListener('click', transact);
   };
 }

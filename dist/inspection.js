@@ -62,9 +62,9 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
   if (["wheels", "profile", "rimSize", "rim", "fenders"].includes(k))
     return [
       x - 0.05,
-      R + (k === "fenders" ? 0.19 : 0),
+      R + (k === "fenders" ? 0.28 * R : 0),
       front,
-      R * 2.65,
+      R * (k === "fenders" ? 2.92 : 2.65),
       1.39,
       0.14,
     ];

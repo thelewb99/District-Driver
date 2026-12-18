@@ -6,15 +6,18 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0b1119" />
+    <meta name="theme-color" content="#0e0e12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
+    <meta name="apple-mobile-web-app-title" content="Revline" />
+    <meta name="application-name" content="Revline" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
-    <title>Drag District · Street Racing</title>
+    <title>Revline · Street Racing</title>
     <style>
       * {
         box-sizing: border-box;
@@ -1648,7 +1651,7 @@
   <body>
     <main class="wrap" id="app">
       <div class="startup" role="status">
-        <div class="brand">DRAG<span>DISTRICT</span></div>
+        <div class="brand"><span>REV</span>LINE</div>
         <p>Opening the garage…</p>
         <button class="secondary" hidden onclick="location.reload()">Retry</button>
       </div>
@@ -1682,6 +1685,7 @@
     "./inspection.js": "./inspection.js?dd=14",
     "./software.js": "./software.js?dd=14",
     "./studio.js": "./studio.js?dd=14",
+    "./vantage.js": "./vantage.js?dd=14",
     "./three.js": "./three.js?dd=14",
     "./models.js": "./models.js?dd=14",
     "./career.js": "./career.js?dd=14",
@@ -2652,8 +2656,8 @@
           const pack = (selection, useLast) => Object.fromEntries(
             selection.filter(k=>custom[k]).map(k=>[k,custom[k][useLast ? custom[k].length-1 : 0]])
           );
-          ks.push(["District Street", "Custom road trim", pack(["front","rear","skirts","splitter","mirrors","spoiler","exhaust"],false), null],
-            ["District Circuit", "Wide arches and track aero", pack(["front","rear","hood","roof","skirts","splitter","diffuser","mirrors","fenders","spoiler","exhaust"],true), null]);
+          ks.push(["Revline Street", "Custom road trim", pack(["front","rear","skirts","splitter","mirrors","spoiler","exhaust"],false), null],
+            ["Revline Circuit", "Wide arches and track aero", pack(["front","rear","hood","roof","skirts","splitter","diffuser","mirrors","fenders","spoiler","exhaust"],true), null]);
           const performance = skylineParts
             .filter((p) => p[2] === "performance")
             .map((p) => [
@@ -2931,7 +2935,7 @@
         };
         const cityEntry=new URLSearchParams(location.search).get("career")?.match(/^(13|14)$/);
         let starter = starters[0],
-          dealerCountry = "Japan",
+          dealerCountry = "All",
           dealerPage = 0;
         function newBuild(id) {
           const v = getCar(id),
@@ -3879,12 +3883,12 @@
         let compareBuild=false, paintMode="colour", expanded=false;
         function header() {
           if (demo)
-            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
-          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? cityNav(tab,false) : ""}`;
+            return `<div class="top"><div><div class="kicker"><b class="revmark"><span>REV</span>LINE</b> · TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
+          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand"><span>REV</span>LINE</div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? cityNav(tab,false) : ""}`;
         }
         function footer() {
           if (demo || !S.carId || tab!=="profile") return "";
-          return `<div class="foot"><span>DRAG DISTRICT • Saves on this device</span><button data-action="reset">Reset progress</button></div>`;
+          return `<div class="foot"><span><b class="revmark"><span>REV</span>LINE</b> · Saved on this device</span><button data-action="reset">Reset progress</button></div>`;
         }
         let inspect = true;
         function detailKey() {
@@ -4047,7 +4051,7 @@
             )
             .join("")}</div>${
             sub === "kits"
-              ? `<p>Tap a kit to preview. Only the listed parts change. District designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).map(k=>parts.find(p=>p[0]===k)[1]).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
+              ? `<p>Tap a kit to preview. Only the listed parts change. Revline designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).map(k=>parts.find(p=>p[0]===k)[1]).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
               : sub === "paint"
                 ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" && preview.value !== S.paint[paintSelected] ? "" : "disabled"}>${preview?.type === "paint" && !paintCost(preview.value) ? (preview.value === S.paint[paintSelected] ? "Fitted" : "Equip") : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
                 : `<div class="category">${parts

@@ -29,6 +29,40 @@ const square = (attr, k, label) =>
 function sheet(id, title, body) {
   return `<dialog class="ddSheet" id="${id}" aria-label="${title}"><header><h2>${title}</h2>${square("data-dismiss", "close", "Close")}</header>${body}</dialog>`;
 }
+// Explain what a choice changes on the car. Timing and mass deltas are
+// measured against the current build, including a return to factory parts.
+function effect(key, index, current) {
+  const diff = index - current;
+  const signed = value => (value > 0 ? "+" : "") + Math.round(value * 10) / 10;
+  if (key === "wheels") {
+    const kg = Math.min(current, 10) * 0.8 - Math.min(index, 10) * 0.8;
+    return kg ? signed(kg) + " kg vs fitted" : "Same weight as fitted";
+  }
+  if (key === "gearbox" || key === "clutch")
+    return signed(-diff * (key === "gearbox" ? 30 : 18)) + " ms per shift";
+  if (key === "suspension")
+    return [0, 25, 36, 48, 57, 64, 80, 42][index] + " mm below stock";
+  if (key === "rimSize") return signed(diff * 3) + " kg vs fitted";
+  if (key === "nitrous") return signed(diff * 1.6) + " s at standard flow";
+  if (key === "weight") return [0, 2.5, 7, 13][index] + "% off base weight";
+  if (key === "fitment") return signed(diff * 16) + " mm track width";
+  if (key === "finalDrive") return [
+    "Factory gearing", "Longer gears", "Shorter gears", "Shortest gears",
+  ][index];
+  return {
+    brakes: "Stopping power", pads: "Braking under load",
+    tyres: "Launch and corner grip", differential: "Traction under power",
+    launch: "Standing start traction",
+    fenders: "Arch width and wheel position", spoiler: "Downforce and drag",
+    hood: "Bonnet profile and airflow", splitter: "Front downforce",
+    diffuser: "Rear downforce", headlights: "Light colour", tint: "Window shade",
+    mirrors: "Mirror housings", roof: "Roof finish", front: "Front profile",
+    rear: "Rear profile", skirts: "Side profile", profile: "Tyre sidewall",
+    camber: "Wheel angle", decal: "Side graphics", livery: "Body graphics",
+    underglow: "Underbody lights",
+  }[key];
+}
+
 export function polish({
   tab,
   S,
@@ -99,6 +133,22 @@ export function polish({
  <button class="specButton" data-sheet="specSheet" aria-label="Vehicle details and fitted parts"><b>${title} ${icon("info")}</b><small>${!compare && preview && projected !== currentPower ? `${hp} → <em>${projected} hp</em>` : hp} &nbsp;·&nbsp; ${$(".stats").children[1].querySelector("b").textContent} mods &nbsp;·&nbsp; ${S.wins} wins</small></button>
  ${entry}${square("data-expand", expanded ? "shrink" : "expand", expanded ? "Exit full screen" : "Full screen")}</div>`,
   );
+  if (preview) {
+    const caption = $(".specButton small");
+    caption.setAttribute("aria-live", "polite");
+    const prediction = caption.querySelector("em");
+    caption.textContent = hp;
+    if (prediction) caption.append(" → ", prediction);
+    const status = document.createElement("span");
+    status.className = "viewState";
+    status.textContent = compare ? "Fitted" : "Preview";
+    caption.append(status);
+    if (compare && preview.type === "part" && $(".inspectbar")) {
+      const fitted = parts.find(p => p[0] === selected);
+      $(".inspectbar b").textContent = fitted[3][S.parts[selected]];
+      $(".inspectbar small").textContent = "Fitted · " + fitted[1];
+    }
+  }
   $(".visual").insertAdjacentHTML(
     "beforeend",
     sheet("specSheet", title, details),
@@ -173,7 +223,21 @@ export function polish({
     }
     const option = list.querySelector(".option");
     option.remove();
-    if (preview) action = option;
+    if (preview) {
+      action = option;
+      const name = action.querySelector("b").textContent.replace(/ package$/, "");
+      const note = action.querySelector("small");
+      const ref = note.querySelector("a");
+      const names = note.firstChild.textContent.split(" · ").map(n => n.trim()).filter(Boolean);
+      const contents = names.map(n => "<li>" + n + "</li>").join("");
+      shop.insertAdjacentHTML("beforeend", sheet("packageList", name,
+        '<ul class="kitContents">' + contents + "</ul>" + (ref?.outerHTML || "")));
+      const info = document.createElement("button");
+      info.dataset.sheet = "packageList";
+      info.className = "kitDetail";
+      info.innerHTML = "<b>" + name + "</b><small>" + names.length + " parts · Details</small>";
+      action.firstElementChild.replaceWith(info);
+    }
   } else if (sub === "paint") {
     list.querySelectorAll("h3").forEach((x) => x.remove());
     const opts = list.querySelectorAll(".option");
@@ -191,7 +255,7 @@ export function polish({
     ]
       .map(
         ([k, l]) =>
-          `<button data-mode="${k}" class="${mode === k ? "active" : ""}">${l}</button>`,
+          `<button data-mode="${k}" aria-pressed="${mode === k}" class="${mode === k ? "active" : ""}">${l}</button>`,
       )
       .join("");
     modes.append(list.querySelector('[data-action="paintreset"]'));
@@ -227,25 +291,16 @@ export function polish({
       const choice = document.createElement("button");
       choice.className = "choice";
       const worn = i === S.parts[selected];
-      const delta = Math.round((p[5][i] - p[5][S.parts[selected]]) * 1000) / 10;
-      if (delta && (sub === "performance" || selected === "exhaust"))
-        el.querySelector("small").textContent =
-          `${delta > 0 ? "+" : ""}${delta} performance pts`;
-      if (selected === "finalDrive")
-        el.querySelector("small").textContent = [
-          "Factory gearing",
-          "Longer gears",
-          "Shorter gears",
-          "Shortest gears",
-        ][i];
-      else if (sub === "performance" || selected === "exhaust") {
-        const change =
-          Math.round(horsepower({ ...S.parts, [selected]: i })) - currentPower;
-        if (change)
-          el.querySelector("small").textContent =
-            `${change > 0 ? "+" : ""}${change} hp vs fitted`;
-        else if (worn) el.querySelector("small").textContent = p[1];
-      }
+      const change = sub === "performance" || selected === "exhaust"
+        ? Math.round(horsepower({ ...S.parts, [selected]: i })) - currentPower
+        : 0;
+      const info = el.querySelector("small");
+      const impact = effect(selected, i, S.parts[selected]);
+      if (worn) info.textContent = "On your car";
+      else if (change) info.textContent = (change > 0 ? "+" : "") + change + " hp vs fitted";
+      else if (info.textContent === "Factory fitment") info.textContent = "Return to stock";
+      else info.textContent = impact || p[1];
+      choice.setAttribute("aria-pressed", preview && !compare ? preview.value === i : worn);
       if (worn) choice.dataset.cancel = "1";
       else choice.dataset.preview = selected + ":" + i;
       choice.innerHTML =
@@ -277,7 +332,7 @@ export function polish({
     );
     action.lastElementChild.insertAdjacentHTML(
       "beforebegin",
-      `<button data-compare class="compareBtn" aria-label="Compare with fitted car" aria-pressed="${compare}">${compare ? "Before" : "After"}</button>`,
+      `<button data-compare class="compareBtn" aria-label="${compare ? "Show preview" : "Compare with fitted car"}" aria-pressed="${compare}">${compare ? "After" : "Before"}</button>`,
     );
   }
   shop.append(list, action || footer);
@@ -305,16 +360,21 @@ export function polish({
     }
     requestAnimationFrame(count);
   }
-  if (list.dataset.key === prev?.dataset.key) list.scrollTop = prev.scrollTop;
-  const marker = list.querySelector(
-    ".choice.selected,.kitgrid .active,.finishgrid .active,.swatch.active",
-  );
-  if (preview && marker && list.clientHeight > 0) {
-    const first = marker.getBoundingClientRect(),
-      area = list.getBoundingClientRect();
-    if (first.bottom > area.bottom || first.top < area.top)
-      list.scrollTop += first.top - area.top - (area.height - first.height) / 2;
-  }
+  // The career inserts the engineering shortcuts after polish(). Measure the
+  // final layout before paint or the selected row can hide under the footer.
+  queueMicrotask(() => {
+    if (!list.isConnected) return;
+    if (list.dataset.key === prev?.dataset.key) list.scrollTop = prev.scrollTop;
+    const marker = list.querySelector(
+      ".choice.selected,.kitgrid .active,.finishgrid .active,.swatch.active",
+    );
+    if (preview && marker && list.clientHeight > 0) {
+      const first = marker.getBoundingClientRect(),
+        area = list.getBoundingClientRect();
+      if (first.bottom > area.bottom || first.top < area.top)
+        list.scrollTop += first.top - area.top - (area.height - first.height) / 2;
+    }
+  });
   if (cat) {
     const item = cat.querySelector(".active");
     if (item)

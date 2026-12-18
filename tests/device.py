@@ -22,8 +22,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server,sync_playwright() as p
         page.locator(key).first.tap()
     def state():
         return page.evaluate('JSON.parse(localStorage.dragDistrictV2)')
-    click('[data-country=France]')
-    click('[data-starter=rcz]')
+    # Load an existing RCZ career. This model is no longer a free starter.
+    page.evaluate('''localStorage.dragDistrictV2=JSON.stringify({
+        cash:1800,carId:"rcz",builds:{"rcz":{}}
+    })''')
+    page.reload()
     page.wait_for_selector('#carview canvas')
     assert state()['schemaVersion']==4
     page.evaluate("""()=>{

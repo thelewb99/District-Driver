@@ -144,8 +144,8 @@ const style = [
       "Bare doors",
       "Racing roundel · 07",
       "Racing roundel · 23",
-      "District · white",
-      "District · black",
+      "Revline · white",
+      "Revline · black",
     ],
     [0, 90, 90, 115, 115],
   ],
@@ -191,8 +191,17 @@ function vinyl(T, kind, index) {
       g.font = "italic 900 90px Arial,sans-serif";
       g.strokeStyle = index === 3 ? "#13191d" : "#f8f9ff";
       g.lineWidth = 5;
-      g.strokeText("DISTRICT", 250, 122, 460);
-      g.fillText("DISTRICT", 250, 122, 460);
+      const left = g.measureText("REV").width, right = g.measureText("LINE").width;
+      const textWidth = left + right;
+      g.save();
+      g.translate(250, 122);
+      g.scale(Math.min(1, 460 / textWidth), 1);
+      g.textAlign = "left";
+      g.strokeText("REVLINE", -textWidth / 2, 0);
+      g.fillText("LINE", left - textWidth / 2, 0);
+      g.fillStyle = "#ff354b";
+      g.fillText("REV", -textWidth / 2, 0);
+      g.restore();
       g.transform(1, 0, -0.38, 1, 75, 0);
       g.fillRect(30, 173, 305, 12);
       for (let j = 0; j < 4; j++) g.fillRect(360 + j * 30, 173, 15, 12);
@@ -340,7 +349,7 @@ function project({ T, body, cache, L, W, height, axles }, kind, index) {
     polygonOffsetUnits: -1,
   });
   const wrap = new T.Mesh(geo, mat);
-  wrap.name = "District " + kind;
+  wrap.name = "Revline " + kind;
   body.add(wrap);
 }
 

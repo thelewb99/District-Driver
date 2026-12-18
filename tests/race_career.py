@@ -39,6 +39,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         };
     })()""")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
+    page.locator('[data-choice=celica]').tap()
     page.locator('[data-starter=celica]').tap()
     page.wait_for_selector("#carview canvas")
 

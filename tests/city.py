@@ -30,8 +30,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
         assert page.evaluate("!!window.ddCity"),errors
     def pending():
         page.evaluate("""async()=>{const ctx=ddCity.ctx;ctx.event((await import('./world.js')).eventsFor(ctx,0)[12]);}""")
-    tap('[data-country=France]')
-    tap('[data-starter=rcz]')
+    tap('[data-starter="350z"]')
     garage()
     assert state()["cash"]==1800
     tap('[data-tab=map]')
@@ -60,14 +59,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     snap('payout')
     assert receipt['cash']>1800 and receipt['city']['wins']==1 and receipt['city']['xp']>0,receipt['cash']
     assert receipt['city']['records']['d0-0']['attempts']==1
-    assert receipt['city']['fleet']['rcz']['condition']['tyres']<100
+    assert receipt['city']['fleet']['350z']['condition']['tyres']<100
     assert receipt['invite']==0
     print("First race, payout, invite and component wear verified",flush=True)
     tap('[data-next=engineering]')
     tap('[data-eng=power]')
     tap('[data-buy="stage-1"]')
     tap('[data-order="stage-1"]')
-    assert state()['city']['fleet']['rcz']['powerStage']==1
+    assert state()['city']['fleet']['350z']['powerStage']==1
     page.reload()
     garage()
     assert state()['city']['xp']==receipt['city']['xp']
@@ -84,11 +83,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     assert 'stake' not in state()['city'] and not page.locator('[data-world-start]').is_disabled()
     page.once('dialog',lambda d:d.accept())
     tap('[data-world-start]')
-    assert state()['city']['stake']['id']=='rcz'
+    assert state()['city']['stake']['id']=='350z'
     page.reload()
     garage()
     lost=state()
-    assert lost['carId']=='mini' and 'rcz' not in lost['builds'] and 'stake' not in lost['city']
+    assert lost['carId']=='mini' and '350z' not in lost['builds'] and 'stake' not in lost['city']
     page.reload()
     garage()
     assert state()['city']['losses']==1 and state()['carId']=='mini'

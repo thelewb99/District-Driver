@@ -1,8 +1,17 @@
-const version = "drag-district-city-13";
+const version = "revline-14";
 const shell = [
   "./",
   "./index.html",
   "./city.js",
+  "./collection.js",
+  "./guide.js",
+  "./roster.js",
+  "./vantage.js",
+  "./theme.css",
+  "./fonts/BarlowCondensed_700Bold_Italic.woff",
+  "./fonts/Inter_400Regular.woff",
+  "./fonts/Inter_700Bold.woff",
+
   "./city.css",
   "./business.js",
   "./business.css",
@@ -56,7 +65,7 @@ self.addEventListener("activate", (e) =>
   e.waitUntil(
     (async () => {
       for (const k of await caches.keys())
-        if (k.startsWith("drag-district-") && k !== version)
+        if ((k.startsWith("drag-district-") || k.startsWith("revline-")) && k !== version)
           await caches.delete(k);
       await self.clients.claim();
     })(),
@@ -68,10 +77,10 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
-  if (path.search === "?dd=13" && path.pathname.endsWith(".js")) path.search = "";
+  if (path.search === "?dd=14" && /\.(js|css)$/.test(path.pathname)) path.search = "";
   // The career bookmark uses the same HTML as the home screen. Keep
   // the real navigation URL intact so the app can still select the map.
-  if (req.mode === "navigate" && path.search === "?career=13" &&
+  if (req.mode === "navigate" && /^\?career=(13|14)$/.test(path.search) &&
       path.pathname === new URL("./", self.location.href).pathname)
     path.search = "";
   const mesh =

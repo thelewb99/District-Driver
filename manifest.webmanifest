@@ -1,13 +1,13 @@
 {
-  "name": "Drag District \u00b7 3D Garage",
-  "short_name": "Drag District",
+  "name": "Revline",
+  "short_name": "Revline",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b1017",
-  "theme_color": "#0b1017",
+  "background_color": "#0e0e12",
+  "theme_color": "#0e0e12",
   "icons": [
     {
       "src": "icon-192.png",

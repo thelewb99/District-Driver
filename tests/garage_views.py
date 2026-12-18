@@ -60,12 +60,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler) as server, sync_playwri
     for index, car in enumerate(CARS):
         replacement = REPLACEMENTS.get(car)
         name = f"{car}-source.glb" if replacement else f"{car}.glb"
-        version = replacement["version"] if replacement else "10"
+        version = replacement["version"] if replacement else "14"
         with page.expect_response(lambda r: r.url.endswith(f"/models/{name}?v={version}")) as asset:
             if index:
                 page.select_option("#testcar", car)
             else:
-                page.goto(f"{garage}?car={car}&review=8")
+                page.goto(f"{garage}?car={car}&review=14")
         assert asset.value.ok, car
         assert asset.value.body() == Path(f"models/{name}").read_bytes(), car
         canvas = page.locator("#carview canvas")

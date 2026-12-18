@@ -50,7 +50,7 @@ export const labels = {
 export async function drawStockCard(host, id, valid) {
   const image = new Image();
   image.decoding = "async";
-  image.src = "./models/cards/" + encodeURIComponent(id) + ".webp";
+  image.src = "./models/cards/" + encodeURIComponent(id) + ".webp?v=14";
   try {
     await image.decode();
     if (!valid() || !host.isConnected) return true;

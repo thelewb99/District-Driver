@@ -1,4 +1,4 @@
-"""Verify all 21 stock previews and changing graphics settings on a loaded car."""
+"""Verify all 14 available stock previews and changing graphics settings on a loaded car."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -25,27 +25,27 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server, sync_playwright() as 
     page.on("request", lambda r: models.append(r.url) if ".glb" in r.url else None)
     page.add_init_script("localStorage.dragDistrictDevice1=JSON.stringify({mode:'low'})")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
-    page.wait_for_function('document.querySelectorAll("[data-card] canvas[data-stock]").length===3')
+    page.wait_for_selector('[data-card="350z"] canvas[data-stock="350z"]')
     assert not models, models
     startup=page.evaluate("performance.now()")
     assert not page.evaluate("document.documentElement.dataset.graphics")
     page.locator("[data-browse=dealer]").first.click()
     cards=set()
-    for index in range(5):
-        page.wait_for_function('count=>document.querySelectorAll("[data-card] canvas[data-stock]").length===count', arg=5 if index<4 else 1)
+    for index in range(3):
+        page.wait_for_function('count=>document.querySelectorAll("[data-card] canvas[data-stock]").length===count', arg=5 if index<2 else 4)
         cards.update(page.locator("[data-card] canvas").evaluate_all("""images =>
               images.map(c=>{
                 if(!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x>0))
                   throw Error("empty card "+c.dataset.stock);
                 return c.dataset.stock;
               })"""))
-        if index<4:
+        if index<2:
             page.locator('[data-dealerpage="1"]').click()
-    assert not models and len(cards)==21
-    assert cards == {path.stem for path in Path("models/cards").glob("*.webp")}
-    print(f"21 stock cards, zero GLBs. Starter visible by {startup:.0f}ms in emulation.",flush=True)
+    assert not models and len(cards)==14
+    assert cards == {path.stem for path in Path("models/cards").glob("*.webp")} - {"c2", "crz", "406", "laguna", "mgb", "rcz", "clk"}
+    print(f"14 stock cards, zero GLBs. Starter visible by {startup:.0f}ms in emulation.",flush=True)
     page.locator('[data-browse="start"]').first.click()
-    page.locator('[data-starter=crz]').click()
+    page.locator('[data-starter="350z"]').click()
     for preset,scale in [("low",.70),("high",1),("medium",.9)]:
         if preset!="low":
             page.locator("[data-settings]").first.click()

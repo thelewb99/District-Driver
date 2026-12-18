@@ -54,8 +54,8 @@ const decals = [
   "",
   "Roundel 07",
   "Roundel 23",
-  "District white",
-  "District black",
+  "Revline white",
+  "Revline black",
 ];
 // Lifetime signing, challenge and prize schemes. Contracts may be renewed for race pay.
 export const sponsors = [

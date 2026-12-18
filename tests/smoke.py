@@ -26,11 +26,20 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     def career():
         return page.evaluate("JSON.parse(localStorage.getItem('dragDistrictV2'))")
 
-    for country in ["USA", "France", "UK", "Germany", "Japan"]:
-        click(f'[data-country="{country}"]')
-        page.locator("[data-card] canvas").nth(2).wait_for(state="visible")
-        assert page.locator("[data-card] canvas").count() == (4 if country=="France" else 3)
-    click("[data-demo]")
+    page.wait_for_selector('[data-starter="350z"]')
+    starters = page.locator("[data-choice]").evaluate_all("rows => rows.map(row => row.dataset.choice)")
+    assert len(starters) == 9 and set(starters) == {
+        "350z","celica","mustang","camaro","challenger","e46","tt","mini","xk8",
+    }
+    for model in starters:
+        click(f'[data-choice="{model}"]')
+        page.wait_for_selector(f'[data-card="{model}"] canvas[data-stock="{model}"]')
+        assert page.locator("[data-card]").count() == 1
+        assert page.locator(f'[data-starter="{model}"]').is_visible()
+        assert page.locator(f'[data-demo="{model}"]').is_visible()
+    click("[data-browse=dealer]")
+    click("[data-dealercountry=Japan]")
+    click("[data-demo=r33]")
     click("[data-sub=performance]")
     click("[data-part=brakes]")
     plain = image("#carview")
@@ -58,7 +67,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     page.wait_for_selector("[data-starter]")
     assert career() is None
 
-    click("[data-starter=celica]")
+    click('[data-choice="350z"]')
+    click('[data-starter="350z"]')
     assert career()["cash"] == 1800
     click("[data-sub=performance]")
     click("[data-part=wheels]")
@@ -67,7 +77,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     click('[data-buy="wheels:1"]')
     page.reload()
     page.wait_for_selector("#carview canvas")
-    assert career()["builds"]["celica"]["parts"]["wheels"] == 1
+    assert career()["builds"]["350z"]["parts"]["wheels"] == 1
     cash = career()["cash"]
     click("[data-action=race]")
     page.wait_for_selector("#tap:enabled")
@@ -87,7 +97,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     assert career()["wins"] == 1 and career()["cash"] == cash + 425
     assert career()["invite"] == 0 and page.locator("[data-meet=join]").is_visible()
     assert 10 <= career()["best"] <= 22
-    assert 10 <= career()["stripBests"]["celica"]["quarter"] <= career()["best"]
+    assert 10 <= career()["stripBests"]["350z"]["quarter"] <= career()["best"]
     page.reload()
     click("[data-action=race]")
     page.wait_for_selector(".night canvas")

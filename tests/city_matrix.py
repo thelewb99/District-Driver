@@ -11,7 +11,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 sizes = [(375, 667), (390, 844), (393, 852), (430, 932), (844, 390)]
-screens = ['map', 'phone', 'sponsors', 'shows', 'auction', 'market',
+screens = ['map', 'phone', 'sponsors', 'shows', 'auction', 'market', 'guide', 'collection',
            'workshop', 'engineering', 'dyno', 'audio', 'event', 'run']
 with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
@@ -26,8 +26,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.on('console', lambda m: errors.append(m.text[:200]) if m.type == 'error' else None)
     page.goto(f'http://127.0.0.1:{server.server_port}/?dev=1&career=13')
-    page.locator('[data-starter=c2]').tap()
+    page.locator('[data-starter="350z"]').tap()
     page.wait_for_selector('[data-world-event="d0-0"]')
+    page.evaluate("ddCity.ctx.city.xp=240")
     for screen in screens:
         if screen == 'event':
             page.evaluate("ddCity.go('map')")

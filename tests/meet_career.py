@@ -21,8 +21,11 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
     page.set_default_timeout(45000)
     page.goto(f"http://127.0.0.1:{server.server_port}/")
-    page.locator('[data-country="Japan"]').click()
-    page.locator('[data-starter="crz"]').click()
+    # Load an existing CRZ career. This model is no longer a free starter.
+    page.evaluate('''localStorage.dragDistrictV2=JSON.stringify({
+        cash:1800,carId:"crz",builds:{"crz":{}}
+    })''')
+    page.reload()
     page.wait_for_selector("#carview canvas")
 
     def state():
