@@ -1,3 +1,12 @@
+# Revline 16
+
+[Compare exhausts](https://district-driver.onrender.com/meet/?car=mustang&sound=16) · [Starter showroom](https://district-driver.onrender.com/?showroom=16) · [Career](https://district-driver.onrender.com/?career=16)
+
+- Race engines now follow cylinder pulses, throttle load, shifts, induction, overrun and the limiter. Every named exhaust has a tuned profile. **Hear rev** runs a repeatable sweep and lets you switch parts during playback.
+- Swipe through nine starter cars with six specifications. Exiting a test drive returns to the selected car. Existing careers can browse the separate showroom without changing their save.
+- Added the supplied 1965 Mustang, 2014 Z/28, F56 Cooper S and XR3 meshes. The Escort uses XR3i game specifications and replaces the Jaguar in new careers. Previously owned Jaguars and ongoing restorations remain intact.
+- Updated stock images, wheel and body kit placement, gear ratios, upgrade compatibility, auction migration and opponent lineups.
+
 # Revline 15
 
 [Career](https://district-driver.onrender.com/?career=15) · [Unsaved garage](https://district-driver.onrender.com/meet/?car=mustang&review=15) · [Underground meet](https://district-driver.onrender.com/meet/?car=camaro&v=15)

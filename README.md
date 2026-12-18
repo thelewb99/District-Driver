@@ -1,8 +1,10 @@
 # Revline
 
-[Start a career](https://district-driver.onrender.com/?career=15) · [Try the Mustang GT at a meet](https://district-driver.onrender.com/meet/?car=mustang&v=15) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=16) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&v=16) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
 ## Your first race
+
+Swipe the car, tap a thumbnail or use the arrow keys to compare power, race weight, drive, gearbox, power per tonne and redline. [Browse the starter showroom](https://district-driver.onrender.com/?showroom=16) with an existing save.
 
 Pick one of nine free starters and keep **£1,800** for upgrades. You can test-drive each car first with £75,000 of temporary credit. **Exit test** returns you to the game without spending your career cash.
 
@@ -22,9 +24,9 @@ Tap **Career → The Backstreets → Orchard Row** or use **Guide → Start with
 
 | Availability | Models |
 | --- | --- |
-| Free starter or later purchase | Nissan 350Z, Toyota Celica T-Sport, Chevrolet Camaro Z28, Ford Mustang GT, Dodge Challenger SE, BMW 330Ci E46, Audi TT 2.0 TFSI, Jaguar XK8, MINI Cooper S Coupé |
+| Free starter or later purchase | Nissan 350Z, Toyota Celica T-Sport, 2014 Chevrolet Camaro Z/28, 1965 Ford Mustang Coupé, Dodge Challenger SE, BMW 330Ci E46, Audi TT 2.0 TFSI, Ford Escort XR3i, MINI Cooper S F56 |
 | Later purchase | Chevrolet Corvette C6, Nissan Skyline GT-R R33, BMW M3 E92, Alpine A110, Aston Martin V8 Vantage |
-| Retired from new games and the dealership | Honda CR-Z, Mercedes-Benz CLK 320, Peugeot 406 Coupé V6, Renault Laguna Coupé 2.0T, Peugeot RCZ THP 200, Citroën C2 1.4i, MGB GT |
+| Retired from new games and the dealership | Honda CR-Z, Mercedes-Benz CLK 320, Peugeot 406 Coupé V6, Renault Laguna Coupé 2.0T, Peugeot RCZ THP 200, Citroën C2 1.4i, MGB GT, Jaguar XK8 |
 
 Already own a retired car? You can still drive and modify it. The 14 current models appear under **View all 14 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
 
@@ -32,15 +34,21 @@ Win a championship again to unlock another prize car after a successful pink sli
 
 ## Driving and building
 
-Expand the garage view for six angles, including straight-on views of the nose and tail. In the [unsaved garage](https://district-driver.onrender.com/meet/?car=mustang&review=15), switch cars with the selector above the model.
+Expand the garage view for six angles, including straight-on views of the nose and tail. In the [unsaved garage](https://district-driver.onrender.com/meet/?car=mustang&review=16), switch cars with the selector above the model.
 
-For the supercharged Jaguar, choose **XK8 → Kits → XKR-style conversion**. The preview shows a new grille, twin bonnet vents, a boot lip and a 370 hp virtual build. The complete conversion costs £3,345 from stock. It keeps your XK8 in the same garage slot.
+For an existing Jaguar, choose **XK8 → Kits → XKR-style conversion**. The preview shows a new grille, twin bonnet vents, a boot lip and a 370 hp virtual build. The complete conversion costs £3,345 from stock. It keeps your XK8 in the same garage slot.
 
 - Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
 - In Drag, tap 16 times before launch for full boost. Tap on GO, then shift in the blue band. On desktop use Space. Beat all 12 rivals to complete the ladder.
 - Open **Garage → Tuning → Exhaust systems**. Tap an option, then **Hear rev** to audition it before fitting. **Reference** opens the product source for a named system. Depending on the engine, you can choose a cat-back, turbo-back, sports cat or straight pipe. Headers and turbo manifolds have their own category. **Body → Tailpipes** changes the outlets separately. The game synthesises each sound and simulates prices and power gains.
 - Saves use the existing key `dragDistrictV2` in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
+
+## Sound check
+
+[Open the exhaust menu with test credit](https://district-driver.onrender.com/meet/?car=mustang&sound=16). Tap **Hear rev**. While the RPM counter is moving, tap a different system to restart the same sweep with that part. Tap the counter to stop. Switch cars with the vehicle icon. **Before** lets you hear the fitted setup again. **Race** uses whichever exhaust you have fitted in this session.
+
+The engine sound follows the current powerplant, including swaps. Firing pulses, intake resonance, engine load, turbine spool, gear changes, limiter cuts and lift-off shape the sound. Exhaust profiles alter bass, resonant peaks, rasp and attenuation. Engine and fuel upgrades can add overrun pops. These voices are synthesised in the browser. Product references describe hardware and do not imply measured sound or performance.
 
 ## Underground meets
 
@@ -50,7 +58,7 @@ A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amoun
 
 ## Vehicle gallery
 
-Four original meshes were revised for Revline 15. Photo references include a [2003 Mustang GT](https://carsandbids.com/auctions/3BwPWXG6/2003-ford-mustang-gt-premium-coupe), [Camaro Z28](https://www.basilclassiccars.com/vehicles/522/2000-chevrolet-camaro-z28), [MINI Cooper S Coupé](https://www.autoweek.com/drives/g1748226/2012-mini-cooper-s-coupe-review-notes/) and [Jaguar XK8](https://www.handh.co.uk/auction/lot/106-1998-jaguar-xk8-coupe/?lot=59754). Their shapes, fittings and materials are approximations.
+The four new bodies come from the supplied 3D models. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
 
 The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
@@ -58,14 +66,23 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=15). Use `/meet-test.html?car=mustang&v=15` for the underground meet and `/meet-test.html?car=350z&review=15` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=16). Use `/meet-test.html?car=mustang&v=16` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
 - `engineering.js` and `dyno.js` handle service history, wear, swap compatibility and tuning. `business.js` and `phone.js` manage trading, workshop operations, messages, shows and sponsors.
 - `studio.js`, `software.js` and `inspection.js` handle rendering. `showroom.js` defers Three.js until a car needs it.
 - `physics.js`, `custom.js` and `engine.js` contain vehicle and upgrade simulation. `career.js` manages storage. `menu.js` and `settings.js` run the touch menus and preferences.
-- `node bake.mjs` rebuilds the original shells. Prepared artist bodies have priority. To regenerate the four previously supplied bodies from original uploads in a sibling upload folder, install NumPy, SciPy and Pillow and use the following commands.
+- `node bake.mjs` rebuilds the remaining hand-shaped shells. The new imports use the following commands from the repository root with NumPy, SciPy and Pillow installed.
+
+```sh
+python3 tools/import_escort.py ../upload/1986_ford_escort_xr3.glb
+python3 tools/import_mini.py ../upload/mini_cooper_s_facelift.glb
+python3 tools/import_mustang.py ../upload
+python3 tools/import_camaro.py ../upload
+```
+
+Prepared artist bodies have priority. To regenerate the four previously supplied bodies from original uploads in a sibling upload folder, install NumPy, SciPy and Pillow and use the following commands.
 
 ```sh
 python3 tools/compact_source.py ../upload
@@ -76,7 +93,7 @@ python3 tools/catalogue.py
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 
-Run `node tests/journey.mjs` for the nine starters and a legacy C2. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
+Run `node tests/journey.mjs` for the nine starters and legacy C2 and XK8 builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 
 ## Credits and references
 
@@ -101,6 +118,9 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) assets include o
 - [CELICA by iammoney45](https://sketchfab.com/3d-models/2002-toyota-celica-9cb69481170c498b8c97d40e6d54ce13)
 - [CHALLENGER by ChristopherLivett](https://sketchfab.com/3d-models/cobra-kai-2009-dodge-challenger-e974ee4648df43d2846cb39179e8e3b8)
 - [E46 by Márcio Meireles](https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497)
+- [MINI Cooper S facelift by Mona x Supercars](https://sketchfab.com/3d-models/mini-cooper-s-facelift-2baca439d2494e02b99596014b49ebd3)
+- [2014 Chevrolet Camaro Z/28 by Ddiaz Design](https://sketchfab.com/3d-models/2014-chevrolet-camaro-z28-334d1776265f45e5b6bf0ed5e66dcbd3)
+- [1986 Ford Escort XR3 by Ezo](https://sketchfab.com/3d-models/1986-ford-escort-xr3-69eb711566834234b5dfbde3c6d4ee0a)
 - [MGB by Ulysse Mauger](https://sketchfab.com/3d-models/mgb-gt-e2b15244d80d405bbbc4fefbc00d36f6)
 - [CORVETTE by SamTrav](https://sketchfab.com/3d-models/c6-corvette-90ec23ca50104ad5946377518ec6eeca)
 - [M3 by David_Holiday](https://sketchfab.com/3d-models/bmw-m3-e92-5d5d35f670b9460bbd7fbd725f0bd114)
@@ -108,8 +128,9 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) assets include o
 - [Peugeot RCZ by szymonpasterczyk734](https://sketchfab.com/3d-models/peugeot-rcz-2009-2015-9f0f56e6b0834b41a1f93929654a3982)
 - [Renault Laguna Coupé by tonielpro520](https://sketchfab.com/3d-models/2008-renault-laguna-coupe-1dac193d33fb4eb795834d69baba462a)
 
-The Honda source is marked [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Keep this build noncommercial. The adaptation uses original lamp textures, new paint regions, game wheels and trim.
+The Honda and Mustang sources are marked [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Keep this build noncommercial. Their adaptations use revised material slots, original textures, new paint regions, game wheels and trim.
 
+- [1965 Ford Mustang by Pooya_dh](https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943)
 - [Honda CR-Z ZF2 by SIU Car Garage](https://sketchfab.com/3d-models/2012-honda-cr-z-zf2-1f2c19a623db47d1863c7992acdfaccb)
 
 ## Publishing to Render

@@ -1,5 +1,11 @@
 # Revline development checklist
 
+## Revline 16 · development/imports16
+
+- Test the carousel and same-slide return on Chromium and WebKit with `python tests/carousel.py`. Run `python tests/systems.py` to verify the sound link, mid-pull switching, comparison, limiter, lift and purchase.
+- Run `python tests/audio.py` and `python tests/exhaust_audio.py` for matched-volume comparisons across 22 cars and 140 fitments. Repeat with `ENGINE=webkit`. These are rendered signal checks. Listening on physical devices is a separate check.
+- Use `node tests/coachwork.mjs` to verify imported geometry, credits and material slots. Check all six angles with `python tests/garage_views.py` after preparing the release. Run `python tests/xkr.py` for legacy Jaguar ownership.
+
 ## Revline 15 · development/finish15
 
 [Play](https://district-driver.onrender.com/?career=15) · [Test garage](https://district-driver.onrender.com/meet/?car=xk8&review=15)
