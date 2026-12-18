@@ -4715,7 +4715,7 @@
         const soundCheck = trialParams.has("sound");
         document.addEventListener("change",e=>{
           if(e.target.id!=="testcar")return;
-          const mode = soundCheck ? "&sound=20" : trialParams.has("review") ? "&review=16" : demoOffer ? "&sponsor="+demoOffer : "&v=20";
+          const mode = soundCheck ? "&sound=" + encodeURIComponent(trialParams.get("sound")) : trialParams.has("review") ? "&review=16" : demoOffer ? "&sponsor="+demoOffer : "&v=20";
           location.replace("?car=" + encodeURIComponent(e.target.value) + mode);
         });
         if(!new URLSearchParams(location.search).has("garage")){
