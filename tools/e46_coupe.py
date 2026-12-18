@@ -2,7 +2,7 @@
 
 Run from the repository root with NumPy installed. Keep the existing CC-BY
 metadata. The baseline is available in git, for example
-git show 548976f:models/e46.glb > /tmp/e46-base.glb
+git cat-file blob efcd5adcc223f180380c7511f40af8d5473dbaf5 > /tmp/e46-base.glb
 python tools/e46_coupe.py /tmp/e46-base.glb
 """
 
