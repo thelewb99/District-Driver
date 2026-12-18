@@ -10,6 +10,7 @@ for dest in dist dist/meet; do
   cp models/*.glb "$dest/models/"
   cp models/cards/*.webp "$dest/models/cards/"
 done
+cp city.js city.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js modes.css world.js world.css dist/
 cp icon-192.png icon.svg manifest.webmanifest dist/meet/
 cp meet-test.html dist/meet/index.html
 cp review/comparison.jpg dist/meet/comparison.jpg

@@ -1,0 +1,398 @@
+.ddDyno {
+  --dy-blue: #6edbff;
+  --dy-line: #304352;
+  --dy-green: #bcff48;
+  font-variant-numeric: tabular-nums;
+  color: #f6f9fd;
+}
+.ddDyno h2 {
+  margin: 3px 0 10px;
+  font-size: clamp(18px, 4.9vw, 23px);
+  line-height: 1.16;
+  letter-spacing: -0.6px;
+}
+.ddDyno .dyTitle {
+  margin: 0 0 6px;
+}
+.ddDyno .dyTitle button {
+  flex: none;
+  white-space: nowrap;
+}
+.ddDyno .dyDeck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ddDyno .dyRoom {
+  position: relative;
+  min-width: 0;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid var(--dy-line);
+  background: linear-gradient(#121e28, #304150 60%, #101822);
+}
+.ddDyno .dyPlate {
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 10px 12px 5px;
+}
+.ddDyno .dyPlate span,
+.ddDyno .dyLive small,
+.ddDyno .dyStatus,
+.ddDyno .dyAdjustment small,
+.ddDyno .dyPresets small,
+.ddDyno .dyIntro {
+  color: #b6c7d6;
+}
+.ddDyno .dyStage {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 2.5;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, transparent 60%, #5b6d7c59 61%, #17202b 98%),
+    repeating-linear-gradient(90deg, #4758674a 0 1px, transparent 1px 10%),
+    radial-gradient(ellipse at center, #aac6d140, transparent 69%);
+}
+.ddDyno .dyStage:before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  top: 6%;
+  background: repeating-linear-gradient(
+    90deg,
+    #c8ecff 0 30%,
+    transparent 30% 35%
+  );
+  filter: drop-shadow(0 1px 4px #97d6ff);
+}
+.ddDyno .dyRig {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+.ddDyno .dyRig canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ddDyno .dyRollers {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 3%;
+  right: 3%;
+  height: 14%;
+  border-block: 2px solid #73828e;
+  background: linear-gradient(#384a5d, #121c28);
+  box-shadow: 0 6px 12px #000d;
+}
+.ddDyno .dyRollers:before {
+  content: "";
+  position: absolute;
+  inset: 28% 0;
+  background: repeating-linear-gradient(125deg, #f5bd46 0 3px, #111a23 3px 7px);
+}
+.ddDyno .dyRollers i {
+  position: absolute;
+  width: 23%;
+  height: 110%;
+  top: -10%;
+  left: 8%;
+  border-radius: 5px;
+  border: 2px solid #101721;
+  background:
+    linear-gradient(#07101983, transparent 25%, #000c 96%),
+    repeating-linear-gradient(90deg, #a7b9c5 0 4px, #455868 4px 6px);
+  background-position:
+    0 0,
+    var(--dyno-speed, 0px) 0;
+}
+.ddDyno .dyRollers i + i {
+  left: auto;
+  right: 8%;
+}
+.ddDyno .dySmoke {
+  position: absolute;
+  left: 4%;
+  bottom: 21%;
+  width: 6%;
+  height: 10%;
+  background: radial-gradient(ellipse, #b7d4ebac, transparent 66%);
+  opacity: 0;
+}
+.ddDyno .running .dySmoke {
+  animation: dyVent 0.52s linear infinite;
+}
+.ddDyno .flaring .dySmoke {
+  animation: dyFlare 0.16s linear 3;
+  background: radial-gradient(ellipse, #fff8cc, #f68e32 36%, transparent 72%);
+}
+@keyframes dyVent {
+  0% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-110%, -120%) scale(2.3);
+    opacity: 0;
+  }
+}
+@keyframes dyFlare {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-76%, 10%) scaleX(3);
+    opacity: 0;
+  }
+}
+.ddDyno .dyLive {
+  background: #0e1823;
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 1fr 1fr 1fr;
+  padding: 10px 3px;
+  text-align: center;
+}
+.ddDyno .dyLive div + div {
+  border-left: 1px solid #253544;
+}
+.ddDyno .dyLive b {
+  font-size: clamp(14px, 4vw, 19px);
+  line-height: 1.1;
+  display: block;
+}
+.ddDyno .dyLive small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.65px;
+  margin-top: 3px;
+}
+.ddDyno .dyLive [data-live="power"],
+.ddDyno .dyPeaks > div:first-child span {
+  color: var(--dy-green);
+}
+.ddDyno .dyLive [data-live="torque"],
+.ddDyno .dyPeaks > div:last-child span {
+  color: var(--dy-blue);
+}
+.ddDyno .dyPanel {
+  min-width: 0;
+}
+.ddDyno .dyTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #182635;
+  border-radius: 12px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.ddDyno .dyTabs button {
+  font: inherit;
+  font-weight: 700;
+  color: #c5d0df;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+}
+.ddDyno .dyTabs button[aria-pressed="true"] {
+  color: #f5fbff;
+  background: #304357;
+  box-shadow: inset 0 0 0 1px #496379;
+}
+.ddDyno .dyControls {
+  display: grid;
+  grid-template-columns: minmax(94px, 32%) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.ddDyno button,
+.ddDyno select {
+  min-height: 44px;
+  line-height: 1.15;
+}
+.ddDyno button.secondary,
+.ddDyno button.primary {
+  font-size: 14px;
+  padding: 10px 12px;
+  letter-spacing: 0;
+}
+.ddDyno .dyControls select {
+  background: #14202b;
+  color: inherit;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--dy-line);
+  border-radius: 10px;
+  font: 600 16px system-ui;
+}
+.ddDyno .dyStatus {
+  margin: 10px 2px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.ddDyno .dyPlot,
+.ddDyno .dyPresets,
+.ddDyno .dyTuner details {
+  padding: 12px;
+  background: #121e29;
+  border: 1px solid #29394a;
+  border-radius: 14px;
+}
+.ddDyno .dyChart svg {
+  width: 100%;
+  display: block;
+  margin: 4px 0 9px;
+}
+.ddDyno .dyChart text {
+  fill: #a9c2d5;
+  font: 10px system-ui;
+  stroke: none;
+}
+.ddDyno .dyPeaks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ddDyno .dyPeaks > div {
+  display: grid;
+  gap: 3px;
+}
+.ddDyno .dyPeaks > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--dy-line);
+}
+.ddDyno .dyPeaks span {
+  font-size: 12px;
+  font-weight: 700;
+}
+.ddDyno .dyPeaks strong {
+  font-size: 19px;
+  letter-spacing: -0.45px;
+}
+.ddDyno .dyPeaks small {
+  font-size: 12px;
+  color: #bccbd9;
+}
+.ddDyno .dyMix {
+  margin-top: 10px;
+  width: 100%;
+}
+.ddDyno .dyApply {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  background: #101a25;
+  padding: 10px 10px 13px;
+  border: 1px solid var(--dy-line);
+  border-radius: 12px;
+}
+.ddDyno .dyApply b {
+  font-size: 14px;
+  display: block;
+}
+.ddDyno .dyWarning {
+  display: block;
+  color: #ccdae6;
+  font-size: 12px;
+  line-height: 1.3;
+  margin: 5px 0 10px;
+}
+.ddDyno .dyTuner details {
+  margin: 8px 0;
+  padding: 0 12px;
+}
+.ddDyno .dyTuner summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 700;
+  font-size: 15px;
+  min-height: 44px;
+}
+.ddDyno .dyAdjustment {
+  display: block;
+  padding: 12px 0;
+  scroll-margin-top: 135px;
+}
+.ddDyno .dyAdjustment + .dyAdjustment {
+  border-top: 1px solid var(--dy-line);
+}
+.ddDyno .dyAdjustment span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.ddDyno .dyAdjustment output {
+  color: var(--dy-green);
+  white-space: nowrap;
+}
+.ddDyno .dyAdjustment input {
+  accent-color: var(--dy-green);
+  margin: 0;
+  display: block;
+  width: 100%;
+  height: 44px;
+  outline-offset: 0;
+  touch-action: pan-y;
+}
+.ddDyno .dyAdjustment small,
+.ddDyno .dyIntro {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ddDyno .dyPresets {
+  padding: 0 6px;
+}
+.ddDyno .dyPresets > div {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 2px;
+}
+.ddDyno .dyPresets > div + div {
+  border-top: 1px solid var(--dy-line);
+}
+.ddDyno .dyPresets div div {
+  flex: 1;
+}
+.ddDyno .dyPresets b,
+.ddDyno .dyPresets small {
+  display: block;
+}
+.ddDyno .dyPresets small {
+  font-size: 11px;
+}
+.ddDyno .dyPresets .secondary {
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.ddDyno .dyMixer {
+  max-width: 620px;
+}
+@media (min-width: 740px), (orientation: landscape) and (min-width: 610px) {
+  .ddDyno .dyDeck {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 1fr);
+    gap: 16px;
+  }
+  .ddDyno .dyRoom {
+    position: sticky;
+    top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ddDyno .dyRoom .dySmoke {
+    animation: none;
+  }
+}

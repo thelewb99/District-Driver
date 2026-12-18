@@ -1,6 +1,7 @@
 // Audio tuning for the meet, in game RPM. These are synthetic voices.
 // Layout, displacement, idle, limiter, unloaded spin-up time, exhaust resonance, induction.
 const voices = {
+  c2: ["I4", 1.4, 830, 6250, 0.86, 237],
   mustang: ["V8", 4.6, 710, 6000, 1.14, 108],
   camaro: ["V8", 5.7, 690, 6200, 1.08, 91],
   challenger: ["V6", 3.5, 720, 6500, 1.23, 139],
@@ -40,21 +41,183 @@ export const audioFamilies = {
   EV: ["EV", 0, 0, 16000, 0.64, 275],
 };
 
-export function engineSpec({ id, mods = {} }) {
+// All channels use the existing Web Audio clock. No sample downloads.
+const channelDefaults = {
+  engine: 1,
+  effects: 1,
+  ambience: 0.75,
+  interface: 0.55,
+};
+const mixerKey = "dragDistrictVolumes1";
+function loadMixer() {
+  const channels = { ...channelDefaults };
+  try {
+    const input = JSON.parse(localStorage.getItem(mixerKey));
+    for (const key in channels)
+      if (Number.isFinite(input?.[key])) channels[key] = clamp(input[key]);
+  } catch {}
+  return channels;
+}
+const mixer = loadMixer();
+export function levels() {
+  return { ...mixer };
+}
+export function setVolume(channel, value) {
+  if (!Object.hasOwn(mixer, channel) || !Number.isFinite(value)) return;
+  mixer[channel] = clamp(value);
+  try {
+    localStorage.setItem(mixerKey, JSON.stringify(mixer));
+  } catch {}
+}
+
+function note(ctx, out, at, hz, target, duration, volume, type = "sine") {
+  const osc = ctx.createOscillator(),
+    gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(hz, at);
+  osc.frequency.exponentialRampToValueAtTime(target, at + duration);
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(volume, at + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.00001, at + duration);
+  osc.connect(gain);
+  gain.connect(out);
+  osc.start(at);
+  osc.stop(at + duration + 0.005);
+}
+// A short workshop fan tail behind garage interactions. Reuse a single
+// loop at the bench and let the audio context close when the player is idle.
+let uiCtx, releaseUi, workshop;
+function garageVent(ctx) {
+  if (!workshop) {
+    const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const fan = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter();
+    fan.buffer = noise;
+    fan.loop = true;
+    filter.type = "lowpass";
+    filter.frequency.value = 410;
+    filter.Q.value = 2;
+    workshop = ctx.createGain();
+    workshop.gain.value = 0;
+    fan.connect(filter);
+    filter.connect(workshop);
+    workshop.connect(ctx.destination);
+    fan.start();
+  }
+  const t = ctx.currentTime;
+  workshop.gain.cancelScheduledValues(t);
+  workshop.gain.setTargetAtTime(0.085 * mixer.ambience, t, 0.18);
+  workshop.gain.setTargetAtTime(0, t + 1.65, 0.4);
+}
+function stopUi() {
+  clearTimeout(releaseUi);
+  uiCtx?.close().catch(() => {});
+  uiCtx = null;
+  workshop = null;
+}
+function uiNote(volume, accept = false, garage = false) {
+  if (!volume && !(garage && mixer.ambience)) return;
+  try {
+    uiCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (uiCtx.state !== "running") uiCtx.resume().catch(() => {});
+    if (garage && mixer.ambience) garageVent(uiCtx);
+    else if (workshop) {
+      workshop.gain.cancelScheduledValues(uiCtx.currentTime);
+      workshop.gain.setTargetAtTime(0, uiCtx.currentTime, 0.03);
+    }
+    if (volume)
+      note(
+        uiCtx,
+        uiCtx.destination,
+        uiCtx.currentTime,
+        accept ? 780 : 520,
+        accept ? 1140 : 310,
+        accept ? 0.125 : 0.055,
+        0.075 * volume,
+        "triangle",
+      );
+    clearTimeout(releaseUi);
+    releaseUi = setTimeout(stopUi, garage ? 4000 : 1200);
+  } catch {
+    stopUi();
+  }
+}
+export function installMenuAudio(enabled = () => true) {
+  const click = (e) => {
+    const b = e.target.closest?.("button");
+    if (
+      !b ||
+      b.disabled ||
+      !enabled() ||
+      b.closest(".racebody,.basement,[data-gameplay]") ||
+      b.matches(
+        "#tap,[data-rival],[data-action=race],[data-meet],[data-pull],[data-begin],[data-trymix]",
+      )
+    )
+      return;
+    uiNote(
+      mixer.interface,
+      b.matches(".buy,.primary,[data-buy],[data-buykit]"),
+      document.body.dataset.screen === "garage" &&
+        !!b.closest("#app") &&
+        !b.closest("nav,[data-tab],[data-cityto]"),
+    );
+  };
+  const onVisibility = () => {
+    if (document.hidden) stopUi();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  document.addEventListener("click", click, true);
+  window.addEventListener("pagehide", stopUi);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisibility);
+    document.removeEventListener("click", click, true);
+    window.removeEventListener("pagehide", stopUi);
+    stopUi();
+  };
+}
+export function mixerPreview(key) {
+  if (Object.hasOwn(mixer, key)) uiNote(mixer[key], true);
+}
+const powerplants = {
+  k20: ["I4", 2, 880, 8400, 0.84, 228, "turbo"],
+  jz: ["I6", 3, 790, 7200, 0.965, 147, "turbo"],
+  ls: ["V8", 6.2, 725, 6600, 0.94, 91],
+  s85: ["V10", 5, 910, 8250, 0.83, 201],
+};
+export function engineSpec({
+  id,
+  mods = {},
+  swap = mods.swap,
+  tune: calibration = mods.tune,
+}) {
+  const donor = Object.hasOwn(powerplants, swap) ? powerplants[swap] : null;
   const [layout, litres, idle, redline, rise, tone, induction] =
-    voices[id] ?? audioFamilies[id];
+    donor ?? voices[id] ?? audioFamilies[id] ?? voices.crz;
+  const limitMult = Number.isFinite(calibration?.limiter)
+    ? Math.min(1.1, Math.max(0.9, calibration.limiter))
+    : 1;
+  const boostMult = Number.isFinite(calibration?.boost)
+    ? Math.min(1.2, Math.max(0.8, calibration.boost))
+    : 1;
   const electric = layout === "EV",
     engine = mods.engine || 0,
     fuel = mods.turbo || 0,
-    tune = clamp(engine / 6);
+    tune = clamp(engine / 6),
+    stage = Number.isFinite(mods.powerStage) ? clamp(mods.powerStage / 6) : 0;
   const blower =
     !electric &&
     (mods.compressor === 2 ||
       (!mods.compressor &&
+        !donor &&
         fuel === 4 &&
         ["mustang", "350z", "e46", "corvette", "m3"].includes(id)));
   const turbo =
-    !electric && !blower && (mods.compressor === 1 || induction === "turbo");
+    !electric &&
+    !blower &&
+    (stage > 0 || mods.compressor === 1 || induction === "turbo");
   const pipe = [0, 0.22, 0.5, 0.7, 0.76, 0.72, 1][mods.exhaust] || 0;
   const ecu = (mods.ecu || 0) / 3,
     fueling = (mods.fuel || 0) / 3,
@@ -62,6 +225,7 @@ export function engineSpec({ id, mods = {} }) {
   const antiLag = turbo && ecu === 1;
   const enrichment =
     0.78 * tune +
+    0.54 * stage +
     0.24 * ecu +
     0.18 * fueling +
     (fuel === 2 ? 0.22 : fuel >= 3 ? 0.16 : 0) +
@@ -75,7 +239,10 @@ export function engineSpec({ id, mods = {} }) {
     antiLag,
     manifold,
     idle: electric ? 0 : idle + Math.round(tune * 110 + ecu * 32),
-    limit: redline + Math.max(engine - 2, 0) * 75 + Math.round(125 * ecu),
+    limit: Math.round(
+      (redline + Math.max(engine - 2, 0) * 75 + Math.round(125 * ecu)) *
+        limitMult,
+    ),
     rise: rise / (1 + 0.27 * tune + 0.025 * (mods.intake || 0)),
     tone: tone * (1 + 0.08 * manifold),
     turbo,
@@ -84,7 +251,13 @@ export function engineSpec({ id, mods = {} }) {
     tune,
     overrun,
     intake: (mods.intake || 0) / 2,
-    boost: turbo ? 0.5 + (0.5 * fuel) / 6 : 0,
+    boost: turbo
+      ? Math.max(
+          0.5 + (0.5 * fuel) / 6,
+          0.46 + stage * 0.54,
+          donor ? 0.81 : 0,
+        ) * boostMult
+      : 0,
     label: electric
       ? "Electric motor"
       : litres.toFixed(1) +
@@ -235,7 +408,7 @@ export function createVoice(
   ctx,
   spec,
   random = Math.random,
-  { track = false, flash = () => {} } = {},
+  { track = false, dyno = false, weather = "dry", flash = () => {} } = {},
 ) {
   const bus = ctx.createGain(),
     mix = ctx.createGain(),
@@ -246,6 +419,15 @@ export function createVoice(
   compressor.ratio.value = 5;
   compressor.attack.value = 0.003;
   compressor.release.value = 0.12;
+  const channel = (key) => {
+    const gain = ctx.createGain();
+    gain.gain.value = mixer[key];
+    gain.connect(bus);
+    return gain;
+  };
+  const engine = channel("engine"),
+    effects = channel("effects"),
+    ambience = channel("ambience");
   bus.connect(mix);
   mix.connect(compressor);
   compressor.connect(master);
@@ -292,7 +474,7 @@ export function createVoice(
       pan.connect(mix);
     } else g.connect(mix);
   }
-  const run = (buffer, ...effects) => {
+  const run = (buffer, output, ...effects) => {
     const src = ctx.createBufferSource(),
       gain = ctx.createGain();
     gain.gain.value = 0;
@@ -304,39 +486,62 @@ export function createVoice(
       prev = e;
     }
     prev.connect(gain);
-    gain.connect(bus);
+    gain.connect(output);
     src.start();
     return { src, gain: gain.gain };
   };
   const manifold = filter("peaking", spec.tone, 1.14);
   manifold.gain.value = 6.5;
   const rasp = filter("peaking", spec.tone * 4.8, 1.36);
-  rasp.gain.value = spec.id === "350z" ? 6 : 2.3 + spec.pipe * 2;
+  rasp.gain.value =
+    spec.id === "350z" && spec.layout === "V6" ? 6 : 2.3 + spec.pipe * 2;
   const muffler = filter("lowpass", 620, 0.69);
   const exhaust = combustion(ctx, spec, false),
     induction = combustion(ctx, spec, true);
   const pipe = run(
     exhaust.buf,
+    engine,
     filter("highpass", 41),
     manifold,
     rasp,
     muffler,
   );
   const intakeFilter = filter("bandpass", 850, 1.2);
-  const intake = run(induction.buf, intakeFilter);
+  const intake = run(induction.buf, engine, intakeFilter);
   const airFilter = filter("bandpass", 1500, 1.4),
-    air = run(noise(1.1), airFilter);
+    air = run(noise(1.1), engine, airFilter);
   const whineFilter = filter("bandpass", 1550, 18),
-    spool = run(noise(1.4), whineFilter);
+    spool = run(noise(1.4), engine, whineFilter);
   // Garage ventilation gives way to road air and tyre noise at speed.
   const roomFilter = filter("bandpass", track ? 318 : 185, 0.72),
-    room = run(noise(2.15), roomFilter);
+    room = run(noise(2.15), ambience, roomFilter);
   const skidFilter = track && filter("bandpass", 1550, 13);
-  const skid = track && run(noise(0.94), skidFilter);
-  const spray = track && run(noise(1.43), filter("highpass", 3550));
+  const skid = track && run(noise(0.94), effects, skidFilter);
+  const spray = track && run(noise(1.43), effects, filter("highpass", 3550));
+  const rain =
+    { rain: 0.055, heavy: 0.1, snow: 0.025, wet: 0.05 }[weather] || 0;
+  const sprayRoad =
+    rain &&
+    run(
+      noise(2.81),
+      ambience,
+      filter("highpass", weather === "snow" ? 1100 : 3200),
+    );
+  // Alternating vocal formants respond to engine load at meets. A narrow
+  // roller resonance replaces the spectators when on the dyno.
+  const crowd =
+    !dyno &&
+    run(
+      noise(1.87),
+      ambience,
+      filter("bandpass", 670, 4.1),
+      filter("peaking", 1750, 2),
+    );
+  const rollerPitch = dyno && filter("bandpass", 140, 12);
+  const roller = dyno && run(noise(0.72), effects, rollerPitch);
   const pop = noise(0.21, 8),
     breath = noise(0.35, 5);
-  function shot(buffer, at, level, freq, Q, rate) {
+  function shot(buffer, at, level, freq, Q, rate, output = engine) {
     const s = ctx.createBufferSource(),
       g = ctx.createGain(),
       f = filter("lowpass", freq, Q);
@@ -348,7 +553,7 @@ export function createVoice(
     f.frequency.exponentialRampToValueAtTime(freq * 0.26, at + 0.12);
     s.connect(f);
     f.connect(g);
-    g.connect(bus);
+    g.connect(output);
     s.start(at);
   }
   function ignition(at, energy) {
@@ -411,7 +616,11 @@ export function createVoice(
     const t = ctx.currentTime;
     const target = (p, v, tau = 0.02) => p.setTargetAtTime(v, t, tau);
     // Preserve idle-to-redline headroom after the mobile peak limiter.
-    target(master.gain, silent ? 0 : 0.29 + 0.43 * Math.sqrt(rev), silent ? 0.012 : 0.035);
+    target(
+      master.gain,
+      silent ? 0 : 0.29 + 0.43 * Math.sqrt(rev),
+      silent ? 0.012 : 0.035,
+    );
     const pedal =
       typeof pressed === "number" ? clamp(pressed) : Number(pressed);
     if (track) {
@@ -420,12 +629,12 @@ export function createVoice(
       if (!silent && gear && telemetry.gear > gear) {
         // Driveline unloading and recoupling, plus any intake release.
         shiftEnd = t + 0.066;
-        shot(pop, t + 0.004, 0.62, 178, 2.7, 0.7);
-        shot(pop, t + 0.027, 0.084, 820, 1.2, 1.48);
+        shot(pop, t + 0.004, 0.62, 178, 2.7, 0.7, effects);
+        shot(pop, t + 0.027, 0.084, 820, 1.2, 1.48, effects);
         if (!spec.electric) lift(previousRev);
       }
       if (!silent && telemetry.nitrous && !injecting)
-        shot(breath, t + 0.002, 0.18, 5200, 1.2, 0.86);
+        shot(breath, t + 0.002, 0.18, 5200, 1.2, 0.86, effects);
       injecting = !!telemetry.nitrous;
       gear = telemetry.gear || 0;
       target(roomFilter.frequency, 310 + speed * 620);
@@ -438,6 +647,19 @@ export function createVoice(
       target(skid.gain, Math.sqrt(spin) * 0.68, 0.022);
       target(spray.gain, injecting ? 0.073 : 0, 0.04);
     } else target(room.gain, 0.025 + 0.002 * Math.sin(t * 2.1), 0.19);
+    if (sprayRoad)
+      target(sprayRoad.gain, rain * (0.6 + clamp((telemetry.speed || 0) / 45)));
+    if (crowd)
+      target(
+        crowd.gain,
+        (track ? 0.009 : 0.016 + 0.077 * rev * pedal) *
+          (1 + 0.28 * Math.sin(t * 6.4) + 0.19 * Math.cos(t * 8.8)),
+        0.18,
+      );
+    if (roller) {
+      target(rollerPitch.frequency, 110 + 560 * rev);
+      target(roller.gain, 0.21 * rev);
+    }
     previousRev = rev;
     const load = cut || t < shiftEnd ? 0.13 : 0.23 + 0.77 * pedal;
     const speed =
@@ -504,7 +726,47 @@ export function createVoice(
     }
     wasCut = cut;
   }
-  return { update, lift };
+  function start() {
+    const t = ctx.currentTime;
+    master.gain.setTargetAtTime(0.29, t, 0.012);
+    if (spec.electric) {
+      note(ctx, engine, t, 500, 1250, 0.38, 0.14);
+      return;
+    }
+    note(ctx, engine, t, 105, 313, 0.32, 0.22, "triangle");
+    for (let i = 0; i < 4; i++)
+      shot(pop, t + i * 0.049, 0.5, 145 + i * 34, 3, 0.94);
+  }
+  function countdown(number) {
+    const hz = number === 0 ? 1244 : 622;
+    note(
+      ctx,
+      effects,
+      ctx.currentTime,
+      hz,
+      hz,
+      number === 0 ? 0.5 : 0.23,
+      0.44,
+    );
+  }
+  function failure() {
+    const t = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      shot(pop, t + 0.032 * i, 0.85, 2600 - i * 500, 2, 1.4, effects);
+      note(
+        ctx,
+        effects,
+        t + i * 0.034,
+        270 + i * 24,
+        50,
+        0.12,
+        0.5,
+        "triangle",
+      );
+    }
+    shot(breath, t + 0.08, 0.31, 4100, 1.3, 0.51, effects);
+  }
+  return { update, lift, start, countdown, failure };
 }
 
 // One short-lived graph per active race or meet. Resume is called from the
@@ -517,10 +779,12 @@ export function meetAudio(spec, options = {}) {
     resume() {
       if (closed) return;
       try {
+        if (!context) stopUi();
         if (!context) {
           context = new (window.AudioContext || window.webkitAudioContext)();
           if (context.state !== "running") context.resume().catch(() => {});
           voice = createVoice(context, spec, Math.random, options);
+          voice.start();
         } else if (context.state !== "running")
           context.resume().catch(() => {});
       } catch {
@@ -529,6 +793,12 @@ export function meetAudio(spec, options = {}) {
         context = null;
         voice = null;
       }
+    },
+    countdown(number) {
+      voice?.countdown(number);
+    },
+    failure() {
+      voice?.failure();
     },
     update(...args) {
       voice?.update(...args);
@@ -544,12 +814,27 @@ export function meetAudio(spec, options = {}) {
     },
   };
 }
-export function raceAudio({ id, mods, enabled = true }) {
-  const spec = engineSpec({ id, mods }),
-    sound = meetAudio(spec, { track: true });
+export function raceAudio({
+  id,
+  mods,
+  enabled = true,
+  redline,
+  weather,
+  swap,
+  tune,
+}) {
+  const spec = engineSpec({ id, mods, swap, tune }),
+    sound = meetAudio(spec, { track: true, weather });
+  if (Number.isFinite(redline) && redline > spec.idle) spec.limit = redline;
   let paused = false;
   if (enabled) sound.resume();
   return {
+    countdown(number) {
+      if (enabled && !paused) sound.countdown(number);
+    },
+    failure() {
+      if (enabled && !paused) sound.failure();
+    },
     update(state) {
       if (paused || !enabled) return;
       const rpm = Math.max(

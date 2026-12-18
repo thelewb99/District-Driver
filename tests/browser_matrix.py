@@ -35,7 +35,7 @@ def serve(root):
 
 
 # CSS viewport sizes, including an older 4-inch device and device rotation.
-MOBILE = [(390, 844), (320, 568), (430, 932), (844, 390)]
+MOBILE = [(390, 844), (320, 568), (375, 667), (393, 852), (430, 932), (844, 390)]
 DESKTOP = [(1366, 768)]
 # Track real Web Audio unlocks without changing or simulating browser policy.
 AUDIO = """(() => {

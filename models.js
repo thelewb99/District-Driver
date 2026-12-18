@@ -63,6 +63,7 @@ export const credits = {
 };
 // Wheel centres measured from each imported shell (front Z, rear Z, half track, radius).
 export const districtFit = {
+  c2: [1.01,-1.305,.717,.293],
   crz: [1.1125, -1.3125, 0.737, 0.307],
   mustang: [1.305, -1.268, 0.797, 0.323],
   mini: [1.17, -1.297, 0.7085, 0.307],
@@ -151,6 +152,7 @@ const sections = {
   laguna: [0.286, 0.877, 147, 85, 0.924, 1.394],
 };
 export function shapeShell(id, L, W, height, axles, R) {
+  if(id==="c2")return (p,i,x,y,z)=>p.setXYZ(i,x,y,z);
   const [foot, tail, rake, wrap, full, crown] = sections[id];
   const fitZ = fitCoachwork(id, L, axles, R);
   const unit = (v) => Math.max(0, Math.min(1, v));

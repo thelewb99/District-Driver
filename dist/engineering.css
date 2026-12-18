@@ -1,0 +1,180 @@
+.eng {
+  font-variant-numeric: tabular-nums;
+}
+.eng h2 {
+  font-size: clamp(17px, 5vw, 24px);
+  line-height: 1.15;
+  margin: 4px 0 11px;
+  letter-spacing: -0.02em;
+}
+.eng h3 {
+  font-size: 18px;
+  margin: 6px 0 8px;
+}
+.eng p {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 8px 0;
+}
+.eng small,
+.eng .ct-muted {
+  font-size: 13px;
+}
+.eng .eng-risk {
+  color: #ffbd83;
+}
+.eng .eng-dash {
+  background: linear-gradient(120deg, #1b2e40, #131e29);
+  margin-bottom: 3px;
+}
+.eng .eng-dash small {
+  display: block;
+  color: #bacddb;
+  margin-bottom: 3px;
+}
+.eng .eng-dash strong {
+  display: block;
+  font-size: clamp(14px, 4.2vw, 19px);
+  white-space: nowrap;
+}
+.eng .eng-advice {
+  border-top: 1px solid #aa988b44;
+  margin-top: 10px;
+  padding-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.eng .eng-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -3px 8px;
+  padding: 6px 0;
+  background: #0e1722;
+}
+.eng .eng-tabs button {
+  background: #1b2936;
+  color: #cedeeb;
+  padding: 4px 0;
+  min-width: 0;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-size: clamp(11px, 3.2vw, 14px);
+  box-shadow: none;
+}
+.eng .eng-tabs [aria-pressed="true"],
+.eng .eng-active {
+  background: #20321d;
+  border-color: #94bf57;
+  color: var(--lime, #bcff48);
+}
+.eng .eng-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 10px;
+}
+.eng .eng-grid .ct-card {
+  margin-bottom: 0;
+}
+.eng .eng-track {
+  margin: 7px 0 9px;
+  background: #293747;
+  border-radius: 5px;
+  height: 5px;
+  overflow: hidden;
+}
+.eng .eng-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #70c2a4, #bcff48);
+}
+.eng .eng-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  min-height: 46px;
+  width: 100%;
+  padding: 9px 11px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.eng .eng-order.secondary b {
+  color: var(--lime, #bcff48);
+}
+.eng .eng-order b {
+  flex-shrink: 0;
+}
+.eng button[data-route] {
+  font-size: 14px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+}
+.eng .eng-line {
+  padding: 7px 0;
+  border-bottom: 1px solid #53677755;
+  font-size: 14px;
+}
+.eng .eng-line b {
+  text-align: right;
+}
+.eng summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.eng select {
+  padding: 0 10px;
+}
+.eng .eng-footer {
+  margin-top: 20px;
+}
+.eng dialog {
+  position: fixed;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  inset: 0;
+  margin: auto;
+  padding: 18px 16px 0;
+  max-height: min(88dvh, 730px);
+  width: min(92vw, 430px);
+  border: 1px solid #557087;
+  border-radius: 20px;
+  background: #131e2b;
+  color: #f1f6fc;
+  box-shadow: 0 10px 60px #0009;
+}
+.eng dialog::backdrop {
+  background: #01060cc7;
+}
+.eng .eng-confirm {
+  position: sticky;
+  bottom: 0;
+  gap: 10px;
+  padding: 14px 0 18px;
+  background: #131e2b;
+}
+.eng .eng-confirm .primary {
+  flex: 1;
+  font-size: 15px;
+}
+.eng dialog .eng-line:last-of-type {
+  margin-bottom: 8px;
+}
+.eng dialog > .ct-row:not(.eng-line) {
+  margin-top: 12px;
+}
+@media (max-width: 350px) {
+  .eng .ct-card {
+    padding: 11px;
+  }
+  .eng .ct-tag {
+    font-size: 10px;
+  }
+  .eng .eng-line {
+    font-size: 13px;
+  }
+}

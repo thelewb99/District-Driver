@@ -1,0 +1,1620 @@
+// Career content stays independent from the renderer and race clock.
+const rows = [
+  [
+    "The Backstreets",
+    80,
+    180,
+    250,
+    750,
+    100,
+    0,
+    "Juno",
+    "The Night Porter",
+    "crz",
+    155,
+    "Hospital courier. Nobody knows the short streets better.",
+    "I take my first shift before the lights have cooled.",
+    "Short final drive · launch map",
+    "sprint drag bracket",
+    "clutch",
+    1,
+    "Street clutch",
+    "Satin",
+    "#bbff5a",
+    "Orchard Row",
+    1,
+    2,
+  ],
+  [
+    "Industrial Estate",
+    180,
+    300,
+    750,
+    2500,
+    400,
+    500,
+    "Forge",
+    "The Fabricator",
+    "mini",
+    255,
+    "A welder who built a turbo kit on the factory night shift.",
+    "Hear the wastegate? That's your cue to catch up.",
+    "Hybrid turbo · helical differential",
+    "drag trap roll",
+    "intercooler",
+    2,
+    "Bar and plate cooler",
+    "Brushed metal",
+    "#ffc061",
+    "Pressworks",
+    2,
+    1,
+  ],
+  [
+    "The Docks",
+    300,
+    450,
+    2500,
+    6000,
+    1600,
+    1600,
+    "Rico",
+    "The Dockyard King",
+    "350z",
+    447,
+    "Former crane operator. His twin-turbo Z never misses a shift.",
+    "You bought the turbo. Did you budget for the internals?",
+    "Forged V6 · twin turbos · sequential box",
+    "drag roll circuit",
+    "fenders",
+    2,
+    "Wide arches",
+    "Pearl",
+    "#58e3ff",
+    "Breakwater",
+    2,
+    2,
+  ],
+  [
+    "Downtown",
+    450,
+    600,
+    6000,
+    12000,
+    3800,
+    4200,
+    "Vesper",
+    "The Architect",
+    "m3",
+    556,
+    "Designs skyscrapers by day and studies apexes at night.",
+    "Speed gets you to the corner. It's the exit that matters.",
+    "Adjustable dampers · big brake kit",
+    "time sprint circuit",
+    "brakes",
+    4,
+    "Four-pot brakes",
+    "Metallic",
+    "#fd86ce",
+    "Civic Square",
+    1,
+    1,
+  ],
+  [
+    "Mountain Pass",
+    600,
+    800,
+    12000,
+    25000,
+    7200,
+    8600,
+    "Mika",
+    "The Navigator",
+    "r33",
+    720,
+    "A former rally navigator who memorised every blind crest.",
+    "The second hairpin opens up. The third one doesn't.",
+    "Active AWD · close ratios · road tyres",
+    "hill drift time",
+    "differential",
+    3,
+    "Race LSD",
+    "Matte",
+    "#5de1ad",
+    "Ridge Road",
+    0,
+    0,
+  ],
+  [
+    "The Airfield",
+    800,
+    1000,
+    25000,
+    50000,
+    12500,
+    17000,
+    "Jet",
+    "The Test Pilot",
+    "corvette",
+    926,
+    "A flight engineer chasing runway speed records after hours.",
+    "There's a mile of concrete between you and my title.",
+    "Long final drive · high-lift cams",
+    "trap drag mile",
+    "manifold",
+    3,
+    "Ceramic headers",
+    "Forged carbon",
+    "#84baff",
+    "Runway Nine",
+    0,
+    1,
+  ],
+  [
+    "Midnight Highway",
+    1000,
+    1500,
+    50000,
+    100000,
+    19500,
+    34000,
+    "Sol",
+    "The Ghost",
+    "vantage",
+    1280,
+    "A bridge inspector whose car used to be a motorway rumour.",
+    "Keep an eye on your mirrors through the tunnel.",
+    "Twin-scroll turbos · high-flow fuel system",
+    "roll endurance mile",
+    "fuel",
+    3,
+    "Competition fuel system",
+    "Chrome",
+    "#c799ff",
+    "Signal Bridge",
+    1,
+    0,
+  ],
+  [
+    "The Underground",
+    1500,
+    2000,
+    100000,
+    500000,
+    30000,
+    70000,
+    "Zero",
+    "The Last Signal",
+    "challenger",
+    1650,
+    "The founder of the first midnight run. Their black car has changed engines seven times.",
+    "Eight districts. One name on the crown. Make it yours.",
+    "Prototype engine · race gearbox · nitrous",
+    "mile circuit endurance",
+    "nitrous",
+    2,
+    "Competition nitrous",
+    "Chameleon",
+    "#ff836b",
+    "The Vault",
+    2,
+    0,
+  ],
+];
+export const districts = rows.map(
+  (
+    [
+      name,
+      min,
+      max,
+      low,
+      high,
+      xp,
+      fee,
+      boss,
+      title,
+      carId,
+      hp,
+      bio,
+      quote,
+      mods,
+      series,
+      part,
+      item,
+      prize,
+      finish,
+      color,
+      landmark,
+      x,
+      y,
+    ],
+    i,
+  ) => ({
+    name,
+    min,
+    max,
+    low,
+    high,
+    xp,
+    fee,
+    boss,
+    title,
+    carId,
+    hp,
+    bio,
+    quote,
+    mods,
+    series: series.split(" "),
+    part,
+    item,
+    prize,
+    finish,
+    color,
+    landmark,
+    x,
+    y,
+    i,
+  }),
+);
+const calendars = [
+  "drag sprint drag bracket trap time circuit roll sprint hill drift drag",
+  "drag roll sprint trap bracket circuit time drag drift hill roll mile",
+  "drag trap roll mile sprint circuit time endurance drift bracket roll drag",
+  "sprint time circuit trap drag drift roll bracket endurance hill sprint circuit",
+  "hill time drift drag circuit hill trap endurance bracket roll drift time",
+  "drag mile trap sprint roll time bracket drag endurance circuit trap mile",
+  "roll trap drag mile time roll endurance sprint bracket drift mile roll",
+  "drag roll circuit time trap drift mile bracket hill sprint endurance circuit",
+].map((s) => s.split(" "));
+const labels = {
+  drag: "Drag",
+  sprint: "Traffic lights",
+  roll: "Rolling start",
+  trap: "Speed trap",
+  mile: "Standing mile",
+  time: "Time attack",
+  endurance: "Endurance",
+  drift: "Drift",
+  hill: "Hill climb",
+  circuit: "Circuit",
+  bracket: "Bracket",
+  pink: "Pink slip",
+};
+const conditions = {
+  dry: "Dry",
+  rain: "Rain",
+  heavy: "Heavy rain",
+  snow: "Snow",
+  cold: "Cold night",
+  heat: "Heatwave",
+  street: "Unprepared road",
+  strip: "Prepared strip",
+};
+const descriptions = {
+  drag: "Launch from a standstill and shift through the gears.",
+  sprint: "Watch the lights. A clean reaction can decide the sprint.",
+  roll: "Pick the right gear for the rolling start.",
+  trap: "Cross the checkpoint faster than your rival.",
+  mile: "Keep accelerating through a full standing mile.",
+  time: "Chase the clock and improve your class record.",
+  endurance: "Manage heat, tyre wear and pit stops over six laps.",
+  drift: "Link drifts and protect your multiplier.",
+  hill: "Carry speed up the pass without losing traction.",
+  circuit: "Balance pace and grip across three laps.",
+  bracket: "Get close to your dial-in without going quicker.",
+  pink: "The winner takes the other driver's car.",
+};
+const classes = [
+  "Local",
+  "Club",
+  "Street",
+  "Sport",
+  "Pro",
+  "Apex",
+  "Elite",
+  "Legend",
+];
+const rankNames = [
+  "Unknown",
+  "Local talent",
+  "Street regular",
+  "Rising star",
+  "Contender",
+  "District ace",
+  "Night champion",
+  "City icon",
+  "Underground legend",
+];
+const rankXP = [0, 120, 500, 1400, 3500, 7000, 14000, 25000, 42000];
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const esc = (v) =>
+  String(v ?? "").replace(
+    /[&<>"']/g,
+    (s) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        s
+      ],
+  );
+const fmt = (n) => Number(n || 0).toLocaleString("en-GB");
+const pad = (n) => String(n).padStart(2, "0");
+export function rank(xp = 0) {
+  const i = Math.max(0, rankXP.filter((n) => xp >= n).length - 1),
+    min = rankXP[i],
+    next = rankXP[i + 1] ?? min;
+  return {
+    name: rankNames[i],
+    level: i + 1,
+    min,
+    next,
+    progress: min === next ? 1 : clamp((xp - min) / (next - min), 0, 1),
+  };
+}
+const crew = [
+  "Nico",
+  "Ivy",
+  "Suki",
+  "Beck",
+  "Tess",
+  "Mo",
+  "Teo",
+  "Axel",
+  "Belle",
+  "Kade",
+  "Marnie",
+  "Finn",
+];
+const grid = [
+  "mgb",
+  "crz",
+  "celica",
+  "mini",
+  "tt",
+  "clk",
+  "e46",
+  "406",
+  "laguna",
+  "rcz",
+  "mustang",
+  "camaro",
+  "xk8",
+  "350z",
+  "challenger",
+  "m3",
+  "corvette",
+  "r33",
+  "alpine",
+  "vantage",
+];
+const runs = [
+  "First light",
+  "Switchback",
+  "Overdrive",
+  "Off the clock",
+  "Fast lane",
+  "After hours",
+  "Crossfire",
+  "Last call",
+  "Frost line",
+  "Dead heat",
+  "Showdown",
+  "Blackout",
+];
+const conditionsList = [
+  "dry",
+  "street",
+  "strip",
+  "dry",
+  "cold",
+  "rain",
+  "dry",
+  "heat",
+  "street",
+  "dry",
+  "heavy",
+  "cold",
+];
+const lengths = {
+  drag: 402.336,
+  trap: 500,
+  roll: 804.672,
+  mile: 1609.344,
+  bracket: 402.336,
+  sprint: 160,
+  hill: 2800,
+  time: 2100,
+  drift: 1250,
+  endurance: 18000,
+  circuit: 6300,
+  pink: 402.336,
+};
+const series = (c, i) => c.series?.[i] || { wins: 0, losses: 0 };
+function tally(c, i) {
+  const events = calendars[i].filter(
+    (m, n) => c.records["d" + i + "-" + n]?.wins > 0,
+  );
+  return {
+    count: events.length,
+    types: new Set(events).size,
+    percent: Math.round(((events.length + (c.bosses[i] ? 1 : 0)) / 13) * 100),
+  };
+}
+const lookup = (ctx, id) => ctx.getCar(id)?.[2] || id;
+const idsForPink = [
+  "crz",
+  "mini",
+  "350z",
+  "m3",
+  "r33",
+  "corvette",
+  "vantage",
+  "challenger",
+];
+export function eventsFor(ctx, index = ctx.city.unlocked) {
+  const c = ctx.city,
+    i = clamp(Math.trunc(+index || 0), 0, 7),
+    d = districts[i],
+    t = tally(c, i),
+    s = series(c, i);
+  const result = [];
+  for (let n = 0; n < 14; n++) {
+    const boss = n === 13,
+      pink = n === 12,
+      round = s.wins + s.losses;
+    const mode = boss ? d.series[round] : pink ? "pink" : calendars[i][n];
+    const base = n / 11,
+      id = "d" + i + "-" + (boss ? "boss" : n);
+    const hidden = n === 11 && t.count < 5;
+    const from =
+      mode === "roll"
+        ? i > 5 && n >= 5
+          ? 100
+          : i >= 4
+            ? 60
+            : i >= 1
+              ? 40
+              : 20
+        : 0;
+    const hp = boss
+      ? d.hp
+      : pink
+        ? d.max
+        : Math.round(d.min + (d.max - d.min) * base);
+    const carId = boss
+      ? d.carId
+      : pink
+        ? idsForPink[i]
+        : grid[(i * 3 + n) % grid.length];
+    const repeated = !!c.records[id]?.wins;
+    const w = boss
+      ? ["dry", i === 4 ? "cold" : "strip", "dry"][round]
+      : i === 4 && n === 8
+        ? "snow"
+        : conditionsList[n] || "dry";
+    let locked =
+      i > c.unlocked ? "Win " + districts[i - 1].name + " first." : "";
+    if (!locked && boss && !c.bosses[i]) {
+      const target = i === 0 ? 6 : 8;
+      if (t.count < target || t.types < 3 || c.xp < d.xp)
+        locked =
+          "Win " +
+          target +
+          " different events across 3 race types and reach " +
+          fmt(d.xp) +
+          " XP.";
+    }
+    if (!locked && pink && !c.bosses[i])
+      locked = "Win this district championship first.";
+    if (!locked && hidden)
+      locked = "Discover this race after five different wins here.";
+    if (!locked && n > 3 && n < 11 && t.count < Math.floor((n - 2) / 2))
+      locked =
+        "Win " + Math.floor((n - 2) / 2) + " different district events first.";
+    const distance =
+      mode === "drag" && !boss
+        ? n === 0
+          ? 201.168
+          : n >= 7
+            ? 804.672
+            : 402.336
+        : mode === "trap"
+          ? 300 + (n % 4) * 220
+          : lengths[mode];
+    result.push({
+      id,
+      name: boss
+        ? d.title
+        : pink
+          ? d.boss + " · For keeps"
+          : d.landmark + " · " + runs[n],
+      district: i,
+      mode,
+      hp,
+      carId,
+      car: lookup(ctx, carId),
+      opponent: boss || pink ? d.boss : crew[(n + i * 3) % crew.length],
+      boss,
+      hidden,
+      locked,
+      round: boss ? round : 0,
+      weather: w,
+      from,
+      to: { 20: 100, 40: 120, 60: 150, 100: 200 }[from] || 0,
+      distance,
+      reward: boss
+        ? d.low * 10
+        : pink
+          ? 0
+          : Math.round(d.low + (d.high - d.low) * base),
+      fee: boss
+        ? round
+          ? 0
+          : d.fee
+        : n < 4 || pink
+          ? 0
+          : Math.floor((d.low * (n > 8 ? 0.32 : 0.14)) / 10) * 10,
+      xp: boss
+        ? Math.round((90 + 65 * i) * 15)
+        : Math.round((60 + i * 48) * (1 + base * 0.65)),
+      restriction:
+        n === 9
+          ? "No nitrous fitted"
+          : n === 10
+            ? "Road tune · up to " + Math.round(d.max * 1.45) + " hp"
+            : "",
+      cap: n === 10 ? Math.round(d.max * 1.45) : 0,
+      noNitrous: n === 9,
+      repeated,
+    });
+  }
+  return result;
+}
+
+const difficulties = [
+  [0.9, "Very easy", 0.5, 0.25],
+  [0.71, "Easy", 0.75, 0.5],
+  [0.43, "Normal", 1, 1],
+  [0.25, "Hard", 1.75, 2],
+  [0.1, "Extreme", 3, 4],
+  [0, "Impossible", 5, 8],
+];
+function quote(ctx, e) {
+  const f = ctx.forecast(e);
+  const chance = clamp(Number(f.chance) || 0, 0, 1);
+  const [, name, cashRate, xpRate] = e.boss
+    ? [0, "Boss", 10, 15]
+    : difficulties.find(([threshold]) => chance >= threshold);
+  const replay = e.repeated ? (e.boss ? 0.28 : 0.55) : 1;
+  return {
+    chance,
+    name,
+    cashRate,
+    xpRate,
+    forecast: f,
+    cash: Math.round(e.reward * (e.boss ? 1 : cashRate) * replay),
+    xp: Math.round(e.xp * (e.boss ? 1 : xpRate) * replay),
+  };
+}
+function award(S, d) {
+  const owned = S.owned?.[d.part];
+  if (Array.isArray(owned) && !owned.includes(d.item)) owned.push(d.item);
+  S.finishOwned ??= [];
+  const key = "body:" + d.finish;
+  if (!S.finishOwned.includes(key)) S.finishOwned.push(key);
+}
+const tierFor = (hp) => {
+  const t = districts.findIndex((d) => hp <= d.max);
+  return t < 0 ? 7 : t;
+};
+const bar = (p, color) =>
+  '<span class="sw-bar"><i style="width:' +
+  clamp(100 * p, 0, 100) +
+  "%;background:" +
+  color +
+  '"></i></span>';
+const pick = (ctx, e) =>
+  eventsFor(ctx, e.district).find((a) => a.id === e.id) || e;
+export function settle(ctx, event, r) {
+  const { S, city: c } = ctx,
+    d = districts[event.district];
+  if (!d) return { cash: 0, xp: 0, lines: [], message: "Unknown district" };
+  // A queued callback must not award the same race after a screen transition.
+  if (event.ticket && c.recentRuns?.includes(event.ticket))
+    return { cash: 0, xp: 0, lines: [], message: "Already settled" };
+  if (event.ticket)
+    c.recentRuns = [event.ticket, ...(c.recentRuns || [])].slice(0, 24);
+  const e = pick(ctx, event),
+    q = event.purse || quote(ctx, e),
+    lines = [];
+  let win = !!r.win,
+    complete = true,
+    first = false;
+  let m = win ? "Victory at " + d.landmark : "Review your setup and try again.";
+  const rec = (c.records[e.id] ??= {
+    name: e.name,
+    mode: e.mode,
+    wins: 0,
+    attempts: 0,
+  });
+  rec.attempts++;
+  const time = Number(r.time) || 0,
+    mph = Number(r.speed) || 0,
+    score = Number(r.score) || 0;
+  const pb =
+    !r.incident &&
+    (e.mode === "trap"
+      ? rec.trap > 0 && mph > rec.trap
+      : e.mode === "drift"
+        ? rec.score > 0 && score > rec.score
+        : rec.best > 0 && time > 0 && time < rec.best);
+  if (!e.boss && time > 0 && !r.dnf) {
+    rec.best = Math.min(time, rec.best || Infinity);
+    rec.score = Math.max(score, rec.score || 0);
+    rec.trap = Math.max(mph, rec.trap || 0);
+    const cl = tierFor(ctx.stats().hp);
+    rec.classes ??= {};
+    rec.classes[cl] = Math.min(time, rec.classes[cl] || Infinity);
+  }
+  if (
+    r.medal &&
+    ["", "bronze", "silver", "gold"].indexOf(r.medal) >
+      ["", "bronze", "silver", "gold"].indexOf(rec.medal || "")
+  )
+    rec.medal = r.medal;
+  if (win) {
+    c.wins++;
+    c.streak++;
+  } else {
+    c.losses++;
+    c.streak = 0;
+  }
+  if (e.boss) {
+    c.series ??= {};
+    const s = (c.series[d.i] ??= { wins: 0, losses: 0 });
+    if (win) s.wins++;
+    else s.losses++;
+    complete = s.wins === 2 || s.losses === 2;
+    lines.push("Championship · " + s.wins + " – " + s.losses);
+    if (complete) {
+      win = s.wins === 2;
+      delete c.series[d.i];
+      m = win ? d.boss + " defeated" : "Series lost. Re-enter to try again.";
+      if (win && !c.bosses[d.i]) {
+        c.bosses[d.i] = true;
+        c.unlocked = Math.max(c.unlocked, Math.min(7, d.i + 1));
+        award(S, d);
+        lines.push(d.prize + " and " + d.finish + " finish earned");
+        m =
+          d.i === 7
+            ? "District champion · All eight crowns secured"
+            : districts[d.i + 1].name + " unlocked";
+        ctx.log(d.boss + " · " + m + ". You've earned a rematch for my car.");
+      }
+    } else
+      m = "Best of three · Next up, " + labels[d.series[s.wins + s.losses]];
+  }
+  if (!win || !complete) return { cash: 0, xp: 0, message: m, lines };
+  first = !rec.wins;
+  rec.wins++;
+  let bonus = 0;
+  const perk = (test, name, pct) => {
+    if (test) {
+      bonus += pct;
+      lines.push(name + " +" + pct + "%");
+    }
+  };
+  lines.push(
+    q.name +
+      " ×" +
+      q.cashRate +
+      " · " +
+      ctx.money(q.cash) +
+      " · " +
+      fmt(q.xp) +
+      " XP",
+  );
+  if (!e.boss && e.mode !== "pink") {
+    perk(first, "First victory", 15);
+    perk(r.perfectLaunch, "Perfect launch", 5);
+    perk(r.allPerfect, "Perfect shifts", 10);
+    perk(!r.usedNitrous, "No nitrous", 10);
+    perk(!r.incident, "Clean run", 5);
+    perk(pb, "Personal best", 10);
+    perk(c.streak % 5 === 0, "Five-win streak", 20);
+    const hp = ctx.stats().hp;
+    perk(hp < e.hp, "Underdog", 25);
+    perk(tierFor(hp) < tierFor(e.hp), "Lower class", 30);
+    if (bonus > 75) lines.push("Bonuses capped at 75%");
+  }
+  const previous = rank(c.xp);
+  const cash = Math.round(q.cash * (1 + Math.min(75, bonus) / 100)),
+    xp = q.xp;
+  S.cash += cash;
+  c.earned += cash;
+  c.xp += xp;
+  const t = tally(c, d.i);
+  if (first && !e.boss && e.mode !== "pink") {
+    if (t.count === 3) ctx.log(d.boss + " · " + d.quote);
+    if (t.count === 5) {
+      ctx.log(d.boss + " · Blackout is open at " + d.landmark + ".");
+      lines.push("Hidden race discovered");
+    }
+    if (t.count === 12) {
+      c.full ??= {};
+      if (!c.full[d.i]) {
+        c.full[d.i] = true;
+        S.cash += d.high;
+        c.earned += d.high;
+        lines.push("All twelve events · " + ctx.money(d.high));
+        return {
+          cash: cash + d.high,
+          xp,
+          lines,
+          message: "All local events cleared",
+        };
+      }
+    }
+  }
+  if (rank(c.xp).level > previous.level) {
+    lines.push("New rank · " + rank(c.xp).name);
+    ctx.log("New rank · " + rank(c.xp).name);
+  }
+  return { cash, xp, lines, message: m };
+}
+
+const distance = (e) =>
+  e.mode === "roll"
+    ? e.from + "–" + e.to + " mph"
+    : e.mode === "mile"
+      ? "1 mile"
+      : e.mode === "drag" || e.mode === "bracket" || e.mode === "pink"
+        ? e.distance < 300
+          ? "⅛ mile"
+          : e.distance < 600
+            ? "¼ mile"
+            : "½ mile"
+        : e.distance >= 1000
+          ? (e.distance / 1000).toFixed(1) + " km"
+          : e.distance + " m";
+const record = (c, e) => {
+  const r = c.records[e.id];
+  if (!r) return "No attempts";
+  const best =
+    e.mode === "trap"
+      ? r.trap && Math.round(r.trap) + " mph"
+      : e.mode === "drift"
+        ? r.score && Math.round(r.score) + " pts"
+        : r.best && Number(r.best).toFixed(3) + " s";
+  return (
+    (r.wins || 0) +
+    " wins · " +
+    r.attempts +
+    " starts" +
+    (best ? " · PB " + best : "") +
+    (r.medal ? " · " + esc(r.medal) : "")
+  );
+};
+function blocked(ctx, e, stats) {
+  if (e.locked) return e.locked;
+  if (ctx.S.cash < e.fee)
+    return "Earn " + ctx.money(e.fee - ctx.S.cash) + " more in a free event.";
+  if (e.noNitrous && stats.nitrous > 0)
+    return "Remove the nitrous kit in the garage first.";
+  if (e.cap && stats.hp > e.cap)
+    return "Choose a build below " + (e.cap + 1) + " hp.";
+  if (e.mode === "roll" && stats.topSpeed < e.to)
+    return "Raise your top speed to " + e.to + " mph before entering.";
+  if (e.mode === "pink") {
+    if (ctx.S.builds[e.carId]) return "You already own this rival's car.";
+    if (Object.keys(ctx.S.builds).length < 2)
+      return "Keep a spare car before risking yours.";
+    if (ctx.space() < 1) return "Make room for the prize car in your workshop.";
+  }
+  return "";
+}
+function target(v, unit) {
+  return Number.isFinite(v)
+    ? (unit === "s" ? v.toFixed(2) : Math.round(v)) + " " + unit
+    : "—";
+}
+function bossDetails(ctx, e, d) {
+  const s = series(ctx.city, d.i),
+    t = tally(ctx.city, d.i);
+  return (
+    '<div class="sw-story"><div class="ct-tag">District ' +
+    pad(d.i + 1) +
+    " champion</div><h3>" +
+    d.boss +
+    " · " +
+    d.title +
+    "</h3><p>" +
+    d.bio +
+    "</p><blockquote>“" +
+    d.quote +
+    "”</blockquote><strong>" +
+    e.car +
+    "</strong> · " +
+    e.hp +
+    " hp<p>" +
+    d.mods +
+    "</p>" +
+    (e.boss
+      ? '<div class="ct-row"><strong>First to two</strong><b>' +
+        s.wins +
+        " – " +
+        s.losses +
+        '</b></div><div class="sw-legs">' +
+        d.series
+          .map(
+            (m, i) =>
+              '<span class="' +
+              (e.round === i ? "active" : "") +
+              '">' +
+              (i + 1) +
+              " · " +
+              labels[m] +
+              "</span>",
+          )
+          .join("") +
+        "</div><small>One entry fee covers the series. The winner takes the purse.</small>" +
+        (ctx.city.bosses[d.i]
+          ? ""
+          : "<p>" +
+            t.count +
+            " / " +
+            (d.i ? 8 : 6) +
+            " events · " +
+            t.types +
+            " / 3 types · " +
+            fmt(ctx.city.xp) +
+            " / " +
+            fmt(d.xp) +
+            " XP</p><p>First win unlocks " +
+            d.prize.toLowerCase() +
+            ", " +
+            d.finish.toLowerCase() +
+            " body finish, a pink slip challenge" +
+            (d.i === 7
+              ? " and the city crown."
+              : " and " + districts[d.i + 1].name + ".") +
+            "</p>")
+      : "") +
+    "</div>"
+  );
+}
+export function eventScreen(host, ctx, incoming) {
+  const e = pick(ctx, incoming),
+    d = districts[e.district],
+    c = ctx.city;
+  const stats = ctx.stats(ctx.S.carId, e.weather),
+    q = quote(ctx, e),
+    f = q.forecast;
+  const pink = e.mode === "pink",
+    block = blocked(ctx, e, stats),
+    price = ctx.money;
+  const hp = Math.round(stats.hp),
+    highRisk = stats.risk > 0.3,
+    lowGrip = stats.grip < 1,
+    pain = hp < e.hp;
+  const advice = highRisk
+    ? ["service", "Inspect reliability before racing"]
+    : lowGrip || e.weather === "snow" || e.weather === "heavy"
+      ? ["tyres", "Check tyre compound and grip"]
+      : pain
+        ? ["power", "Improve power delivery"]
+        : ["service", "Check service condition"];
+  const recent = c.records[e.id];
+  const value = (id) => ctx.getCar(id)?.[5] || 0;
+  host.innerHTML = `<section class="ct-page sw-event" style="--zone:${d.color}">
+ <div class="ct-row"><button class="sw-return" data-return>‹ ${d.name}</button><b class="sw-grade">${q.name} ×${q.cashRate}</b></div>
+ <h2>${e.hidden ? "Hidden race" : esc(e.name)}</h2>
+ <p class="sw-meta">${labels[e.mode]} &nbsp; / &nbsp; ${distance(e)} &nbsp; / &nbsp; ${conditions[e.weather]}</p>
+ <p>${descriptions[e.mode]}</p>
+ ${e.boss || pink ? bossDetails(ctx, e, d) : ""}
+ <div class="sw-prize"><div>Entry<strong>${e.fee ? price(e.fee) : "Free"}</strong></div><div>${e.boss ? "Series prize" : "Win"}<strong>${pink ? "Rival car" : price(q.cash)}</strong></div><div>Reputation<strong>+${fmt(q.xp)} XP</strong></div></div>
+ <div class="sw-match">
+  <div><small>Your build</small><strong>${esc(stats.name || lookup(ctx, ctx.S.carId))}</strong><span>${hp} hp · ${Math.round(stats.weight)} kg</span><span>${esc(stats.drive)} · ${Math.round(stats.topSpeed)} mph</span></div>
+  <div><small>${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * d.i} kg</span><span>${d.i >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
+ </div>
+ <div class="ct-row"><strong>Estimated win chance</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
+ ${bar(q.chance, d.color)}
+ <p>Forecast ${target(f.estimate, f.unit)} · Target ${target(f.target, f.unit)}</p>
+ <div class="ct-row"><b>Mechanical risk</b><strong style="color:${highRisk ? "#ff947e" : "#e6eefb"}">${Math.round(stats.risk * 100)}%</strong></div>
+ ${bar(stats.risk, highRisk ? "#ff806f" : "#82aacd")}
+ <div class="sw-tags">${[
+   [!pain, "Power"],
+   [!lowGrip, "Grip"],
+   [stats.braking >= 1, "Braking"],
+   [stats.cooling >= 1, "Cooling"],
+ ]
+   .map(
+     ([ok, label]) =>
+       '<span class="' +
+       (ok ? "good" : "warn") +
+       '">' +
+       (ok ? "✓ " : "! ") +
+       label +
+       "</span>",
+   )
+   .join("")}</div>
+ ${(stats.warnings || []).map((w) => '<p class="sw-warn">' + esc(w) + "</p>").join("")}
+ <button class="sw-service" data-advice>${advice[1]} <b>→</b></button>
+ <div class="ct-row sw-links"><button data-garage>Garage</button><button data-workshop>Workshop</button><button data-dyno>Dyno</button></div>
+ <p>${record(c, e)}${recent?.classes?.[tierFor(hp)] ? " · " + classes[tierFor(hp)] + " best " + recent.classes[tierFor(hp)].toFixed(3) + " s" : ""}</p>
+ <p>${e.restriction || "Open class"} · ${e.repeated ? "Reduced replay purse" : e.mode === "pink" || e.boss ? "Special event" : "First win bonus +15%"} · ${q.xpRate}× XP</p>
+ ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
+ <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
+ <button class="primary" data-world-start ${block ? "disabled" : ""}>${block ? "Entry locked" : pink ? "Review stakes" : e.boss ? "Start round " + (e.round + 1) + (e.fee ? " · " + price(e.fee) : "") : "Start race" + (e.fee ? " · " + price(e.fee) : "")}</button></div>
+ </section>`;
+  const root = host.querySelector(".sw-event");
+  let running = false;
+  root.onclick = (ev) => {
+    const b = ev.target.closest("button");
+    if (!b || running) return;
+    if (b.hasAttribute("data-garage")) return ctx.go("garage");
+    if (b.hasAttribute("data-workshop")) return ctx.go("workshop");
+    if (b.hasAttribute("data-dyno")) return ctx.go("dyno");
+    if (b.hasAttribute("data-advice")) return ctx.go("engineering", advice[0]);
+    if (b.hasAttribute("data-return")) return ctx.go("map", d.i);
+    if (!b.hasAttribute("data-world-start")) return;
+    const current = pick(ctx, e),
+      why = blocked(ctx, current, ctx.stats(ctx.S.carId, e.weather));
+    if (why) {
+      ctx.notify(why);
+      return;
+    }
+    running = true;
+    b.disabled = true;
+    ctx.go("run", {
+      ...current,
+      purse: q,
+      ticket:
+        Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
+    });
+    if (root.isConnected) {
+      running = false;
+      b.disabled = false;
+    }
+  };
+}
+
+// Vector cartography. Coordinates share a single space with event pins.
+// Streets are drawn once and the browser moves the map as one surface.
+const W = 1500,
+  H = 1230;
+const centre = (d) => [250 + d.x * 500, 205 + d.y * 410];
+const way = (path, colour, width) =>
+  '<path d="' +
+  path +
+  '" fill="none" stroke="' +
+  colour +
+  '" stroke-width="' +
+  width +
+  '" stroke-linecap="round" stroke-linejoin="round"/>';
+function highway(path, colour = "#ffbd67", size = 1) {
+  return (
+    way(path, "#0a111c", 13 * size) +
+    way(path, colour + "38", 10 * size) +
+    way(path, colour, 3.1 * size) +
+    way(path, "#fff3c6", 0.85 * size)
+  );
+}
+function bridge(path) {
+  return (
+    way(path, "#0a1223", 24) +
+    way(path, "#82b3da", 16) +
+    way(path, "#143144", 13) +
+    way(path, "#fff6c7", 2)
+  );
+}
+function scenery() {
+  let seed = 8191;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const polygon = (p, fill) => '<path d="' + p + '" fill="' + fill + '"/>';
+  const box = (x, y, w, h, col, stroke = "none") =>
+    '<rect x="' +
+    x +
+    '" y="' +
+    y +
+    '" width="' +
+    w +
+    '" height="' +
+    h +
+    '" fill="' +
+    col +
+    '" stroke="' +
+    stroke +
+    '"/>';
+  const cell = (x, y) => '<use href="#sw-towers" x="' + x + '" y="' + y + '"/>';
+  const bank =
+    "M-80 920 C300 940 380 600 680 840 S960 980 1040 770 S1260 770 1370 540 S1350 310 1560 310";
+  const motorway =
+    "M-10 580 C230 610 355 574 439 480 S557 130 688 155 S867 360 1000 332 S1135 174 1320 242 L1520 192";
+  let s =
+    '<svg viewBox="0 0 ' +
+    W +
+    " " +
+    H +
+    '" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>';
+  s +=
+    '<pattern id="sw-grid" width="85" height="56" patternUnits="userSpaceOnUse">' +
+    box(0, 0, 85, 56, "#172534", "#46617b") +
+    box(4, 3, 46, 20, "#2b3c4f") +
+    box(58, 4, 20, 18, "#213a4e") +
+    box(4, 31, 75, 19, "#263549") +
+    way("M0 26H85 M54 0V26", "#385679", 1.6) +
+    way("M9 7H14 M36 34H47 M68 20H76", "#7391a6", 2) +
+    "</pattern>";
+  s +=
+    '<pattern id="sw-tile" width="106" height="78" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)">' +
+    box(0, 0, 106, 78, "#1a2c3b", "#48627b") +
+    box(5, 7, 45, 60, "#2b4254", "#3e526b") +
+    box(56, 6, 42, 33, "#24394c") +
+    box(56, 42, 42, 28, "#304050") +
+    way("M5 10H45 M64 42H77 M68 63H89", "#839bb0", 2) +
+    "</pattern>";
+  s +=
+    '<g id="sw-towers">' +
+    polygon("M-4 2L-25 -20L-25 -52L-4 -26Z", "#152a43") +
+    polygon("M-4 2L14 -6L14 -36L-4 -26Z", "#376182") +
+    polygon("M-25 -52L-4 -61L14 -36L-4 -26Z", "#59718b") +
+    way(
+      "M-22 -49L-3 -27L12 -35 M-21 -38L-4 -18L12 -26 M-19 -29L-4 -12",
+      "#7ec8f7",
+      2,
+    ) +
+    "</g>";
+  s +=
+    '<pattern id="sw-lights" width="192" height="128" patternUnits="userSpaceOnUse">';
+  for (let i = 0; i < 38; i++)
+    s += box(
+      Math.round(rand() * 192),
+      Math.round(rand() * 128),
+      rand() < 0.7 ? 2 : 5,
+      2,
+      i % 3 ? "#ffca81" : "#8ee8ff",
+    );
+  s +=
+    "</pattern></defs>" +
+    box(0, 0, W, H, "#0b1928") +
+    box(0, 0, W, H, "url(#sw-grid)");
+  s +=
+    box(510, 0, 990, 410, "url(#sw-tile)") +
+    box(500, 410, 500, 409, "url(#sw-tile)") +
+    box(0, 820, 500, 410, "#0a1d33");
+  s += polygon("M0 0H560L473 324L385 430L0 438Z", "#102e33");
+  for (let i = 0; i < 15; i++)
+    s += way(
+      "M0 " +
+        i * 26 +
+        " C115 " +
+        (i * 35 - 115) +
+        " 225 " +
+        (i * 20 + 60) +
+        " 295 " +
+        (i * 21 + 20) +
+        "S470 " +
+        (i * 23 - 50) +
+        " 480 " +
+        (i * 24 - 25),
+      "#22454a",
+      2,
+    );
+  s += highway(
+    "M92 0C146 54 39 61 67 124S260 24 300 81S150 152 157 202S408 122 393 211S95 256 148 321S380 265 399 406",
+    "#8cf4c3",
+    0.85,
+  );
+  // Runways, taxiways, painted thresholds and cargo stands.
+  s +=
+    '<g transform="rotate(-19 250 600)">' +
+    box(35, 470, 408, 248, "#142c3a", "#7b8998");
+  for (const y of [493, 628]) {
+    s += box(51, y, 378, 37, "#132031", "#aac2db");
+    s +=
+      '<path d="M62 ' +
+      (y + 18) +
+      'h350" stroke="#d2e6ff" stroke-width="3" stroke-dasharray="12 9"/>';
+    for (let i = 0; i < 5; i++)
+      s +=
+        box(56, y + i * 6 + 4, 21, 3, "#b0cee6") +
+        box(398, y + i * 6 + 4, 23, 3, "#b0cee6");
+  }
+  for (let i = 0; i < 7; i++)
+    s += box(80 + i * 44, 566, 36, 35, "#546276", "#71849c");
+  s += way("M60 550H418V680H62V550", "#e0a85e", 2) + "</g>";
+  for (let i = 0; i < 16; i++) {
+    const x = 560 + (i % 5) * 87,
+      y = 475 + Math.floor(i / 5) * 98;
+    s += cell(x, y) + cell(x + 38, y + 28);
+  }
+  s +=
+    way(bank, "#1e4259", 111) +
+    way(bank, "#0a1d33", 104) +
+    way(bank, "#0c223c", 74);
+  for (let i = 0; i < 5; i++) {
+    const x = 1090 + i * 74;
+    s += box(x, 460, 62, 76, "#324751", "#a97957");
+    s += way(
+      "M" +
+        (x + 10) +
+        " 463v69 M" +
+        (x + 24) +
+        " 463v69 M" +
+        (x + 38) +
+        " 463v69",
+      "#556576",
+      5,
+    );
+  }
+  // Quays and container yards.
+  s += polygon("M1060 1005H1250V950H1365V816H1500V1230H1045Z", "#0a2039");
+  for (let i = 0; i < 5; i++) {
+    const x = 1087 + i * 82,
+      y = 992 - i * 32;
+    s += box(x, y, 56, 178, "#24394a", "#5e93ac");
+    for (let j = 0; j < 6; j++)
+      s += box(
+        x + 8,
+        y + 14 + j * 24,
+        39,
+        15,
+        ["#687787", "#9f7059", "#296073"][j % 3],
+      );
+    s += way("M" + x + " " + (y + 165) + "l30 -26l42 5l-40 7Z", "#ffbc67", 3);
+  }
+  s += box(0, 0, W, H, "url(#sw-lights)");
+  s +=
+    highway(motorway) +
+    highway(
+      "M9 782L390 786 Q540 740 654 600L847 468Q1090 322 1233 387L1495 479",
+      "#82c7ff",
+    ) +
+    highway("M421 1210C660 980 709 1084 860 952S943 546 1101 547L1490 631") +
+    highway(
+      "M440 20 C680 358 666 575 740 684 S983 753 999 970 L991 1220",
+      "#ffaf63",
+    ) +
+    highway("M-9 742 C308 849 548 1183 819 1128S1160 805 1493 818", "#8cd0ff") +
+    highway(
+      "M1340 0 C1240 203 1480 377 1428 580 S1160 561 1259 850",
+      "#ebadf4",
+    ) +
+    bridge("M1022 431L1087 544") +
+    bridge("M879 914L950 799") +
+    bridge("M404 781L536 743") +
+    bridge("M1168 552L1330 590");
+  for (const p of [
+    motorway,
+    "M460 20C690 440 688 642 842 730S1000 923 990 1230",
+  ]) {
+    s +=
+      '<path d="' +
+      p +
+      '" fill="none" stroke="#fffdec" stroke-width="3" stroke-dasharray="5 120 12 208" class="sw-traffic"/>';
+  }
+  for (const d of districts) {
+    const x = d.x * 500,
+      y = d.y * 410;
+    s +=
+      '<rect x="' +
+      (x + 4) +
+      '" y="' +
+      (y + 4) +
+      '" width="492" height="402" rx="44" stroke-dasharray="10 8" stroke-width="3" stroke="' +
+      d.color +
+      '" stroke-opacity=".66" fill="' +
+      d.color +
+      '" fill-opacity=".045"/>';
+  }
+  s +=
+    '<g transform="translate(210 1050) rotate(-16)" fill="#6085a0" font-family="system-ui" letter-spacing="6" font-size="25"><text text-anchor="middle">KESTREL</text><text y="35" text-anchor="middle">BAY</text></g></svg>';
+  return s;
+}
+const paths = {
+  lock: "M6 10H18V21H6ZM8 10V7a4 4 0 018 0v3M12 15v2",
+  boss: "M3 6L8 11L12 4L16 11L21 6L19 18H5ZM6 21H18",
+  win: "M4 12l5 5L20 6",
+  run: "M5 21V4M5 5c6-6 9 6 15 0v9c-6 6-9-6-15 0",
+  home: "M3 21V8L12 3L21 8V21H3ZM7 20V11H17V20M7 15H17",
+  store: "M4 9H20L18 4H6L4 9V12L8 14L12 12L16 14L20 12V9M6 13V21H18V13",
+  tools: "M16 4a5 5 0 00-6 6L3 17l4 4 7-7a5 5 0 006-6l-3 3-4-4Z",
+  meet: "M3 16l2-7h14l2 7v3h-3v-2H6v2H3ZM7 13H9M15 13h2",
+  flash: "M14 2L4 14H11L10 22L20 10H13Z",
+};
+const icon = (name) =>
+  '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="' +
+  paths[name] +
+  '"/></svg>';
+const places = [
+  [584, 1064, "Garage", "garage", "home"],
+  [730, 606, "Dealer", "dealer", "store"],
+  [1177, 600, "Workshop", "workshop", "tools"],
+  [1264, 1030, "C2 meet", "meet", "meet"],
+  [777, 166, "Market", "market", "store"],
+  [1200, 187, "Auction", "auction", "store"],
+  [295, 215, "Show", "shows", "flash"],
+  [237, 609, "Dyno", "dyno", "tools"],
+  [224, 1000, "Barn finds", "barn", "home"],
+];
+const pins = [
+  [72, 75],
+  [188, 67],
+  [317, 72],
+  [431, 101],
+  [115, 158],
+  [245, 149],
+  [367, 175],
+  [68, 249],
+  [190, 240],
+  [315, 255],
+  [431, 270],
+  [111, 336],
+  [249, 337],
+  [389, 350],
+];
+const filters = {
+  all: "All races",
+  open: "Available",
+  new: "Unbeaten",
+  boss: "Boss",
+  won: "Won",
+  ...labels,
+};
+function content(d, ctx, filter) {
+  const t = tally(ctx.city, d.i),
+    events = eventsFor(ctx, d.i),
+    r = rank(ctx.city.xp),
+    old = ctx.city.records;
+  const show = events.filter(
+    (e) =>
+      filter === "all" ||
+      e.mode === filter ||
+      (filter === "open" && !e.locked) ||
+      (filter === "boss" && e.boss) ||
+      (filter === "new" && !old[e.id]?.wins) ||
+      (filter === "won" && old[e.id]?.wins),
+  );
+  const row = (e) => {
+    const q = quote(ctx, e),
+      win = old[e.id]?.wins,
+      selected = e.boss;
+    return `<button class="sw-entry ${selected ? "sw-boss" : ""}" data-world-event="${e.id}">
+      <span class="sw-emblem ${e.locked ? "locked" : win ? "won" : ""}">${icon(selected ? "boss" : e.locked ? "lock" : win ? "win" : e.mode === "pink" ? "flash" : "run")}</span>
+      <span class="sw-body"><strong>${e.hidden ? "Hidden route" : esc(e.name)}</strong><small>${e.hidden ? "Win 5 events to reveal" : labels[e.mode] + " · " + distance(e) + " · " + conditions[e.weather]}</small>
+      <small>${selected ? "Championship · " : ""}${e.locked ? "Locked" : q.name}${win ? " · Won" : ""}${old[e.id]?.best ? " · " + Number(old[e.id].best).toFixed(2) + " s" : ""}</small></span>
+      <span class="sw-right">${e.mode === "pink" ? "Pink slip" : ctx.money(q.cash)}<small>${e.hp} hp</small><small>${e.fee ? ctx.money(e.fee) + " in" : "Free"}</small></span>
+    </button>`;
+  };
+  return `<section class="sw-roster"><div class="sw-info"><div class="ct-row"><b class="sw-index">${pad(d.i + 1)} / 08</b><b>${t.percent}% complete</b></div><h2>${d.name}</h2>
+    <div class="ct-row"><span>${d.min}–${d.max} hp</span><span>${t.count} / 12 wins · ${ctx.city.bosses[d.i] ? "Crowned" : d.boss}</span></div>
+    ${bar(t.percent / 100, d.color)}
+    ${d.i > ctx.city.unlocked ? '<p class="sw-warn">Defeat ' + districts[d.i - 1].boss + " in " + districts[d.i - 1].name + " to unlock.</p>" : ""}
+    </div><div class="sw-filter"><label>Race list <select aria-label="Filter events" data-filter>${Object.entries(
+      filters,
+    )
+      .map(
+        ([k, v]) =>
+          '<option value="' +
+          k +
+          '" ' +
+          (filter === k ? "selected" : "") +
+          ">" +
+          v +
+          "</option>",
+      )
+      .join(
+        "",
+      )}</select></label><button data-world-event="d${d.i}-boss">${icon("boss")} ${d.boss}</button></div>
+    <div class="sw-lines">${show.map(row).join("") || '<div class="ct-card">No matching events in this district. <button class="secondary" data-clear>Clear filter</button></div>'}</div>
+    <div class="ct-card"><span class="ct-tag">Lv ${r.level} · ${r.name}</span><h3>${fmt(ctx.city.xp)} XP</h3>${bar(r.progress, d.color)}<small>${r.level === 9 ? "Top rank reached" : fmt(r.next - ctx.city.xp) + " XP to next rank"} · ${ctx.money(ctx.city.earned)} race earnings</small></div>
+  </section>`;
+}
+
+export function mapScreen(host, ctx, param) {
+  const choice = Number.isInteger(param) ? param : param?.district;
+  let district = clamp(choice ?? ctx.city.unlocked, 0, 7);
+  let view = choice == null ? "city" : "events",
+    filter = "all";
+  host.innerHTML = `<section class="sw-map">
+  <div class="sw-main">
+   <div class="sw-control"><div><b>KESTREL BAY</b><small>City limits</small></div>
+    <div class="sw-switch">${["city", "events", "places"].map((v, i) => '<button data-layer="' + v + '">' + ["City", "Races", "Places"][i] + "</button>").join("")}</div></div>
+   <div class="sw-chart" role="group" aria-label="Drag or pinch map. Select a district or event."><div class="sw-atlas">${scenery()}</div><div class="sw-pins"></div></div>
+   <div class="sw-pan"><div class="sw-dir"><button data-step="-1" aria-label="Previous district">‹</button><select data-region aria-label="Select district">${districts.map((d, i) => '<option value="' + i + '">' + pad(i + 1) + " " + d.name + "</option>").join("")}</select><button data-step="1" aria-label="Next district">›</button></div>
+   <div class="sw-scale"><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="0" aria-label="Centre map">◎</button><button data-zoom="1" aria-label="Zoom in">+</button></div></div>
+  </div>
+  <div class="sw-right-panel"></div></section>`;
+  const root = host.querySelector(".sw-map"),
+    map = root.querySelector(".sw-chart"),
+    atlas = root.querySelector(".sw-atlas"),
+    pinsLayer = root.querySelector(".sw-pins"),
+    deck = root.querySelector(".sw-right-panel");
+  const points = new Map();
+  let px = W / 2,
+    py = H / 2,
+    z = 1,
+    min = 1,
+    max = 3,
+    last = 0,
+    drag = false,
+    x0 = 0,
+    y0 = 0,
+    anim = 0,
+    ready = false;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let markers = [];
+  const camera = () => {
+    const w = map.clientWidth,
+      h = map.clientHeight;
+    px = clamp(
+      px,
+      Math.min(W / 2, (w * 0.39) / z),
+      W - Math.min(W / 2, (w * 0.39) / z),
+    );
+    py = clamp(
+      py,
+      Math.min(H / 2, (h * 0.39) / z),
+      H - Math.min(H / 2, (h * 0.39) / z),
+    );
+    const dx = w / 2 - px * z,
+      dy = h / 2 - py * z;
+    atlas.style.transform =
+      "translate3d(" + dx + "px," + dy + "px,0) scale(" + z + ")";
+    for (const [btn, x, y] of markers) {
+      const a = dx + z * x,
+        b = dy + z * y;
+      btn.style.transform =
+        "translate3d(" + a + "px," + b + "px,0) translate(-50%,-50%)";
+      btn.style.visibility =
+        a < 0 || b < 0 || a > w || b > h ? "hidden" : "visible";
+    }
+  };
+  const size = () => {
+    min = Math.min(map.clientWidth / W, map.clientHeight / H);
+    max = min * 8;
+  };
+  function centreMap(smooth = true) {
+    size();
+    const [x, y] =
+      view === "events" ? centre(districts[district]) : [W / 2, H / 2];
+    const zoom =
+      view === "events"
+        ? Math.min((map.clientWidth - 4) / 500, (map.clientHeight - 4) / 410)
+        : min;
+    const start = performance.now(),
+      a = px,
+      b = py,
+      c = z;
+    cancelAnimationFrame(anim);
+    function step(now) {
+      const t =
+        smooth && !reduce ? 1 - (1 - clamp((now - start) / 310, 0, 1)) ** 3 : 1;
+      px = a + (x - a) * t;
+      py = b + (y - b) * t;
+      z = c + (zoom - c) * t;
+      camera();
+      if (t < 1) anim = requestAnimationFrame(step);
+    }
+    step(start);
+  }
+  function fill(refocus = true) {
+    const d = districts[district],
+      records = ctx.city.records;
+    root.style.setProperty("--zone", d.color);
+    root.querySelector("[data-region]").value = String(district);
+    root.querySelector(".sw-control small").textContent =
+      view === "city"
+        ? "8 districts"
+        : view === "events"
+          ? "Race locations"
+          : "Destinations";
+    for (const b of root.querySelectorAll("[data-layer]"))
+      b.setAttribute("aria-pressed", String(b.dataset.layer === view));
+    pinsLayer.textContent = "";
+    markers = [];
+    function pin(x, y, key, label, mark, html, color, style = "") {
+      const b = document.createElement("button");
+      b.setAttribute("aria-label", label);
+      b.className = "sw-pin " + style;
+      b.setAttribute(key, mark);
+      b.style.setProperty("--ink", color);
+      b.innerHTML = html;
+      pinsLayer.appendChild(b);
+      markers.push([b, x, y]);
+    }
+    if (view === "city") {
+      for (const region of districts) {
+        const i = region.i,
+          locked = i > ctx.city.unlocked,
+          crowned = ctx.city.bosses[i];
+        const [x, y] = centre(region);
+        pin(
+          x,
+          y,
+          "data-district",
+          region.name + (locked ? " locked" : ""),
+          i,
+          "<b>" +
+            (locked ? icon("lock") : crowned ? icon("boss") : pad(i + 1)) +
+            "</b><span>" +
+            region.name.replace(/^The /, "") +
+            "</span>",
+          region.color,
+          (locked ? "locked " : "") + (district === i ? "current" : ""),
+        );
+      }
+    } else if (view === "places") {
+      for (const [x, y, name, key, glyph] of places)
+        pin(
+          x,
+          y,
+          "data-place",
+          name,
+          key,
+          "<b>" + icon(glyph) + "</b><span>" + name + "</span>",
+          "#7fe6ff",
+        );
+    } else {
+      eventsFor(ctx, district).forEach((e, n) => {
+        const won = records[e.id]?.wins;
+        if (
+          e.hidden ||
+          !(
+            filter === "all" ||
+            e.mode === filter ||
+            (filter === "open" && !e.locked) ||
+            (filter === "boss" && e.boss) ||
+            (filter === "new" && !won) ||
+            (filter === "won" && won)
+          )
+        )
+          return;
+        pin(
+          d.x * 500 + pins[n][0],
+          d.y * 410 + pins[n][1],
+          "data-pin",
+          e.name + " · " + labels[e.mode],
+          e.id,
+          "<b>" +
+            (e.boss
+              ? icon("boss")
+              : e.locked
+                ? icon("lock")
+                : won
+                  ? icon("win")
+                  : e.mode === "pink"
+                    ? icon("flash")
+                    : pad(n + 1)) +
+            "</b>",
+          e.boss ? "#ffcb71" : d.color,
+          "event " + (e.locked ? "locked" : e.boss ? "current" : ""),
+        );
+      });
+    }
+    deck.innerHTML = content(d, ctx, filter);
+    if (refocus) centreMap(ready);
+    else camera();
+    ready = true;
+  }
+  function shift(i) {
+    district = (i + 8) % 8;
+    filter = "all";
+    view = "events";
+    fill();
+  }
+  function zoomAt(x, y, factor) {
+    cancelAnimationFrame(anim);
+    const next = clamp(z * factor, min, max);
+    px += (x - map.clientWidth / 2) * (1 / z - 1 / next);
+    py += (y - map.clientHeight / 2) * (1 / z - 1 / next);
+    z = next;
+    camera();
+  }
+  function grip() {
+    const [a, b] = points.values();
+    if (!a) return null;
+    return b
+      ? [
+          (a.x + b.x) / 2,
+          (a.y + b.y) / 2,
+          Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        ]
+      : [a.x, a.y, 1];
+  }
+  map.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    cancelAnimationFrame(anim);
+    if (!points.size) {
+      drag = false;
+      x0 = e.clientX;
+      y0 = e.clientY;
+    }
+    const b = e.target.closest("button") || map;
+    b.setPointerCapture?.(e.pointerId);
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (points.size > 1) drag = true;
+  };
+  map.onpointermove = (e) => {
+    if (!points.has(e.pointerId)) return;
+    if (!drag && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+    drag = true;
+    const prev = grip();
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const next = grip(),
+      rect = map.getBoundingClientRect();
+    px -= (next[0] - prev[0]) / z;
+    py -= (next[1] - prev[1]) / z;
+    zoomAt(next[0] - rect.left, next[1] - rect.top, next[2] / prev[2]);
+  };
+  map.onpointerup =
+    map.onpointercancel =
+    map.onlostpointercapture =
+      (e) => {
+        if (points.delete(e.pointerId) && drag) last = performance.now() + 320;
+      };
+  map.onwheel = (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const r = map.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.003));
+  };
+  root.onchange = (e) => {
+    if (e.target.matches("[data-region]")) shift(+e.target.value);
+    if (e.target.matches("[data-filter]")) {
+      filter = e.target.value;
+      fill(false);
+    }
+  };
+  root.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b || (map.contains(b) && e.detail && performance.now() < last)) return;
+    const data = b.dataset;
+    if (data.layer) {
+      view = data.layer;
+      fill();
+      return;
+    }
+    if (data.district != null) {
+      shift(+data.district);
+      return;
+    }
+    if (data.step) {
+      shift(district + Number(data.step));
+      return;
+    }
+    if (data.zoom) {
+      if (+data.zoom === 0) centreMap();
+      else
+        zoomAt(
+          map.clientWidth / 2,
+          map.clientHeight / 2,
+          1.43 ** Number(data.zoom),
+        );
+      return;
+    }
+    if (data.place) {
+      if (data.place === "barn") ctx.go("market", "barn");
+      else ctx.go(data.place);
+      return;
+    }
+    if (data.clear != null) {
+      filter = "all";
+      fill(false);
+      return;
+    }
+    if (data.worldEvent || data.pin) {
+      const chosen = eventsFor(ctx, district).find(
+        (a) => a.id === (data.pin || data.worldEvent),
+      );
+      if (chosen) ctx.event(chosen);
+    }
+  };
+  fill();
+  const observer = new ResizeObserver(() => centreMap(false));
+  observer.observe(map);
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(anim);
+    points.clear();
+  };
+}

@@ -635,6 +635,7 @@ function build(config, base) {
         if (key === "wing" && m.spoiler !== 2) continue;
         let k =
           {
+            mirror_back:"rubber", mirror_arm:"black", mirror_glass:"reflector",
             wing: "spoiler",
             doors: "body",
             trunk: "body",
@@ -1113,7 +1114,7 @@ function build(config, base) {
         });
       }
     }
-    if (detailed) {
+    if (detailed && id !== "c2") {
       // Front seat centres, top of dash, screen header and wheel plane (metres).
       const [seat, dash, header, wheelZ] = {
         crz: [-0.25, 0.877, 0.188, 0.347],
@@ -1727,6 +1728,7 @@ function build(config, base) {
       [0.05, -0.32],
     ];
     const [mirrorZ, mirrorY] = {
+      c2: [0.391,1.01],
       r33: [0.425, 0.997],
       "350z": [0.235, 0.996],
       m3: [0.567, 0.99],
@@ -1821,7 +1823,7 @@ function build(config, base) {
         }
     }
     for (const s of sides) {
-      if (m.mirrors || !base || (!imported && districtFit[id])) {
+      if (m.mirrors || !base || (!imported && districtFit[id] && id !== "c2")) {
         const slim = m.mirrors === 2;
         const mx = W + (slim ? 0.064 : 0.085),
           my = mirrorY,
@@ -2188,6 +2190,7 @@ function build(config, base) {
         const stock =
           !design &&
           {
+            c2: [5, 0.022, 0.035, 0.14],
             mini: [8, 0.009, 0.026, 0.131],
             xk8: [10, 0.014, -0.041],
             vantage: [7, 0.011, 0.02, 0.126],
@@ -2595,6 +2598,7 @@ function build(config, base) {
         mgb: [[0.306], 0.259],
         vantage: [[0.575, -0.575], 0.24],
         alpine: [[0], 0.245],
+        c2: [[0.4], 0.22],
         mini: [[0.051, -0.051], 0.245],
         r33: [[0.422, 0.523], 0.319],
         mustang: [[0.572, -0.572], 0.237],
@@ -2710,6 +2714,7 @@ function build(config, base) {
       const seatZ =
         -L +
         ({
+          c2: 0.214,
           mgb: 0.36,
           challenger: 0.263,
           celica: 0.32,

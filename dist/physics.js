@@ -3,6 +3,7 @@
 // relative torque at 0/20/40/60/80/100% of the limiter.
 import { engineSpec } from "./engine.js";
 export const chassis = {
+  c2: [950,"FWD",0.62,0.658,0.293,3.77,[3.42,1.81,1.27,0.98,0.77],[0.58,0.78,0.96,1,0.93,0.76]],
   mustang: [
     1495,
     "RWD",

@@ -2,7 +2,7 @@ name: Drag District checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/studio12]
+    branches: [main, development/studio12, development/city13]
   pull_request:
     branches: [main]
 permissions:
@@ -32,8 +32,9 @@ jobs:
         run: |
           sh prepare-render.sh
           git diff --exit-code -- dist
-          node tests/physics.mjs
-          node tests/coachwork.mjs
-          for test in import_shell audio device dealership smoke meet_career race_career graphics; do
+          for test in physics coachwork business world phone engineering modes dyno journey; do
+            node tests/$test.mjs
+          done
+          for test in import_shell audio device dealership smoke meet_career race_career graphics city; do
             python tests/$test.py
           done

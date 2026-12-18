@@ -308,7 +308,8 @@
   padding: 0 0 8px;
   scrollbar-width: thin;
 }
-.ph-rail button {
+.ph-wrap .ph-rail button {
+  width: auto;
   white-space: nowrap;
   flex: none;
 }

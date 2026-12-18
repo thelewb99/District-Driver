@@ -21,6 +21,7 @@ def main():
             "--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
         page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         page.on('pageerror', lambda e: print(e, flush=True))
+        page.on("console",lambda m:print(m.text[:700],flush=True) if m.type=="error" else None)
         page.add_init_script("localStorage.dragDistrictDevice1=JSON.stringify({mode:'high'})")
         src = Path('index.html').read_text()
         pos = src.rindex("render();")
@@ -43,6 +44,7 @@ def main():
             body=src[:pos]+inject+src[pos+9:],content_type="text/html"))
         page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
         for car in page.evaluate("cars"):
+            if os.getenv("CARD") and car != os.getenv("CARD"): continue
             url = page.evaluate("id=>stockCard(id)", car)
             prefix, data = url.split(',', 1)
             assert prefix == "data:image/webp;base64"

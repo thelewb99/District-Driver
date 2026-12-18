@@ -238,7 +238,7 @@ export function installSettings(onApply) {
 }
 
 // Local diagnostics are intentionally opt-in. No telemetry leaves the browser.
-if (new URLSearchParams(location.search).get("dev") === "1") {
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("dev") === "1") {
   const records = [];
   const record = (message) => {
     records.push(String(message).slice(0, 120));

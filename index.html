@@ -1636,6 +1636,13 @@
 </style>
 <link rel="stylesheet" href="./menu.css">
 <link rel="stylesheet" href="./settings.css">
+<link rel="stylesheet" href="./city.css">
+<link rel="stylesheet" href="./business.css">
+<link rel="stylesheet" href="./engineering.css">
+<link rel="stylesheet" href="./world.css">
+<link rel="stylesheet" href="./modes.css">
+<link rel="stylesheet" href="./dyno.css">
+<link rel="stylesheet" href="./phone.css">
 </head>
   <body>
     <main class="wrap" id="app">
@@ -1657,6 +1664,13 @@
     <script type="importmap">
 {
   "imports": {
+    "./city.js": "./city.js?dd=13",
+    "./business.js": "./business.js?dd=13",
+    "./engineering.js": "./engineering.js?dd=13",
+    "./world.js": "./world.js?dd=13",
+    "./modes.js": "./modes.js?dd=13",
+    "./dyno.js": "./dyno.js?dd=13",
+    "./phone.js": "./phone.js?dd=13",
     "./engine.js": "./engine.js?dd=13",
     "./meet.js": "./meet.js?dd=13",
     "./carpark.js": "./carpark.js?dd=13",
@@ -1683,10 +1697,10 @@
       import { newParts } from "./custom.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { polish } from "./menu.js";
+      import { polish, icon } from "./menu.js";
       import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
-      import { raceAudio } from "./engine.js";
+      import { raceAudio, installMenuAudio } from "./engine.js";
       import { startMeet, styleScore } from "./meet.js";
       import { attribution } from "./models.js";
       import { labels, mount, preset, roll } from "./showroom.js";
@@ -2359,6 +2373,19 @@
             ],
           ],
           [
+            "c2",
+            "France",
+            "Citroën C2 1.4i",
+            "2004–2008 3-door",
+            75,
+            1550,
+            0,
+            0.86,
+            [0.77, 0.92, 1.04, 0, 1.1, "c2"],
+            "#efc339",
+            [],
+          ],
+          [
             "mini",
             "UK",
             "MINI Cooper S Coupé",
@@ -2897,7 +2924,8 @@
           France: "🇫🇷",
           UK: "🇬🇧",
         };
-        let country = "Japan",
+        const cityEntry=new URLSearchParams(location.search).get("career")==="13";
+        let country = cityEntry ? "France" : "Japan",
           dealerCountry = "Japan",
           dealerPage = 0;
         function newBuild(id) {
@@ -2988,6 +3016,7 @@
           try {
             stash();
             storeCareer(saveKey, S, !S.carId);
+            bridge?.update();
             document.getElementById("save-warning")?.remove();
           } catch (e) {
             if (!document.getElementById("save-warning")) {
@@ -3000,11 +3029,80 @@
             }
           }
         };
+        let bridge=null,cityLoading=null,cityError=false;
+        installMenuAudio(()=>raceSettings().sound);
+        function cityNav(where,icons=true){
+          const items=[["garage","Garage"],["map","Map"],["opponents","Race"],["dealer","Cars"],["profile","Stats"]];
+          const active=({event:"map",slip:"map",market:"dealer",auction:"dealer",workshop:"garage",engineering:"garage",dyno:"garage",phone:"profile",audio:"profile",shows:"map",sponsors:"profile"})[where]||where;
+          return '<div class="tabs">'+items.map(([key,label])=>`<button data-tab="${key}" class="${active===key?'active':''}" ${key===active?'aria-current="page"':''}>${icons?icon(key):''}${label.toUpperCase()}</button>`).join('')+'</div>';
+        }
+        function backToGame(to,arg){
+          tab="garage";preview=null;expanded=false;notice="";inspect=false;
+          if(to==="meet"){enterMeet();return}
+          tab=to;
+          if(to==="garage"&&arg?.part){
+            const p=parts.find(row=>row[0]===arg.part);
+            if(p){selected=p[0];sub=p[2];inspect=true}
+          }
+          render();window.scrollTo(0,0);
+        }
+        function loadCity(){
+          if(cityLoading)return cityLoading;
+          const active=S;
+          cityLoading=import("./city.js").then(({startCity})=>{
+            if(S!==active||demo||!S.carId)return;
+            const upgraded=!S.city?.v||!S.city?.business?.last;
+            bridge=startCity({S,save,vehicles,newBuild,getCar,snapshot,equipCar,money,config,icon,
+              catalog:id=>vehicleCatalog(id).parts,nav:cityNav,leave:backToGame,upgraded,
+              enter(to){tab="city";cancelAnimationFrame(paintFrame);preview=null;expanded=false;
+                document.body.dataset.screen="city";document.body.dataset.city=to}
+            });
+            if(new URLSearchParams(location.search).get("dev")==="1")window.ddCity=bridge;
+            if(cityEntry&&tab==="garage")bridge.go("map");
+          }).catch(error=>{cityError=true;console.error("City could not start",error)})
+          .finally(()=>{cityLoading=null;return render()});
+          return cityLoading;
+        }
+        function cityButton(key,label,desc,glyph="map"){
+          return `<button data-cityto="${key}" class="ct-hub">${icon(glyph)}<span>${label}<small>${desc}</small></span><i>›</i></button>`;
+        }
+        function linkedMenu(){
+          if(!bridge||demo||!S.carId||tab==="race"||tab==="result")return;
+          const city=S.city;
+          $(".top").querySelector("[data-settings]")?.insertAdjacentHTML("beforebegin",`<button aria-label="Open phone" class="ct-phone ${(city.inbox[0]?.at||0)>(city.phone?.opened||0)?'unread':''}" data-cityto="phone">${icon("phone")}</button>`);
+          const before=html=>$(".tabs").insertAdjacentHTML("afterend",html);
+          if(tab==="opponents")before(cityButton("map","City career · "+city.xp+" XP","Open the map for races and championships"));
+          if(tab==="dealer")before('<div class="ct-rail"><button class="secondary" data-cityto="market">Used cars</button><button class="secondary" data-cityto="auction">Auctions</button><button class="secondary" data-cityto="workshop">Workshop</button></div>');
+          if(tab==="profile")before(cityButton("phone",bridge.rank().name+" · "+city.xp+" XP","Messages, sponsors, shows and career stats","phone")+'<div class="ct-rail"><button class="secondary" data-cityto="engineering">Engineering</button><button class="secondary" data-cityto="dyno">Dyno</button><button class="secondary" data-cityto="workshop">Workshop</button></div>');
+          if(tab==="garage"&&sub==="performance")$(".shopList")?.insertAdjacentHTML("afterbegin",'<div class="ct-rail"><button class="secondary" data-cityto="engineering">Engineering</button><button class="secondary" data-cityto="dyno">Dyno</button></div>');
+        }
+        function extraBay(id){
+          if(!bridge||demo||S.builds[id]||bridge.ctx.space()>0)return 0;
+          return S.city.business.property===0&&!S.city.business.parking?5000:-1;
+        }
+        function gameMods(){
+          return !demo&&bridge?bridge.ctx.mods(S.carId):S.parts;
+        }
+        function ladderCar(){
+          const d=drivetrain(S.carId,getCar(S.carId)[4],gameMods(),S.meetBoost);
+          const f=S.city?.fleet?.[S.carId];
+          if(bridge&&!demo&&(f?.swap||f?.tune||f?.powerStage||f?.condition||f?.awd||f?.compound)){
+            const s=bridge.ctx.stats();
+            Object.assign(d,{hp:s.hp,torque:s.torque,curve:s.curve,mass:s.weight,axle:s.drive,front:s.front,
+             ratios:s.ratios.map(r=>r*s.finalDrive),aero:s.aero||d.aero,nitroLeft:s.nitrous,peakBar:s.boost});
+            d.spec={...d.spec,turbo:s.turbo,blower:s.blower,limit:s.redline};
+          }
+          return d;
+        }
         const power = () =>
           parts
             .filter((p) => p[2] === "performance" || p[0] === "exhaust")
             .reduce((sum, p) => sum + (p[5][S.parts[p[0]] || 0] || 0), 0);
         function horsepower(mods = S.parts) {
+          if(bridge&&!demo&&S.city?.fleet?.[S.carId]){
+            const hp=bridge.ctx.stats().hp;
+            return mods===S.parts?hp:Math.round(hp*ratedPower(S.carId,getCar(S.carId)[4],mods)/Math.max(1,ratedPower(S.carId,getCar(S.carId)[4],S.parts)));
+          }
           return ratedPower(S.carId, getCar(S.carId)[4], mods);
         }
         const hex = (s) => (/^#[0-9a-f]{6}$/i.test(s || "") ? s : "#a4adba");
@@ -3222,6 +3320,25 @@
             trim: "zhandle",
             sp: 6,
             ref: "https://www.motortrend.com/news/nissan-z-car-history-highs-and-lows",
+          },
+          c2: {
+            d: [3.666, 1.659, 1.461, 2.315, 0.823, 0.293],
+            b: [
+              [0,0.84,0.74],[0.055,0.97,0.85],[0.17,1,0.93],[0.28,0.99,0.96],
+              [0.46,0.96,0.96],[0.58,0.96,0.97],[0.73,0.99,1],[0.9,0.98,1],[1,0.85,0.96]
+            ],
+            c: [
+              [0.24,0.92,0.9],[0.35,1.27,0.78],[0.46,1.438,0.73],[0.61,1.461,0.73],
+              [0.83,1.43,0.74],[0.929,1.375,0.75],[0.974,0.99,0.87]
+            ],
+            w: [0.32,0.657,0.91],
+            door: [0.29,0.68],
+            lamp: "sweep",
+            tail: "tall",
+            grille: "split",
+            trim: "hatch",
+            sp: 3,
+            ref: "https://www.autoweek.nl/reviews/artikel/citroen-c2-14-vtr-2004-8/",
           },
           crz: {
             d: [4.075, 1.74, 1.395, 2.425, 0.925, 0.307],
@@ -3691,11 +3808,12 @@
         function carCard(v, starter = false) {
           let owned = !!S.builds[v[0]],
             active = S.carId === v[0],
-            locked = S.tier < v[6],
+            locked = Math.max(S.tier,(S.city?.unlocked||0)*2) < v[6],
+            extra=extraBay(v[0]),
             a = vehicleCatalog(v[0]);
           const primary = starter
             ? `<button class="primary" data-starter="${v[0]}">Choose free</button>`
-            : !S.carId ? "" : `<button class="primary" data-vehicle="${v[0]}" ${active || (!owned && (locked || S.cash<v[5])) ? "disabled" : ""}>${active ? "Active" : owned ? "Drive car" : locked ? "Beat " + v[6] + (v[6]===1?" rival":" rivals") : "Buy · "+money(v[5])}</button>`;
+            : !S.carId ? "" : `<button class="primary" data-vehicle="${v[0]}" ${active || (!owned && (locked || S.cash<v[5]+Math.max(0,extra))) ? "disabled" : ""}>${active ? "Active" : owned ? "Drive car" : locked ? "Beat " + v[6] + (v[6]===1?" rival":" rivals") : extra<0 ? "Add parking" : (extra?"Car + garage · ":"Buy · ")+money(v[5]+extra)}</button>`;
           return `<article class="vehicle">
             <div class="vehicleimage" role="img" data-card="${v[0]}" aria-label="${v[2]}"></div>
             <div class="vehiclebody">
@@ -3713,10 +3831,10 @@
             <div class="kicker">GARAGE &nbsp; / &nbsp; 01</div>
             <h2>Choose your starter</h2>
             <p>Pick a free car. Keep £1,800 for upgrades.</p>
-            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 20 cars →</button></div>
+            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 21 cars →</button></div>
             <div class="countryrow origins">${Object.keys(countryFlags).map(c =>
               `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}" aria-pressed="${country===c}"><span>${countryFlags[c]}</span>${c}</button>`).join("")}</div>
-            <div class="vehiclegrid">${vehicles.filter(v => v[1] === country && v[6] === 0)
+            <div class="vehiclegrid">${vehicles.filter(v => v[1] === country && v[6] === 0).sort((a,b)=>Number(b[0]==="c2")-Number(a[0]==="c2"))
               .map(v => carCard(v,true)).join("")}</div></div>`;
         }
         function dealerUI() {
@@ -3731,7 +3849,7 @@
             dealerPage,
             Math.max(0, Math.ceil(list.length / 5) - 1),
           );
-          return `<div class="panel section dealership"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Car collection" : "Test drives"}</h2><p>${S.carId ? "Your upgrades stay with each car." : "Try any car with £75,000 in test credit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow origins">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}" aria-pressed="${dealerCountry===c}"><span>${countryFlags[c] || "🌐"}</span>${c}</button>`).join("")}</div><div class="vehiclegrid">${list
+          return `<div class="panel section dealership"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Car collection" : "Test drives"}</h2><p>${S.carId ? (bridge&&!bridge.ctx.space() ? (extraBay("new")>0 ? "Your first additional car includes a £5,000 double garage in its price. Add cheaper parking in Workshop." : "Garage full. Add parking at the workshop.") : "Your upgrades stay with each car.") : "Try any car with £75,000 in test credit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow origins">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}" aria-pressed="${dealerCountry===c}"><span>${countryFlags[c] || "🌐"}</span>${c}</button>`).join("")}</div><div class="vehiclegrid">${list
             .slice(dealerPage * 5, dealerPage * 5 + 5)
             .map((v) => carCard(v))
             .join(
@@ -3742,7 +3860,7 @@
         function header() {
           if (demo)
             return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>`;
-          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
+          return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? cityNav(tab,false) : ""}`;
         }
         function footer() {
           if (demo || !S.carId || tab!=="profile") return "";
@@ -3823,7 +3941,7 @@
             role,
             id,
             spec: modelSpecs[id],
-            mods: { ...build.parts },
+            mods: { ...(role==="meet"&&build===S ? gameMods() : build.parts) },
             colors: { ...build.paint },
             fin: { ...build.finish },
             night: tab === "race" ? race.night : role === "garage" && nightStudio,
@@ -3857,13 +3975,14 @@
           );
         }
 
+        function safeInvite(){return String(S.city?.host||bots[S.invite].name).toUpperCase().replace(/[^A-Z0-9 \-]/g,"")}
         function inviteCard(){
           if(!Number.isInteger(S.invite)||!bots[S.invite])return "";
-          return `<aside class="invite"><div class="kicker">MESSAGE FROM ${bots[S.invite].name.toUpperCase()}</div><p>“You got me on the strip. Fancy bringing that ${getCar(S.carId)[2]} down to C2? There’s a meet tonight.”</p><button class="primary" data-meet="join">JOIN THE MEET →</button><button class="secondary" data-meet="skip">Skip this meet</button></aside>`
+          return `<aside class="invite"><div class="kicker">MESSAGE FROM ${safeInvite()}</div><p>“You got me on the strip. Fancy bringing that ${getCar(S.carId)[2]} down to C2? There’s a meet tonight.”</p><button class="primary" data-meet="join">JOIN THE MEET →</button><button class="secondary" data-meet="skip">Skip this meet</button></aside>`
         }
         function enterMeet(){
           if(!Number.isInteger(S.invite)||tab==="meet")return;
-          const name=bots[S.invite].name;
+          const name=S.city?.host?safeInvite():bots[S.invite].name;
           tab="meet";preview=null;
           document.body.dataset.screen=tab;
           window.scrollTo(0,0);
@@ -3937,6 +4056,9 @@
           return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><p>Meets attended ${S.meets} · Meet wins ${S.meetWins} · Best ${S.meetBest} pts</p><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div>${milestones(S, vehicles)}<button class="primary" data-action="race">${S.tier>=12?"REPLAY DISTRICT KING":"RACE NEXT RIVAL"}</button></div>`;
         }
         function render() {
+          if(tab==="city")return;
+          delete document.body.dataset.city;
+          if(!demo&&S.carId&&!bridge&&!cityError)return loadCity();
           cancelAnimationFrame(paintFrame);
           document.body.dataset.screen = tab;
           if (tab!=="garage") expanded=false;
@@ -3960,6 +4082,11 @@
             (tab === "race" ? "" : footer());
           if (tab === "race") updateRaceUI();
           polish({tab,S,sub,selected,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
+          linkedMenu();
+          if(cityError&&S.carId&&!demo){
+            $('[data-tab="map"]')?.remove();
+            $(".top").insertAdjacentHTML("afterend",'<button class="secondary" onclick="location.reload()">City unavailable · Retry</button>');
+          }
           const ready = updateModel();
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
@@ -3977,10 +4104,10 @@
           const prefs = raceSettings();
           race = {
             bot, tier: index, replay: index < S.tier, payout: racePay(index), crowdBoost:S.meetBoost,
-            player: drivetrain(S.carId, getCar(S.carId)[4], S.parts, S.meetBoost),
+            player: ladderCar(),
             rival: rivalBuild(index,enemy,getCar(enemy)[4]),
             length: distanceFor(index), split: index < 8 ? "quarter" : "half",
-            sound: raceAudio({id:S.carId,mods:S.parts,enabled:prefs.sound}),
+            sound: raceAudio({id:S.carId,mods:gameMods(),enabled:prefs.sound}),
             prefs, night: (S.wins + S.losses) % 2 === 1,
             paused:false, phase:"boost", loading:true, launch:0, taps:0, boost:0,
             elapsed:0, reaction:null, budget:0, ticks:0, green:0, amber:0, red:0,
@@ -4248,7 +4375,7 @@
             S.wins++;
             const gap = S.wins-S.lastInvite;
             if(S.lastInvite<0 || gap>=4 || (gap>=2 && Math.random()<.42)){
-              S.invite=race.tier;S.lastInvite=S.wins;
+              S.invite=race.tier;S.lastInvite=S.wins;if(S.city)delete S.city.host;
             }
             if (race.tier === S.tier) S.tier = Math.min(12, S.tier + 1);
             S.best =
@@ -4286,7 +4413,12 @@
           const b = e.target.closest("button");
           if (!b || b.disabled || b.id === "tap") return;
           const d = b.dataset;
-          if(tab==="meet")return;
+          if(tab==="meet"||!b.isConnected)return;
+          if(!demo&&bridge){
+            if(d.cityto){bridge.go(d.cityto);return}
+            if(d.tab&&(d.tab==="map"||tab==="city")){bridge.go(d.tab);return}
+          }
+          if(tab==="city")return;
           if(d.sheet){document.getElementById(d.sheet)?.showModal();return}
           if("dismiss" in d){b.closest("dialog").close();return}
           if("expand" in d){expanded=!expanded;render();$(".carTitle [data-expand]")?.focus({preventScroll:true});return}
@@ -4362,8 +4494,12 @@
           if (d.vehicle && tab === "dealer" && S.carId) {
             const v = getCar(d.vehicle);
             if (!S.builds[v[0]]) {
-              if (S.cash < v[5] || S.tier < v[6]) return;
-              S.cash -= v[5];
+              const extra=extraBay(v[0]);
+              if(extra<0){bridge.go("workshop");return}
+              if(S.cash<v[5]+extra||Math.max(S.tier,(S.city?.unlocked||0)*2)<v[6])return;
+              if(extra>0)S.city.business.property=1;
+              S.cash-=v[5]+extra;
+              if(bridge){S.city.fleet[v[0]]={};bridge.ctx.log(v[2]+" delivered · "+money(v[5]+extra))}
               S.builds[v[0]] = newBuild(v[0]);
             }
             equipCar(v[0]);
@@ -4496,6 +4632,7 @@
               S.cash -= p[4][i];
               S.owned[key].push(i);
             }
+            if(!demo&&bridge)bridge.ctx.log(getCar(S.carId)[2]+" · "+p[3][i]+" fitted.");
             S.parts[key] = i;
             preview = null;
             save();
@@ -4565,6 +4702,7 @@
               if (confirm("Reset your car, cash and race progress?")) {
                 cancelAnimationFrame(raf);
                 activateCatalog("r33");
+                bridge=null; cityError=false; delete window.ddCity;
                 S = fresh();
                 S.carId = null;
                 S.builds = {};
@@ -4622,6 +4760,7 @@
         });
         document.addEventListener("visibilitychange", () => {
           if (document.hidden) pauseRace();
+          else if(bridge&&!demo&&tab!=="race"&&tab!=="meet"&&bridge.route!=="run")bridge.resume();
         });
         window.addEventListener("pagehide", pauseRace);
         window.addEventListener("keydown", (e) => {

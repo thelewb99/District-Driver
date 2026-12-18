@@ -1,6 +1,8 @@
 // Both game entries share touch controls and may load them offline.
 // The image viewer, the editor and the parts receipt resize independently.
 const d = {
+  map: "M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15",
+  phone: "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 5h4M11 19h2",
   garage: "M3 21V7l9-4 9 4v14M7 21V10h10v11M7 14h10M7 18h10",
   dealer: "M3 17V11l2-1 2-5h10l2 5 2 1v6H3Zm2 0v2m14-2v2M5 10h14M6 13h2m8 0h2",
   opponents:
@@ -19,7 +21,7 @@ const d = {
   moon: "M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z",
   sun: "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
 };
-const icon = (k) =>
+export const icon = (k) =>
   `<svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d[k]}"/></svg>`;
 const $ = (s) => document.querySelector(s);
 const square = (attr, k, label) =>

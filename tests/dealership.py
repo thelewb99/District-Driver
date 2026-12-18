@@ -28,12 +28,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
 
     click('[data-browse=dealer]')
     ids=[]
-    for n in range(4):
+    for n in range(5):
         page.wait_for_selector('[data-card] canvas')
         ids.extend(page.locator('[data-card]').evaluate_all('els=>els.map(el=>el.dataset.card)'))
-        if n!=3:click('[data-dealerpage="1"]')
+        if n!=4:click('[data-dealerpage="1"]')
     print(ids, flush=True)
-    assert len(set(ids))==20
+    assert len(set(ids))==21
     click('[data-demo=vantage]')
     page.wait_for_selector('#carview canvas')
     click('[data-light]')

@@ -1,4 +1,4 @@
-"""Verify all 20 stock previews and changing graphics settings on a loaded car."""
+"""Verify all 21 stock previews and changing graphics settings on a loaded car."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -31,19 +31,19 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server, sync_playwright() as 
     assert not page.evaluate("document.documentElement.dataset.graphics")
     page.locator("[data-browse=dealer]").first.click()
     cards=set()
-    for index in range(4):
-        page.wait_for_function('document.querySelectorAll("[data-card] canvas[data-stock]").length===5')
+    for index in range(5):
+        page.wait_for_function('count=>document.querySelectorAll("[data-card] canvas[data-stock]").length===count', arg=5 if index<4 else 1)
         cards.update(page.locator("[data-card] canvas").evaluate_all("""images =>
               images.map(c=>{
                 if(!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x>0))
                   throw Error("empty card "+c.dataset.stock);
                 return c.dataset.stock;
               })"""))
-        if index<3:
+        if index<4:
             page.locator('[data-dealerpage="1"]').click()
-    assert not models and len(cards)==20
+    assert not models and len(cards)==21
     assert cards == {path.stem for path in Path("models/cards").glob("*.webp")}
-    print(f"20 stock cards, zero GLBs. Starter visible by {startup:.0f}ms in emulation.",flush=True)
+    print(f"21 stock cards, zero GLBs. Starter visible by {startup:.0f}ms in emulation.",flush=True)
     page.locator('[data-browse="start"]').first.click()
     page.locator('[data-starter=crz]').click()
     for preset,scale in [("low",.70),("high",1),("medium",.9)]:

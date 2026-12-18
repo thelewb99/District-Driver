@@ -2333,6 +2333,19 @@
             ],
           ],
           [
+            "c2",
+            "France",
+            "Citroën C2 1.4i",
+            "2004–2008 3-door",
+            75,
+            1550,
+            0,
+            0.86,
+            [0.77, 0.92, 1.04, 0, 1.1, "c2"],
+            "#efc339",
+            [],
+          ],
+          [
             "mini",
             "UK",
             "MINI Cooper S Coupé",
@@ -3197,6 +3210,25 @@
             sp: 6,
             ref: "https://www.motortrend.com/news/nissan-z-car-history-highs-and-lows",
           },
+          c2: {
+            d: [3.666, 1.659, 1.461, 2.315, 0.823, 0.293],
+            b: [
+              [0,0.84,0.74],[0.055,0.97,0.85],[0.17,1,0.93],[0.28,0.99,0.96],
+              [0.46,0.96,0.96],[0.58,0.96,0.97],[0.73,0.99,1],[0.9,0.98,1],[1,0.85,0.96]
+            ],
+            c: [
+              [0.24,0.92,0.9],[0.35,1.27,0.78],[0.46,1.438,0.73],[0.61,1.461,0.73],
+              [0.83,1.43,0.74],[0.929,1.375,0.75],[0.974,0.99,0.87]
+            ],
+            w: [0.32,0.657,0.91],
+            door: [0.29,0.68],
+            lamp: "sweep",
+            tail: "tall",
+            grille: "split",
+            trim: "hatch",
+            sp: 3,
+            ref: "https://www.autoweek.nl/reviews/artikel/citroen-c2-14-vtr-2004-8/",
+          },
           crz: {
             d: [4.075, 1.74, 1.395, 2.425, 0.925, 0.307],
             b: [
@@ -3687,7 +3719,7 @@
             <div class="kicker">GARAGE &nbsp; / &nbsp; 01</div>
             <h2>Choose your starter</h2>
             <p>Pick a free car. Keep £1,800 for upgrades.</p>
-            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 20 cars →</button></div>
+            <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 21 cars →</button></div>
             <div class="countryrow origins">${Object.keys(countryFlags).map(c =>
               `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}" aria-pressed="${country===c}"><span>${countryFlags[c]}</span>${c}</button>`).join("")}</div>
             <div class="vehiclegrid">${vehicles.filter(v => v[1] === country && v[6] === 0)

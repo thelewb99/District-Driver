@@ -1,0 +1,1381 @@
+// City phone. Only completed events settle race bonuses. Visiting an app never pays.
+import { rank, districts, eventsFor } from "./world.js";
+
+const dict = (v) => v && typeof v === "object" && !Array.isArray(v);
+const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+const esc = (v) =>
+  String(v ?? "").replace(
+    /[&<>"']/g,
+    (s) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        s
+      ],
+  );
+const count = (o) => Object.keys(o).length;
+const score = (v) => Math.max(0, Math.min(10, Math.round(v)));
+const fmt = (n) => Math.floor(num(n)).toLocaleString("en-GB");
+const title = (ctx) => ctx.getCar(ctx.S.carId)[2];
+const time = (t) =>
+  new Date(num(t)).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+function state(ctx) {
+  const c = ctx.city;
+  if (!dict(c.phone)) c.phone = {};
+  const p = c.phone;
+  for (const k of [
+    "trophies",
+    "best",
+    "signed",
+    "completed",
+    "settled",
+    "pins",
+    "seen",
+    "bonus",
+    "threads",
+  ])
+    if (!dict(p[k])) p[k] = {};
+  for (const k of ["sponsorIncome", "showIncome", "opened"]) p[k] = num(p[k]);
+  if (
+    !dict(p.contract) ||
+    !byId(p.contract.id) ||
+    !Number.isSafeInteger(p.contract.left) ||
+    p.contract.left <= 0
+  )
+    p.contract = null;
+  return p;
+}
+const decals = [
+  "",
+  "Roundel 07",
+  "Roundel 23",
+  "District white",
+  "District black",
+];
+// Lifetime signing, challenge and prize schemes. Contracts may be renewed for race pay.
+export const sponsors = [
+  [
+    "vector",
+    "Vector 07",
+    "Tyres",
+    "tyres",
+    1,
+    0,
+    80,
+    115,
+    4,
+    "#1acea7",
+    "#262f43",
+  ],
+  [
+    "apex",
+    "Apex Film",
+    "Engine oil",
+    "engine",
+    2,
+    250,
+    150,
+    175,
+    4,
+    "#f6c436",
+    "#202b37",
+  ],
+  [
+    "halo",
+    "Halo Works",
+    "Wheels",
+    "wheels",
+    3,
+    550,
+    180,
+    230,
+    5,
+    "#ebffbc",
+    "#075641",
+  ],
+  [
+    "rebound",
+    "Rebound 23",
+    "Suspension",
+    "suspension",
+    2,
+    1000,
+    210,
+    325,
+    5,
+    "#8278fa",
+    "#eaeaef",
+  ],
+  [
+    "tunnel",
+    "Tunnel Tone",
+    "Exhaust systems",
+    "exhaust",
+    4,
+    1800,
+    300,
+    440,
+    5,
+    "#e45a43",
+    "#272947",
+  ],
+  [
+    "cut",
+    "Late Cut",
+    "Automotive clothing",
+    "weight",
+    3,
+    2800,
+    400,
+    560,
+    6,
+    "#3f6179",
+    "#cbe7ed",
+  ],
+  [
+    "spark",
+    "Spark 07",
+    "Energy drinks",
+    "nitrous",
+    1,
+    4200,
+    500,
+    725,
+    6,
+    "#c1fa37",
+    "#351832",
+  ],
+  [
+    "impeller",
+    "Impeller",
+    "Turbochargers",
+    "turbo",
+    4,
+    6000,
+    630,
+    1050,
+    7,
+    "#328cf5",
+    "#29405b",
+  ],
+  [
+    "arc",
+    "Arc Lab",
+    "Performance engineering",
+    "ecu",
+    2,
+    8500,
+    950,
+    1500,
+    8,
+    "#221730",
+    "#ceab59",
+  ],
+].map(
+  ([id, name, category, part, decal, xp, sign, pay, rounds, body, rim]) => ({
+    id,
+    name,
+    category,
+    part,
+    decal,
+    xp,
+    sign,
+    pay,
+    rounds,
+    body,
+    rim,
+    goal: Math.ceil(rounds / 2),
+  }),
+);
+const byId = (id) => sponsors.find((x) => x.id === id);
+const hasPart = (ctx, o) => num(ctx.S.parts[o.part]) > 0;
+function pay(ctx, amount, ledger) {
+  const p = state(ctx);
+  ctx.S.cash += amount;
+  ctx.city.earned = num(ctx.city.earned) + amount;
+  p[ledger] += amount;
+}
+export function signDeal(ctx, id) {
+  const p = state(ctx),
+    o = byId(id);
+  if (!o || p.contract || ctx.city.xp < o.xp || !hasPart(ctx, o)) return false;
+  const bonus = p.signed[id] ? 0 : o.sign;
+  // A late race callback from before signing can never count towards this term.
+  for (const [event, record] of Object.entries(ctx.city.records || {}))
+    p.settled[event] = Math.max(num(p.settled[event]), num(record?.attempts));
+  p.signed[id] = true;
+  p.contract = { id, left: o.rounds, wins: 0, unique: [] };
+  pay(ctx, bonus, "sponsorIncome");
+  ctx.log(
+    o.name +
+      " · Contract signed for " +
+      o.rounds +
+      " races." +
+      (bonus ? " " + ctx.money(bonus) + " paid." : "") +
+      " Fit " +
+      decals[o.decal] +
+      " on your doors.",
+  );
+  ctx.save();
+  return true;
+}
+export function fitDecal(ctx) {
+  const deal = state(ctx).contract;
+  if (!deal) return false;
+  const o = byId(deal.id),
+    s = ctx.S;
+  if (!Array.isArray(s.owned.decal)) s.owned.decal = [0];
+  if (!s.owned.decal.includes(o.decal)) s.owned.decal.push(o.decal);
+  s.parts.decal = o.decal;
+  ctx.log(o.name + " · " + decals[o.decal] + " fitted to " + title(ctx) + ".");
+  ctx.save();
+  return true;
+}
+// Caller adds returned bonus to the race receipt, then saves the entire transaction.
+export function sponsorPay(ctx, e, result) {
+  const p = state(ctx),
+    deal = p.contract,
+    attempt = ctx.city.records?.[e.id]?.attempts;
+  if (
+    typeof result?.win !== "boolean" ||
+    !Number.isSafeInteger(attempt) ||
+    attempt < 1 ||
+    num(p.settled[e.id]) >= attempt
+  )
+    return 0;
+  p.settled[e.id] = attempt;
+  p.bestStreak = Math.max(num(p.bestStreak), num(ctx.city.streak));
+  ctx.log(
+    (result.win ? "Win" : "Loss") +
+      " · " +
+      e.name +
+      (result.win && ctx.city.streak > 1
+        ? " · " + ctx.city.streak + " in a row."
+        : "."),
+  );
+  if (!deal) return 0;
+  const o = byId(deal.id);
+  const valid = hasPart(ctx, o) && ctx.S.parts.decal === o.decal;
+  let bonus = 0;
+  if (result.win && valid) {
+    bonus = o.pay;
+    deal.wins = num(deal.wins) + 1;
+    if (!Array.isArray(deal.unique)) deal.unique = [];
+    if (!deal.unique.includes(e.id)) deal.unique.push(e.id);
+    if (deal.wins >= o.goal && !p.completed[o.id]) {
+      p.completed[o.id] = true;
+      ctx.log(o.name + " · Target met. Your signature colours are in Rewards.");
+    }
+    if (deal.unique.length >= o.goal && !p.bonus[o.id]) {
+      p.bonus[o.id] = true;
+      bonus += o.pay;
+      ctx.log(
+        o.name +
+          " · Variety challenge complete. Extra " +
+          ctx.money(o.pay) +
+          " earned.",
+      );
+    }
+    p.sponsorIncome += bonus;
+    ctx.log(o.name + " · " + ctx.money(bonus) + " for " + e.name + ".");
+  } else if (!valid)
+    ctx.log(o.name + " · No race fee. Check your fitted part and door decal.");
+  deal.left = num(deal.left) - 1;
+  if (deal.left <= 0) {
+    ctx.log(
+      o.name +
+        " · Contract ended with " +
+        num(deal.wins) +
+        " qualifying wins. New offers are available.",
+    );
+    p.contract = null;
+  }
+  return bonus;
+}
+
+export const shows = [
+  ["jdm", "Best JDM", 45, 540, 120, "#fd5251", "#f7f7f9"],
+  ["euro", "Best European", 45, 540, 120, "#4264aa", "#d7dce1"],
+  ["usa", "Best American", 45, 540, 120, "#346a8e", "#feb856"],
+  ["sleeper", "Best sleeper", 48, 720, 145, "#545e67", "#13181c"],
+  ["restored", "Best restoration", 38, 1350, 260, "#f1e8cd", "#ad6534"],
+  ["wide", "Best widebody", 57, 930, 180, "#ff7b36", "#1c2047"],
+  ["classic", "Best classic", 39, 560, 110, "#20573c", "#e3dbc4"],
+  ["engine", "Best engine bay", 55, 890, 175, "#902638", "#efbbbb"],
+  ["budget", "Best budget build", 37, 430, 90, "#e4eee7", "#ae3127"],
+  ["overall", "Best overall", 78, 2100, 410, "#48225a", "#d5ae62"],
+].map(([id, name, target, cash, xp, body, rim]) => ({
+  id,
+  name,
+  target,
+  cash,
+  xp,
+  body,
+  rim,
+}));
+const rubric = [
+  ["Paint finish", "Respray the body, change the finish or match more panels."],
+  ["Wheel fitment", "Pair wheels with offset, profile and rim size."],
+  ["Bodywork", "Fit aero and body panels."],
+  ["Stance", "Match ride height, camber and wheel offset."],
+  ["Interior", "Lighten the cabin and tint the glass."],
+  ["Engine bay", "Add intake, cooling, engine and manifold upgrades."],
+  ["Rarity", "Higher-tier cars and restored finds stand out."],
+  ["Detail", "Coordinate lights, calipers, exhaust and trim."],
+  [
+    "Build theme",
+    "Repeat colours and match your aero or keep the body discreet.",
+  ],
+];
+function spend(ctx) {
+  const { S: s } = ctx;
+  const stock = ctx.newBuild(s.carId);
+  return (
+    ctx
+      .catalog(s.carId)
+      .reduce(
+        (sum, [key, , , , cost]) =>
+          sum +
+          (stock.parts[key] === s.parts[key] ? 0 : num(cost[s.parts[key]])),
+        0,
+      ) +
+    Object.values(s.finish).filter((x) => x !== "Gloss").length * 75
+  );
+}
+export function judge(ctx, id) {
+  const show = shows.find((x) => x.id === id);
+  if (!show) return null;
+  const { S: s, city: c } = ctx,
+    v = ctx.getCar(s.carId),
+    stock = ctx.newBuild(s.carId),
+    parts = s.parts;
+  const flags = (...keys) =>
+    keys.filter((k) => parts[k] && parts[k] !== stock.parts[k]).length;
+  const paint = Object.keys(s.paint).filter(
+    (k) => s.paint[k] && s.paint[k] !== stock.paint[k],
+  );
+  const finishes = Object.values(s.finish).filter(
+    (f) => f && f !== "Gloss",
+  ).length;
+  const bodywork = flags(
+    "front",
+    "rear",
+    "hood",
+    "skirts",
+    "splitter",
+    "diffuser",
+    "fenders",
+    "spoiler",
+  );
+  const engine = flags(
+    "engine",
+    "intake",
+    "turbo",
+    "manifold",
+    "intercooler",
+    "compressor",
+    "fuel",
+    "ecu",
+  );
+  const loud = bodywork + flags("underglow", "livery", "decal");
+  const restored = !!c.fleet[s.carId]?.used?.restored;
+  const cost = spend(ctx),
+    year = parseInt(v[3], 10);
+  const requirements = {
+    jdm: [v[1] === "Japan", "Japanese car"],
+    euro: [["France", "Germany", "UK"].includes(v[1]), "European car"],
+    usa: [v[1] === "USA", "American car"],
+    sleeper: [
+      engine >= 2 && loud <= 1,
+      "Two engine bay upgrades and at most one aero, graphics or underglow change",
+    ],
+    restored: [restored, "Completed barn restoration"],
+    wide: [!!parts.fenders, "Widebody or replacement fenders"],
+    classic: [year <= 2000, "Generation introduced in 2000 or earlier"],
+    engine: [engine >= 3, "Three engine bay upgrades"],
+    budget: [
+      cost <= 1800,
+      "Fitted parts up to £1,800, including £75 per custom finish. Paint colours are excluded",
+    ],
+    overall: [true, "Open class"],
+  };
+  const [eligible, rule] = requirements[id];
+  const matched = paint.length - new Set(paint.map((k) => s.paint[k])).size;
+  const breakdown = [
+    3 + Math.min(3, paint.length) + Math.min(4, finishes * 3),
+    2 + flags("wheels") * 3 + flags("fitment", "profile", "rimSize") * 2,
+    2 + bodywork * 2,
+    2 + flags("suspension") * 4 + flags("camber", "fitment") * 2,
+    3 + flags("weight") * 4 + flags("tint") * 3,
+    2 + engine * 2,
+    2 + num(v[6]) + Number(restored) * 5,
+    1 +
+      flags("headlights", "exhaust", "brakes", "mirrors", "decal") * 2 +
+      (paint.includes("caliper") ? 2 : 0),
+    2 +
+      Math.min(matched, 2) * 2 +
+      flags("livery") * 2 +
+      (bodywork >= 3 ? 3 : 0) +
+      (loud <= 1 && engine >= 2 ? 5 : 0),
+  ].map(score);
+  const focus = {
+    sleeper: 8,
+    wide: 2,
+    restored: 6,
+    classic: 0,
+    engine: 5,
+    jdm: 1,
+    euro: 3,
+    usa: 2,
+    budget: 7,
+  }[id];
+  const extra =
+    focus === undefined
+      ? score(breakdown.reduce((a, b) => a + b, 0) / 9)
+      : breakdown[focus];
+  const total = breakdown.reduce((a, b) => a + b, extra);
+  return { show, eligible, rule, total, breakdown, extra, focus, cost };
+}
+export function enterShow(ctx, id) {
+  const p = state(ctx),
+    r = judge(ctx, id);
+  if (!r?.eligible || p.trophies[id]) return false;
+  p.best[id] = Math.max(r.total, num(p.best[id]));
+  const win = r.total >= r.show.target;
+  if (win) {
+    p.trophies[id] = { car: ctx.S.carId, points: r.total };
+    pay(ctx, r.show.cash, "showIncome");
+    ctx.city.xp += r.show.xp;
+    ctx.log(
+      r.show.name +
+        " trophy · " +
+        title(ctx) +
+        " won " +
+        ctx.money(r.show.cash) +
+        " and " +
+        r.show.xp +
+        " XP. Colours unlocked in Rewards.",
+    );
+  }
+  ctx.save();
+  return win;
+}
+export function useColours(ctx, id) {
+  const p = state(ctx),
+    scheme = [...shows, ...sponsors].find((s) => s.id === id);
+  if (!scheme || (!p.trophies[id] && !p.completed[id])) return false;
+  const s = ctx.S;
+  for (const panel of ["body", "rim"]) {
+    s.paint[panel] = scheme[panel];
+    if (!s.paintOwned.includes(panel + scheme[panel]))
+      s.paintOwned.push(panel + scheme[panel]);
+  }
+  ctx.log(scheme.name + " · Prize colours applied to " + title(ctx) + ".");
+  ctx.save();
+  return true;
+}
+
+// Grid glyphs are drawn locally to keep the handset legible on mobile WebKit.
+const glyph = {
+  messages: "M3 4h18v13H10l-6 4v-4H3z M7 9h10 M7 12h6",
+  contacts:
+    "M3 4h17v16H3z M1 8h4 M1 16h4 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M7 18q5-8 10 0",
+  chat: "M2 3h14v11H8l-4 3v-3H2z M19 9h3v10h-2v3l-5-3H9v-2 M6 8h6",
+  invites: "M4 22V3h15l-2 5 2 5H4 M9 3v10 M14 3v10 M4 8h13",
+  market: "M3 10l3-6h12l3 6v9H3z M3 10h18 M6 14h2 M16 14h2 M5 19v2 M19 19v2",
+  parts: "M4 8a7 7 0 0 1 9-6L8 7l3 4 6-5a7 7 0 0 1-7 9L4 21l-3-3 5-6Q4 10 4 8Z",
+  bank: "M2 8l10-6 10 6H2 M5 11v7 M12 11v7 M19 11v7 M2 21h20",
+  sponsors: "M3 8l13-5v16L3 14z M6 16l1 5h4l-1-4 M19 8q4 3 0 6",
+  shows:
+    "M6 4h12v7a6 6 0 0 1-12 0z M6 6H2q0 8 5 7 M18 6h4q0 8-5 7 M12 17v4 M7 21h10",
+  workshop: "M2 21V8l10-5 10 5v13 M6 21V10h12v11 M6 14h12 M6 18h12",
+  meet: "M4 21V4h10a6 6 0 0 1 0 12H9v5Z M9 8h5a2 2 0 0 1 0 4H9Z",
+  achievements:
+    "M5 2h5l3 7 M19 2h-5l-3 7 M19 15a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M9 15l2 2 4-4",
+  stats: "M2 3v18h20 M7 16v-5 M13 16V6 M19 16V2",
+  weather:
+    "M7 19a5 5 0 1 1 2-10 6 6 0 0 1 11 3q5 7-3 7Z M6 5V2 M3 6L1 4 M10 5l2-3",
+  deliveries:
+    "M2 5h12v12H8 M4 17H2V5 M14 9h5l3 4v4h-2 M16 17h-2 M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  rewards:
+    "M3 10h18v11H3z M2 7h20v4H2z M12 7v14 M12 7C-2 8 8-5 12 7c14 1 4-12 0 0",
+  audio: "M3 9h5l5-5v16l-5-5H3z M17 8q4 4 0 8 M20 5q6 7 0 14",
+  dyno: "M3 18a10 10 0 1 1 18 0H3z M6 13H4 M20 13H18 M12 7V5 M6 7l1.5 1.5 M12 14l5-6 M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
+  engineering:
+    "M4 4h16 M4 12h16 M4 20h16 M10 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M12 20a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  auction: "M4 8l7-7 7 7-7 7z M14 12l8 8 M3 21h11 M5 18h7",
+};
+const apps = [
+  ["messages", "Messages"],
+  ["contacts", "Contacts"],
+  ["chat", "Rivals"],
+  ["invites", "Invites"],
+  ["market", "Used cars"],
+  ["parts", "Parts"],
+  ["bank", "Bank"],
+  ["sponsors", "Sponsors"],
+  ["shows", "Shows"],
+  ["workshop", "Workshop"],
+  ["meet", "C2 meet"],
+  ["auction", "Auctions"],
+  ["achievements", "Badges"],
+  ["stats", "Stats"],
+  ["weather", "Forecast"],
+  ["deliveries", "Deliveries"],
+  ["rewards", "Rewards"],
+  ["engineering", "Service"],
+  ["dyno", "Dyno"],
+  ["audio", "Audio"],
+];
+const external = new Set([
+  "market",
+  "workshop",
+  "meet",
+  "sponsors",
+  "shows",
+  "auction",
+  "audio",
+  "map",
+  "engineering",
+  "garage",
+  "dyno",
+]);
+const colour = ["#bcff59", "#6ad8fb", "#c5a4ff", "#ffbc81"];
+const icon = (key) =>
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+  glyph[key] +
+  '"/></svg>';
+const btn = (action, label, cls = "secondary", disabled = false) =>
+  '<button type="button" class="' +
+  cls +
+  '" data-pulse="' +
+  esc(action) +
+  '" ' +
+  (disabled ? "disabled" : "") +
+  ">" +
+  esc(label) +
+  "</button>";
+const line = (key, val) =>
+  '<div class="ph-line"><span>' +
+  esc(key) +
+  "</span><b>" +
+  esc(val) +
+  "</b></div>";
+const meter = (value) =>
+  '<div class="ph-meter"><i style="width:' +
+  Math.min(100, Math.round(num(value) * 100)) +
+  '%"></i></div>';
+const block = (title, body) =>
+  '<article class="ph-card"><h3>' + esc(title) + "</h3>" + body + "</article>";
+const sub = (text) => "<p>" + esc(text) + "</p>";
+const lead = (text) => '<div class="ph-label">' + esc(text) + "</div>";
+const opening = (key, text = "") =>
+  '<div class="ph-open">' +
+  btn("home", "‹ Apps") +
+  "<h2>" +
+  esc(text || apps.find((a) => a[0] === key)?.[1]) +
+  "</h2></div>";
+const paintChips = (scheme) =>
+  '<span class="ph-chips" aria-hidden="true"><i style="background:' +
+  scheme.body +
+  '"></i><i style="background:' +
+  scheme.rim +
+  '"></i></span>';
+const ownerRows = (ctx) => ctx.vehicles.filter((v) => ctx.S.builds[v[0]]);
+const valueOf = (ctx, v) => {
+  const stock = ctx.newBuild(v[0]).parts,
+    parts = ctx.S.builds[v[0]].parts;
+  return (
+    v[5] +
+    ctx
+      .catalog(v[0])
+      .reduce(
+        (a, [key, , , , prices]) =>
+          a + (parts[key] === stock[key] ? 0 : num(prices[parts[key]])),
+        0,
+      )
+  );
+};
+const holdings = (ctx) =>
+  ownerRows(ctx).reduce((sum, v) => sum + valueOf(ctx, v), 0);
+function levelCard(ctx) {
+  const { city: c } = ctx,
+    level = rank(c.xp);
+  return (
+    '<div class="ph-level">' +
+    lead("Level " + level.level + "  /  " + fmt(c.xp) + " XP") +
+    "<strong>" +
+    esc(level.name) +
+    "</strong>" +
+    meter(level.progress) +
+    sub(
+      level.next > c.xp
+        ? fmt(level.next - c.xp) + " XP to the next level"
+        : "Top rank reached",
+    ) +
+    "</div>"
+  );
+}
+function facts(ctx) {
+  const { city: c, S: s } = ctx,
+    p = state(ctx);
+  return [
+    ["First light", c.wins, 1, "Win a city race"],
+    [
+      "Untouchable",
+      Math.max(num(c.streak), num(p.bestStreak)),
+      5,
+      "Win five races in a row",
+    ],
+    ["First signature", count(p.signed), 1, "Sign a sponsor"],
+    [
+      "Full grid",
+      count(p.completed),
+      sponsors.length,
+      "Meet all sponsor targets",
+    ],
+    ["Car collector", count(p.seen), 5, "Own five different models"],
+    ["Crowd pleaser", s.meetWins, 1, "Win a C2 meet"],
+    ["On display", count(p.trophies), 1, "Win a show"],
+    ["Best in class", count(p.trophies), shows.length, "Win every show"],
+    [
+      "District royalty",
+      Object.values(c.bosses).filter(Boolean).length,
+      districts.length,
+      "Beat every district boss",
+    ],
+    ["Six figures", c.earned, 100000, "Earn £100,000 in the city"],
+  ];
+}
+function updates(ctx) {
+  const p = state(ctx),
+    { S: s } = ctx,
+    previous = JSON.stringify(p);
+  for (const [id, , name] of ownerRows(ctx)) {
+    if (!p.seen[id]) {
+      p.seen[id] = true;
+      ctx.log("Garage · " + name + " added to your collection.");
+    }
+  }
+  const build =
+    Object.values(s.parts).join("/") + JSON.stringify([s.paint, s.finish]);
+  if (p.car === s.carId && p.build !== build)
+    ctx.log(
+      "Studio · Changes saved on your " +
+        title(ctx) +
+        ". Try your build at a show.",
+    );
+  p.car = s.carId;
+  p.build = build;
+  for (const [name, n, total] of facts(ctx)) {
+    if (n >= total && !p.pins[name]) {
+      p.pins[name] = true;
+      ctx.log("Badge earned · " + name + ".");
+    }
+  }
+  if (previous !== JSON.stringify(p)) ctx.save();
+}
+function home(ctx) {
+  const p = state(ctx),
+    c = ctx.city;
+  const unread = c.inbox.filter((x) => num(x.at) > p.opened).length;
+  const next = c.inbox[0];
+  return (
+    '<div class="ph-brand"><em>APEX<span> / OS</span></em><b>' +
+    esc(districts[c.unlocked]?.name) +
+    "</b></div>" +
+    '<button class="ph-highlight" data-pulse="stats">' +
+    levelCard(ctx) +
+    '<span aria-hidden="true">›</span></button>' +
+    (next
+      ? '<button class="ph-message" data-pulse="messages">' +
+        icon("messages") +
+        "<span>" +
+        esc(next.text) +
+        "</span><b>›</b></button>"
+      : "") +
+    '<div class="ph-apps">' +
+    apps
+      .map(
+        ([key, name], i) =>
+          '<button data-pulse="' +
+          key +
+          '"><i style="--ph-color:' +
+          colour[i % 4] +
+          '">' +
+          icon(key) +
+          (key === "messages" && unread
+            ? "<b>" + unread + "</b>"
+            : key === "meet" && Number.isInteger(ctx.S.invite)
+              ? '<b aria-label="Invited">1</b>'
+              : "") +
+          "</i>" +
+          esc(name) +
+          "</button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+const weather = {
+  dry: ["Dry", "A clean surface for launches."],
+  rain: ["Rain", "Ease into the throttle to reduce wheelspin."],
+  heavy: ["Heavy rain", "Grip is limited. Fit wet-friendly rubber."],
+  cold: ["Cold", "Cold tyres need a gentler start."],
+  snow: ["Snow", "Plan for low grip and longer stops."],
+  heat: ["Heat", "Watch your cooling and boost."],
+  street: ["Street", "A loose surface rewards smooth inputs."],
+  strip: ["Prepared strip", "More grip for aggressive launches."],
+};
+function invitations(ctx, d, forecast) {
+  const all = eventsFor(ctx, d).filter(
+    (e) => !e.hidden && !e.boss && e.mode !== "pink",
+  );
+  return (
+    '<div class="ph-rail">' +
+    districts
+      .slice(0, ctx.city.unlocked + 1)
+      .map((x) =>
+        btn("district:" + x.i, x.name, d === x.i ? "primary" : "secondary"),
+      )
+      .join("") +
+    "</div>" +
+    all
+      .filter((e) => forecast || !e.locked)
+      .map((e) => {
+        const w = weather[e.weather] || weather.dry;
+        return block(
+          e.name,
+          lead(forecast ? w[0] : e.opponent + " · " + e.mode) +
+            sub(forecast ? w[1] : e.car + " · " + e.hp + " hp · " + w[0]) +
+            (e.locked
+              ? sub(e.locked)
+              : btn(
+                  "race:" + e.id,
+                  forecast
+                    ? "View event"
+                    : "View invite · " +
+                        (e.fee ? ctx.money(e.fee) + " entry" : "free entry"),
+                )),
+        );
+      })
+      .join("")
+  );
+}
+function contactList(ctx) {
+  return (
+    districts
+      .slice(0, ctx.city.unlocked + 1)
+      .map(
+        (d) =>
+          '<button class="ph-contact" data-pulse="talk:' +
+          d.i +
+          '"><i style="--ph-color:' +
+          d.color +
+          '">' +
+          esc(d.boss.slice(0, 1)) +
+          "</i><span><b>" +
+          esc(d.boss) +
+          "</b><small>" +
+          esc(d.title + " · " + d.name) +
+          "</small></span><strong>›</strong></button>",
+      )
+      .join("") + sub("Beat a district boss to meet the next rival.")
+  );
+}
+function dialogue(ctx, index) {
+  const d = districts[index],
+    p = state(ctx),
+    c = ctx.city;
+  const options = [
+    [
+      "What’s under the bonnet?",
+      ctx.getCar(d.carId)[2] +
+        " with " +
+        d.mods.toLowerCase() +
+        ". Around " +
+        d.hp +
+        " hp.",
+    ],
+    [
+      "Any races going?",
+      d.landmark + " is running now. I’ll send you the entry list.",
+    ],
+    [
+      "Think I’m ready?",
+      c.bosses[index]
+        ? "You took my crown. Fancy a rematch?"
+        : eventsFor(ctx, index)[13].locked ||
+          "You’ve qualified. Let’s see your " + title(ctx) + " in action.",
+    ],
+  ];
+  const answer = options[p.threads[index]];
+  return (
+    lead(d.title) +
+    '<div class="ph-bubble">' +
+    esc(d.quote) +
+    "</div>" +
+    (answer
+      ? '<div class="ph-bubble ph-out">' +
+        esc(answer[0]) +
+        '</div><div class="ph-bubble">' +
+        esc(answer[1]) +
+        "</div>"
+      : "") +
+    '<div class="ph-answers">' +
+    options.map(([q], i) => btn("reply:" + i, q)).join("") +
+    btn("invites", "View races") +
+    btn("race:d" + index + "-boss", "View boss series", "primary") +
+    btn("contacts", "All contacts") +
+    "</div>"
+  );
+}
+function stats(ctx) {
+  const { city: c, S: s } = ctx,
+    p = state(ctx);
+  const wins = c.wins,
+    attempts = wins + c.losses;
+  const times = Object.values(c.records)
+    .filter((r) => r?.attempts > 0)
+    .map((r) =>
+      line(
+        r.name || r.mode || "Event",
+        (num(r.best) ? r.best.toFixed(3) + " s" : "") +
+          (num(r.trap) ? " · " + Math.round(r.trap) + " mph" : "") +
+          (num(r.score) ? " · " + fmt(r.score) + " pts" : "") ||
+          num(r.wins) + " wins",
+      ),
+    )
+    .join("");
+  return (
+    levelCard(ctx) +
+    block(
+      "City record",
+      line("Wins / losses", wins + " / " + c.losses) +
+        line(
+          "Win rate",
+          attempts ? Math.round((100 * wins) / attempts) + "%" : "—",
+        ) +
+        line("Current streak", c.streak) +
+        line("Longest streak", Math.max(num(c.streak), num(p.bestStreak))) +
+        line(
+          "Bosses defeated",
+          Object.values(c.bosses).filter(Boolean).length + " / 8",
+        ) +
+        line("City earnings", ctx.money(c.earned)) +
+        line("Models collected", count(p.seen) + " / " + ctx.vehicles.length) +
+        line("Garage build value", ctx.money(holdings(ctx))) +
+        line("Show trophies", count(p.trophies) + " / 10") +
+        line("C2 wins", s.meetWins),
+    ) +
+    block(
+      "District progress",
+      districts
+        .map((d) => {
+          const n =
+            Array.from(
+              { length: 12 },
+              (_, i) => c.records["d" + d.i + "-" + i]?.wins > 0,
+            ).filter(Boolean).length + Number(!!c.bosses[d.i]);
+          return line(d.name, n + " / 13") + meter(n / 13);
+        })
+        .join(""),
+    ) +
+    block(
+      "Personal records",
+      times || sub("Finish a city event to set your first record."),
+    )
+  );
+}
+function inbox(ctx, delivery) {
+  const c = ctx.city,
+    p = state(ctx);
+  if (!delivery) {
+    p.opened = Date.now();
+    c.read = c.inbox.length;
+    ctx.save();
+  }
+  const list = c.inbox.filter(
+    (x) =>
+      !delivery ||
+      /deliver|restor|garage ·|purchas|acquir|arriv|auction/i.test(x.text),
+  );
+  const orders = Object.keys(c.business?.orders || {}).filter((id) =>
+    ownerRows(ctx).some((v) => v[0] === id),
+  );
+  return (
+    (delivery && orders.length
+      ? block(
+          "Projects",
+          orders.map((id) => line(ctx.getCar(id)[2], "In progress")).join("") +
+            btn("workshop", "Workshop"),
+        )
+      : "") +
+    (list
+      .map(
+        (x) =>
+          '<article class="ph-card">' +
+          lead(time(x.at)) +
+          sub(x.text) +
+          "</article>",
+      )
+      .join("") ||
+      sub(
+        delivery
+          ? "Your vehicle arrivals will appear here."
+          : "No messages yet.",
+      )) +
+    btn(
+      delivery ? "market" : "contacts",
+      delivery ? "Browse used cars" : "Contacts",
+    )
+  );
+}
+function bank(ctx) {
+  const { S: s, city: c } = ctx,
+    p = state(ctx);
+  return (
+    block(
+      "Available balance",
+      '<strong class="ph-amount">' +
+        esc(ctx.money(s.cash)) +
+        "</strong>" +
+        line("City earnings", ctx.money(c.earned)) +
+        line("From sponsors", ctx.money(p.sponsorIncome)) +
+        line("From shows", ctx.money(p.showIncome)),
+    ) +
+    block(
+      "Garage build value",
+      ownerRows(ctx)
+        .map((v) => line(v[2], ctx.money(valueOf(ctx, v))))
+        .join("") +
+        line("Total", ctx.money(holdings(ctx))) +
+        sub(
+          "List price plus installed parts. Sale offers depend on condition.",
+        ),
+    ) +
+    block(
+      "Recent activity",
+      c.inbox
+        .filter((x) => /£/.test(x.text))
+        .slice(0, 12)
+        .map((x) => sub(x.text))
+        .join("") || sub("Cash messages will appear here."),
+    )
+  );
+}
+function partsApp(ctx) {
+  return (
+    lead(title(ctx)) +
+    sub("Compare fitted hardware and preview upgrades in the garage.") +
+    ctx
+      .catalog(ctx.S.carId)
+      .map(([k, name, , opts, costs]) => {
+        const selected = ctx.S.parts[k],
+          upgrade = costs.find((v, i) => i > selected && v > 0);
+        return (
+          '<button class="ph-part" data-pulse="part:' +
+          esc(k) +
+          '"><span><b>' +
+          esc(name) +
+          "</b><small>" +
+          esc(opts[selected]) +
+          "</small></span><strong>" +
+          esc(upgrade ? ctx.money(upgrade) : "View") +
+          " ›</strong></button>"
+        );
+      })
+      .join("")
+  );
+}
+function badges(ctx) {
+  const p = state(ctx);
+  return facts(ctx)
+    .map(([name, current, max, task]) =>
+      block(
+        name,
+        sub(task) +
+          line(
+            p.pins[name] ? "Unlocked" : "Progress",
+            fmt(p.pins[name] ? max : current) + " / " + fmt(max),
+          ) +
+          meter(p.pins[name] ? 1 : current / max),
+      ),
+    )
+    .join("");
+}
+function rewards(ctx) {
+  const p = state(ctx);
+  const options = [
+    ...shows.filter((s) => p.trophies[s.id]),
+    ...sponsors.filter((s) => p.completed[s.id]),
+  ];
+  return (
+    sub(
+      "Prize palettes replace body and wheel colours for free. They preserve your current finish.",
+    ) +
+    (options
+      .map((s) =>
+        block(
+          s.name,
+          paintChips(s) + btn("apply:" + s.id, "Apply to " + title(ctx)),
+        ),
+      )
+      .join("") ||
+      sub(
+        "Win a show or meet a sponsor target to unlock a signature scheme.",
+      )) +
+    '<div class="ph-actions">' +
+    btn("shows", "Shows") +
+    btn("sponsors", "Sponsors") +
+    "</div>"
+  );
+}
+
+function offers(ctx) {
+  const p = state(ctx),
+    d = p.contract,
+    active = d && byId(d.id);
+  const partName = (o) =>
+    ctx.catalog(ctx.S.carId).find((row) => row[0] === o.part)?.[1] || o.part;
+  const current = active
+    ? block(
+        active.name,
+        lead(d.left + " races left · " + ctx.money(active.pay) + " per win") +
+          meter(d.wins / active.goal) +
+          line("Qualifying wins", d.wins + " / " + active.goal) +
+          line(
+            "Different events",
+            num(d.unique?.length) + " / " + active.goal,
+          ) +
+          line(
+            partName(active),
+            hasPart(ctx, active) ? "Fitted" : "Upgrade required",
+          ) +
+          line(
+            decals[active.decal],
+            ctx.S.parts.decal === active.decal ? "On car" : "Required",
+          ) +
+          sub(
+            "Every city race counts towards the term. Only wins with both items fitted earn a fee.",
+          ) +
+          '<div class="ph-actions">' +
+          (!hasPart(ctx, active)
+            ? btn("part:" + active.part, "Find part")
+            : "") +
+          (ctx.S.parts.decal === active.decal
+            ? btn("map", "Choose race", "primary")
+            : btn("decal", "Fit free decal", "primary")) +
+          btn("end", "End deal") +
+          "</div>",
+      )
+    : "";
+  return (
+    current +
+    sub(
+      "One contract at a time. Signing pays once per sponsor. Win on different events for a one-off extra race fee. Meet the win target to unlock the team colours.",
+    ) +
+    sponsors
+      .map((o) => {
+        const unlocked = ctx.city.xp >= o.xp,
+          ok = hasPart(ctx, o);
+        return (
+          '<article class="ph-card" data-offer="' +
+          o.id +
+          '">' +
+          paintChips(o) +
+          lead(o.category) +
+          "<h3>" +
+          o.name +
+          "</h3>" +
+          line(
+            "Signing / per win",
+            ctx.money(p.signed[o.id] ? 0 : o.sign) + " / " + ctx.money(o.pay),
+          ) +
+          line("Target", o.goal + " wins in " + o.rounds + " races") +
+          sub(
+            "Upgraded " +
+              partName(o).toLowerCase() +
+              " + " +
+              decals[o.decal] +
+              ". Free door decal included.",
+          ) +
+          sub(
+            (p.completed[o.id] ? "Colours earned" : "Team colours available") +
+              " · " +
+              (p.bonus[o.id]
+                ? "Challenge paid"
+                : o.goal + " distinct wins for " + ctx.money(o.pay) + " extra"),
+          ) +
+          (!unlocked
+            ? lead(fmt(o.xp - ctx.city.xp) + " XP to unlock")
+            : d
+              ? lead(
+                  d.id === o.id
+                    ? "Active contract"
+                    : "Available after current deal",
+                )
+              : ok
+                ? btn(
+                    "sign:" + o.id,
+                    p.signed[o.id] ? "Renew contract" : "Sign contract",
+                    "primary",
+                  )
+                : btn("part:" + o.part, "Find " + partName(o))) +
+          "</article>"
+        );
+      })
+      .join("")
+  );
+}
+function showroom(ctx, id, submitted) {
+  const p = state(ctx),
+    r = judge(ctx, id);
+  const header =
+    '<div class="ph-stage" aria-label="Show car" role="region"></div>' +
+    lead(title(ctx));
+  if (!r)
+    return (
+      header +
+      sub(
+        "Enter for free. Each class awards its trophy, prize money, XP and matching paint scheme once per career.",
+      ) +
+      btn("rewards", "My colours · " + count(p.trophies) + " trophies") +
+      shows
+        .map((o) => {
+          const g = judge(ctx, o.id);
+          return (
+            '<button class="ph-part" data-pulse="class:' +
+            o.id +
+            '"><span><b>' +
+            o.name +
+            "</b><small>" +
+            esc(
+              p.trophies[o.id]
+                ? "Trophy won"
+                : g.eligible
+                  ? "Target " + o.target + " · " + o.xp + " XP"
+                  : g.rule,
+            ) +
+            "</small></span><strong>" +
+            esc(p.trophies[o.id] ? "Won" : ctx.money(o.cash)) +
+            " ›</strong></button>"
+          );
+        })
+        .join("")
+    );
+  const s = r.show,
+    won = p.trophies[id];
+  const marks = r.breakdown.map((n, i) => ({ n, i })).sort((a, b) => a.n - b.n);
+  return (
+    header +
+    block(
+      s.name,
+      paintChips(s) +
+        lead("Prize " + ctx.money(s.cash) + " · " + s.xp + " XP") +
+        sub(
+          r.rule + (id === "budget" ? " · Current " + ctx.money(r.cost) : ""),
+        ) +
+        (won
+          ? sub(
+              "Trophy won with " +
+                (ctx.vehicles.find((v) => v[0] === won.car)?.[2] ||
+                  "your car") +
+                " · " +
+                won.points +
+                "/100",
+            ) + btn("rewards", "Prize colours", "primary")
+          : (submitted
+              ? lead("Result · " + r.total + " / 100")
+              : lead("Live estimate · " + r.total + " / 100")) +
+            meter(r.total / 100) +
+            line("Target", s.target + " / 100") +
+            (p.best[id] ? line("Personal best", p.best[id] + " / 100") : "") +
+            (r.eligible
+              ? submitted
+                ? sub("Below target. Improve your build and try again.")
+                : btn("enter:" + id, "Enter " + s.name, "primary")
+              : sub("This build does not qualify."))) +
+        '<div class="ph-actions">' +
+        btn("garage", "Customise") +
+        btn("shows", "All classes") +
+        "</div>",
+    ) +
+    block(
+      "Judging card",
+      rubric
+        .map(([label], i) => line(label, r.breakdown[i] + " / 10"))
+        .join("") +
+        line(
+          r.focus === undefined
+            ? "Overall balance"
+            : "Bonus · " + rubric[r.focus][0],
+          r.extra + " / 10",
+        ),
+    ) +
+    block(
+      "Judges’ notes",
+      marks
+        .filter((o) => o.n < 10 && o.i !== 6)
+        .slice(0, 3)
+        .map((o) => sub(rubric[o.i][1]))
+        .join("") || sub("Every upgradable category is at the limit."),
+    )
+  );
+}
+function handset(host, ctx, app) {
+  updates(ctx);
+  let region = ctx.city.unlocked,
+    selected = "",
+    submitted = false,
+    ending = false;
+  function draw(top = true) {
+    let content = "";
+    if (app === "home") content = home(ctx);
+    else {
+      content = opening(
+        app,
+        app === "chat"
+          ? districts[region].boss
+          : app === "sponsors"
+            ? "Contracts"
+            : app === "shows"
+              ? "Car shows"
+              : "",
+      );
+      switch (app) {
+        case "contacts":
+          content += contactList(ctx);
+          break;
+        case "chat":
+          content += dialogue(ctx, region);
+          break;
+        case "weather":
+        case "invites":
+          content += invitations(ctx, region, app === "weather");
+          break;
+        case "messages":
+        case "deliveries":
+          content += inbox(ctx, app === "deliveries");
+          break;
+        case "parts":
+          content += partsApp(ctx);
+          break;
+        case "bank":
+          content += bank(ctx);
+          break;
+        case "achievements":
+          content += badges(ctx);
+          break;
+        case "stats":
+          content += stats(ctx);
+          break;
+        case "rewards":
+          content += rewards(ctx);
+          break;
+        case "sponsors":
+          content += ending
+            ? block(
+                "End this contract?",
+                sub(
+                  "The current win tally will reset. You keep any rewards already earned.",
+                ) +
+                  btn("confirm", "End contract", "primary") +
+                  btn("keep", "Keep contract"),
+              )
+            : offers(ctx);
+          break;
+        case "shows":
+          content += showroom(ctx, selected, submitted);
+          break;
+      }
+    }
+    host.innerHTML = '<section class="ph-wrap">' + content + "</section>";
+    if (top) host.scrollTop = 0;
+    const activeDistrict = host.querySelector(".ph-rail .primary");
+    if (activeDistrict) {
+      const rail = activeDistrict.parentElement;
+      rail.scrollLeft = activeDistrict.offsetLeft - rail.offsetLeft - 8;
+    }
+    const stage = host.querySelector(".ph-stage");
+    if (stage)
+      Promise.resolve(ctx.mount(stage)).catch(() => {
+        if (stage.isConnected) stage.textContent = "Could not load this car.";
+      });
+  }
+  function click(ev) {
+    const b = ev.target.closest("button[data-pulse]");
+    if (!b || b.disabled || !host.contains(b)) return;
+    const [k, key] = b.dataset.pulse.split(":");
+    const p = state(ctx);
+    if (
+      k === "home" ||
+      (k === "rewards" && (app === "shows" || app === "sponsors"))
+    )
+      return ctx.go("phone", k, true);
+    if (external.has(k)) return ctx.go(k);
+    if (k === "part") return ctx.go("garage", { part: key });
+    if (k === "race") {
+      const event = eventsFor(ctx, region).find((e) => e.id === key);
+      if (event) return ctx.event(event);
+      return;
+    }
+    if (k === "talk") {
+      region = +key;
+      app = "chat";
+    } else if (k === "reply") {
+      p.threads[region] = +key;
+      ctx.save();
+    } else if (k === "district") region = +key;
+    else if (k === "class") {
+      selected = key;
+      submitted = false;
+    } else if (k === "enter") {
+      submitted = true;
+      if (enterShow(ctx, key)) {
+        ctx.notify("Trophy won · " + ctx.money(judge(ctx, key).show.cash));
+        updates(ctx);
+      }
+    } else if (k === "sign") {
+      if (signDeal(ctx, key)) {
+        ctx.notify("Contract signed");
+        updates(ctx);
+      }
+    } else if (k === "decal") {
+      if (fitDecal(ctx)) ctx.notify("Door decal fitted");
+    } else if (k === "end") ending = true;
+    else if (k === "keep") ending = false;
+    else if (k === "confirm" && ending) {
+      ending = false;
+      p.contract = null;
+      ctx.save();
+    } else if (k === "apply") {
+      if (useColours(ctx, key)) return ctx.go("garage");
+    } else {
+      app = k;
+      ending = false;
+      selected = "";
+      submitted = false;
+      if (k !== "invites") region = ctx.city.unlocked;
+      updates(ctx);
+    }
+    draw();
+  }
+  host.addEventListener("click", click);
+  draw();
+  return () => host.removeEventListener("click", click);
+}
+export function phoneScreen(host, ctx, param) {
+  const app =
+    apps.some(([k]) => k === param) && !external.has(param) ? param : "home";
+  return handset(host, ctx, app);
+}
+export function sponsorsScreen(host, ctx) {
+  return handset(host, ctx, "sponsors");
+}
+export function showsScreen(host, ctx) {
+  return handset(host, ctx, "shows");
+}

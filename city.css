@@ -1,0 +1,286 @@
+/* Touch shell shared by the garage, map and workshop. */
+#app .tabs:has([data-tab="map"]) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#app .tabs [data-tab="map"]:not(.active) svg {
+  color: var(--lime);
+}
+#app .tabs button {
+  min-width: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+#app button.ct-phone,
+#app .city-top button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #31404f;
+  border-radius: 14px;
+  background: #151f29;
+  color: #e8f2ff;
+  box-shadow: none;
+}
+#app button.ct-phone {
+  position: relative;
+}
+#app button.ct-phone.unread:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+#app .ct-rail {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+#app .ct-rail button {
+  flex: 1 1 95px;
+  padding: 10px 6px;
+  font-size: 13px;
+}
+#app .ct-hub {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid #94cc4e80;
+  background: linear-gradient(110deg, #223421, #111b24);
+  padding: 12px 14px;
+  border-radius: 14px;
+  color: var(--text, #fff);
+  margin: 0 0 12px;
+  min-height: 55px;
+  box-shadow: none;
+}
+#app .ct-hub svg {
+  flex-shrink: 0;
+  color: var(--lime);
+}
+#app .ct-hub span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#app .ct-hub small {
+  display: block;
+  color: #b5c9be;
+  font-weight: 500;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#app .ct-hub i {
+  margin-left: auto;
+  color: var(--lime);
+  font-size: 22px;
+}
+body[data-screen="city"] {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+body[data-screen="city"] #app {
+  max-width: 950px;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  padding: env(safe-area-inset-top, 0px) 0 var(--nav);
+  overflow: hidden;
+}
+body[data-screen="city"][data-city="run"] #app {
+  max-width: none;
+  padding: 0;
+}
+.city-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+  min-height: 58px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px var(--pad);
+  font-size: 16px;
+}
+.city-top strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#app .city-top button[data-ct="back"] {
+  font-size: 27px;
+  line-height: 1;
+}
+#ct-cash {
+  font-size: clamp(12px, 3.7vw, 16px);
+  font-weight: 800;
+  color: var(--lime);
+  letter-spacing: -0.02em;
+}
+.city-host {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  scrollbar-width: thin;
+  background:
+    radial-gradient(ellipse at 72% -24%, #192d3e, transparent 55%), #090f16;
+  color: #eff5fa;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.city-host :where(h1, h2, h3, p) {
+  margin: 0 0 0.6em;
+  line-height: 1.25;
+}
+.city-host
+  :where(button, select, input:not([type="checkbox"], [type="radio"])) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.city-host :where(input, select) {
+  font-size: 16px;
+  max-width: 100%;
+  accent-color: var(--lime);
+  color: #f4f7fa;
+  background: #0f161f;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.city-host button:disabled {
+  opacity: 0.52;
+}
+.city-host button:not(:disabled):active {
+  filter: brightness(0.84);
+}
+.city-host button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -3px;
+}
+.ct-page {
+  padding: 16px var(--pad) 26px;
+}
+.ct-card {
+  border-radius: 16px;
+  border: 1px solid #283847;
+  background: #131d28;
+  padding: 14px;
+  margin: 0 0 12px;
+}
+.ct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ct-row > * {
+  min-width: 0;
+}
+.ct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.ct-tag {
+  letter-spacing: 0.11em;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--lime);
+  text-transform: uppercase;
+}
+.ct-muted {
+  color: #acbed0;
+}
+.ct-price {
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+.ct-results {
+  max-width: 640px;
+  margin: auto;
+}
+.ct-results h1 {
+  font-size: 40px;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  font-style: italic;
+  margin: 8px 0;
+}
+.ct-results .ct-row {
+  padding: 7px 0;
+  border-bottom: 1px solid #ffffff10;
+}
+.ct-results .ct-row b {
+  text-align: right;
+}
+.ct-results .ct-price {
+  font-size: 23px;
+}
+.ct-results p {
+  font-size: 14px;
+  color: #c1d2dd;
+  margin: 9px 0;
+  line-height: 1.5;
+}
+.ct-results button {
+  width: 100%;
+  margin: 0 0 10px;
+}
+#city-toast {
+  position: fixed;
+  pointer-events: none;
+  bottom: calc(var(--nav) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 92vw);
+  background: #202f3efa;
+  color: white;
+  padding: 14px 16px;
+  border: 1px solid #546b7e;
+  border-left: 3px solid var(--lime);
+  border-radius: 13px;
+  font-size: 14px;
+  z-index: 200;
+  box-shadow: 0 6px 16px #0006;
+}
+@media (max-width: 370px) {
+  .city-top {
+    gap: 5px;
+    font-size: 14px;
+  }
+  #app .tabs button {
+    letter-spacing: 0.3px;
+    font-size: 10px;
+  }
+  #app .top:has(.ct-phone) .brand {
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-screen="city"] #app {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .city-top {
+    min-height: 46px;
+    padding-block: 1px;
+  }
+}
