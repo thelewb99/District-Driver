@@ -1,8 +1,14 @@
 # Drag District
 
-[Play Drag District](https://district-driver.onrender.com) on a phone or desktop. Choose a free starter from five countries and spend £1,800 on upgrades. Select **All 20 cars** or **Cars** to visit the dealership. Each test drive gives you £75,000 of temporary credit. Exit or reload to return to your own career.
+[Play Drag District](https://district-driver.onrender.com) on a phone or desktop. Choose a free starter from five countries and spend £1,800 on upgrades. Select **All 21 cars** or **Cars** to visit the dealership. Each test drive gives you £75,000 of temporary credit. Exit or reload to return to your own career.
 
-[Studio 12 release notes](CHANGELOG.md)
+[Open Kestrel Bay](https://district-driver.onrender.com/?career=13) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Start a career
+
+Choose France for the Citroën C2. Tap **Map → The Backstreets → Orchard Row · First light**. On the grid, read the launch instructions, then tap Race. Win different events to reach the local boss. Use the phone for Service, Dyno and Workshop. **Race** still opens the original ladder.
+
+A pink slip puts the active vehicle at risk. After confirmation, a loss, quit or reload forfeits the car. The game protects your last car. Save data stays on this browser and the workshop accrues at most eight hours away. The market, auction opponents and phone are part of the single-player simulation.
 
 ## Driving and building
 
@@ -19,12 +25,16 @@ A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amoun
 
 ## Vehicle gallery
 
-Thirteen cars use adapted GLBs, five use original GLBs and two use procedural surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
+Thirteen cars use adapted GLBs, six use original GLBs and two use procedural surfaces. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
+
+The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelbase. References include the [UK C2 brochure](https://autocatalogarchive.com/wp-content/uploads/2022/10/Citroen-C2-2006-UK-.pdf) and [2004 owner photographs](https://www.autoweek.nl/reviews/artikel/citroen-c2-14-vtr-2004-8/). Rebuild with `node tools/c2.mjs`. Specifications and upgrade effects are tuned for gameplay.
 
 ## Development
 
-Run `python3 -m http.server 8080` and visit http://localhost:8080. Use `/meet/?car=rcz` for C2 and `/meet/?car=crz&review=12` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` and visit http://localhost:8080. Use `/meet/?car=rcz` for the underground meet and `/meet/?car=c2&review=13` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
+- `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
+- `engineering.js` and `dyno.js` handle service history, wear, swap compatibility and tuning. `business.js` and `phone.js` manage trading, workshop operations, messages, shows and sponsors.
 - `studio.js`, `software.js` and `inspection.js` handle rendering. `showroom.js` defers Three.js until a car needs it.
 - `physics.js`, `custom.js` and `engine.js` contain vehicle and upgrade simulation. `career.js` manages storage. `menu.js` and `settings.js` run the touch menus and preferences.
 - `node bake.mjs` rebuilds the original shells. Prepared artist bodies have priority. To regenerate the four new bodies from original uploads in a sibling upload folder, install NumPy, SciPy and Pillow and use the following commands.
@@ -37,6 +47,8 @@ python3 tools/catalogue.py
 ```
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
+
+For the simulated C2 career, run `node tests/journey.mjs`. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 
 ## Credits and references
 
