@@ -72,6 +72,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server,sync_playwright() as p
     page.wait_for_selector('#carview canvas')
     click('[data-tab=profile]')
     assert '14.300' in page.locator('.records').inner_text()
+    # The shared career URL must also work from a saved bookmark offline.
+    page.goto(f'http://127.0.0.1:{server.server_port}/?career=13')
+    click('[data-world-event="d0-0"]')
+    page.wait_for_selector('[data-world-start]')
+    assert state()['carId']=='rcz' and state()['cash']==5440
     assert not errors,errors
     print('Passed migration, saved device options, collection, free refits, backup recovery and offline boot')
     b.close()

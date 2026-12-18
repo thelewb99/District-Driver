@@ -14,7 +14,16 @@ export function loadCareer(key) {
     const current = decode(localStorage.getItem(key));
     if (current) return current;
     const previous = decode(localStorage.getItem(key + ".backup"));
-    if (previous) console.warn("Loading the last valid garage backup.");
+    if (previous) {
+      console.warn("Loading the last valid garage backup.");
+      // Preserve the known-good rollback copy. Storage can be readable
+      // even when the device has no room to write the primary slot.
+      try {
+        localStorage.setItem(key, JSON.stringify(previous));
+      } catch {
+        console.warn("Using the recovered garage in memory until storage is writable.");
+      }
+    }
     return previous;
   } catch {
     return null;

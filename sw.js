@@ -69,6 +69,11 @@ self.addEventListener("fetch", (e) => {
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
   if (path.search === "?dd=13" && path.pathname.endsWith(".js")) path.search = "";
+  // The career bookmark uses the same HTML as the home screen. Keep
+  // the real navigation URL intact so the app can still select the map.
+  if (req.mode === "navigate" && path.search === "?career=13" &&
+      path.pathname === new URL("./", self.location.href).pathname)
+    path.search = "";
   const mesh =
     path.pathname.endsWith(".glb") || path.pathname.endsWith(".webp") ||
     path.href === new URL("./r33-district.glb", self.location.href).href;
