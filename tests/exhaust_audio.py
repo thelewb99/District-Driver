@@ -47,7 +47,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         return pcm.slice(3600,8400); // Stable load before the throttle lift.
       }
       const results=[];
-      for(const id of ['350z','mini','mustang']){
+      for(const id of ['350z','mini','mustang','camaro','escort']){
         const rows=systems(id);
         const fitted=[0,rows.findIndex(r=>r.source),rows.findIndex(r=>r.name==='Straight pipe')];
         if(fitted.includes(-1)) throw Error('Missing system '+id);
@@ -74,6 +74,84 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       if(!(rms(meet)>rms(shop) && diff(shop,meet)>.0001)) throw Error('Preview crowd');
       return results;
     }""")
+    # Phase and gain alone cannot change the spectrum of a sustained tone.
+    # Compare every pair on each engine using mono, RMS-normalised engine
+    # orders. Two steady loads avoid giving a pipe credit for a single notch.
+    spectra = page.evaluate("""async () => {
+      const {engineSpec,createVoice,setVolume}=await import('/engine.js');
+      const {systems}=await import('/exhaust.js');
+      const {chassis}=await import('/physics.js');
+      setVolume('engine',1);
+      setVolume('ambience',0);
+      const sr=24000, distances=[], factory={};
+      let peak=0, count=0;
+      function spectrum(mono,rpm) {
+        const energy=mono.reduce((sum,x)=>sum+x*x,0);
+        if (!(energy>.1)) throw Error("Silent engine at "+rpm);
+        const result=[];
+        let tonal=0;
+        // Goertzel analysis at exact multiples of the four-stroke cycle.
+        // Both RPMs fit a whole number of cycles in the 200 ms window.
+        for(let hz=rpm/120;hz<=4000;hz+=rpm/120) {
+          const c=2*Math.cos(2*Math.PI*hz/sr);
+          let a=0,b=0;
+          for(let i=0;i<mono.length;i++){
+            const x=mono[i]+c*a-b;
+            b=a;
+            a=x;
+          }
+          const power=2*(a*a+b*b-c*a*b)/(energy*mono.length);
+          result.push(Math.sqrt(power));
+          tonal+=power;
+        }
+        result.push(Math.sqrt(Math.max(0,1-tonal)));
+        return result;
+      }
+      const distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))/Math.SQRT2;
+      for(const id of Object.keys(chassis)){
+        const previous=[];
+        for(const [system,row] of systems(id).entries()){
+          const spec=engineSpec({id,mods:{system}});
+          const ctx=new OfflineAudioContext(1,.88*sr,sr);
+          let seed=12345,voice;
+          const original=Math.random;
+          try {
+            Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+            voice=createVoice(ctx,spec,()=>.4,{preview:true});
+          } finally { Math.random=original; }
+          const hold=rpm=>voice.update(rpm,(rpm-spec.idle)/(spec.limit-spec.idle),1,false,false);
+          hold(3000);
+          const pause=ctx.suspend(.44),rendered=ctx.startRendering();
+          await pause;
+          hold(4800);
+          await ctx.resume();
+          const mono=(await rendered).getChannelData(0);
+          peak=mono.reduce((m,x)=>Math.max(m,Math.abs(x)),peak);
+          const curve=[
+            ...spectrum(mono.subarray(.23*sr,.43*sr),3000),
+            ...spectrum(mono.subarray(.67*sr,.87*sr),4800)
+          ];
+          if(!system) factory[id]=curve;
+          for(const [i,other] of previous.entries()){
+            const d=distance(curve,other);
+            if(!(d>.18)) throw Error("Similar timbre "+[id,i,row.name,d]);
+            distances.push(d);
+          }
+          previous.push(curve);
+          count++;
+        }
+      }
+      if(!(peak<=.934))throw Error("Exhaust headroom "+peak);
+      // Include engines sharing a layout and induction type.
+      for(const group of [['mini','alpine','tt'],['camaro','corvette','mustang','m3','vantage'],
+                          ['r33','e46'],['350z','challenger'],['celica','escort']]){
+        for(const a of group)for(const b of group)if(a<b)
+          if(!(distance(factory[a],factory[b])>.19)) throw Error("Similar engines "+[a,b]);
+      }
+      distances.sort((a,b)=>a-b);
+      return {count,pairs:distances.length,peak,min:distances[0],median:distances[distances.length>>1]};
+    }""")
+    print("Mono spectra at 3000 and 4800 rpm", spectra)
     browser.close()
     server.shutdown()
     for car, name, stock, named, straight in results:

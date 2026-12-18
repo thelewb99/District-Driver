@@ -4580,8 +4580,12 @@
             if (!e.repeat) tap();
           }
         });
+        const trialParams = new URLSearchParams(location.search);
+        const soundCheck = trialParams.has("sound");
         document.addEventListener("change",e=>{
-          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+(new URLSearchParams(location.search).has("review")?"&review=16":""));
+          if(e.target.id!=="testcar")return;
+          const mode = soundCheck ? "&sound=16" : trialParams.has("review") ? "&review=16" : "&v=16";
+          location.replace("?car=" + encodeURIComponent(e.target.value) + mode);
         });
         if(!new URLSearchParams(location.search).has("garage")){
           demo=true;
@@ -4590,7 +4594,12 @@
           activateCatalog(testId);
           S={...fresh(),cash:75000,tier:0,carId:null,builds:{[testId]:newBuild(testId)}};
           equipCar(testId);
-          S.invite=new URLSearchParams(location.search).has("review")?null:0;
+          S.invite = soundCheck || trialParams.has("review") ? null : 0;
+          if (soundCheck) {
+            sub = "performance";
+            selected = "system";
+            inspect = true;
+          }
         }else if(location.pathname.endsWith("/meet/")){
           location.replace("../?career=16");
           return;

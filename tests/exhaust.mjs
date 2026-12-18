@@ -7,13 +7,25 @@ import { chassis, ratedPower, drivetrain } from "../physics.js";
 
 const turboCars = new Set(["r33", "tt", "mini", "alpine", "laguna", "rcz"]);
 const sources = new Set();
+const namedSounds = new Set();
+// Reject an exhaust that differs only in price, level or overrun settings.
+// The firing rate must still be determined by the engine and actual RPM.
+const profileBounds = {
+  bass: [-3, 9], rasp: [-6, 9], peak: [300, 1850],
+  pulse: [0.58, 1.45], ring: [0.2, 2.4], grain: [0.25, 2.85],
+  reflection: [-0.63, 0.55], length: [0.5, 1.5], collector: [0.15, 1.4],
+  cutoff: [0.54, 1.85], crackle: [0.46, 1.75],
+};
+function signature({ peak, rasp, pulse, ring, cutoff, grain, reflection, length, collector }) {
+  return JSON.stringify([peak, rasp, pulse, ring, cutoff, grain, reflection, length, collector]);
+}
 let upgrades = 0;
 assert.deepEqual(stockTurbo, turboCars);
-assert.equal(Object.keys(chassis).length, 21);
+assert.equal(Object.keys(chassis).length, 22);
 
 for (const id of Object.keys(chassis)) {
   const turbo = turboCars.has(id),
-    classic = id === "mgb";
+    classic = ["mgb", "mustang", "escort"].includes(id);
   const rows = systems(id);
   const [key, , category, names, costs, gains] = exhaustPart(id);
   assert.equal(key, "system");
@@ -54,6 +66,13 @@ for (const id of Object.keys(chassis)) {
   const stock = engineSpec({ id });
   assert.equal(stock.turbo, turbo, id);
   assert.equal(stock.pipe, 0);
+  assert.deepEqual(stock.sound, rows[0].sound);
+  assert.equal(stock.sound.peak, 0);
+  assert.equal(new Set(rows.map((row) => signature(row.sound))).size, rows.length, id);
+  assert.ok(rows[1].sound.bass > rows[2].sound.bass, id);
+  assert.ok(rows[2].sound.cutoff > rows[1].sound.cutoff, id);
+  assert.ok(rows[2].sound.grain > rows[1].sound.grain, id);
+  assert.ok(rows[2].sound.crackle > rows[1].sound.crackle, id);
 
   for (const [system, row] of rows.entries()) {
     const label = id + " / " + row.name;
@@ -66,7 +85,17 @@ for (const id of Object.keys(chassis)) {
     if (system >= 5) {
       assert.equal(new URL(row.source).protocol, "https:", label);
       sources.add(row.source);
+      namedSounds.add(signature(row.sound));
     } else assert.equal(row.source, undefined, label);
+    assert.ok(Object.isFrozen(row.sound), label);
+    for (const [field, [min, max]] of Object.entries(profileBounds)) {
+      if (!system && field === "peak") continue;
+      const value = row.sound[field];
+      assert.ok(
+        Number.isFinite(value) && value >= min && value <= max,
+        label + " · " + field,
+      );
+    }
     if (!system) continue;
     upgrades++;
     assert.ok(Number.isInteger(row.cost) && row.cost > 0, label);
@@ -75,6 +104,14 @@ for (const id of Object.keys(chassis)) {
     const { hp, spec } = drivetrain(id, 200, mods);
     assert.ok(hp > 200 && hp === Math.round(200 * (1 + row.gain)), label);
     assert.equal(spec.pipe, row.open);
+    assert.deepEqual(spec.sound, row.sound, label);
+    assert.equal(spec.idle, stock.idle, label);
+    assert.equal(spec.limit, stock.limit, label);
+    assert.deepEqual(
+      engineSpec({ id, mods: { system, swap: "jz" } }).sound,
+      row.sound,
+      label + " · engine swap",
+    );
     assert.ok(spec.pipe > 0 && spec.pipe <= 1, label);
     assert.equal(spec.tone, stock.tone * row.pitch);
     assert.equal(spec.turbine > 1, turbo && system === 4, label);
@@ -102,14 +139,19 @@ for (const id of Object.keys(chassis)) {
       engineSpec({ id, mods: { system: 1 } }).pipe,
   );
 }
-assert.equal(sources.size, 29);
+assert.equal(sources.size, 30);
+assert.equal(namedSounds.size, sources.size);
 // Renderer inputs. A zero diameter keeps the factory outlets intact.
 assert.equal(systemFor("mini", 5).shape, "round");
-assert.equal(systemFor("mini", 6).shape, "oval");
+assert.equal(systemFor("mini", 6).finish, "titanium");
+assert.match(systemFor("mini", 5).source, /F56_LCI/);
+assert.match(systemFor("mustang", 6).source, /15817/);
+assert.equal(systemFor("camaro", 5).shape, "quad");
+assert.equal(systemFor("escort", 5).shape, "single");
 assert.equal(systemFor("r33", 5).shape, "single");
 assert.equal(systemFor("clk", 5).shape, "quad");
 assert.equal(systemFor("350z", 5).finish, "titanium");
 assert.equal(systemFor("vantage", 5).mm, 0);
 console.log(
-  `21 cars, ${upgrades} upgrades, ${sources.size} references, manifold types, power, audio and outlet profiles passed.`,
+  `22 cars, ${upgrades} upgrades, ${sources.size} references, manifold types, power, audio and outlet profiles passed.`,
 );

@@ -633,6 +633,10 @@ button.primary,
   background: #411c25;
   color: white;
 }
+#app .ex-listen[aria-pressed="true"]::after {
+  content:" RPM";
+  font-size:9px;
+}
 #app .ex-listen[aria-pressed="true"] {
   font-variant-numeric: tabular-nums;
   background: #bc1229;

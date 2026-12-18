@@ -59,7 +59,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         }
         return levels;
     }"""
-    cars = "c2 crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini xk8 mgb corvette r33 m3 alpine vantage"
+    cars = "c2 crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini escort xk8 mgb corvette r33 m3 alpine vantage"
     families = "I3 I4 I5 I6 F4 F6 V6 V8 V10 V12 Rotary EV"
     for car in (cars + ' ' + families).split():
         print(car, page.evaluate(test, car), flush=True)
@@ -147,6 +147,61 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     }""")
     for car, values in orders.items():
         print(car, "normalised engine harmonics", [round(x, 3) for x in values])
+    # Continuous timing is significant here. A single event on a suspended
+    # context cannot test ignition cycling, clutch release or throttle lift.
+    race = page.evaluate("""async () => {
+      const {engineSpec,createVoice,setVolume}=await import('/engine.js');
+      setVolume('effects',0);
+      setVolume('ambience',0);
+      const sr=44100,results={};
+      for(const id of ['camaro','mustang','mini','350z','r33','e46','celica']){
+        const spec=engineSpec({id,mods:{system:2,engine:4,ecu:3}});
+        const ctx=new OfflineAudioContext(2,2*sr,sr), flashes=[];
+        let seed=314159,voice;
+        const original=Math.random;
+        try {
+          Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+          voice=createVoice(ctx,spec,()=>.4,{track:true,flash:(t,size)=>flashes.push(size)});
+        } finally { Math.random=original; }
+        voice.start();
+        const frame=i=>{
+          const limiting=i>=24&&i<51, shifting=i>=51&&i<62;
+          const rev=limiting ? 1 : i<24 ? .25+.75*i/24 : shifting ? 1-(i-51)*.034 :
+            i<90 ? .63+.29*(i-62)/28 : .92-.7*(i-90)/30;
+          const rpm=spec.idle+rev*(spec.limit-spec.idle);
+          const pedal=limiting ? .04 : shifting||i>=90 ? 0 : 1;
+          voice.update(rpm,rev,pedal,limiting,false,{
+            gear:i>=51?2:1,shift:shifting?(62-i)/60:0,boost:rev,speed:30,
+          });
+        };
+        frame(0);
+        const stops=Array.from({length:119},(_,i)=>ctx.suspend((i+1)/60));
+        const done=ctx.startRendering();
+        for(let i=1;i<=stops.length;i++){
+          await stops[i-1];
+          frame(i);
+          await ctx.resume();
+        }
+        const pcm=await done;
+        let peak=0;
+        for(let c=0;c<2;c++)
+          peak=pcm.getChannelData(c).reduce((m,x)=>Math.max(m,Math.abs(x)),peak);
+        const data=pcm.getChannelData(0);
+        function rms(a,b){
+          const segment=data.subarray(Math.round(a*sr),Math.round(b*sr));
+          return Math.sqrt(segment.reduce((s,x)=>s+x*x,0)/segment.length);
+        }
+        const pulses=Array.from({length:18},(_,i)=>rms(.445+.021*i,.466+.021*i));
+        const bounce=Math.max(...pulses)/Math.min(...pulses);
+        const clutch=rms(.942,1.018), power=rms(1.18,1.44),coast=rms(1.86,1.99);
+        if(!(peak<.934 && bounce>1.8 && power>clutch*1.3 && power>coast*1.3 && flashes.length>=3))
+          throw Error('Race transients '+[id,peak,bounce,clutch,power,coast,flashes.length]);
+        results[id]=[peak,bounce,clutch,power,coast,flashes.length];
+      }
+      return results;
+    }""")
+    for car, values in race.items():
+        print(car, "peak, limiter ratio, shift, power, coast, ignitions", [round(x, 3) for x in values])
     browser.close()
     server.shutdown()
     print('Passed vehicle voices, engine families, limiter physics, race lifecycle and settings')
