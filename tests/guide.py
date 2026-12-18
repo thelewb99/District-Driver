@@ -10,9 +10,9 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-starters = {"camaro", "mustang", "challenger", "350z", "celica", "tt", "e46", "xk8", "mini"}
+starters = {"camaro", "mustang", "challenger", "350z", "celica", "tt", "e46", "escort", "mini"}
 later = {"corvette", "r33", "m3", "alpine", "vantage"}
-retired = {"crz", "clk", "406", "laguna", "rcz", "c2", "mgb"}
+retired = {"crz", "clk", "406", "laguna", "rcz", "c2", "mgb", "xk8"}
 gates = {"market": 15, "dyno": 30, "shows": 60, "sponsors": 75, "auction": 120}
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as pw:
@@ -31,7 +31,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     def save():
         return page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
 
-    page.goto(f"http://127.0.0.1:{srv.server_port}/?dev=1&career=15")
+    page.goto(f"http://127.0.0.1:{srv.server_port}/?dev=1&career=16")
     page.wait_for_selector("[data-choice]")
     assert page.title().startswith("Revline")
     logo = page.locator(".brand")
@@ -102,5 +102,5 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
             tap('[data-dealerpage="1"]')
     assert len(ids) == 14 and set(ids) == starters | later, ids
     assert not errors, errors
-    print(engine, "passed all nine starter choices, five XP unlocks, tip persistence and seven legacy cars with 14 in the dealer.")
+    print(engine, "passed all nine starter choices, five XP unlocks, tip persistence and eight legacy cars with 14 in the dealer.")
     browser.close()

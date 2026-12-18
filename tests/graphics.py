@@ -42,7 +42,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server, sync_playwright() as 
         if index<2:
             page.locator('[data-dealerpage="1"]').click()
     assert not models and len(cards)==14
-    assert cards == {path.stem for path in Path("models/cards").glob("*.webp")} - {"c2", "crz", "406", "laguna", "mgb", "rcz", "clk"}
+    assert cards == {path.stem for path in Path("models/cards").glob("*.webp")} - {"c2", "crz", "406", "laguna", "mgb", "rcz", "clk","xk8"}
     print(f"14 stock cards, zero GLBs. Starter visible by {startup:.0f}ms in emulation.",flush=True)
     page.locator('[data-browse="start"]').first.click()
     page.locator('[data-starter="350z"]').click()

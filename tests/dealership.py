@@ -34,7 +34,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
         if n!=2:click('[data-dealerpage="1"]')
     print(ids, flush=True)
     assert len(ids)==len(set(ids))==14
-    assert not {"c2","crz","406","laguna","mgb","rcz","clk"}.intersection(ids)
+    assert not {"c2","crz","406","laguna","mgb","rcz","clk","xk8"}.intersection(ids)
     assert {"r33","alpine","m3","corvette","vantage"}.issubset(ids)
     click('[data-dealercountry=UK]')
     click('[data-demo=vantage]')

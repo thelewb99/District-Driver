@@ -8,6 +8,7 @@ export const retired = new Set([
   "laguna",
   "rcz",
   "mgb",
+  "xk8",
 ]);
 export const starters = [
   "350z",
@@ -17,88 +18,94 @@ export const starters = [
   "challenger",
   "e46",
   "tt",
-  "xk8",
+  "escort",
   "mini",
 ];
-const signature = {
-  celica: [
-    "High-revving four",
-    "Light and eager to rev. Keep the engine near the top of the range between shifts.",
-  ],
-  challenger: [
-    "American V6",
-    "Strong mid-range pull makes it forgiving on a rolling start.",
-  ],
-  e46: [
-    "Straight six",
-    "A smooth power curve and rear-wheel drive suit clean, consistent runs.",
-  ],
-  xk8: [
-    "Grand tourer",
-    "The 4.0-litre V8 pulls from low revs. Use its long gears on the open road.",
-  ],
-  mini: [
-    "Turbo four",
-    "Light and quick to change direction. Ease into tight bends to protect the front tyres.",
-  ],
-  "350z": [
-    "Naturally aspirated V6",
-    "A broad power band makes this a forgiving first rear-wheel-drive car.",
-  ],
-  mustang: [
-    "American V8",
-    "Use the torque at low revs to get a jump on the opposition.",
-  ],
-  camaro: [
-    "LS1 V8",
-    "The broad torque curve makes it quick from a rolling start.",
-  ],
-  tt: [
-    "Turbo four",
-    "A compact chassis with strong mid-range pull for short sprints.",
-  ],
+const badges = {
+  "350z": "350Z", celica: "Celica", camaro: "Z/28", mustang: "Mustang",
+  challenger: "Challenger", e46: "330Ci", tt: "TT", escort: "XR3i", mini: "Cooper S",
 };
-export function starterScreen({
-  chosen,
-  getCar,
-  flags,
-  drivetrain,
-  icon,
-  count,
-}) {
-  const v = getCar(chosen),
-    id = v[0],
-    index = starters.indexOf(id);
-  const spec = drivetrain(id, v[4]);
-  const [label, desc] = signature[id] || [
-    v[3],
-    "Take a free test drive to try the stock setup and explore its upgrades.",
+
+const card = id => "./models/cards/" + id + ".webp?v=16";
+const digits = value => value.toLocaleString("en-GB");
+
+export function starterScreen({chosen, getCar, flags, drivetrain, icon, count, showroomOnly}) {
+  const [id, country, name, generation, power] = getCar(chosen);
+  const index = starters.indexOf(id);
+  const spec = drivetrain(id, power);
+  const neighbour = offset => starters[(index + offset + starters.length) % starters.length];
+  const stats = [
+    ["Power", power + " hp"],
+    ["Race weight", digits(Math.round(spec.mass)) + " kg"],
+    ["Drive", spec.axle],
+    ["Gearbox", spec.ratios.length + "-speed"],
+    ["Power / tonne", Math.round(power * 1000 / spec.mass) + " hp/t"],
+    ["Redline", digits(spec.spec.limit) + " rpm"],
   ];
-  return `<div class="sport-start">
-    <div class="st-caption"><span>FIRST CAR</span><strong>${String(index + 1).padStart(2, "0")} / ${String(starters.length).padStart(2, "0")}</strong></div>
-    <h1>Choose your car</h1>
-    <p>One free car. £1,800 to make it yours.</p>
-    <div class="st-line" role="group" aria-label="Choose a sports car">${starters
-      .map((k) => {
-        const row = getCar(k);
-        return `<button class="st-model" data-choice="${k}" data-country="${row[1]}" aria-label="${row[2]}" aria-pressed="${k === id}"><span>${flags[row[1]]}</span><b>${{ r33: "GT-R", m3: "M3", alpine: "A110", corvette: "C6", vantage: "Vantage", "350z": "350Z", mustang: "Mustang", camaro: "Z28", challenger: "Dodge", e46: "330Ci", tt: "TT", rcz: "RCZ", mini: "MINI", celica: "Celica", xk8: "XK8" }[k] || row[2].split(" ").at(-1)}</b></button>`;
-      })
-      .join("")}</div>
-    <section class="st-main">
+  return `<section class="sport-start" aria-roledescription="carousel" aria-label="Starter cars">
+    <div class="st-heading">
+      <h1>${showroomOnly ? "Starter showroom" : "Choose your starter"}</h1>
+      <span class="st-count"><b>${String(index+1).padStart(2,"0")}</b> / ${String(starters.length).padStart(2,"0")}</span>
+    </div>
+    <p>${showroomOnly ? "Try any build with £75,000. Your save stays untouched." : "Your first car is free. Keep £1,800 for upgrades."}</p>
+    <section class="st-main" aria-roledescription="slide" aria-label="${name}, ${index+1} of ${starters.length}">
       <div class="st-art">
-       <div class="st-art-code" aria-hidden="true">${String(index + 1).padStart(2, "0")}</div>
-       <div data-card="${id}" class="st-render" role="img" aria-label="${v[2]}"></div>
-       <button class="st-arrow" data-stepcar="-1" aria-label="Previous car">‹</button>
-       <button class="st-arrow" data-stepcar="1" aria-label="Next car">›</button>
+        <span class="st-art-code" aria-hidden="true">${badges[id]}</span>
+        <div class="st-track">
+          <img class="st-peek st-prev" src="${card(neighbour(-1))}" alt="" draggable="false">
+          <div data-card="${id}" class="st-render" role="img" aria-label="${name}"></div>
+          <img class="st-peek st-next" src="${card(neighbour(1))}" alt="" draggable="false">
+        </div>
+        <button class="st-arrow" data-stepcar="-1" aria-label="Previous car">‹</button>
+        <button class="st-arrow" data-stepcar="1" aria-label="Next car">›</button>
       </div>
-      <div class="st-spec" aria-live="polite">
-       <div class="st-caption"><span>${label}</span><small>${v[3]}</small></div>
-       <h2>${v[2]}</h2>
-       <div class="st-facts"><span>Power<b>${v[4]} hp</b></span><span>Drive<b>${spec.axle}</b></span><span>Race weight<b>${spec.mass.toLocaleString("en-GB")} kg</b></span></div>
-       <p>${desc}</p>
-       <div class="st-actions"><button class="secondary" data-demo="${id}">Test drive</button><button class="primary" data-starter="${id}">Choose free ${icon("next")}</button></div>
+      <div class="st-spec" aria-live="polite" aria-atomic="true">
+        <div class="st-caption"><span>${flags[country]} &nbsp;${generation}</span><small>${spec.spec.label}</small></div>
+        <h2>${name}</h2>
+        <dl class="st-facts">${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
       </div>
     </section>
+    <div class="st-line" role="group" aria-label="Choose a sports car">${starters.map(k=>
+      `<button class="st-model" data-choice="${k}" aria-pressed="${k===id}" aria-label="${getCar(k)[2]}">
+        <img src="${card(k)}" alt="" draggable="false"><b>${badges[k]}</b></button>`).join("")}</div>
+    <div class="st-actions">${showroomOnly
+      ? `<button class="secondary" data-careerhome="1">Career</button><button class="primary" data-demo="${id}">Test drive ${icon("next")}</button>`
+      : `<button class="secondary" data-demo="${id}">Test drive</button><button class="primary" data-starter="${id}">Choose free ${icon("next")}</button>`}</div>
     <button class="st-dealer" data-browse="dealer">View all ${count} cars ${icon("next")}</button>
-    </div>`;
+  </section>`;
+}
+
+// Only the active card owns a canvas. The adjacent stock renders follow the
+// finger during a drag, without constructing an extra pair of WebGL scenes.
+export function bindCarousel(root, choose) {
+  const art = root.querySelector(".st-art");
+  const track = root.querySelector(".st-track");
+  const rail = root.querySelector(".st-line");
+  const selected = rail.querySelector('[aria-pressed="true"]');
+  rail.scrollLeft = selected.offsetLeft - (rail.clientWidth - selected.offsetWidth) / 2;
+  let drag;
+  art.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0 || e.target.closest("button")) return;
+    drag = {pointer:e.pointerId, x:e.clientX, y:e.clientY};
+    art.setPointerCapture(e.pointerId);
+    track.style.transition = "none";
+  };
+  art.onpointermove = e => {
+    if (e.pointerId !== drag?.pointer) return;
+    const dx = e.clientX-drag.x;
+    if (Math.abs(dx) > Math.abs(e.clientY-drag.y))
+      track.style.transform = "translateX("+dx+"px)";
+  };
+  function release(e) {
+    if (e.pointerId !== drag?.pointer) return;
+    const dx = drag.x-e.clientX, dy = drag.y-e.clientY;
+    drag = null;
+    if (e.type === "pointerup" && Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy)*1.2)
+      choose(Math.sign(dx));
+    else {
+      track.style.transition = "";
+      track.style.transform = "";
+    }
+  }
+  art.onpointerup = art.onpointercancel = art.onlostpointercapture = release;
 }

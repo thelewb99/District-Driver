@@ -36,8 +36,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
     page.goto(url)
-    tap("[data-choice=xk8]")
-    tap("[data-starter=xk8]")
+    assert not page.locator("[data-choice=xk8]").count()
+    tap('[data-starter="350z"]')
+    garage()
+    page.evaluate("""()=>{
+        const state=JSON.parse(localStorage.dragDistrictV2);
+        state.carId="xk8";
+        state.builds.xk8=state.builds["350z"];
+        delete state.builds["350z"];
+        localStorage.dragDistrictV2=JSON.stringify(state);
+    }""")
+    page.reload()
     garage()
     assert save()["cash"] == 1800
     page.evaluate("""localStorage.dragDistrictV2=JSON.stringify({
@@ -62,7 +71,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert save()["parts"] == fitted["parts"] and save()["cash"] == fitted["cash"]
     saved = save()
     page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(url + "meet-test.html?car=xk8&review=15")
+    page.goto(url + "meet-test.html?car=xk8&review=16")
     garage()
     tap('[data-kit="3"]')
     tap('[data-buykit="3"]')
