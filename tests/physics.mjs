@@ -14,6 +14,7 @@ import {
 } from "../physics.js";
 
 const stock = {
+  c2: 75,
   mustang: 260,
   camaro: 305,
   challenger: 250,
@@ -58,7 +59,7 @@ assert.deepEqual(Object.keys(chassis), Object.keys(stock));
 for (const [id, hp] of Object.entries(stock)) {
   assert.equal(ratedPower(id, hp), hp);
   const basic = timeTrial(id);
-  assert(basic.quarter < 17.5);
+  assert(basic.quarter < (id==="c2" ? 21 : 17.5));
   assert(timeTrial(id, built).half < basic.half);
   assert(timeTrial(id, {}, false, true).quarter > basic.quarter);
   assert(timeTrial(id, { ...built, nitrous: 3 }).sprayed);
@@ -104,5 +105,5 @@ for (const [tier, id] of bots.entries()) {
 assert(timeTrial("celica", built).half + 0.4 < king);
 assert(timeTrial("celica").half > king);
 console.log(
-  "Passed 20 drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
+  "Passed 21 drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
 );

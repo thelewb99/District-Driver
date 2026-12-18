@@ -1,0 +1,384 @@
+.md-screen {
+  --glow: #bcff48;
+  --glass: #172330;
+  --muted: #9eb4c7;
+  font:
+    600 14px/1.35 system-ui,
+    sans-serif;
+  color: #f2f7ff;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  max-width: 940px;
+  min-height: 100%;
+  margin: auto;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at top, #1a2d42, #090e16 62%);
+  touch-action: manipulation;
+}
+.md-screen [hidden] {
+  display: none !important;
+}
+.md-screen :is(button, header, div) {
+  min-width: 0;
+}
+.md-screen header,
+.md-screen .md-info,
+.md-screen .md-trio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.md-screen header {
+  margin-bottom: 10px;
+}
+.md-screen small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.md-screen h2 {
+  margin: 0;
+  font-weight: 900;
+  line-height: 1.14;
+  font-size: clamp(17px, 4vw, 23px);
+  font-style: italic;
+}
+.md-screen button {
+  border: 1px solid #374c60;
+  background: linear-gradient(#1f3041, #172431);
+  color: #edf6ff;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 8px 11px;
+  font: 700 14px/1.2 system-ui;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.md-screen button:disabled {
+  opacity: 0.48;
+}
+.md-screen button[aria-pressed="true"],
+.md-screen button:active {
+  background: #25391d;
+  color: var(--glow);
+  border-color: var(--glow);
+}
+.md-screen .md-trio > button {
+  flex: 1;
+  padding-inline: 3px;
+}
+.md-screen .md-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px 15px 0 0;
+  background: #132032;
+  height: clamp(160px, 29dvh, 335px);
+  isolation: isolate;
+}
+.md-screen .md-world {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #1b2746,
+    #d47476 35%,
+    #515969 35.5%,
+    #131820 85%,
+    #353f4f
+  );
+}
+.md-screen .md-world svg {
+  display: block;
+  width: 100%;
+  height: 39%;
+}
+.md-screen .md-stripe {
+  position: absolute;
+  inset: 39% 0 3%;
+  border-block: 2px solid #a8a7b6;
+  background:
+    linear-gradient(#13182008, #13182099),
+    repeating-linear-gradient(90deg, #fff9 0 47px, transparent 48px 96px)
+      var(--road) 50%/96px 2px repeat-x;
+}
+.md-screen .md-stripe:before,
+.md-screen .md-stripe:after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 100%;
+  height: 6px;
+  background: repeating-linear-gradient(
+      90deg,
+      #e47382 0 20px,
+      #c5c5ca 21px 48px
+    )
+    var(--road) 0;
+}
+.md-screen .md-stripe:after {
+  top: 100%;
+}
+.md-screen .md-cars > div {
+  position: absolute;
+  width: clamp(96px, 42%, 268px);
+  top: 22%;
+  height: 42%;
+  filter: drop-shadow(0 6px 6px #02040566);
+}
+.md-screen .md-cars .md-rival {
+  top: 52%;
+}
+.md-screen .md-cars > div > div {
+  height: 100%;
+  width: 100%;
+}
+.md-screen .md-cars canvas {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.md-screen .md-cars i {
+  position: absolute;
+  top: 0;
+  left: 30%;
+  padding: 2px 6px;
+  font: 800 10px/1.15 system-ui;
+  white-space: nowrap;
+  border-radius: 4px;
+  background: #0a1118e6;
+  color: var(--glow);
+}
+.md-screen .md-rival i {
+  color: #a7d9ff;
+}
+.md-screen .md-course {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, #61738c16 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(#61738c16 0 1px, transparent 1px 24px);
+}
+.md-screen .md-rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(139 171 192 / var(--mist));
+}
+.md-screen [data-weather="rain"] .md-rain,
+.md-screen [data-weather="heavy"] .md-rain {
+  background:
+    repeating-linear-gradient(60deg, #abc5da33 0 1px, transparent 2px 43px)
+      var(--road) 0,
+    rgba(104, 140, 180, 0.12);
+}
+.md-screen [data-weather="heavy"] .md-rain {
+  backdrop-filter: contrast(0.8);
+}
+.md-screen [data-weather="snow"] .md-rain {
+  background:
+    radial-gradient(circle, #fafcffb0 1px, transparent 2px) var(--road) 0/29px
+      21px,
+    #ccdbe733;
+}
+.md-screen .md-progress {
+  height: 5px;
+  background: #2c3e50;
+}
+.md-screen .md-progress i {
+  display: block;
+  background: var(--glow);
+  height: 100%;
+  transform-origin: left;
+}
+.md-screen .md-info {
+  padding: 8px 11px;
+  font-size: 12px;
+  color: #d0dded;
+  background: #162332;
+  border-radius: 0 0 12px 12px;
+}
+.md-screen .md-info b {
+  color: #8bd5ff;
+}
+.md-screen .md-line {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  text-align: center;
+  margin-top: 12px;
+}
+.md-screen .md-line div + div {
+  border-left: 1px solid #2b3946;
+}
+.md-screen .md-line b {
+  display: block;
+  font-size: clamp(21px, 5.6vw, 31px);
+  font-weight: 900;
+  font-style: italic;
+}
+.md-screen .md-line div:first-child b {
+  color: var(--glow);
+}
+.md-screen .md-prompt {
+  text-align: center;
+  font-weight: 850;
+  font-style: italic;
+  font-size: 18px;
+}
+.md-screen.md-go .md-prompt {
+  color: var(--glow);
+}
+.md-screen .md-gauge {
+  position: relative;
+  background: repeating-linear-gradient(90deg, #3c5667 0 2px, #1d2933 2px 5%);
+  height: 22px;
+  margin: 11px 5px;
+  border-radius: 5px;
+}
+.md-screen .md-gauge i,
+.md-screen .md-gauge b {
+  position: absolute;
+  height: 100%;
+  background: var(--glow);
+  border-radius: 5px;
+}
+.md-screen .md-gauge.hot i {
+  background: #da4642;
+}
+.md-screen .md-gauge b {
+  width: 4px;
+  margin-left: -2px;
+  top: -3px;
+  height: calc(100% + 6px);
+  background: white;
+  box-shadow: 0 0 4px #000;
+}
+.md-screen .md-side,
+.md-screen .md-note {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.md-screen .md-note {
+  color: #9ad8ff;
+}
+.md-screen .md-controls {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: center;
+}
+.md-screen .md-controls p {
+  font-size: 14px;
+  color: #e0ecf6;
+  margin: 0;
+}
+.md-screen button.md-big {
+  width: 100%;
+  background: var(--glow);
+  color: #101b05;
+  min-height: 68px;
+  font-size: 21px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 -4px #7fad39;
+  touch-action: none;
+}
+.md-screen button[data-md="drive"]:not(.pressed) {
+  background: #27394a;
+  color: white;
+  box-shadow: inset 0 -4px #152432;
+}
+.md-screen.md-go button[data-md="drive"],
+.md-screen button.md-big.pressed {
+  background: var(--glow);
+  color: #0b1202;
+}
+.md-screen button[data-md="brake"].pressed {
+  background: #fe9c78;
+}
+.md-screen .md-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #050b14de;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+.md-screen .md-modal > div {
+  width: min(420px, 100%);
+  padding: 20px;
+  background: #152332;
+  border: 1px solid #466178;
+  border-radius: 18px;
+}
+.md-screen .md-modal :is(small, h2) {
+  display: block;
+  margin-bottom: 10px;
+}
+.md-screen .md-modal small {
+  color: var(--glow);
+}
+.md-screen .md-modal button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+@media (max-height: 720px) {
+  .md-screen {
+    gap: 6px;
+  }
+  .md-screen .md-scene {
+    height: 23dvh;
+  }
+  .md-screen .md-line,
+  .md-screen .md-controls {
+    margin-top: 6px;
+  }
+  .md-screen .md-gauge {
+    height: 16px;
+    margin-block: 8px;
+  }
+  .md-screen .md-controls p {
+    font-size: 13px;
+  }
+  .md-screen button.md-big {
+    min-height: 54px;
+  }
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  .md-screen {
+    grid-template-columns: 1.12fr 1fr;
+    align-items: center;
+    gap: 18px;
+  }
+  .md-screen .md-scene {
+    height: clamp(155px, 48dvh, 355px);
+  }
+  .md-screen .md-trio {
+    gap: 4px;
+  }
+  .md-screen .md-trio button {
+    font-size: 12px;
+  }
+}
+
+.md-screen.md-stage-wait .md-gauge i {
+  background: #ffb35f;
+}
+
+.md-screen .md-solo .md-cars > div {
+  width: 62%;
+  top: 31%;
+  height: 56%;
+}
