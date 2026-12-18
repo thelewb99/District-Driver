@@ -649,10 +649,10 @@ export function coachwork({
     }
     if (is("406", "clk", "xk8")) {
       const mid = lerp(waist, sill, 0.478);
-      surface("body", 40, 6, (u, v) =>
+      surface(id === "406" ? "rubber" : "body", 40, 6, (u, v) =>
         sideAt(
           lerp(lo, hi, u),
-          mid + v * 0.034,
+          mid + v * (id === "406" ? 0.045 : 0.034),
           s,
           0.004 + 0.013 * Math.sin(v * PI),
         ),
@@ -696,8 +696,11 @@ export function coachwork({
         );
     }
     // Glazing sits in a recessed, model-specific aperture with a rubber seal.
-    surface("body", 42, 6, (u, v) => sideCabin(lerp(foot, rearFoot, u), v, s));
-    const edgePt = (u, v, d = 0) => {
+    if (!french)
+      surface("body", 42, 6, (u, v) =>
+        sideCabin(lerp(foot, rearFoot, u), v, s),
+      );
+    const edgePt = (u, v, d = 0, panel = 0) => {
       const t = lerp(foot + 0.019, last, u);
       const h = Math.max(0.026, cabinY(t) - belt(t));
       const closeRate = mini
@@ -732,9 +735,30 @@ export function coachwork({
         bottom,
         1 - pad - (id === "mustang" ? 0.107 : 0) * u ** 6,
       );
-      return sideCabin(t, bottom + v * (top - bottom) * cap ** 0.61, s, d);
+      const upper = bottom + (top - bottom) * cap ** 0.61;
+      const y =
+        panel < 0
+          ? bottom * v
+          : panel > 0
+            ? lerp(upper, 1, v)
+            : bottom + v * (top - bottom) * cap ** 0.61;
+      return sideCabin(t, y, s, d);
     };
-    surface("black", 52, 7, (u, v) => edgePt(u, v, 0.005));
+    if (french) {
+      // Real openings for the transparent cabin glass. The body, glass and
+      // reveal all use the very same edge samples, even at the pointed tips.
+      for (const panel of [-1, 1]) {
+        surface("body", 52, 5, (u, v) => edgePt(u, v, 0, panel));
+        surface("black", 52, 1, (u, v) =>
+          edgePt(u, panel > 0 ? 1 : 0, 0.009 * v),
+        );
+      }
+      for (const [a, b] of [
+        [foot, foot + 0.019],
+        [last, rearFoot],
+      ])
+        surface("body", 14, 8, (u, v) => sideCabin(lerp(a, b, u), v, s));
+    } else surface("black", 52, 7, (u, v) => edgePt(u, v, 0.005));
     surface("glass", 52, 7, (u, v) => edgePt(u, v, 0.009));
     for (const y of [0, 0.965])
       surface(sideTrim, 52, 1, (u, v) => edgePt(u, y + 0.035 * v, 0.012));
@@ -747,7 +771,7 @@ export function coachwork({
       surface("black", 3, 12, (u, v) =>
         edgePt(
           post +
-            (id === "406" ? 0.04 : id === "laguna" ? 0.062 : 0.017) * u +
+            (id === "406" ? 0.04 : id === "laguna" ? 0.012 : 0.017) * u +
             (id === "laguna" ? 0.061 * v - 0.027 : 0) -
             (id === "alpine" ? 0.017 : 0.048) * v,
           v,
@@ -801,9 +825,13 @@ export function coachwork({
     [foot, rearFoot, "black"],
     [rearFoot, 1, "body"],
   ])
-    surface(k, k === "hood" ? 39 : 24, k === "black" ? 12 : 30, (u, v) =>
-      top(lerp(a, b, u), v * 2 - 1),
-    );
+    surface(k, k === "hood" ? 39 : 24, k === "black" ? 12 : 30, (u, v) => {
+      const p = top(lerp(a, b, u), v * 2 - 1);
+      if (french && k === "black")
+        p[1] -=
+          0.415 * unit(u * 6) * unit((1 - u) * 5) * (1 - (2 * v - 1) ** 8);
+      return p;
+    });
   for (const [a, b, k] of [
     [foot, header, "glass"],
     [header, roofEnd, roofMat],
@@ -962,18 +990,19 @@ export function coachwork({
     ],
     rcz: [
       [
-        [0.232, 0.783, 0.789],
+        [0.302, 0.763, 0.771],
         [0.439, 0.729, 0.901],
-        [0.608, 0.722, 1.014],
-        [0.759, 0.816, 1.198],
+        [0.608, 0.752, 1.008],
+        [0.759, 0.827, 1.219],
         [0.886, 1.11, 1.444],
-        [0.963, 1.496, 1.508],
+        [0.941, 1.549, 1.562],
       ],
       [
-        [0.458, 0.612, 0.629],
-        [0.597, 0.597, 0.775],
-        [0.812, 0.633, 0.846],
-        [1, 0.719, 0.883],
+        [0.487, 0.618, 0.629],
+        [0.551, 0.611, 0.712],
+        [0.696, 0.61, 0.846],
+        [0.84, 0.612, 0.894],
+        [1, 0.648, 0.909],
       ],
       [0.538, 0.783, 0.109, 0.684],
     ],
@@ -986,24 +1015,31 @@ export function coachwork({
         [0.997, 0.836, 0.855],
       ],
       [
-        [0.443, 0.59, 0.799],
-        [0.87, 0.55, 0.82],
-        [0.98, 0.57, 0.78],
+        [0.425, 0.599, 0.61],
+        [0.466, 0.591, 0.67],
+        [0.621, 0.586, 0.808],
+        [0.744, 0.584, 0.849],
+        [0.89, 0.587, 0.853],
+        [1, 0.64, 0.824],
       ],
       [0.573, 0.467, 0.136, 0.398],
     ],
     laguna: [
       [
-        [0.391, 0.795, 0.797],
-        [0.539, 0.775, 0.931],
+        [0.356, 0.735, 0.747],
+        [0.517, 0.739, 0.954],
         [0.766, 0.857, 1.134],
         [0.934, 1.079, 1.354],
-        [0.992, 1.358, 1.368],
+        [0.97, 1.363, 1.379],
       ],
       [
-        [0.111, 0.72, 0.75],
-        [0.72, 0.69, 0.81],
-        [0.97, 0.76, 0.89],
+        [0.322, 0.675, 0.683],
+        [0.341, 0.668, 0.729],
+        [0.383, 0.665, 0.797],
+        [0.425, 0.664, 0.804],
+        [0.627, 0.668, 0.815],
+        [0.779, 0.675, 0.827],
+        [1, 0.688, 0.828],
       ],
       [0.664, 0.851, 0.167, 0.582],
     ],
@@ -1063,6 +1099,7 @@ export function coachwork({
     const yScale = h / (W * 0.83);
     // Continuous surface coordinates keep every aperture attached as the kit
     // changes and let the lenses wrap over a rounded bonnet.
+    const plateCentre = id === "406" ? 0.354 : id === "laguna" ? 0.362 : 0.421;
     function point(x, v, d = 0) {
       if (v > 1) {
         const t = end + dir * (v - 1) * 0.176;
@@ -1092,6 +1129,16 @@ export function coachwork({
         (bow + n * 0.035) * (1 - v ** 4) +
         (french ? -0.67 : 0.38) * recess +
         chin * Math.sin(v * PI);
+      // Form a recessed backplate pocket in the actual bumper surface.
+      if (french && end) {
+        const r = v - plateCentre;
+        const corner = Math.max(0, Math.abs(r) - 0.073);
+        const side = 0.44 + 0.24 * r - 10 * corner * corner;
+        d -=
+          0.035 *
+          unit((side - Math.abs(x)) / 0.055) *
+          unit((0.123 - Math.abs(r)) / 0.035);
+      }
       return [
         x * sideX(end, y),
         y + f * 0.037 * v + d * 0.453 * v ** 7,
@@ -1110,7 +1157,7 @@ export function coachwork({
                 : 0)),
       ];
     }
-    surface(bodyKey, french ? 66 : 44, french ? 34 : 24, (u, v) =>
+    surface(bodyKey, french ? 72 : 44, french ? (end ? 56 : 36) : 24, (u, v) =>
       point(2 * u - 1, v),
     );
     // The pressed bumper channel and moulded valance turn into the sill.
@@ -1180,6 +1227,53 @@ export function coachwork({
           );
         });
       }
+    }
+    // Cut metal letters, laid out in bumper coordinates. Reverse the
+    // horizontal axis at the back so both plates read the same way.
+    function lettering(word, x, y, pitch, height, weight, k, d) {
+      const paths = {
+        0: "10 30 41 45 36 16 05 01 10",
+        4: "30 36 02 42",
+        6: "45 36 16 05 01 10 30 41 42 33 03",
+        A: "00 16 36 40/03 43",
+        C: "45 36 16 05 01 10 30 41",
+        D: "00 06 26 44 42 20 00",
+        E: "46 06 00 40/03 33",
+        G: "45 36 16 05 01 10 40 43 23",
+        L: "06 00 40",
+        N: "00 06 40 46",
+        O: "10 30 41 45 36 16 05 01 10",
+        P: "00 06 36 45 44 33 03",
+        R: "00 06 36 45 44 33 03/23 40",
+        T: "06 46/26 20",
+        U: "06 01 10 30 41 46",
+        Z: "06 46 00 40",
+      };
+      [...word].forEach((letter, i) => {
+        if (letter === " ") return;
+        const cx = x + (i - (word.length - 1) / 2) * pitch;
+        for (const path of paths[letter].split("/")) {
+          const xy = path
+            .split(" ")
+            .map(([a, b]) => [
+              dir * (cx + (Number(a) - 2) * pitch * 0.169),
+              y + (Number(b) / 6 - 0.5) * height,
+            ]);
+          stroke(k, xy, weight, d);
+        }
+      });
+    }
+    function registration(y, dy, d) {
+      lettering(
+        id === "406" ? "DD 406" : id === "rcz" ? "DD RCZ" : "DD LAG",
+        0,
+        y,
+        0.093,
+        dy * 1.28,
+        0.014,
+        "black",
+        d,
+      );
     }
     function roundLamp(x, y, w, r, tilt = 0, depth = 0.012) {
       for (const [k, mul, d, inner, crown] of [
@@ -1344,47 +1438,7 @@ export function coachwork({
           0.022,
         );
         insert("lamp", 0, w, w, cy - h, cy + h, 0.054, 0.022);
-        const chars = [
-          [1, 1, 1, 1, 1, 1, 0],
-          [1, 1, 0, 0, 1, 1, 1],
-          [1, 1, 0, 0, 1, 1, 1],
-          [0, 1, 1, 0, 0, 0, 0],
-          [1, 1, 0, 1, 1, 0, 1],
-          [1, 0, 0, 1, 1, 1, 0],
-          [1, 1, 1, 1, 1, 1, 0],
-        ];
-        chars.forEach((segments, j) => {
-          const cx = (j - 3) * 0.078 + (j < 4 ? -0.014 : 0.014);
-          const y = h * 0.623;
-          for (const i of [0, 3, 6])
-            if (segments[i]) {
-              const k = cy + (i === 0 ? y : i === 3 ? -y : 0);
-              insert(
-                "black",
-                cx,
-                0.023,
-                0.023,
-                k - 0.009,
-                k + 0.009,
-                0.061,
-                0.025,
-              );
-            }
-          for (const i of [1, 2, 4, 5])
-            if (segments[i]) {
-              const a = cy + (i === 1 || i === 5 ? 0 : -y);
-              insert(
-                "black",
-                cx + (i < 3 ? 0.021 : -0.021),
-                0.007,
-                0.007,
-                a - 0.007,
-                a + y + 0.007,
-                0.061,
-                0.025,
-              );
-            }
-        });
+        registration(cy, h, 0.061);
       }
       if (mini && !m.hood) {
         insert("body", 0, 0.238, 0.202, 1.123, 1.332, 0.01);
@@ -1450,17 +1504,54 @@ export function coachwork({
       );
     } else {
       if (id === "406") {
-        const mark = (grooveY - sill) / h;
-        insert("body", 0, 0.998, 0.998, mark, mark + 0.044, 0.014, 0.039);
+        for (const sign of sides) {
+          stroke(
+            "black",
+            [
+              [0, 0.595],
+              [sign * 0.435, 0.596],
+            ],
+            0.007,
+            0.008,
+          );
+          stroke(
+            "black",
+            [
+              [sign * 0.662, 0.828],
+              [sign * 0.725, 1.022],
+            ],
+            0.006,
+            0.007,
+          );
+        }
       }
       const ridge =
-        id === "crz" ? 0.327 : is("laguna", "rcz", "mini") ? 0.521 : 0.407;
-      surface("rear", 36, 5, (u, v) => {
+        id === "406"
+          ? 0.505
+          : id === "laguna"
+            ? 0.163
+            : id === "crz"
+              ? 0.327
+              : is("rcz", "mini")
+                ? 0.521
+                : 0.407;
+      surface("rear", french ? 72 : 36, 5, (u, v) => {
         const x = 0.979 * (2 * u - 1);
+        const cut =
+          id === "laguna"
+            ? 1 - x * x
+            : french
+              ? unit((Math.abs(x) - 0.43) / 0.16) *
+                unit((0.979 - Math.abs(x)) / 0.08)
+              : Math.min(1, Math.abs(3 * x));
+        const dip =
+          id === "rcz" ? 0.085 * bell((Math.abs(x) - 0.44) / 0.14) : 0;
         return point(
           x,
-          ridge + 0.057 * v + 0.031 * x * x,
-          0.003 + 0.012 * Math.sin(PI * v) * Math.min(1, Math.abs(3 * x)),
+          ridge + 0.057 * v + 0.031 * x * x - dip,
+          french
+            ? (0.001 + 0.011 * Math.sin(PI * v)) * cut - 0.003
+            : 0.003 + 0.012 * Math.sin(PI * v) * cut,
         );
       });
       if (id === "crz") {
@@ -1474,10 +1565,10 @@ export function coachwork({
         {
           clk: 0.598,
           laguna: 0.362,
-          rcz: 0.423,
+          rcz: 0.421,
           mini: 0.426,
           crz: 0.44,
-          406: 0.568,
+          406: 0.354,
           alpine: 0.414,
           xk8: 0.507,
           vantage: 0.531,
@@ -1495,33 +1586,72 @@ export function coachwork({
         0.042,
       );
       insert("bronze", 0, dx, dx, plateY - dy, plateY + dy, 0.015, 0.041);
-      for (const x of [-0.132, -0.054, 0.054, 0.132]) {
-        const q = dy * 0.641;
-        const l = x + 0.024,
-          r = x - 0.024;
-        const y = plateY;
-        stroke(
-          "black",
-          [
-            [l, y - q],
-            [l, y + q],
-            [x - 0.009, y + q],
-            [r, y + q * 0.6],
-            [r, y - q * 0.6],
-            [x - 0.009, y - q],
-            [l, y - q],
-          ],
-          0.017,
-          0.021,
-        );
-      }
+      if (french) registration(plateY, dy, 0.022);
+      else
+        for (const x of [-0.132, -0.054, 0.054, 0.132]) {
+          const q = dy * 0.641;
+          const l = x + 0.024,
+            r = x - 0.024;
+          const y = plateY;
+          stroke(
+            "black",
+            [
+              [l, y - q],
+              [l, y + q],
+              [x - 0.009, y + q],
+              [r, y + q * 0.6],
+              [r, y - q * 0.6],
+              [x - 0.009, y - q],
+              [l, y - q],
+            ],
+            0.017,
+            0.021,
+          );
+        }
       if (id === "alpine") {
         for (const s of sides)
           insert("black", s * 0.704, 0.16, 0.146, 0.194, 0.289, 0.018);
       }
+      if (is("406", "rcz")) {
+        const y = id === "406" ? 0.865 : 0.81;
+        lettering(
+          "PEUGEOT",
+          id === "406" ? -0.504 : -0.39,
+          y,
+          0.034,
+          0.029,
+          0.0064,
+          "chrome",
+          0.012,
+        );
+        lettering(
+          id === "406" ? "406" : "RCZ",
+          id === "406" ? 0.499 : 0.411,
+          y,
+          0.036,
+          0.036,
+          0.008,
+          "chrome",
+          0.012,
+        );
+      }
       if (id === "laguna") {
-        insert("chrome", 0, 0.563, 0.557, 0.621, 0.643, 0.025);
-        insert("red", 0, 0.296, 0.293, 0.94, 0.959, 0.02);
+        lettering("LAGUNA", 0, 0.595, 0.082, 0.037, 0.007, "chrome", 0.016);
+        for (const s of sides)
+          stroke(
+            "black",
+            [
+              [0, 0.524],
+              [s * 0.449, 0.524],
+              [s * 0.519, 0.541],
+              [s * 0.563, 0.585],
+              [s * 0.605, 0.674],
+              [s * 0.663, 0.817],
+              [s * 0.724, 1.011],
+            ],
+            0.0065,
+            0.012,
+          );
       }
       const diff =
         id === "alpine"
@@ -1532,9 +1662,15 @@ export function coachwork({
               ? 0.185
               : 0.103;
       if (id === "rcz") {
-        insert("black", 0, 0.706, 0.633, 0, 0.219, 0.015);
+        insert("black", 0, 0.832, 0.724, 0, 0.219, 0.015, 0.055);
         insert("red", 0, 0.267, 0.26, 0.903, 0.928, 0.015);
-        insert("rubber", 0, 0.145, 0.147, 0.089, 0.144, 0.019);
+        insert("rubber", 0, 0.207, 0.238, 0.107, 0.189, 0.025);
+        insert("red", 0, 0.076, 0.081, 0.123, 0.172, 0.033);
+        for (const s of sides) {
+          insert("disc", s * 0.13, 0.043, 0.058, 0.123, 0.17, 0.031);
+          for (const x of [0.477, 0.886])
+            ring("rubber", x * s, 0.282, 0.012, 0.011, 0.01, 0.67);
+        }
         for (const s of sides)
           stroke(
             "rubber",
@@ -1547,17 +1683,28 @@ export function coachwork({
             0.004,
             0.014,
           );
-      } else insert("rubber", 0, 0.912, 0.79, 0, diff, 0.012);
+      } else if (id === "laguna") {
+        insert("rubber", 0, 0.982, 0.882, 0, 0.169, 0.012, 0.081);
+        insert("black", 0, 0.541, 0.55, 0.005, 0.096, 0.023);
+        insert("disc", 0, 0.645, 0.661, 0.091, 0.099, 0.025);
+        for (const s of sides) {
+          insert("red", s * 0.764, 0.088, 0.086, 0.116, 0.143, 0.023);
+          insert("rubber", s * 0.333, 0.025, 0.011, 0.001, 0.089, 0.027);
+          ring("black", s * 0.721, 0.061, 0.098, 0.051, 0.023);
+        }
+      } else if (id !== "406") insert("rubber", 0, 0.912, 0.79, 0, diff, 0.012);
+      else insert("rear", 0, 0.994, 0.992, 0.008, 0.077, 0.013);
       for (const s of sides) {
-        insert(
-          "red",
-          s * 0.785,
-          0.086,
-          0.079,
-          diff + 0.091,
-          diff + 0.122,
-          0.015,
-        );
+        if (!french)
+          insert(
+            "red",
+            s * 0.785,
+            0.086,
+            0.079,
+            diff + 0.091,
+            diff + 0.122,
+            0.015,
+          );
         if (id === "xk8" || mini)
           insert("chrome", s * 0.606, 0.362, 0.362, 0.393, 0.424, 0.014);
       }
@@ -1570,9 +1717,9 @@ export function coachwork({
         camaro: 0.068,
         crz: 0.079,
         clk: 0.086,
-        rcz: 0.086,
-        406: 0.068,
-        laguna: 0.062,
+        rcz: 0.098,
+        406: 0.037,
+        laguna: 0.091,
         mini: 0.039,
         xk8: 0.068,
         alpine: 0.081,
@@ -1582,6 +1729,47 @@ export function coachwork({
       const v0 = lerp(low, high, 0.154),
         v1 = lerp(low, high, 0.846);
       for (const s of sides) {
+        if (french) {
+          // Carry the lens profile and depth around the corner without
+          // a second black frame or an artificial cut at the join.
+          const layers = [
+            ["black", 0, 1, 0.012],
+            ["red", 0.048, 0.949, 0.018],
+          ];
+          if (id === "laguna")
+            layers.push(
+              ["rubber", 0.167, 0.463, 0.024, 0.891],
+              ["disc", 0.195, 0.382, 0.027, 0.804],
+              ["lamp", 0.656, 0.863, 0.025, 0.835],
+            );
+          for (const [key, a, b, depth, length = 1] of layers) {
+            surface(key, 21, length === 1 ? 7 : 2, (f, v) => {
+              const u = f * length;
+              const t = 1 - len * u;
+              const loft =
+                id === "406"
+                  ? Math.sqrt(1 - u * u)
+                  : id === "laguna"
+                    ? Math.sqrt(1 - u ** 10)
+                    : unit(1 - u ** 1.43);
+              const frac = length === 1 ? v : 0.5 + (v - 0.5) * (1 - f ** 8);
+              const y = lerp(sill, deck, lerp(low, high, lerp(a, b, frac)));
+              const centre = lerp(sill, deck, (low + high) * 0.5);
+              const rise = id === "406" ? 0.045 : id === "rcz" ? 0.498 : -0.094;
+              const mid = belt(t) - (deck - centre) * (1 - rise * u);
+              const angle = unit(4 * u) * PI * 0.5;
+              const p = sideAt(
+                t,
+                mid + (y - centre) * loft,
+                s,
+                depth * Math.sin(angle),
+              );
+              p[2] -= depth * Math.cos(angle);
+              return p;
+            });
+          }
+          continue;
+        }
         for (const [key, extra, d] of [
           ["rubber", 0.014, 0.004],
           ["red", 0, 0.009],
@@ -1662,7 +1850,16 @@ export function coachwork({
           },
         );
       }
-      lens("black", 0, 1, 0, 1, 0.012);
+      if (end && french) {
+        surface("black", 32, 6, (u, v) => map(u, v, 0.012));
+        surface("red", 32, 6, (u, v) =>
+          map(
+            u,
+            lerp(0.048, 0.949, v),
+            0.018 + 0.004 * Math.sin(PI * u) * Math.sin(PI * v),
+          ),
+        );
+      } else lens("black", 0, 1, 0, 1, 0.012);
       if (end) {
         const tri = id === "mustang",
           split = id === "camaro";
@@ -1684,9 +1881,58 @@ export function coachwork({
             if ((tri && i === 0) || (split && i === 1))
               lens("lamp", a + 0.02, b - 0.02, 0.13, 0.342, 0.037);
           }
+        } else if (id === "406") {
+          lens("rubber", 0.291, 0.971, 0.175, 0.591, 0.024);
+          lens("disc", 0.322, 0.962, 0.205, 0.565, 0.026);
+          lens("lamp", 0.59, 0.827, 0.218, 0.548, 0.029);
+          for (let i = 0; i < 16; i++)
+            lens(
+              "chrome",
+              0.333 + i * 0.04,
+              0.343 + i * 0.04,
+              0.236,
+              0.545,
+              0.031,
+            );
+        } else if (id === "rcz") {
+          lens("lamp", 0.236, 0.985, 0.388, 0.524, 0.026);
+          for (let j = 1; j < 14; j++)
+            lens(
+              "disc",
+              0.193 + j * 0.057,
+              0.2 + j * 0.057,
+              0.399,
+              0.517,
+              0.03,
+            );
+        } else if (id === "laguna") {
+          lens("rubber", 0.115, 0.995, 0.167, 0.463, 0.024);
+          lens("disc", 0.234, 0.987, 0.195, 0.382, 0.027);
+          lens("lamp", 0.168, 0.477, 0.633, 0.856, 0.028);
+          stroke(
+            "black",
+            [
+              [sign * 0.603, 0.657],
+              [sign * 0.667, 0.822],
+            ],
+            0.012,
+            0.033,
+          );
+          for (let i = 0; i < 14; i++) {
+            const x = 0.501 + i * 0.036;
+            ring(
+              "rubber",
+              sign * x,
+              0.731 + 0.055 * (x - 0.501),
+              0.012,
+              0.014,
+              0.029,
+              0.74,
+            );
+          }
         } else {
           lens("red", 0.025, 0.978, 0.061, 0.946, 0.019, 0.004);
-          const strip = id === "laguna" ? 0.72 : 0.453;
+          const strip = 0.453;
           lens("rubber", 0.079, 0.914, strip - 0.16, strip + 0.11, 0.024);
           lens(
             is("alpine", "laguna", "vantage") ? "red" : "lamp",
@@ -1699,27 +1945,6 @@ export function coachwork({
           if (id === "alpine") {
             lens("black", 0.077, 0.939, 0.205, 0.785, 0.031);
             lens("red", 0.144, 0.885, 0.346, 0.614, 0.038);
-          }
-          if (id === "rcz") {
-            lens("red", 0.021, 0.983, 0.037, 0.964, 0.034, 0.008);
-            lens("lamp", 0.147, 0.976, 0.419, 0.548, 0.047);
-            for (let j = 1; j < 15; j++)
-              lens(
-                "disc",
-                0.099 + j * 0.057,
-                0.105 + j * 0.057,
-                0.396,
-                0.551,
-                0.051,
-              );
-          }
-          if (id === "laguna") {
-            lens("rubber", 0.076, 0.95, 0.173, 0.607, 0.035);
-            lens("red", 0.093, 0.942, 0.264, 0.458, 0.041);
-          }
-          if (id === "406") {
-            lens("amber", 0.621, 0.934, 0.47, 0.812, 0.034);
-            lens("lamp", 0.131, 0.569, 0.466, 0.729, 0.035);
           }
           if (id === "clk") lens("lamp", 0.075, 0.911, 0.623, 0.739, 0.03);
           if (id === "xk8") lens("amber", 0.72, 0.937, 0.41, 0.753, 0.027);
@@ -1743,7 +1968,7 @@ export function coachwork({
         const size = is("406", "mustang") ? 0.054 : 0.067;
         if (french) {
           lens(
-            id === "rcz" ? "rubber" : "disc",
+            id === "rcz" ? "ceramic" : "disc",
             0.036,
             0.94,
             0.102,
@@ -1757,7 +1982,16 @@ export function coachwork({
             lens("lamp", 0.711, 0.907, 0.229, 0.823, 0.029, 0.005);
           }
           if (id === "laguna")
-            lens("lamp", 0.238, 0.924, 0.128, 0.734, 0.024, 0.006);
+            lens("ceramic", 0.238, 0.924, 0.128, 0.734, 0.024, 0.006);
+          if (id === "rcz" || id === "laguna") {
+            lens("chrome", 0.084, 0.324, 0.183, 0.749, 0.026, 0.006);
+            lens("lamp", 0.655, 0.935, 0.162, 0.765, 0.028, 0.008);
+            for (let i = 0; i < 9; i++) {
+              const x = 0.661 + i * 0.028;
+              lens("disc", x, x + 0.009, 0.217, 0.732, 0.039);
+            }
+          }
+          lens("lens", 0.017, 0.98, 0.04, 0.966, 0.049, 0.013);
           if (id === "406")
             for (let j = 0; j < 13; j++)
               lens(
@@ -1802,7 +2036,7 @@ export function coachwork({
             tilt,
           );
           ring(
-            "lamp",
+            french ? "reflector" : "lamp",
             sign * x,
             y,
             w * 0.633,
@@ -1825,11 +2059,11 @@ export function coachwork({
               tilt,
             );
             ring(
-              "lamp",
-              sign * x - 0.009,
+              "projector",
+              sign * x - 0.004,
               y + 0.014,
-              w * 0.173,
-              r * 0.162,
+              w * 0.364,
+              r * 0.367,
               0.056,
               0,
               0.002,
@@ -1868,7 +2102,7 @@ export function coachwork({
           alpine: 0.894,
           vantage: 0.959,
         }[id];
-    const em = end ? 0.65 : 1;
+    const em = end ? (id === "laguna" ? 0.836 : 0.65) : 1;
     const badge = (k, points, r = 0.012, d = 0.047) =>
       stroke(
         k,
@@ -2029,16 +2263,17 @@ export function coachwork({
         0.017,
       );
     } else if (is("406", "rcz")) {
-      insert(
-        "black",
-        0,
-        0.045 * em,
-        0.068 * em,
-        badgeY - 0.074 * em,
-        badgeY + 0.068 * em,
-        0.031,
-        0.286,
-      );
+      if (id !== "rcz" || !end)
+        insert(
+          "black",
+          0,
+          0.045 * em,
+          0.068 * em,
+          badgeY - 0.074 * em,
+          badgeY + 0.068 * em,
+          0.031,
+          0.286,
+        );
       badge(
         "chrome",
         [

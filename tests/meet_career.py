@@ -1,0 +1,61 @@
+"""Exercise the C2 crowd, throttle, tips and one-race boost on a saved career."""
+import os
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+from playwright.sync_api import sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as pw:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),
+                                 args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
+    page = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
+    page.set_default_timeout(45000)
+    page.goto(f"http://127.0.0.1:{server.server_port}/")
+    page.locator('[data-country="Japan"]').click()
+    page.locator('[data-starter="crz"]').click()
+    page.wait_for_selector("#carview canvas")
+
+    def state():
+        return page.evaluate("JSON.parse(localStorage.getItem('dragDistrictV2'))")
+
+    opening_cash = state()["cash"]
+    page.evaluate("""()=>{
+        const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
+        s.invite=0;
+        s.wins=1;
+        Object.assign(s.builds.crz.parts,{engine:5,exhaust:3,intake:2});
+        localStorage.setItem('dragDistrictV2',JSON.stringify(s));
+    }""")
+    page.reload()
+    page.locator('[data-meet=join]').first.click()
+    page.wait_for_selector('#rev:enabled')
+    assert int(page.locator('#points').inner_text().split()[0]) > 10
+    assert int(page.locator('#fans').inner_text().split()[0]) > 1
+    page.keyboard.down('Space')
+    page.wait_for_function("document.querySelector('#tips').textContent==='+£30'")
+    page.keyboard.up('Space')
+    assert state()['meetWins']==1 and state()['meetBoost']
+    page.locator('#leave').click()
+    page.wait_for_selector('#carview canvas')
+    page.reload()
+    s = state()
+    assert s['meets']==s['meetWins']==1 and s['invite'] is None
+    assert s['meetBest']>141 and s['cash']==opening_cash+30 and s['meetBoost']
+    page.locator('[data-action=race]').first.click()
+    page.wait_for_selector('#tap:enabled')
+    assert state()['meetBoost']
+    page.wait_for_function("!JSON.parse(localStorage.getItem('dragDistrictV2')).meetBoost")
+    assert state()['meetWins']==1 and not errors,errors
+    print('Passed custom build, attendance, once-only win, banked tips and boost consumption on launch')
+    browser.close()
+    server.shutdown()

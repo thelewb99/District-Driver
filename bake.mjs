@@ -1,5 +1,6 @@
 // Rebuild the nine original vehicle shells with Node. Only meshes and materials ship to the loader.
 import fs from "node:fs";
+import { shapeShell } from "./models.js";
 import * as T from "./three.js";
 import { sculpt } from "./sculpt.js";
 import { coachwork as sports } from "./sport.js";
@@ -34,6 +35,7 @@ for (const id of ids) {
         : ids.indexOf(id) < 5
           ? sports
           : coachwork;
+  const shape = shapeShell(id, L, W, height, axles, R);
   function collect(m) {
     const parts = [];
     function add(g, k) {
@@ -73,7 +75,8 @@ for (const id of ids) {
           z = p.getZ(i),
           edge = Math.min(1, Math.max(0, (Math.abs(z) - L + 0.61) / 0.61)),
           round = build !== coachwork;
-        p.setXYZ(
+        shape(
+          p,
           i,
           x * (1 - (round ? 0.019 : 0.065) * edge ** 2),
           y + 0.05 * edge ** 2 * Math.max(0, 1 - y / 0.43),

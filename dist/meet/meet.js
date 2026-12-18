@@ -1,3 +1,5 @@
+import { settings } from "./settings.js";
+import { engineSpec, motor, meetAudio } from "./engine.js";
 import { meetStage } from "./studio.js";
 import { carpark } from "./carpark.js";
 import { addCrowd } from "./crowd.js";
@@ -13,43 +15,6 @@ export function styleScore(car, stock) {
   ).length;
   return Math.round(125 * (1 - Math.exp(-(parts + paint * 0.65) / 10)));
 }
-function engine() {
-  let audio,
-    gain,
-    filter,
-    notes = [];
-  try {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume().catch(() => {});
-    filter = audio.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.Q.value = 2;
-    gain = audio.createGain();
-    gain.gain.value = 0;
-    filter.connect(gain);
-    gain.connect(audio.destination);
-    for (const ratio of [1, 1.013, 2.01, 3.002]) {
-      const o = audio.createOscillator();
-      o.type = ratio < 2 ? "sawtooth" : "triangle";
-      o.connect(filter);
-      o.start();
-      notes.push([o, ratio]);
-    }
-  } catch {}
-  return {
-    run(r, muted) {
-      if (!audio || !gain) return;
-      const t = audio.currentTime;
-      for (const [o, k] of notes)
-        o.frequency.setTargetAtTime((34 + 136 * r) * k, t, 0.038);
-      gain.gain.setTargetAtTime(muted ? 0 : 0.009 + r * 0.033, t, 0.035);
-      filter.frequency.setTargetAtTime(156 + r * 970, t, 0.044);
-    },
-    close() {
-      audio?.close().catch(() => {});
-    },
-  };
-}
 export function startMeet({
   host,
   builds,
@@ -61,154 +26,282 @@ export function startMeet({
   finish,
   leave,
 }) {
-  const sound = engine();
+  const spec = engineSpec(builds[0]),
+    drive = motor(spec),
+    options = settings(),
+    flashes = [],
+    sound = meetAudio(spec, {
+      flash: (delay, size) => {
+        if (options.particles)
+          flashes.push({ at: performance.now() + delay * 1000, size });
+      },
+    });
+  if (options.sound) sound.resume();
   const rival = 125 + tier * 4 + Math.floor(Math.random() * 17),
     other = rival - 20 - Math.floor(Math.random() * 24);
   let pts = style,
     cash = 0,
-    fans = Math.min(10, 1 + Math.floor(style / 11)),
-    turn = 0,
-    rpm = 0,
-    held = false,
+    fans = 0,
+    attention = 0,
+    input = null,
     ready = false,
     closed = false,
     started = false,
-    muted = false,
+    muted = !options.sound,
+    paused = document.hidden,
+    blipTimer,
+    rear = false,
+    lastRPM,
     elapsed = 0,
     stage,
     raf,
     last,
-    target = 0.66,
-    lock = 0;
+    lastDrive,
+    settled = false;
+  const rpmFormat = new Intl.NumberFormat("en-GB");
+  const ceiling = 135 + Math.min(15, Math.floor(style / 4));
+  const openingFans = Math.min(10, 1 + Math.floor(style / 11));
+  const settle = () => {
+    if (settled || !ready) return;
+    settled = true;
+    finish(pts > rival, pts);
+  };
   host.innerHTML = `<section class="panel basement">
- <div class="meetHead"><div><div class="kicker">DRAG DISTRICT &nbsp; / &nbsp; C2</div><h2>Underground meet</h2></div><button class="secondary" id="mute">Sound on</button></div>
+ <div class="meetHead"><div><div class="kicker">DRAG DISTRICT &nbsp; / &nbsp; C2</div><h2>Underground meet</h2></div><button id="tailcam" type="button" class="secondary" aria-label="Rear camera" aria-pressed="false" style="width:44px;height:44px;padding:8px;flex:none;margin-left:auto" disabled><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="secondary" id="mute" aria-label="Mute engine" aria-pressed="${muted}">${muted ? "Sound off" : "Sound on"}</button></div>
  <div class="meetView"><canvas aria-label="Three cars in the underground car park"></canvas><div id="arrival">Opening the shutters…</div></div>
  <div class="meetBody"><div class="board"><div>${name}<strong>${rival} pts</strong></div><div class="mine">You<strong id="points"></strong></div><div>Local crew<strong>${other} pts</strong></div></div>
  <div class="meetLine"><span>Build <b>+${style}</b></span><span id="fans"></span><span id="tips"></span></div>
- <div id="play"><div class="meetLine"><b id="round"></b><b id="rpm"></b></div>
- <div id="tach"><div id="zone"></div><i></i></div>
- <p id="call" role="status">Hold to rev. Release in the green to pull a crowd.</p>
- <button disabled class="primary" id="rev">HOLD TO REV</button></div>
+ <div id="play">
+ <div class="meetLine revReadout"><span><b>${spec.label}</b><small>Redline ${spec.limit.toLocaleString("en-GB")} rpm</small></span><strong id="rpm">${rpmFormat.format(spec.idle)} RPM</strong></div>
+ <p id="call" role="status">Hold to rev. Lift off or blip the throttle.</p>
+ <button disabled class="primary" id="rev" aria-describedby="call" aria-label="Rev engine" aria-pressed="false">HOLD TO REV</button></div>
  <button class="secondary" id="leave">Leave meet</button></div></section>`;
   const $ = (s) => host.querySelector(s),
     btn = $("#rev"),
+    rpm = $("#rpm"),
     call = $("#call");
-  const score = () => {
+  const cam = $("#tailcam");
+  cam.onclick = () => {
+    rear = !rear;
+    cam.setAttribute("aria-pressed", String(rear));
+    cam.style.color = rear ? "var(--lime)" : "";
+    $("canvas").setAttribute(
+      "aria-label",
+      rear
+        ? "Rear view of the exhaust"
+        : "Three cars in the underground car park",
+    );
+    cam.blur();
+  };
+  function announce(message) {
+    if (call.textContent !== message) call.textContent = message;
+  }
+  function score() {
+    pts = style + Math.floor(attention);
+    fans = Math.min(16, openingFans + Math.floor(attention / 10));
+    const tips = Math.floor((30 * attention) / ceiling);
+    if (tips > cash) pay(tips - cash);
+    cash = tips;
     $("#points").textContent = pts + " pts";
     $("#fans").textContent = fans + (fans === 1 ? " fan" : " fans");
     $("#tips").textContent = "+£" + cash;
-    $("#round").textContent = "REV " + Math.min(5, turn + 1) + " / 5";
-    $("#zone").style.left = (target - 0.092) * 100 + "%";
-  };
-  score();
-  function release() {
-    if (!held) return;
-    held = false;
-    const diff = Math.abs(rpm - target),
-      grade = diff <= 0.092 ? 2 : diff <= 0.21 ? 1 : 0;
-    const gained = [4, 17, 32][grade],
-      tip = [1, 5, 10][grade];
-    pts += gained;
-    cash += tip;
-    fans = Math.min(16, fans + [1, 2, 3][grade]);
-    turn++;
-    lock = 0.46;
-    btn.disabled = true;
-    pay(tip);
-    call.textContent =
-      ["Off target", "Good rev", "Perfect rev"][grade] +
-      " · +" +
-      gained +
-      " pts · +£" +
-      tip;
-    target = 0.49 + Math.random() * 0.376;
-    score();
-    if (turn === 5) {
-      const won = pts > rival;
-      finish(won, pts);
-      $("#play").innerHTML =
-        `<div class="meetEnd"><b>${won ? "Meet winner" : pts === rival ? "Joint first" : pts > other ? "Second place" : "Third place"}</b><p>${won ? "Crowd boost · +5% speed next race" : "Beat " + rival + " points for the next-race boost"} · £${cash} banked</p></div>`;
-      $("#leave").textContent = "Back to garage";
-      $("#leave").className = "primary";
+    if (attention >= ceiling) {
+      settle();
+      announce(
+        pts > rival
+          ? "Meet won · +5% next race · Keep revving"
+          : pts === rival
+            ? "Tied for first · Keep revving"
+            : "Tips banked · Keep revving as long as you like",
+      );
+    } else if (pts > rival) {
+      announce("First place · +5% drive force next race");
+    } else if (attention > 4) {
+      announce("The crowd is coming over · Beat " + rival + " pts");
     }
   }
-  function hold() {
-    if (!ready || closed || held || btn.disabled || turn === 5) return;
-    held = true;
-    rpm = 0;
-    btn.textContent = "RELEASE IN GREEN";
+  score();
+  function showRPM() {
+    if (lastRPM === drive.rpm) return;
+    lastRPM = drive.rpm;
+    rpm.textContent = rpmFormat.format(lastRPM) + " RPM";
+    rpm.classList.toggle("redline", drive.rev >= 0.94);
+  }
+  function tick(now) {
+    if (!ready || closed || paused || document.hidden) return;
+    const dt = Math.min(0.25, Math.max(0, (now - lastDrive) / 1000));
+    lastDrive = Math.max(now, lastDrive);
+    const pressed = input !== null;
+    const motion = drive.advance(dt, pressed);
+    if (pressed && attention < ceiling) {
+      // The crowd reacts to throttle and load. No timing window or rev count.
+      const interest = 3 * dt + 9 * motion.load + 16 * motion.rise;
+      attention = Math.min(ceiling, attention + interest * (1 + style / 235));
+      if (Math.floor(attention) + style !== pts) score();
+    }
+    showRPM();
+    sound.update(drive.rpm, drive.rev, pressed, drive.cut, muted);
+  }
+  function hold(key) {
+    if (!ready || closed || input !== null || document.hidden) return;
+    if (paused) resume();
+    tick(performance.now());
+    if (!muted) sound.resume();
+    input = key;
+    sound.update(drive.rpm, drive.rev, true, drive.cut, muted);
+    btn.setAttribute("aria-pressed", "true");
+    btn.textContent = "REVVING";
+  }
+  function release(key, interrupted = false) {
+    if (input === null || key !== input) return;
+    tick(performance.now());
+    clearTimeout(blipTimer);
+    input = null;
+    btn.setAttribute("aria-pressed", "false");
+    btn.textContent = "HOLD TO REV";
+    if (!interrupted && !paused && !document.hidden) {
+      if (!muted) sound.lift(drive.rev);
+      else if (options.particles && spec.overrun > 0.54 && drive.rev > 0.8)
+        flashes.push({ at: performance.now() + 45, size: spec.overrun * 0.84 });
+    }
+    sound.update(
+      drive.rpm,
+      drive.rev,
+      false,
+      false,
+      paused || muted || document.hidden,
+    );
   }
   function down(e) {
-    if (e.code === "Space") {
-      e.preventDefault();
-      if (!e.repeat) hold();
-    }
+    if (
+      (e.code !== "Space" && !(e.key === "Enter" && e.target === btn)) ||
+      (e.target.closest?.("button") && e.target !== btn)
+    )
+      return;
+    e.preventDefault();
+    if (!e.repeat) hold(e.code);
   }
   function up(e) {
-    if (e.code === "Space") release();
-  }
-  function cancel() {
-    if (held) {
-      held = false;
-      rpm = 0;
-      btn.textContent = "HOLD TO REV";
-    }
+    release(e.code);
   }
   btn.onpointerdown = (e) => {
+    if (e.button !== 0 || input !== null) return;
     e.preventDefault();
     btn.setPointerCapture(e.pointerId);
-    hold();
+    hold(e.pointerId);
   };
-  btn.onpointerup = release;
-  btn.onpointercancel = cancel;
+  btn.onpointerup = (e) => release(e.pointerId);
+  btn.onpointercancel = btn.onlostpointercapture = (e) =>
+    release(e.pointerId, true);
   btn.oncontextmenu = (e) => e.preventDefault();
+  btn.onclick = (e) => {
+    if (e.detail !== 0 || !ready || closed || input !== null) return;
+    hold("blip");
+    blipTimer = setTimeout(() => release("blip"), 370);
+  };
+  function cancel() {
+    release(input, true);
+  }
+  function pause() {
+    if (closed || paused) return;
+    paused = true;
+    cancel();
+    flashes.length = 0;
+    drive.reset();
+    showRPM();
+    sound.update(drive.rpm, 0, false, false, true);
+  }
+  function resume() {
+    if (closed || !paused || document.hidden) return;
+    paused = false;
+    lastDrive = last = performance.now();
+    if (!muted) sound.resume();
+  }
+  function visibility() {
+    if (document.hidden) pause();
+    else resume();
+  }
   window.addEventListener("keydown", down);
   window.addEventListener("keyup", up);
-  function visibility() {
-    cancel();
-    last = performance.now();
-    sound.run(0, true);
-  }
+  window.addEventListener("blur", pause);
+  window.addEventListener("pagehide", pause);
+  window.addEventListener("focus", resume);
+  window.addEventListener("pageshow", resume);
   document.addEventListener("visibilitychange", visibility);
   $("#mute").onclick = () => {
     muted = !muted;
+    if (!muted) {
+      if (paused) resume();
+      else sound.resume();
+    }
+    sound.update(
+      drive.rpm,
+      drive.rev,
+      input !== null,
+      drive.cut,
+      muted || paused,
+    );
+    $("#mute").setAttribute("aria-pressed", String(muted));
     $("#mute").textContent = muted ? "Sound off" : "Sound on";
+    $("#mute").blur();
   };
   $("#leave").onclick = () => {
+    if (closed) return;
+    cancel();
+    settle();
     closed = true;
     cancelAnimationFrame(raf);
     sound.close();
     stage?.dispose();
     window.removeEventListener("keydown", down);
     window.removeEventListener("keyup", up);
+    window.removeEventListener("blur", pause);
+    window.removeEventListener("pagehide", pause);
+    window.removeEventListener("focus", resume);
+    window.removeEventListener("pageshow", resume);
     document.removeEventListener("visibilitychange", visibility);
     leave(started);
   };
   function frame(now) {
     if (closed) return;
-    const dt = Math.min(0.16, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
     last = now;
-    elapsed += dt;
-    if (!ready && elapsed >= 3.6) {
-      ready = true;
-      $("#arrival").remove();
-      btn.disabled = false;
+    if (!paused && !document.hidden) {
+      elapsed += dt;
+      if (!ready && elapsed >= 3.6) {
+        ready = true;
+        lastDrive = now;
+        $("#arrival").remove();
+        btn.disabled = cam.disabled = false;
+      }
+      if (ready) tick(now);
+      const rev = ready ? drive.rev : 0.17 * Math.max(0, 1 - elapsed / 3.6);
+      if (!ready)
+        sound.update(
+          spec.idle + (spec.limit - spec.idle) * rev,
+          rev,
+          false,
+          false,
+          muted,
+        );
+      // Each visual pulse follows its scheduled Web Audio transient. Use
+      // an envelope instead of timers so exiting C2 cannot leave a pending flash.
+      let flash = 0;
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const event = flashes[i],
+          age = now - event.at;
+        if (age < 0) continue;
+        if (age > 107) flashes.splice(i, 1);
+        else flash = Math.max(flash, event.size * (1 - age / 108));
+      }
+      stage.draw(
+        elapsed,
+        fans,
+        Math.max(rev, Math.min(0.28, style / 350)),
+        flash,
+        rear,
+      );
     }
-    if (held) {
-      rpm = Math.min(1, rpm + dt * (0.63 + 0.052 * turn));
-      if (rpm >= 1) release();
-    } else rpm = Math.max(0, rpm - dt * 2.65);
-    if (lock > 0 && (lock -= dt) <= 0 && turn < 5) {
-      btn.disabled = false;
-      btn.textContent = "HOLD TO REV";
-    }
-    if (turn < 5) {
-      $("#tach i").style.left = rpm * 100 + "%";
-      $("#rpm").textContent = Math.round(850 + rpm * 7150) + " RPM";
-    }
-    const rev = ready ? rpm : 0.17 * (1 - elapsed / 3.6);
-    stage.draw(elapsed, fans, Math.max(rev, Math.min(0.28, style / 350)));
-    sound.run(rev, muted || document.hidden || turn === 5);
     raf = requestAnimationFrame(frame);
   }
   meetStage($("canvas"), builds, carpark, addCrowd)
@@ -226,6 +319,8 @@ export function startMeet({
       raf = requestAnimationFrame(frame);
     })
     .catch((err) => {
+      if (closed) return;
+      sound.close();
       console.error(err);
       $("#arrival").textContent =
         "Couldn’t load the car park. Leave and retry.";

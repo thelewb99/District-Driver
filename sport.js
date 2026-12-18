@@ -96,7 +96,7 @@ export function coachwork({
       0.106,
     ],
     camaro: [
-      0.256, 0.46, 0.597, 0.678, 0.884, 0.65, 0.728, 0.065, 0.054, 0.274, 0.193,
+      0.256, 0.46, 0.594, 0.868, 0.884, 0.65, 0.727, 0.073, 0.059, 0.274, 0.193,
     ],
     crz: [
       0.227, 0.411, 0.534, 0.776, 0.948, 0.632, 0.704, 0.089, 0.048, 0.269,
@@ -505,8 +505,8 @@ export function coachwork({
         surface("body", 20, 2, (u, v) => vent(u, 0.47 + v * 0.138, 0.014));
     }
     // Glazing sits in a recessed, model-specific aperture with a rubber seal.
-    surface("body", 42, 6, (u, v) => sideCabin(lerp(foot, rearFoot, u), v, s));
-    const edgePt = (u, v, d = 0) => {
+    const openCabin = chevy || benz;
+    const edgePt = (u, v, d = 0, frame = 0) => {
       const t = lerp(foot + 0.019, last, u);
       const h = Math.max(0.026, cabinY(t) - belt(t));
       const closeRate = honda ? 8 : chevy ? 16 : 17;
@@ -519,10 +519,29 @@ export function coachwork({
         bottom,
         1 - pad - (id === "mustang" ? 0.107 : 0) * u ** 6,
       );
-      return sideCabin(t, bottom + v * (top - bottom) * cap ** 0.61, s, d);
+      const upper = bottom + (top - bottom) * cap ** 0.61;
+      const h0 = frame < 0 ? 0 : frame > 0 ? upper : bottom;
+      const h1 = frame < 0 ? bottom : frame > 0 ? 1 : upper;
+      return sideCabin(t, lerp(h0, h1, v), s, d);
     };
-    surface("black", 52, 7, (u, v) => edgePt(u, v, 0.005));
-    surface("glass", 52, 7, (u, v) => edgePt(u, v, 0.009));
+    if (openCabin) {
+      // Share the same edge vertices between glazing and window surrounds.
+      for (const frame of [-1, 1])
+        surface("body", 52, 4, (u, v) => edgePt(u, v, 0, frame));
+      for (const [a, b] of [
+        [foot, foot + 0.019],
+        [last, rearFoot],
+      ])
+        surface("body", 12, 7, (u, v) => sideCabin(lerp(a, b, u), v, s));
+      for (const y of [0, 0.947])
+        surface("rubber", 52, 2, (u, v) => edgePt(u, y + 0.053 * v, 0.003));
+    } else {
+      surface("body", 42, 6, (u, v) =>
+        sideCabin(lerp(foot, rearFoot, u), v, s),
+      );
+      surface("black", 52, 7, (u, v) => edgePt(u, v, 0.005));
+    }
+    surface("glass", 52, 7, (u, v) => edgePt(u, v, openCabin ? 0 : 0.009));
     for (const y of [0, 0.965])
       surface(sideTrim, 52, 1, (u, v) => edgePt(u, y + 0.035 * v, 0.012));
     if (benz) {
@@ -534,28 +553,17 @@ export function coachwork({
       const post = (door - foot - 0.019) / (last - foot - 0.019);
       surface("black", 3, 12, (u, v) =>
         edgePt(
-          post + (chevy ? 0.079 : 0.042) * u - (ford ? 0.084 : 0.027) * v,
+          post +
+            (chevy ? 0.071 : 0.042) * u -
+            (ford || chevy ? 0.084 : 0.027) * v,
           v,
           0.014,
         ),
       );
     }
-    if (chevy) {
-      surface("glass", 42, 9, (u, v) => {
-        const t = lerp(door + 0.034 - 0.046 * v, rearFoot - 0.009, u);
-        return sideCabin(t, 0.022 + 0.958 * v, s, 0.011);
-      });
-      surface("black", 23, 5, (u, v) =>
-        sideCabin(door - 0.012 + 0.048 * u - 0.052 * v, v, s, 0.017),
-      );
-    }
-    if (ford || chevy) {
+    if (ford) {
       surface("black", 24, 6, (u, v) => {
-        const t = lerp(
-          chevy ? door + 0.006 - 0.048 * v : last - 0.018,
-          rearFoot - 0.013,
-          u,
-        );
+        const t = lerp(last - 0.018, rearFoot - 0.013, u);
         return sideCabin(t, 0.006 + v * 0.984, s, 0.008);
       });
       if (ford)
@@ -591,9 +599,13 @@ export function coachwork({
     [foot, rearFoot, "black"],
     [rearFoot, 1, "body"],
   ])
-    surface(k, k === "hood" ? 39 : 24, k === "black" ? 12 : 30, (u, v) =>
-      top(lerp(a, b, u), v * 2 - 1),
-    );
+    surface(k, k === "hood" ? 39 : 24, k === "black" ? 12 : 30, (u, v) => {
+      const p = top(lerp(a, b, u), v * 2 - 1);
+      if (k === "black" && is("camaro", "clk", "xk8"))
+        p[1] -=
+          0.416 * unit(7 * u) * unit(6 * (1 - u)) * (1 - (2 * v - 1) ** 8);
+      return p;
+    });
   for (const [a, b, k] of [
     [foot, header, "glass"],
     [header, roofEnd, roofMat],
@@ -701,12 +713,12 @@ export function coachwork({
     ],
     camaro: [
       [
-        [0.399, 0.698, 0.714],
-        [0.489, 0.648, 0.936],
-        [0.664, 0.671, 1.024],
-        [0.821, 0.738, 1.092],
+        [0.405, 0.682, 0.701],
+        [0.489, 0.642, 0.912],
+        [0.664, 0.671, 1.01],
+        [0.821, 0.717, 1.086],
         [0.936, 0.831, 1.063],
-        [0.981, 0.934, 0.97],
+        [0.997, 0.927, 0.959],
       ],
       [
         [0.245, 0.612, 0.801],
@@ -733,10 +745,11 @@ export function coachwork({
     clk: [
       null,
       [
-        [0.402, 0.534, 0.584],
-        [0.475, 0.534, 0.691],
-        [0.679, 0.52, 0.794],
-        [0.984, 0.538, 0.905],
+        [0.409, 0.555, 0.594],
+        [0.479, 0.547, 0.677],
+        [0.692, 0.526, 0.776],
+        [0.923, 0.544, 0.862],
+        [0.999, 0.597, 0.843],
       ],
       [0.337, 0.411, 0.536, 0.863],
     ],
@@ -1030,7 +1043,7 @@ export function coachwork({
             w = lerp(lo, hi, i / 4) * 0.976;
           insert("chrome", 0, w, w, y - 0.012, y + 0.012, 0.037);
         }
-        grille(0.553, 0.657, 0.116, 0.272, 1, "rubber", 0.018, 0.427);
+        grille(0.539, 0.627, 0.083, 0.297, 1, "rubber", 0.018, 0.427);
         insert("rubber", 0, 0.304, 0.306, 0.279, 0.473, 0.025, 0.06);
         ring("chrome", 0, 0.951, 0.035, 0.021, 0.009);
         for (const s of sides) {
@@ -1044,24 +1057,29 @@ export function coachwork({
       if (benz || chevy) {
         const pw = benz ? 0.276 : 0.181,
           py = benz ? 0.372 : 0.314;
-        insert("disc", 0, pw, pw, py - 0.081, py + 0.081, 0.037, 0.06);
-        for (const sign of sides) {
-          const x = sign * 0.277 * pw;
-          stroke(
-            "black",
-            [
-              [x - 0.148 * pw, py - 0.052],
-              [x - 0.148 * pw, py + 0.052],
-              [x + 0.064 * pw, py + 0.052],
-              [x + 0.157 * pw, py + 0.023],
-              [x + 0.157 * pw, py - 0.022],
-              [x + 0.057 * pw, py - 0.052],
-              [x - 0.148 * pw, py - 0.052],
-            ],
-            0.017,
-            0.048,
-          );
-        }
+        insert(
+          "rubber",
+          0,
+          pw + 0.013,
+          pw + 0.013,
+          py - 0.094,
+          py + 0.094,
+          0.033,
+          0.062,
+        );
+        insert("lamp", 0, pw, pw, py - 0.081, py + 0.081, 0.037, 0.06);
+        rearScript(
+          stroke,
+          chevy ? "Z28" : "CLK 320",
+          0,
+          py,
+          chevy ? 0.081 : 0.072,
+          0.094,
+          0.019,
+          0.046,
+          "black",
+          1,
+        );
       }
       surface(m.front ? "splitter" : "rubber", 44, 4, (u, v) =>
         point(
@@ -1086,14 +1104,48 @@ export function coachwork({
         insert("rubber", 0, 0.764, 0.806, 0.938, 0.992, 0.024);
       }
       if (chevy) {
-        insert("black", 0, 0.953, 0.966, 0.542, 0.888, 0.007);
-        insert("red", 0, 0.249, 0.249, 0.915, 0.936, 0.019);
+        insert("rubber", 0, 0.611, 0.658, 0.546, 0.883, 0.007);
+        insert("body", 0, 0.438, 0.486, 0.563, 0.868, 0.009);
+        rearScript(
+          stroke,
+          "CAMARO",
+          0,
+          0.723,
+          0.065,
+          0.044,
+          0.012,
+          0.014,
+          "rubber",
+        );
+        rearScript(
+          stroke,
+          "Z28",
+          0.516,
+          0.502,
+          0.052,
+          0.048,
+          0.013,
+          0.021,
+          "red",
+        );
       }
       if (benz) {
-        insert("chrome", 0, 0.401, 0.404, 0.714, 0.734, 0.018);
+        insert("chrome", 0, 0.386, 0.394, 0.722, 0.741, 0.018);
+        rearScript(stroke, "CLK 320", 0.56, 0.834, 0.04, 0.033, 0.009, 0.014);
         for (const s of sides) {
           insert("chrome", s * 0.726, 0.238, 0.235, 0.405, 0.423, 0.021);
-          insert("red", s * 0.744, 0.112, 0.125, 0.174, 0.206, 0.014);
+          stroke(
+            "rubber",
+            [
+              [s * 0.852, 0.97],
+              [s * 0.85, 0.829],
+              [s * 0.434, 0.557],
+              [s * 0.393, 0.481],
+              [0, 0.481],
+            ],
+            0.006,
+            0.008,
+          );
         }
       }
       // Registration panel, bezel and stamped DRAG DISTRICT initials.
@@ -1114,27 +1166,51 @@ export function coachwork({
         0.009,
         0.042,
       );
-      insert("bronze", 0, dx, dx, plateY - dy, plateY + dy, 0.015, 0.041);
-      for (const x of [-0.132, -0.054, 0.054, 0.132]) {
-        const q = dy * 0.641;
-        const l = x + 0.024,
-          r = x - 0.024;
-        const y = plateY;
-        stroke(
+      insert(
+        benz || chevy ? "paper" : "bronze",
+        0,
+        dx,
+        dx,
+        plateY - dy,
+        plateY + dy,
+        0.015,
+        0.041,
+      );
+      if (chevy || benz) {
+        rearScript(
+          stroke,
+          chevy ? "Z28" : "CLK 320",
+          0,
+          plateY,
+          0.076,
+          dy * 1.19,
+          0.016,
+          0.024,
           "black",
-          [
-            [l, y - q],
-            [l, y + q],
-            [x - 0.009, y + q],
-            [r, y + q * 0.6],
-            [r, y - q * 0.6],
-            [x - 0.009, y - q],
-            [l, y - q],
-          ],
-          0.017,
-          0.021,
         );
-      }
+        for (const s of sides)
+          ring("disc", s * (dx - 0.025), plateY, 0.008, 0.008, 0.023);
+      } else
+        for (const x of [-0.132, -0.054, 0.054, 0.132]) {
+          const q = dy * 0.641;
+          const l = x + 0.024,
+            r = x - 0.024;
+          const y = plateY;
+          stroke(
+            "black",
+            [
+              [l, y - q],
+              [l, y + q],
+              [x - 0.009, y + q],
+              [r, y + q * 0.6],
+              [r, y - q * 0.6],
+              [x - 0.009, y - q],
+              [l, y - q],
+            ],
+            0.017,
+            0.021,
+          );
+        }
       const diff = honda ? 0.212 : ford ? 0.088 : 0.13;
       insert("rubber", 0, 0.912, 0.79, 0, diff, 0.012);
       for (const s of sides) {
@@ -1154,9 +1230,9 @@ export function coachwork({
     if (end) {
       const len = {
         mustang: 0.042,
-        camaro: 0.068,
+        camaro: 0.041,
         crz: 0.079,
-        clk: 0.086,
+        clk: 0.067,
       }[id];
       const [outer, low, high] = tailShape.at(-1);
       const v0 = lerp(low, high, 0.154),
@@ -1176,7 +1252,7 @@ export function coachwork({
             const y = lerp(sill, deck, lerp(v0 - extra, v1 + extra, v));
             const centre = lerp(sill, deck, (low + high) * 0.5);
             const offset = deck - centre;
-            const mid = belt(t) - offset * (1 - 0.37 * u);
+            const mid = belt(t) - offset * (1 - (chevy ? 0.076 : 0.37) * u);
             const p = sideAt(t, mid + (y - centre) * loft, s, d * unit(12 * u));
             p[2] -= d * unit(1 - 12 * u);
             return p;
@@ -1203,69 +1279,45 @@ export function coachwork({
     for (const sign of sides) {
       const rows = end ? tailShape : head;
       if (!rows) {
-        const bulbs = [
-          [0.762, 0.751, 0.169, 0.194, 0.291],
-          [0.515, 0.706, 0.122, 0.146, 0.339],
-        ];
-        for (const [x, y, w, r, tilt] of bulbs) {
-          ring(
-            "rubber",
-            sign * x,
-            y,
-            w * 1.055,
-            r * 1.06,
-            0.011,
-            0,
-            0.002,
-            tilt * sign,
-          );
-          ring("chrome", sign * x, y, w, r, 0.015, 0, 0.016, tilt * sign);
-          ring(
-            "lamp",
-            sign * x,
-            y,
-            w * 0.89,
-            r * 0.86,
-            0.018,
-            0,
-            0.018,
-            tilt * sign,
-          );
-          ring(
-            "disc",
-            sign * x,
-            y,
-            w * 0.693,
-            r * 0.655,
-            0.024,
-            0,
-            0.021,
-            tilt * sign,
-          );
-          ring(
-            "chrome",
-            sign * x,
-            y,
-            w * 0.522,
-            r * 0.453,
-            0.031,
-            0,
-            0.024,
-            tilt * sign,
-          );
-          ring(
-            "lamp",
-            sign * x,
-            y,
-            w * 0.442,
-            r * 0.342,
-            0.039,
-            0,
-            0.022,
-            tilt * sign,
-          );
-          if (x > 0.7)
-            ring("amber", sign * (x + 0.091), y + 0.08, 0.024, 0.027, 0.034);
+        // C209 lamps share a narrow bridge. The outer projector is set
+        // below the indicator, inside a lens swept up onto the wing.
+        for (const [x, y, w, r] of [
+          [0.758, 0.766, 0.16, 0.198],
+          [0.522, 0.711, 0.123, 0.151],
+        ]) {
+          const outer = x > 0.7;
+          const oval = (k, cx, cy, rx, ry, d, inner = 0, bulge = 0.003) => {
+            surface(k, 40, 6, (u, v) => {
+              const a = u * 2 * PI,
+                f = lerp(inner, 1, v),
+                dx = rx * f * Math.cos(a),
+                dy = ry * f * Math.sin(a);
+              return point(
+                sign * (cx + dx + (outer ? 0.15 : 0.114) * dy),
+                cy + dy + 0.113 * dx,
+                d + bulge * (1 - f * f),
+              );
+            });
+          };
+          oval("rubber", x, y, w * 1.05, r * 1.056, 0.006);
+          oval("chrome", x, y, w, r, 0.009);
+          oval("ceramic", x, y, w * 0.92, r * 0.93, 0.014, 0.0, 0.01);
+          const cx = x - (outer ? 0.024 : 0),
+            cy = y - (outer ? 0.043 : 0);
+          for (const [k, f, d, inside] of [
+            ["chrome", 1, 0.024, 0],
+            ["black", 0.842, 0.028, 0],
+            ["reflector", 0.754, 0.031, 0],
+            ["chrome", 0.707, 0.035, 0.884],
+            ["black", 0.556, 0.038, 0],
+            ["projector", 0.432, 0.041, 0],
+          ])
+            oval(k, cx, cy, f * 0.075, f * 0.099, d, inside);
+          if (outer) {
+            oval("chrome", x + 0.057, y + 0.092, 0.051, 0.061, 0.025);
+            oval("amber", x + 0.057, y + 0.092, 0.034, 0.039, 0.033);
+          }
+          oval("lens", x, y, w * 0.99, r * 0.98, 0.032, 0, 0.021);
         }
         continue;
       }
@@ -1297,23 +1349,33 @@ export function coachwork({
         lens("black", 0, 1, 0, 1, 0.007);
         lens("chrome", 0.018, 0.982, 0.04, 0.956, 0.011, 0.003);
         lens("lamp", 0.032, 0.963, 0.08, 0.924, 0.014, 0.006);
-        lens("disc", 0.062, 0.947, 0.132, 0.888, 0.021, 0.003);
+        lens("disc", 0.049, 0.958, 0.113, 0.91, 0.021, 0.003);
         for (const [centre, radius] of [
           [0.263, 0.157],
           [0.634, 0.195],
         ]) {
           for (const [k, r, d] of [
             ["chrome", 1, 0.024],
-            ["lamp", 0.858, 0.028],
-            ["disc", 0.648, 0.034],
-            ["chrome", 0.522, 0.036],
-            ["lamp", 0.354, 0.04],
+            ["reflector", 0.876, 0.028],
+            ["ceramic", 0.689, 0.034],
+            ["disc", 0.526, 0.036],
+            ["projector", 0.477, 0.04],
           ]) {
             surface(k, 24, 5, (u, v) => {
               const a = 2 * PI * u;
               return map(
-                centre + radius * v * r * Math.cos(a),
-                0.5 + 0.337 * v * r * Math.sin(a),
+                centre +
+                  radius *
+                    v *
+                    r *
+                    Math.sign(Math.cos(a)) *
+                    Math.abs(Math.cos(a)) ** 0.696,
+                0.5 +
+                  0.337 *
+                    v *
+                    r *
+                    Math.sign(Math.sin(a)) *
+                    Math.abs(Math.sin(a)) ** 0.696,
                 d + 0.005 * (1 - v * v),
               );
             });
@@ -1324,6 +1386,7 @@ export function coachwork({
           }
         }
         lens("lamp", 0.844, 0.948, 0.205, 0.819, 0.028);
+        lens("lens", 0.019, 0.971, 0.037, 0.974, 0.038, 0.016);
         continue;
       }
       lens("black", 0, 1, 0, 1, 0.012);
@@ -1335,17 +1398,9 @@ export function coachwork({
           for (let n = 0; n < 3; n++) {
             const c = 0.177 + 0.319 * n;
             lens("rubber", c - 0.154, c + 0.154, 0.091, 0.935, 0.028, 0.003);
+            lens("red", c - 0.139, c + 0.139, 0.127, 0.896, 0.032, 0.008);
             lens(
-              n === 2 ? "amber" : "red",
-              c - 0.139,
-              c + 0.139,
-              0.127,
-              0.896,
-              0.032,
-              0.008,
-            );
-            lens(
-              n === 1 ? "lamp" : "red",
+              n === 1 ? "lamp" : n === 2 ? "amber" : "red",
               c - 0.103,
               c + 0.103,
               0.193,
@@ -1353,9 +1408,11 @@ export function coachwork({
               0.043,
               0.003,
             );
+            if (n === 2)
+              lens("amber", c - 0.111, c + 0.111, 0.401, 0.832, 0.042, 0.002);
             for (let j = 0; j < 4; j++)
               lens(
-                "red",
+                n === 2 ? "amber" : "red",
                 c - 0.113,
                 c + 0.113,
                 0.49 + 0.079 * j,
@@ -1363,6 +1420,15 @@ export function coachwork({
                 0.044,
               );
           }
+        } else if (benz) {
+          // Clear reverse and indicator bands follow the staggered lamp face.
+          lens("red", 0.01, 0.992, 0.043, 0.971, 0.018, 0.005);
+          for (const y of [0.264, 0.565]) {
+            lens("disc", 0.058, 0.97, y - 0.034, y + 0.134, 0.025);
+            lens("lamp", 0.077, 0.954, y, y + 0.105, 0.027, 0.004);
+          }
+          for (const y of [0.139, 0.45, 0.777, 0.851])
+            lens("red", 0.05, 0.97, y, y + 0.037, 0.027, 0.004);
         } else if (tri) {
           const count = tri ? 3 : 4;
           for (let i = 0; i < count; i++) {
@@ -1383,7 +1449,7 @@ export function coachwork({
           }
         } else {
           lens("red", 0.025, 0.978, 0.061, 0.946, 0.019, 0.004);
-          const strip = benz ? 0.366 : 0.453;
+          const strip = 0.453;
           lens("rubber", 0.079, 0.914, strip - 0.16, strip + 0.11, 0.024);
           lens(
             "lamp",
@@ -1393,19 +1459,6 @@ export function coachwork({
             strip + 0.037,
             0.028,
           );
-          if (benz) {
-            lens("lamp", 0.068, 0.955, 0.549, 0.651, 0.03);
-            for (let j = 0; j < 4; j++)
-              lens(
-                "red",
-                0.046,
-                0.971,
-                0.68 + 0.055 * j,
-                0.695 + 0.055 * j,
-                0.031,
-                0.004,
-              );
-          }
         }
       } else {
         lens(chevy ? "disc" : "rubber", 0.016, 0.984, 0.067, 0.933, 0.017);
@@ -1517,7 +1570,7 @@ export function coachwork({
         ],
         0.016,
       );
-    } else if (id === "camaro") {
+    } else if (id === "camaro" && !end) {
       for (const [x, k] of [
         [-0.017, "red"],
         [0, "chrome"],
@@ -1560,11 +1613,62 @@ export function coachwork({
         ],
         0.017,
       );
-    } else {
+    } else if (!chevy) {
       ring("chrome", 0, badgeY, 0.074 * em, 0.044 * em, 0.036);
       ring("anodised", 0, badgeY, 0.063 * em, 0.036 * em, 0.043);
     }
   }
   box("rubber", 0, 0.178, 0, W * 1.473, 0.081, L * 1.792);
   flush();
+}
+
+// Stamped tailgate lettering. Each glyph is a polyline on a 3 by 5 grid.
+// Keeping this in surface space lets it follow the curvature of the hatch.
+export function rearScript(
+  stroke,
+  text,
+  x,
+  y,
+  pitch,
+  height,
+  weight,
+  depth,
+  key = "chrome",
+  facing = -1,
+) {
+  const strokes = {
+    A: "C1E 68",
+    C: "2139DE",
+    D: "015BDC0",
+    G: "2139DE87",
+    J: "025BD9",
+    K: "0C 26E",
+    L: "0CE",
+    M: "C072E",
+    O: "139DB51",
+    R: "C01576 7E",
+    U: "039DB52",
+    X: "0E 2C",
+    Z: "02CE",
+    0: "139DB51",
+    2: "3157CE",
+    3: "0257BEC",
+    8: "75137BD97",
+  };
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === " ") continue;
+    for (const path of strokes[text[i]].split(" ")) {
+      const points = Array.from(path, (code) => {
+        const n = parseInt(code, 16);
+        return [
+          x +
+            facing *
+              (i - (text.length - 1) / 2 + ((n % 3) - 1) * 0.308) *
+              pitch,
+          y + (0.5 - Math.floor(n / 3) / 4) * height,
+        ];
+      });
+      stroke(key, points, weight, depth);
+    }
+  }
 }

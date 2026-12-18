@@ -4,14 +4,23 @@ import { Matrix4, Vector3 } from "./three.js";
 const textures = new WeakMap();
 function pixelsFor(map) {
   const image = map?.image;
-  if (!image?.getContext) return null;
+  if (!image?.width || !image?.height) return null;
   if (!textures.has(map)) {
     const w = image.width,
       h = image.height;
+    // Embedded glTF textures may arrive as an ImageBitmap or HTMLImageElement.
+    const surface = image.getContext ? image : document.createElement("canvas");
+    if (surface !== image) {
+      surface.width = w;
+      surface.height = h;
+      surface.getContext("2d").drawImage(image, 0, 0);
+    }
     textures.set(map, {
+      fullColour:
+        surface !== image || !!map.userData.decal || !!map.userData.resized,
       w,
       h,
-      data: image.getContext("2d").getImageData(0, 0, w, h).data,
+      data: surface.getContext("2d").getImageData(0, 0, w, h).data,
     });
   }
   return textures.get(map);
@@ -165,9 +174,9 @@ export function softwareRenderer(canvas) {
               const at = row * w + j;
               const z = q * v[a + 2] + u * v[b + 2] + t * v[c + 2];
               if (z >= depth[at] || z < -1) continue;
-              depth[at] = z;
               const k = at * 4;
-              let brightness = 1;
+              let brightness = 1,
+                pixel = -1;
               if (map) {
                 const basic = m.isMeshBasicMaterial;
                 // Perspective-correct the large garage wall and floor textures.
@@ -179,25 +188,48 @@ export function softwareRenderer(canvas) {
                   f =
                     (A * v[a + 7] + B * v[b + 7] + C * v[c + 7]) *
                     (basic && m.map.flipY ? -1 : 1);
+                if (
+                  m.map.userData.decal &&
+                  (s < 0 || s >= 1 || f < 0 || f >= 1)
+                )
+                  continue;
                 const r =
                   4 *
                   (Math.floor((s - Math.floor(s)) * map.w) +
                     map.w * Math.floor((f - Math.floor(f)) * map.h));
+                if (map.fullColour && map.data[r + 3] / 255 < m.alphaTest)
+                  continue;
+                if (basic && m.transparent) {
+                  const a = (opacity * map.data[r + 3]) / 255;
+                  if (a < 0.005) continue;
+                  if (m.depthWrite) depth[at] = z;
+                  for (let l = 0; l < 3; l++) {
+                    out[k + l] = map.data[r + l] * a + (1 - a) * out[k + l];
+                  }
+                  out[k + 3] = a * 255 + (1 - a) * out[k + 3];
+                  continue;
+                }
                 if (basic) {
+                  depth[at] = z;
                   out[k] = map.data[r];
                   out[k + 1] = map.data[r + 1];
                   out[k + 2] = map.data[r + 2];
                   out[k + 3] = 255;
                   continue;
                 }
-                brightness = 0.06 + map.data[r] / 255;
+                if (map.fullColour) pixel = r;
+                else brightness = 0.06 + map.data[r] / 255;
               }
+              depth[at] = z;
               const alpha = out[k + 3] ? opacity : 1;
               for (let l = 0; l < 3; l++) {
                 const mix =
                   q * v[a + 3 + l] + u * v[b + 3 + l] + t * v[c + 3 + l];
                 out[k + l] =
-                  alpha * mix * brightness + (1 - alpha) * out[k + l];
+                  alpha *
+                    mix *
+                    (pixel < 0 ? brightness : map.data[pixel + l] / 255) +
+                  (1 - alpha) * out[k + l];
               }
               out[k + 3] = 255;
             }
@@ -206,12 +238,7 @@ export function softwareRenderer(canvas) {
       }
       scene.traverseVisible((o) => {
         if (!o.isMesh || !o.layers.test(camera.layers)) return;
-        if (
-          o.material.isMeshBasicMaterial &&
-          o.material.map &&
-          o.material.transparent
-        )
-          shadow = o;
+        if (o.userData.shadow) shadow = o;
         else if (o.material.transparent) transparent.push(o);
         else mesh(o);
       });

@@ -1,3 +1,4 @@
+import { rearScript } from "./sport.js";
 import * as T from "./three.js";
 const PI = Math.PI,
   sides = [-1, 1],
@@ -521,8 +522,8 @@ export function coachwork({
         );
     }
     // Glazing sits in a recessed, model-specific aperture with a rubber seal.
-    surface("body", 42, 6, (u, v) => sideCabin(lerp(foot, rearFoot, u), v, s));
-    const edgePt = (u, v, d = 0) => {
+    const openCabin = id === "xk8";
+    const edgePt = (u, v, d = 0, frame = 0) => {
       const t = lerp(foot + 0.019, last, u);
       const h = Math.max(0.026, cabinY(t) - belt(t));
       const closeRate = mini
@@ -556,10 +557,29 @@ export function coachwork({
         bottom,
         1 - pad - (id === "mustang" ? 0.107 : 0) * u ** 6,
       );
-      return sideCabin(t, bottom + v * (top - bottom) * cap ** 0.61, s, d);
+      const upper = bottom + (top - bottom) * cap ** 0.61;
+      const h0 = frame < 0 ? 0 : frame > 0 ? upper : bottom;
+      const h1 = frame < 0 ? bottom : frame > 0 ? 1 : upper;
+      return sideCabin(t, lerp(h0, h1, v), s, d);
     };
-    surface("black", 52, 7, (u, v) => edgePt(u, v, 0.005));
-    surface("glass", 52, 7, (u, v) => edgePt(u, v, 0.009));
+    if (openCabin) {
+      // Share the same edge vertices between glazing and window surrounds.
+      for (const frame of [-1, 1])
+        surface("body", 52, 4, (u, v) => edgePt(u, v, 0, frame));
+      for (const [a, b] of [
+        [foot, foot + 0.019],
+        [last, rearFoot],
+      ])
+        surface("body", 12, 7, (u, v) => sideCabin(lerp(a, b, u), v, s));
+      for (const y of [0, 0.947])
+        surface("rubber", 52, 2, (u, v) => edgePt(u, y + 0.053 * v, 0.003));
+    } else {
+      surface("body", 42, 6, (u, v) =>
+        sideCabin(lerp(foot, rearFoot, u), v, s),
+      );
+      surface("black", 52, 7, (u, v) => edgePt(u, v, 0.005));
+    }
+    surface("glass", 52, 7, (u, v) => edgePt(u, v, openCabin ? 0 : 0.009));
     for (const y of [0, 0.965])
       surface(sideTrim, 52, 1, (u, v) => edgePt(u, y + 0.035 * v, 0.012));
     if (!is("clk", "rcz", "vantage")) {
@@ -608,9 +628,13 @@ export function coachwork({
     [foot, rearFoot, "black"],
     [rearFoot, 1, "body"],
   ])
-    surface(k, k === "hood" ? 39 : 24, k === "black" ? 12 : 30, (u, v) =>
-      top(lerp(a, b, u), v * 2 - 1),
-    );
+    surface(k, k === "hood" ? 39 : 24, k === "black" ? 12 : 30, (u, v) => {
+      const p = top(lerp(a, b, u), v * 2 - 1);
+      if (k === "black" && is("camaro", "clk", "xk8"))
+        p[1] -=
+          0.416 * unit(7 * u) * unit(6 * (1 - u)) * (1 - (2 * v - 1) ** 8);
+      return p;
+    });
   for (const [a, b, k] of [
     [foot, header, "glass"],
     [header, roofEnd, roofMat],
@@ -725,18 +749,20 @@ export function coachwork({
     ],
     xk8: [
       [
-        [0.367, 0.782, 0.79],
-        [0.435, 0.738, 0.901],
-        [0.58, 0.744, 0.987],
-        [0.745, 0.75, 1.042],
+        [0.367, 0.735, 0.752],
+        [0.435, 0.719, 0.905],
+        [0.58, 0.686, 1.014],
+        [0.745, 0.711, 1.067],
         [0.884, 0.807, 1.02],
         [0.939, 0.934, 0.95],
       ],
       [
-        [0.397, 0.696, 0.704],
-        [0.541, 0.588, 0.82],
-        [0.823, 0.549, 0.872],
-        [0.989, 0.596, 0.795],
+        [0.405, 0.552, 0.565],
+        [0.489, 0.498, 0.707],
+        [0.624, 0.495, 0.905],
+        [0.833, 0.529, 0.883],
+        [0.966, 0.586, 0.792],
+        [1, 0.617, 0.741],
       ],
       [0.527, 0.554, 0.168, 0.645],
     ],
@@ -964,10 +990,12 @@ export function coachwork({
         ring("body", 0, 0.384, 0.601, 0.256, 0.006, 0.89, 0.015);
         ring("rubber", 0, 0.384, 0.548, 0.211, 0.012);
         ring("black", 0, 0.384, 0.523, 0.193, 0.017);
+        ring("disc", 0, 0.384, 0.549, 0.211, 0.019, 0.947, 0.008);
+        ring("chrome", 0, 0.881, 0.069, 0.047, 0.041);
         for (let i = -16; i <= 16; i++) {
           const x = i * 0.031,
             dy = 0.18 * Math.sqrt(1 - (x / 0.515) ** 2);
-          insert("rubber", x, 0.003, 0.003, 0.384 - dy, 0.384 + dy, 0.021);
+          insert("ceramic", x, 0.004, 0.004, 0.384 - dy, 0.384 + dy, 0.021);
         }
         for (const s of sides) {
           ring("body", s * 0.789, 0.39, 0.164, 0.151, 0.007, 0.41, 0.019);
@@ -1034,7 +1062,7 @@ export function coachwork({
           crz: 0.44,
           406: 0.568,
           alpine: 0.414,
-          xk8: 0.507,
+          xk8: 0.534,
           vantage: 0.531,
         }[id] || 0.398;
       const dx = 0.262 / (W * 0.83),
@@ -1049,27 +1077,51 @@ export function coachwork({
         0.009,
         0.042,
       );
-      insert("bronze", 0, dx, dx, plateY - dy, plateY + dy, 0.015, 0.041);
-      for (const x of [-0.132, -0.054, 0.054, 0.132]) {
-        const q = dy * 0.641;
-        const l = x + 0.024,
-          r = x - 0.024;
-        const y = plateY;
-        stroke(
+      insert(
+        id === "xk8" ? "paper" : "bronze",
+        0,
+        dx,
+        dx,
+        plateY - dy,
+        plateY + dy,
+        0.015,
+        0.041,
+      );
+      if (id === "xk8") {
+        rearScript(
+          stroke,
+          "XK8",
+          0,
+          plateY,
+          0.076,
+          dy * 1.19,
+          0.016,
+          0.024,
           "black",
-          [
-            [l, y - q],
-            [l, y + q],
-            [x - 0.009, y + q],
-            [r, y + q * 0.6],
-            [r, y - q * 0.6],
-            [x - 0.009, y - q],
-            [l, y - q],
-          ],
-          0.017,
-          0.021,
         );
-      }
+        for (const s of sides)
+          ring("disc", s * (dx - 0.025), plateY, 0.008, 0.008, 0.023);
+      } else
+        for (const x of [-0.132, -0.054, 0.054, 0.132]) {
+          const q = dy * 0.641;
+          const l = x + 0.024,
+            r = x - 0.024;
+          const y = plateY;
+          stroke(
+            "black",
+            [
+              [l, y - q],
+              [l, y + q],
+              [x - 0.009, y + q],
+              [r, y + q * 0.6],
+              [r, y - q * 0.6],
+              [x - 0.009, y - q],
+              [l, y - q],
+            ],
+            0.017,
+            0.021,
+          );
+        }
       const diff = id === "alpine" ? 0.276 : mini ? 0.194 : 0.13;
       insert("rubber", 0, 0.912, 0.79, 0, diff, 0.012);
       for (const s of sides) {
@@ -1082,7 +1134,9 @@ export function coachwork({
           diff + 0.122,
           0.015,
         );
-        if (id === "xk8" || mini)
+        if (id === "xk8")
+          insert("chrome", s * 0.477, 0.478, 0.478, 0.393, 0.414, 0.019);
+        if (mini)
           insert("chrome", s * 0.606, 0.362, 0.362, 0.393, 0.424, 0.014);
       }
     }
@@ -1098,7 +1152,7 @@ export function coachwork({
         406: 0.068,
         laguna: 0.108,
         mini: 0.039,
-        xk8: 0.068,
+        xk8: 0.027,
         alpine: 0.081,
         vantage: 0.093,
       }[id];
@@ -1120,7 +1174,8 @@ export function coachwork({
             const y = lerp(sill, deck, lerp(v0 - extra, v1 + extra, v));
             const centre = lerp(sill, deck, (low + high) * 0.5);
             const offset = deck - centre;
-            const mid = belt(t) - offset * (1 - 0.37 * u);
+            const mid =
+              belt(t) - offset * (1 - (id === "xk8" ? 0.14 : 0.37) * u);
             const p = sideAt(t, mid + (y - centre) * loft, s, d * unit(12 * u));
             p[2] -= d * unit(1 - 12 * u);
             return p;
@@ -1175,22 +1230,53 @@ export function coachwork({
           },
         );
       }
+      if (end && id === "xk8") {
+        lens("rubber", 0, 1, 0, 1, 0.013);
+        lens("red", 0.02, 0.985, 0.056, 0.949, 0.019, 0.007);
+        // Split clear reversing light, three vertical reflector bowls.
+        lens("black", 0.122, 0.933, 0.548, 0.915, 0.031);
+        lens("lamp", 0.143, 0.891, 0.576, 0.871, 0.035, 0.004);
+        for (let i = 0; i < 7; i++)
+          lens(
+            "ceramic",
+            0.253 + 0.078 * i,
+            0.263 + 0.078 * i,
+            0.598,
+            0.846,
+            0.042,
+          );
+        for (const cx of [0.217, 0.476, 0.739])
+          for (const [key, r, d] of [
+            ["black", 1, 0.031],
+            ["red", 0.939, 0.035],
+            ["red", 0.66, 0.04],
+          ])
+            surface(key, 24, 5, (u, v) =>
+              map(
+                cx + r * v * 0.127 * Math.cos(2 * PI * u),
+                0.333 + r * v * 0.219 * Math.sin(2 * PI * u),
+                d + 0.004 * (1 - v * v),
+              ),
+            );
+        lens("lens", 0.021, 0.974, 0.049, 0.953, 0.043, 0.008);
+        continue;
+      }
       if (!end && id === "xk8") {
         // Reflector cups sit in the local aperture, keeping their shape over the hood crease.
         lens("black", 0, 1, 0, 1, 0.007);
         lens("chrome", 0.018, 0.982, 0.04, 0.956, 0.011, 0.003);
         lens("lamp", 0.032, 0.963, 0.08, 0.924, 0.014, 0.006);
-        lens("disc", 0.062, 0.947, 0.132, 0.888, 0.021, 0.003);
+        lens("ceramic", 0.049, 0.958, 0.113, 0.91, 0.021, 0.003);
         for (const [centre, radius] of [
-          [0.292, 0.171],
-          [0.648, 0.163],
+          [0.293, 0.152],
+          [0.645, 0.197],
         ]) {
           for (const [k, r, d] of [
             ["chrome", 1, 0.024],
-            ["lamp", 0.858, 0.028],
-            ["disc", 0.648, 0.034],
-            ["chrome", 0.522, 0.036],
-            ["lamp", 0.354, 0.04],
+            ["reflector", 0.858, 0.028],
+            ["rubber", 0.689, 0.034],
+            ["disc", 0.526, 0.036],
+            ["projector", 0.443, 0.04],
           ]) {
             surface(k, 24, 5, (u, v) => {
               const a = 2 * PI * u;
@@ -1207,6 +1293,7 @@ export function coachwork({
           }
         }
         lens("lamp", 0.844, 0.948, 0.205, 0.819, 0.028);
+        lens("lens", 0.02, 0.978, 0.035, 0.956, 0.046, 0.012);
         continue;
       }
       lens("black", 0, 1, 0, 1, 0.012);
@@ -1319,7 +1406,25 @@ export function coachwork({
         r * em,
         d,
       );
-    if (mini || id === "vantage") {
+    if (id === "xk8" && end) {
+      rearScript(stroke, "JAGUAR", 0, 0.775, 0.061, 0.042, 0.01, 0.015);
+      rearScript(stroke, "XK8", -0.616, 0.494, 0.047, 0.038, 0.011, 0.014);
+      insert("chrome", 0, 0.352, 0.362, 0.661, 0.687, 0.02);
+      for (const s of sides)
+        stroke(
+          "rubber",
+          [
+            [s * 0.761, 0.999],
+            [s * 0.759, 0.878],
+            [s * 0.46, 0.768],
+            [s * 0.398, 0.706],
+            [s * 0.374, 0.434],
+            [0, 0.434],
+          ],
+          0.007,
+          0.007,
+        );
+    } else if (mini || id === "vantage") {
       for (const s of sides)
         for (let k = 0; k < 3; k++)
           badge(

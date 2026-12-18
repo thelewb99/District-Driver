@@ -288,3 +288,68 @@ export function carpark(scene) {
     scene.add(new T.Mesh(geometry, material));
   }
 }
+
+// Exhaust pulses share the actual tip centres after aftermarket fitment.
+// Keep the rear lens just inside the wall, clear of both side bays.
+export function tailFX(body, tips = []) {
+  const rearZ = Math.min(-1.8, ...tips.map((t) => t.z));
+  const effects = tips.map(({ x, y, z }, i) => {
+    const jet = new T.Group();
+    jet.position.set(x, y, z - 0.007);
+    jet.visible = false;
+    body.add(jet);
+    // Two tapered shells and a white-hot core. All meshes are owned by
+    // the vehicle, and are released with the stage.
+    for (const [h, r, tint, alpha] of [
+      [0.42, 0.063, 0xff5b13, 0.52],
+      [0.269, 0.042, 0xffca54, 0.9],
+      [0.14, 0.031, 0xfff5e1, 0.99],
+    ]) {
+      const mat = new T.MeshBasicMaterial({
+        color: tint,
+        toneMapped: false,
+        transparent: true,
+        opacity: alpha,
+        depthWrite: false,
+      });
+      const layer = new T.Mesh(
+        new T.CylinderGeometry(0.001, r, h, 9, 1, false),
+        mat,
+      );
+      layer.position.z = -h / 2;
+      layer.rotation.x = -Math.PI / 2;
+      jet.add(layer);
+    }
+    const wash = new T.Mesh(
+      new T.SphereGeometry(1, 14, 6),
+      new T.MeshBasicMaterial({
+        color: 0xff8f2e,
+        transparent: true,
+        opacity: 0.25,
+        toneMapped: false,
+        depthWrite: false,
+      }),
+    );
+    wash.position.set(x, 0.012 - body.position.y, z - 0.16);
+    wash.scale.set(0.35, 0.007, 0.44);
+    wash.visible = false;
+    body.add(wash);
+    return { jet, wash, i };
+  });
+  return (time, flash, rear, camera) => {
+    if (rear) {
+      camera.fov =
+        (2 * Math.atan(0.57 / Math.min(1.6, camera.aspect)) * 180) / Math.PI;
+      camera.position.set(0.88, 0.6, -4.58);
+      camera.lookAt(0.02, 0.62, rearZ + 0.23);
+    }
+    for (const { jet, wash, i } of effects) {
+      jet.visible = wash.visible = flash > 0.018;
+      if (!jet.visible) continue;
+      const flutter = 1 + 0.21 * Math.sin(119 * time + 2.2 * i);
+      jet.scale.set(0.69 + flash * 0.45, 0.69 + flash * 0.45, flash * flutter);
+      jet.rotation.x = 0.11 + Math.cos(87 * time + i) * 0.11;
+      wash.material.opacity = 0.36 * flash;
+    }
+  };
+}

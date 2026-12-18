@@ -1624,17 +1624,29 @@
 .board div{flex:1}.board strong{display:block;color:white;font-size:17px}.board .mine strong,#tips,.meetEnd b{color:var(--lime)}
 .meetLine{font-size:13px;margin:13px 0}
 #play{border-top:1px solid var(--line)}
-#tach{position:relative;height:23px;background:linear-gradient(90deg,#3d5266 0%,#475466 86%,#a9364a 96%);border-radius:6px}
-#zone,#tach i{position:absolute;inset-block:0;width:18.4%;background:var(--lime);border-radius:4px}
-#tach i{inset-block:-4px;width:5px;background:white;box-shadow:0 0 5px #000;transform:translateX(-50%)}
-#call,.meetEnd{text-align:center;font-size:13px;margin:14px 0}
-.meetEnd b{font-size:22px}#rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
+ .revReadout{margin:12px 0 0}
+.revReadout b,.revReadout small{display:block}
+.revReadout small{color:var(--muted);margin-top:3px}
+#rpm{font-size:clamp(19px,5.7vw,28px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#rpm.redline{color:#ff6c69}
+#call{color:var(--muted);text-align:center;font-size:13px;margin:12px 0}
+#rev[aria-pressed=true]{background:#d6ff91;box-shadow:none;transform:translateY(2px)}
+#rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
+<link rel="stylesheet" href="./menu.css">
+<link rel="stylesheet" href="./settings.css">
 </head>
   <body>
     <main class="wrap" id="app"></main>
     <script type="module">
+      import { newParts } from "./custom.js";
+      import { installSettings } from "./settings.js";
+      import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
+      import { polish } from "./menu.js";
+      import { advance, distanceFor, drivetrain, mile, mph, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
+      import { settings as raceSettings } from "./settings.js";
+      import * as audioEngine from "./engine.js";
       import { startMeet, styleScore } from "./meet.js";
       import { attribution } from "./models.js";
       import { labels } from "./inspection.js";
@@ -2501,7 +2513,7 @@
         function vehicleCatalog(id) {
           if (id === "r33")
             return {
-              parts: skylineParts,
+              parts: [...skylineParts, ...newParts(id)],
               kits: skylineKits,
               body: skylineBody,
             };
@@ -2623,7 +2635,7 @@
                 q.map((x, i) => i * 0.003),
               ];
             });
-          return { parts: [...performance, ...bp], kits: ks, body };
+          return { parts: [...performance, ...bp, ...newParts(id)], kits: ks, body };
         }
         function activateCatalog(id) {
           let a = vehicleCatalog(id);
@@ -2778,11 +2790,13 @@
           finish: {},
           finishOwned: [],
           best: null,
+          schemaVersion: 4, stripBests: {},
           catalogVersion: 3,
         });
+        const saveKey = "dragDistrictMeetSandboxV1", previous = loadCareer(saveKey);
         let S = fresh();
         try {
-          const saved = JSON.parse(localStorage.getItem("dragDistrictMeetSandboxV1"));
+          const saved = previous;
           if (saved && typeof saved.cash === "number")
             S = {
               ...S,
@@ -2801,7 +2815,7 @@
                   .find((x) => x[0] === key)[4]
                   .split(",")
                   .map(Number),
-                oldOwned = [...new Set(S.owned[key] || [0])],
+                oldOwned = [...new Set(Array.isArray(S.owned[key]) ? S.owned[key] : [0])],
                 current = S.parts[key] || 0,
                 mapping = new Map(
                   items
@@ -2822,7 +2836,7 @@
                 S.owned[key].push(S.parts[key]);
             }
             S.catalogVersion = 3;
-            localStorage.setItem("dragDistrictMeetSandboxV1", JSON.stringify(S));
+            storeCareer(saveKey, S);
           }
         } catch (e) {}
         let paintFrame = 0;
@@ -2893,12 +2907,9 @@
           sub = "kits";
           tab = "garage";
         }
+        repairCareer(S,vehicles,bots);
         if (!S.builds) {
-          let existing = false;
-          try {
-            existing = !!JSON.parse(localStorage.getItem("dragDistrictMeetSandboxV1"));
-          } catch (e) {}
-          if (existing) {
+          if (previous) {
             S.carId = "r33";
             S.builds = { r33: snapshot() };
           } else {
@@ -2915,16 +2926,15 @@
           build.paint = { ...stock.paint, ...build.paint };
           build.parts = { ...stock.parts, ...build.parts };
           build.owned = { ...stock.owned, ...build.owned };
-          build.finish ||= {};
-          build.finishOwned ||= [];
-          build.paintOwned ||= [];
+          repairPaint(build,stock);
           for (const [key,,,options] of vehicleCatalog(id).parts) {
             const valid = n => Number.isInteger(n) && n>=0 && n<options.length;
             if (!valid(build.parts[key])) build.parts[key] = stock.parts[key];
             build.owned[key]=[...new Set([...stock.owned[key],...(Array.isArray(build.owned[key])?build.owned[key].filter(valid):[]),build.parts[key]])];
           }
         }
-        if (S.carId && (!S.builds[S.carId] || !vehicles.some(v=>v[0]===S.carId))) S.carId=null;
+        if (!S.builds[S.carId] || !vehicles.some(v=>v[0]===S.carId))
+          S.carId=vehicles.find(v=>S.builds[v[0]])?.[0] || null;
 
         if (S.carId) {
           activateCatalog(S.carId);
@@ -2935,7 +2945,8 @@
           if (demo) return;
           try {
             stash();
-            localStorage.setItem("dragDistrictMeetSandboxV1", JSON.stringify(S));
+            storeCareer(saveKey, S, !S.carId);
+            document.getElementById("save-warning")?.remove();
           } catch (e) {
             if (!document.getElementById("save-warning")) {
               const warning = document.createElement("div");
@@ -2951,16 +2962,8 @@
           parts
             .filter((p) => p[2] === "performance" || p[0] === "exhaust")
             .reduce((sum, p) => sum + (p[5][S.parts[p[0]] || 0] || 0), 0);
-        function horsepower() {
-          return Math.round(
-            getCar(S.carId)[4] *
-              (1 +
-                parts
-                  .filter((p) =>
-                    ["engine", "intake", "turbo", "exhaust"].includes(p[0]),
-                  )
-                  .reduce((n, p) => n + 3 * (p[5][S.parts[p[0]]] || 0), 0)),
-          );
+        function horsepower(mods = S.parts) {
+          return ratedPower(S.carId, getCar(S.carId)[4], mods);
         }
         const hex = (s) => (/^#[0-9a-f]{6}$/i.test(s || "") ? s : "#a4adba");
         // Finish names are also stored in existing careers.
@@ -3652,7 +3655,7 @@
             ? `<button class="primary" data-starter="${v[0]}">Choose free</button>`
             : !S.carId ? "" : `<button class="primary" data-vehicle="${v[0]}" ${active || (!owned && (locked || S.cash<v[5])) ? "disabled" : ""}>${active ? "Active" : owned ? "Drive car" : locked ? "Beat " + v[6] + (v[6]===1?" rival":" rivals") : "Buy · "+money(v[5])}</button>`;
           return `<article class="vehicle">
-            <div class="vehicleimage" data-card="${v[0]}" aria-label="${v[2]}"></div>
+            <div class="vehicleimage" role="img" data-card="${v[0]}" aria-label="${v[2]}"></div>
             <div class="vehiclebody">
               <small>${countryFlags[v[1]]} ${v[3]}</small>
               <h3>${v[2]}</h3>
@@ -3665,9 +3668,9 @@
           '<button class="secondary trial" data-demo="1"><span>R33</span> Try the Skyline GT-R <b>→</b></button>';
         function startUI() {
           return `<div class="panel section origin">
-            <div class="kicker">01 &nbsp; / &nbsp; CHOOSE YOUR ORIGIN</div>
-            <h2>Pick your first car</h2>
-            <p>Your starter is free. Spend your £1,800 on upgrades. Test drives won’t touch your save.</p>
+            <div class="kicker">GARAGE &nbsp; / &nbsp; 01</div>
+            <h2>Choose your starter</h2>
+            <p>Pick a free car. Keep £1,800 for upgrades.</p>
             <div class="tryrow">${demoButton}<button class="secondary" data-browse="dealer">All 20 cars →</button></div>
             <div class="countryrow origins">${Object.keys(countryFlags).map(c =>
               `<button class="secondary ${country === c ? "active" : ""}" data-country="${c}" aria-pressed="${country===c}"><span>${countryFlags[c]}</span>${c}</button>`).join("")}</div>
@@ -3686,20 +3689,21 @@
             dealerPage,
             Math.max(0, Math.ceil(list.length / 5) - 1),
           );
-          return `<div class="panel section"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Find your next build" : "Test the full collection"}</h2><p>${S.carId ? "Each car keeps its own parts, paint and tuning. Test drives use temporary credit." : "Pick a country and try any car with £75,000 in temporary credit. Your test build disappears when you exit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}">${countryFlags[c] || "🌐"} ${c}</button>`).join("")}</div><div class="vehiclegrid">${list
+          return `<div class="panel section dealership"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Car collection" : "Test drives"}</h2><p>${S.carId ? "Your upgrades stay with each car." : "Try any car with £75,000 in test credit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow origins">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}" aria-pressed="${dealerCountry===c}"><span>${countryFlags[c] || "🌐"}</span>${c}</button>`).join("")}</div><div class="vehiclegrid">${list
             .slice(dealerPage * 5, dealerPage * 5 + 5)
             .map((v) => carCard(v))
             .join(
               "",
             )}</div>${list.length > 5 ? `<div class="countryrow"><button class="secondary" data-dealerpage="-1" ${dealerPage === 0 ? "disabled" : ""}>Prev</button><span class="pagecount">${dealerPage+1} / ${Math.ceil(list.length/5)}</span><button class="secondary" data-dealerpage="1" ${dealerPage * 5 + 5 >= list.length ? "disabled" : ""}>Next</button></div>` : ""}</div>`;
         }
+        let compareBuild=false, paintMode="colour", expanded=false;
         function header() {
           if (demo)
-            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>${tab==="garage"?`<select aria-label="Switch test car" style="width:100%;padding:10px 12px;font:600 16px system-ui;color:#c0ff58;background:#172430;border:1px solid #405063;border-radius:12px;margin:0 0 10px" id="testcar">${["crz","mustang","camaro","e46","clk","rcz","406","laguna","mini","xk8","350z","r33"].map(id=>`<option value="${id}" ${S.carId===id?"selected":""}>${vehicles.find(v=>v[0]===id)[2]}</option>`).join("")}<option disabled>Switching resets test upgrades</option></select>`:""}`;
+            return `<div class="top"><div><div class="kicker">${S.carId.toUpperCase()} TEST DRIVE · UNSAVED</div><strong>${money(S.cash)} test credit</strong></div><button class="secondary" data-exit="1">Exit test</button></div>${tab==="garage"?`<select aria-label="Switch test car" style="width:100%;padding:10px 12px;font:600 16px system-ui;color:#c0ff58;background:#172430;border:1px solid #405063;border-radius:12px;margin:0 0 10px" id="testcar">${vehicles.map(v=>v[0]).map(id=>`<option value="${id}" ${S.carId===id?"selected":""}>${vehicles.find(v=>v[0]===id)[2]}</option>`).join("")}<option disabled>Switching resets test upgrades</option></select>`:""}`;
           return `<div class="top"><div><div class="kicker">STREET RACING • SEASON 01</div><div class="brand">DRAG<span>DISTRICT</span></div></div><div class="wallet"><small>GARAGE CASH</small><strong>${money(S.cash)}</strong></div></div>${tab !== "race" && tab !== "result" && tab !== "start" && S.carId ? `<div class="tabs"><button data-tab="garage" class="${tab === "garage" ? "active" : ""}">GARAGE</button><button data-tab="dealer" class="${tab === "dealer" ? "active" : ""}">CARS</button><button data-tab="opponents" class="${tab === "opponents" ? "active" : ""}">RIVALS</button><button data-tab="profile" class="${tab === "profile" ? "active" : ""}">STATS</button></div>` : ""}`;
         }
         function footer() {
-          if (demo || !S.carId) return "";
+          if (demo || !S.carId || tab!=="profile") return "";
           return `<div class="foot"><span>DRAG DISTRICT • Saves on this device</span><button data-action="reset">Reset progress</button></div>`;
         }
         let inspect = true;
@@ -3740,6 +3744,11 @@
           if (preview?.type === "kit")
             Object.assign(mods, kitMods(preview.value));
           return { mods, colors, fin };
+        }
+        function paintCost(value) {
+          const k = paintSelected;
+          const stock = newBuild(S.carId).paint[k];
+          return value === stock || value === S.paint[k] || S.paintOwned.includes(k+value) ? 0 : 60;
         }
         function kitPrice(i) {
           return Object.entries(kitMods(i)).reduce(
@@ -3783,7 +3792,7 @@
             return mount([
               {
                 ...config($("#carview"), "garage", S.carId, S),
-                ...previewConfig(),
+                ...(compareBuild && preview ? {} : previewConfig()),
                 focus: inspect ? detailKey() : null,
               },
             ]);
@@ -3801,7 +3810,7 @@
           return mount(
             Array.from(document.querySelectorAll("[data-card]"), (host) => {
               const id = host.dataset.card;
-              return config(host, "card", id, S.builds[id] || newBuild(id));
+              return {...config(host, "card", id, S.builds[id] || newBuild(id)), stockCard: !S.builds[id]};
             }),
           );
         }
@@ -3825,7 +3834,7 @@
             onReady(){S.invite=null;S.meets++;save()},
             pay(amount){S.cash+=amount;save()},
             finish(win,score){S.meetBest=Math.max(S.meetBest,score);if(win){S.meetWins++;S.meetBoost=true}save()},
-            leave(){tab="garage";notice=S.meetBoost?"Crowd boost ready · +5% speed on your next run.":"";render();window.scrollTo(0,0)}
+            leave(){if(demo)S.invite=0;tab="garage";notice=S.meetBoost?"Crowd boost ready · +5% drive force on your next run.":"";render();window.scrollTo(0,0)}
           })
         }
         function garage() {
@@ -3836,7 +3845,7 @@
           const p = parts.find((x) => x[0] === selected) || parts[0],
             { mods, colors, fin } = previewConfig(),
             pow = power();
-          return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
+          return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" role="region" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
             ["front", "Front ¾"],
             ["side", "Side"],
             ["rear", "Rear ¾"],
@@ -3859,7 +3868,7 @@
             sub === "kits"
               ? `<p>Tap a kit to preview. Only the listed parts change. District designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.keys(kitMods(kitSelected)).map(k=>parts.find(p=>p[0]===k)[1]).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
               : sub === "paint"
-                ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" ? "" : "disabled"}>${preview?.type === "paint" && S.paintOwned.includes(paintSelected + preview.value) ? "Equip" : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
+                ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" && preview.value !== S.paint[paintSelected] ? "" : "disabled"}>${preview?.type === "paint" && !paintCost(preview.value) ? (preview.value === S.paint[paintSelected] ? "Fitted" : "Equip") : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
                 : `<div class="category">${parts
                     .filter((x) => x[2] === sub)
                     .map(
@@ -3878,18 +3887,19 @@
           }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">NEXT RIVAL ${Math.min(S.tier + 1, 12)}/12</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}${S.meetBoost?" · +5% crowd boost":""}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
         }
         function opponents() {
-          return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>Beat each rival to unlock the next. Losing costs nothing, so practise your shifts. Replay defeated rivals any time to earn cash for your custom builds.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(racePay(i))}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
+          return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>THE DISTRICT LADDER</h2><p>The first eight races run a quarter mile. The final four run a half mile. Replay wins to earn cash.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(racePay(i))}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
         }
         function profile() {
           const stock = newBuild(S.carId);
           const fitted = parts.filter(([key])=>S.parts[key]!==stock.parts[key]);
-          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><p>Meets attended ${S.meets} · Meet wins ${S.meetWins} · Best ${S.meetBest} pts</p><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div><p>Tap 16 times during the countdown to fill the four boost bars. Shift in green to gain speed. Amber holds your speed. Red or a missed shift slows you down. Each rival is faster, so tune your car and improve your timing.</p><button class="primary" data-action="race">RACE NEXT RIVAL</button></div>`;
+          return `<div class="panel section"><div class="kicker">DRIVER RECORD</div><h2>YOUR CAREER</h2><p>Meets attended ${S.meets} · Meet wins ${S.meetWins} · Best ${S.meetBest} pts</p><div class="scoregrid"><div class="stat"><small>Wins</small><b>${S.wins}</b></div><div class="stat"><small>Losses</small><b>${S.losses}</b></div><div class="stat"><small>Win rate</small><b>${S.wins + S.losses ? Math.round((S.wins / (S.wins + S.losses)) * 100) : 0}%</b></div><div class="stat"><small>Rivals beaten</small><b>${Math.min(12, S.tier)}/12</b></div><div class="stat"><small>Best winning time</small><b>${S.best ? S.best.toFixed(2) + "s" : "—"}</b></div><div class="stat"><small>Parts fitted</small><b>${fitted.length}</b></div></div>${milestones(S, vehicles)}<button class="primary" data-action="race">${S.tier>=12?"REPLAY DISTRICT KING":"RACE NEXT RIVAL"}</button></div>`;
         }
         function render() {
           cancelAnimationFrame(paintFrame);
           document.body.dataset.screen = tab;
-          const prev = $(".shop"),
-            oldScroll = prev?.querySelector(".category")?.scrollTop || 0;
+          if (tab!=="garage") expanded=false;
+          if(!preview) compareBuild=false;
+          const prev=$(".shopList");
           $("#app").innerHTML =
             header() +
             (tab === "start"
@@ -3907,15 +3917,8 @@
                         : resultUI()) +
             (tab === "race" ? "" : footer());
           if (tab === "race") updateRaceUI();
+          polish({tab,S,sub,selected,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,kits,kitPrice,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
           const ready = updateModel();
-          const cat = $(".shop .category");
-          if (cat) {
-            cat.scrollTop = oldScroll;
-            const item = cat.querySelector(".active");
-            if (item && (item.offsetTop - cat.offsetTop < cat.scrollTop ||
-            item.offsetTop - cat.offsetTop + item.offsetHeight > cat.scrollTop + cat.clientHeight))
-              cat.scrollTop = Math.max(0,item.offsetTop - cat.offsetTop - 5);
-          }
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
             const row = activeCountry.parentElement;
@@ -3924,189 +3927,177 @@
           return ready;
         }
         async function startRace(index = Math.min(S.tier, 11)) {
+          if ((tab === "race" && !race?.failed) || !Number.isInteger(index) || !bots[index] || index > S.tier) return;
           cancelAnimationFrame(raf);
           preview = null;
           notice = "";
-          const bot = bots[index];
+          const bot = bots[index], enemy = opponentsById[index];
+          const prefs = raceSettings();
           race = {
-            bot,
-            tier: index, payout:racePay(index), crowdBoost:S.meetBoost,
-            night: (S.wins + S.losses) % 2 === 1,
-            roadOffset: 0,
-            phase: "boost",
-            launch: 0,
-            taps: 0,
-            boost: 0,
-            elapsed: 0,
-            distance: 0,
-            aiDistance: 0,
-            speed: 0,
-            aiSpeed: 0,
-            delta: 0,
-            base:
-              getCar(S.carId)[7] +
-              power() * 0.6 +
-              (horsepower() - getCar(S.carId)[4]) * 0.00031,
-            checkpoint: 3.9 + Math.random() * 1.6,
-            window: false,
-            hit: false,
-            green: 0,
-            amber: 0,
-            red: 0,
-            feedback: "Build your launch boost!",
-            feedbackUntil: 0,
-            finish: false,
-            win: false,
+            bot, tier: index, replay: index < S.tier, payout: racePay(index), crowdBoost:S.meetBoost,
+            player: drivetrain(S.carId, getCar(S.carId)[4], S.parts, S.meetBoost),
+            rival: rivalBuild(index,enemy,getCar(enemy)[4]),
+            length: distanceFor(index), split: index < 8 ? "quarter" : "half",
+            sound: audioEngine.raceAudio?.({id:S.carId,mods:S.parts,enabled:prefs.sound}),
+            prefs, night: (S.wins + S.losses) % 2 === 1,
+            paused:false, phase:"boost", loading:true, launch:0, taps:0, boost:0,
+            elapsed:0, reaction:null, budget:0, ticks:0, green:0, amber:0, red:0,
+            distance:0, aiDistance:0, speed:0, aiSpeed:0, roadOffset:0, lastDraw:-Infinity,
+            feedback:"Build your launch boost!",feedbackUntil:0,finish:false,win:false
           };
           tab = "race";
           const current = race;
-          race.loading = true;
           const ready = render();
           $("#tap").disabled = true;
           $("#raceTitle").textContent = "PREPARING GRID";
           window.scrollTo(0, 0);
-          if (!(await ready) || race !== current || tab !== "race") return;
+          const loaded = await ready;
+          if (race !== current || tab !== "race") return;
           race.loading = false;
           $("#tap").disabled = false;
+          if (!loaded) {
+            race.failed = true;
+            race.sound?.close();
+            $("#raceTitle").textContent = "GRID UNAVAILABLE";
+            $("#raceHint").textContent = "Check your connection, then try again.";
+            $("#feedback").textContent = "No progress or boost used.";
+            $("#tap").textContent = "RETRY GRID";
+            return;
+          }
+          if (document.hidden || race.paused) pauseRace();
+          else resumeRace();
+        }
+        function pauseRace() {
+          if (tab !== "race" || !race || race.finish || race.failed) return;
+          race.paused = true;
+          race.sound?.pause();
+          cancelAnimationFrame(raf);
+          if (race.loading) return;
+          $("#raceTitle").textContent = "RACE PAUSED";
+          $("#raceHint").textContent = "Tap to continue from the same spot.";
+          $("#tap").textContent = "RESUME";
+          $("#tap").className = "tap";
+        }
+        function resumeRace() {
+          race.paused = false;
+          race.sound?.resume();
           updateRaceUI();
           lastFrame = performance.now();
           raf = requestAnimationFrame(frame);
         }
         function raceUI() {
-          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>${race.crowdBoost ? "CROWD BOOST +5%" : "QUARTER-MILE STYLE"}</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / LAUNCH BOOST</div><h2 id="raceTitle">TAP FAST!</h2><p id="raceHint">16 taps fill all four boost bars. More boost = a faster launch.</p><div id="boostUI"><div class="boosts">${[1, 2, 3, 4].map((i) => `<div class="boost" id="b${i}">BOOST ${i}</div>`).join("")}</div><div class="timerbar"><i id="launchbar" style="width:100%"></i></div></div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>GREEN = SPEED UP</span></div></div><button class="tap" id="tap">TAP FOR BOOST</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
+          return `<div class="panel"><div class="racehead"><div><small>YOU · KM/H</small><div class="big" id="speed">0</div></div><div class="center"><small>${race.crowdBoost ? "CROWD BOOST +5%" : race.tier < 8 ? "QUARTER MILE" : "HALF MILE"}</small><div class="big" id="time">0.00s</div></div><div class="right"><small>${race.bot.name.toUpperCase()} · KM/H</small><div class="big" id="aispeed">0</div></div></div><div class="track ${race.night ? "night" : "day"}" id="track"><div class="track-sky"><i></i></div><div class="track-hills"></div><div class="track-stands"></div><div class="track-fence"></div><div class="track-lights"></div><div class="track-asphalt"></div><div class="speed-streaks"></div><div class="track-label">${race.night ? "NIGHT RUN · FLOODLIT STRIP" : "DAY RUN · DISTRICT DRAGWAY"}</div><div class="finish"></div><div class="lane"><div class="racer" id="playercar"><span class="driver you">YOU</span><div class="unit"></div></div></div><div class="lane two"><div class="racer" id="aicar"><span class="driver">${race.bot.name.toUpperCase()}</span><div class="unit"></div></div></div></div><div class="racebody"><div class="phase" id="phase">01 / LAUNCH BOOST</div><h2 id="raceTitle">TAP FAST!</h2><p id="raceHint">16 taps fill all four boost bars. More boost = a faster launch.</p><div id="boostUI"><div class="boosts">${[1, 2, 3, 4].map((i) => `<div class="boost" id="b${i}">BOOST ${i}</div>`).join("")}</div><div class="timerbar"><i id="launchbar" style="width:100%"></i></div></div><div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>GREEN = SPEED UP</span></div></div><button class="tap" id="tap">TAP FOR BOOST</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
         }
-        const DIST = 43,
-          LAUNCH = 4;
-        const shiftDuration = () => 1.03 - race.tier * 0.023;
+        const LAUNCH = 4;
+        const greenHalf = () => 7.5 - race.tier*.28;
         function go() {
           if (race.phase !== "boost") return;
           race.phase = "run";
           if(race.crowdBoost || S.invite!==null){S.meetBoost=false;S.invite=null;save()}
-          race.boost = Math.floor(race.taps / 4);
-          race.delta = race.boost * 0.026;
-          race.feedback = `${race.boost}/4 BOOST · GO!`;
-          race.feedbackUntil = 1.8;
+          stage(race.player,race.boost);
           $("#boostUI").classList.add("hidden");
           $("#shiftUI").classList.remove("hidden");
-          nextTarget();
-        }
-        function nextTarget() {
-          race.target = 39 + Math.random() * 26;
-          for (const [selector, half] of [
-            ["#greenZone", greenHalf()],
-            [".amberzone", 15],
-          ]) {
-            const node = $(selector);
-            node.style.left = race.target - half + "%";
-            node.style.right = 100 - race.target - half + "%";
+          for (const [selector,half] of [["#greenZone",greenHalf()],[".amberzone",17]]) {
+            const band=$(selector);
+            band.style.left=76-half+"%";
+            band.style.right=24-half+"%";
           }
-        }
-        function greenHalf() {
-          return Math.max(2.3, 4.6 - race.tier * 0.2);
         }
         function tap() {
-          if (tab !== "race" || !race || race.loading || race.finish) return;
+          if (tab !== "race" || !race || race.loading || race.finish || document.hidden) return;
+          if (race.failed) return startRace(race.tier);
+          if (race.paused) return resumeRace();
           if (race.phase === "boost") {
-            race.taps = Math.min(16, race.taps + 1);
-            race.boost = Math.floor(race.taps / 4);
-            updateRaceUI();
-            return;
+            race.taps=Math.min(16,race.taps+1);
+            race.boost=Math.floor(race.taps/4);
+            stage(race.player,race.boost);
+          } else if (race.reaction===null) {
+            race.reaction=race.elapsed;
+          } else {
+            if(!race.player.gate)return;
+            const error=Math.abs(race.player.progress-76);
+            grade(error<=greenHalf()?"green":error<=17?"amber":"red");
           }
-          if (!race.window || race.hit) return;
-          const f =
-            clamp((race.elapsed - race.checkpoint) / shiftDuration(), 0, 1) *
-            100;
-          race.hit = true;
-          grade(
-            Math.abs(f - race.target) <= greenHalf()
-              ? "green"
-              : Math.abs(f - race.target) <= 15
-                ? "amber"
-                : "red",
-          );
           updateRaceUI();
         }
         function grade(g) {
+          shift(race.player,g);
           race[g]++;
-          if (g === "green") {
-            race.delta = clamp(race.delta + 0.064, -0.2, 0.33);
-            race.feedback = "PERFECT SHIFT! + SPEED";
-          } else if (g === "amber") {
-            race.feedback = "GOOD SHIFT · SPEED HELD";
-          } else {
-            race.delta = clamp(race.delta - 0.075, -0.2, 0.33);
-            race.feedback = "BAD SHIFT · SPEED LOST";
-          }
-          race.feedbackUntil = race.elapsed + 1.55;
+          race.feedback = {green:"PERFECT SHIFT",amber:"GOOD SHIFT",red:"BAD SHIFT · SPEED LOST"}[g];
+          race.feedbackUntil = race.elapsed + 1.25;
           race.lastGrade = g;
         }
-        function frame(now) {
-          if (tab !== "race" || !race || race.finish) return;
-          const dt = Math.min(0.25, (now - lastFrame) / 1000);
-          lastFrame = now;
-          if (race.phase === "boost") {
-            race.launch += dt;
-            if (race.launch >= LAUNCH) go();
-          } else {
-            race.elapsed += dt;
-            const e = race.elapsed;
-            if (
-              e >= race.checkpoint &&
-              e < race.checkpoint + shiftDuration() &&
-              !race.hit
-            )
-              race.window = true;
-            else if (e >= race.checkpoint + shiftDuration()) {
-              if (!race.hit) {
-                race.hit = true;
-                grade("red");
-                race.feedback = "MISSED SHIFT · SPEED LOST";
-              }
-              nextTarget();
-              race.checkpoint += 4.2 + Math.random() * 1.5;
-              race.window = false;
-              race.hit = false;
+        function simulate() {
+          const {player,rival,split}=race;
+          if(race.reaction===null && race.elapsed>=.65) {
+            race.reaction=race.elapsed;
+            race.auto=true;
+          }
+          if(race.elapsed>=rival.reaction && !rival.times[split]) rivalStep(rival);
+          if(race.reaction!==null) {
+            if(player.progress>=100 || player.over>=.38) {
+              grade("red");
+              race.feedback="MISSED SHIFT";
             }
-            // Both cars leave from rest. Tyre and transmission upgrades shorten the launch.
-            const ramp = 1 - Math.exp(-e / 2.4);
-            const launch = 1 - Math.exp(-e / (2.4 - 0.05*race.boost -
-              0.036*(S.parts.tyres || 0) - 0.024*(S.parts.gearbox || 0)));
-            race.speed = clamp(race.base + race.delta, 0.55, 1.48) * launch * (race.crowdBoost ? 1.05 : 1);
-            race.aiSpeed = (race.bot.speed + 0.012 * Math.sin(e * 1.5)) * ramp;
-            race.roadOffset += race.speed * dt * 1250;
-            const old = race.distance,
-              oldAI = race.aiDistance;
-            race.distance += race.speed * dt;
-            race.aiDistance += race.aiSpeed * dt;
-            if (race.distance >= DIST || race.aiDistance >= DIST || e >= 60) {
-              const p =
-                  race.distance >= DIST
-                    ? (DIST - old) / (race.distance - old || 1)
-                    : Infinity,
-                a =
-                  race.aiDistance >= DIST
-                    ? (DIST - oldAI) / (race.aiDistance - oldAI || 1)
-                    : Infinity;
-              const win =
-                p === Infinity && a === Infinity
-                  ? race.distance >= race.aiDistance
-                  : p <= a;
-              finish(win);
-              return;
+            advance(player);
+          }
+          race.elapsed=++race.ticks*step;
+          if(!player.times[split])return;
+          // Even after a defeat the player crosses the beam and gets a full timing slip.
+          race.elapsed=player.times[split]+race.reaction;
+          const rivalFinish=rival.times[split];
+          finish(!rivalFinish || race.elapsed<=rivalFinish+Math.ceil(rival.reaction/step)*step);
+        }
+        function frame(now) {
+          if(tab!=="race"||!race||race.finish||race.paused)return;
+          if(document.hidden)return pauseRace();
+          if(now-race.lastDraw<1000/race.prefs.fps-.6) {
+            raf=requestAnimationFrame(frame);
+            return;
+          }
+          race.lastDraw=now;
+          let dt=clamp((now-lastFrame)/1000,0,.25);
+          lastFrame=now;
+          if(race.phase==="boost"){
+            race.launch+=dt;
+            if(race.launch>=LAUNCH){
+              dt=race.launch-LAUNCH;
+              go();
             }
           }
-          if (race.phase === "run")
-            roll(race.elapsed, race.distance, race.aiDistance);
+          if(race.phase==="run"){
+            race.budget+=dt;
+            const d=race.player;
+            const previous=d.progress;
+            while(race.budget>=step){
+              race.budget-=step;
+              simulate();
+              if(race.finish)return;
+              // Slow devices must display at least one frame in the perfect zone.
+              if(previous<76-greenHalf() && d.progress>=76)break;
+            }
+            race.speed=d.speed/58.333;
+            race.aiSpeed=race.rival.speed/58.333;
+            race.distance=d.distance;
+            race.aiDistance=race.rival.distance;
+            race.roadOffset=d.distance*21;
+            roll(race.elapsed,d.distance/(29*d.radius),race.rival.distance/(29*race.rival.radius));
+          }
           updateRaceUI();
-          raf = requestAnimationFrame(frame);
+          raf=requestAnimationFrame(frame);
         }
         function updateRaceUI() {
           if (!race || tab !== "race" || !$("#speed")) return;
           const q = (s, t) => {
             const el = $(s);
-            if (el) el.textContent = t;
+            if (el && el.textContent !== String(t)) el.textContent = t;
           };
-          q("#speed", Math.round(race.speed * 210));
+          const d=race.player,DIST=race.length;
+          race.sound?.update(d);
+          const info = d.nitrous ? "N₂O" : d.spin>.23 ? "WHEELSPIN" :
+            d.spec.turbo||d.spec.blower ? Math.round(d.boost*100)+"% BOOST" : Math.round(d.temp)+"°C";
+          q(".track-label",d.axle+" · "+Math.round(d.rpm)+" RPM · "+info);
+          q("#speed", Math.round(d.speed * 3.6));
           q("#aispeed", Math.round(race.aiSpeed * 210));
           q("#time", race.elapsed.toFixed(2) + "s");
           const p = clamp(race.distance / DIST, 0, 1),
@@ -4120,6 +4111,9 @@
               0.13 +
               0.36 * Math.min(1, race.elapsed / 3) +
               0.12 * Math.max(p, a);
+          pc.classList.toggle("frontDrive",d.axle==="FWD");
+          pc.classList.toggle("smoking",race.prefs.particles && d.spin>.18);
+          pc.classList.toggle("nitrous",d.nitrous);
           pc.style.transform = `translate3d(${clamp(camera + lead * 0.65, 0.025, 0.9) * room}px,${Math.sin(race.elapsed * 53) * Math.min(1, race.speed) * 0.55}px,0)`;
           ac.style.transform = `translate3d(${clamp(camera - lead * 0.65, 0.025, 0.9) * room}px,${Math.sin(race.elapsed * 47) * Math.min(1, race.aiSpeed) * 0.55}px,0)`;
           track.style.setProperty("--road", (-race.roadOffset % 9600) + "px");
@@ -4154,43 +4148,29 @@
             for (let i = 1; i <= 4; i++)
               $("#b" + i).classList.toggle("on", race.boost >= i);
             $("#launchbar").style.width =
-              100 * (1 - race.launch / LAUNCH) + "%";
+              100 * Math.max(0,1 - race.launch / LAUNCH) + "%";
             q("#raceTitle", `${race.taps}/16 TAPS`);
             q(
               "#raceHint",
-              `Launch in ${Math.max(0, LAUNCH - race.launch).toFixed(1)}s · Fill all four bars!`,
+              `Launch in ${Math.max(0, LAUNCH - race.launch).toFixed(1)}s · Tap to launch on GO`,
             );
             q("#tap", "TAP FOR BOOST");
             return;
           }
-          q("#phase", "02 / TIMED SHIFTS");
-          const active = race.window && !race.hit;
-          const remaining = Math.max(0, race.checkpoint - race.elapsed);
-          q(
-            "#raceTitle",
-            active
-              ? "TIME YOUR SHIFT"
-              : race.hit
-                ? "SHIFT COMPLETE"
-                : "WATCH THE CHECKPOINT",
-          );
-          q(
-            "#raceHint",
-            active
-              ? "Hit the narrow green zone. You have one attempt."
-              : race.hit
-                ? "Next checkpoint approaching."
-                : `Next shift in ${remaining.toFixed(1)}s`,
-          );
+          const active=!!d.gate, reaction=race.reaction===null;
+          q("#phase",reaction?"02 / REACTION":`03 / GEAR ${d.gear} OF ${d.ratios.length}`);
+          q("#raceTitle",reaction?"GO!":active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(d.rpm)} RPM`);
+          q("#raceHint",reaction?"Tap now for a clean launch.":active?"Shift in green for the quickest change.":
+            d.gear===d.ratios.length?"Top gear":d.nitrous?"Nitrous flowing":`Redline ${d.spec.limit.toLocaleString("en-GB")} rpm`);
           $("#meter").classList.toggle("waiting", !active);
-          $("#needle").style.left =
-            clamp(
-              ((race.elapsed - race.checkpoint) / shiftDuration()) * 100,
-              0,
-              100,
-            ) + "%";
-          btn.className = "tap" + (active ? "" : " wait");
-          q("#tap", active ? "SHIFT!" : "GET READY");
+          $("#needle").style.left=d.progress+"%";
+          btn.className = "tap" + (active||reaction ? "" : " wait");
+          q("#tap",reaction?"LAUNCH!":active?"SHIFT!":d.gear===d.ratios.length?"TOP GEAR":"GET READY");
+          if(reaction||race.elapsed<1.5){
+            q("#feedback",reaction?"TAP TO LAUNCH":race.auto?"AUTO LAUNCH":`REACTION ${race.reaction.toFixed(3)}s`);
+            fb.className="feedback green";
+            return;
+          }
           if (race.elapsed < race.feedbackUntil) {
             fb.textContent = race.feedback;
             fb.className =
@@ -4211,7 +4191,13 @@
           }
         }
         function finish(win) {
+          if (race.finish) return;
           race.finish = true;
+          race.sound?.close();
+          const records=S.stripBests[S.carId]??={};
+          const elapsed = race.player.times[race.split];
+          race.personalBest=!records[race.split] || elapsed<records[race.split];
+          if(race.personalBest)records[race.split]=elapsed;
           race.win = win;
           cancelAnimationFrame(raf);
           if (win) {
@@ -4229,9 +4215,26 @@
           tab = "result";
           render();
         }
-        function resultUI() {
-          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div><button class="primary" data-action="race">${race.win ? "RACE NEXT RIVAL" : "TRY AGAIN"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
+        function stripSlip(){
+          const t=race.player.times;
+          const time=value=>Number.isFinite(value)?value.toFixed(3)+"s":"—";
+          const trap=k=>t[k+"Trap"]?t[k+"Trap"].toFixed(1)+" mph":"—";
+          const cells=[
+            ["Reaction"+(race.auto?" · auto":""),time(race.reaction)],
+            ["0–60 mph",time(t.sixty)],["0–100 mph",time(t.hundred)],
+            ["60–130 mph",time(t.oneThirty-t.sixty)],["⅛ mile",time(t.eighth)],["⅛ trap",trap("eighth")],
+            ["¼ mile",time(t.quarter)],["¼ trap",trap("quarter")],
+            ["½ mile",time(t.half)],["½ trap",trap("half")],
+            ["Car best",time(S.stripBests[S.carId][race.split])],["Tyres",Math.round(race.player.temp)+"°C"]
+          ];
+          return `<details class="stripSlip"><summary>${race.split==="half"?"½":"¼"} mile · ${time(t[race.split])} · ${trap(race.split)}${race.personalBest?" · PB":""}</summary>
+            <div class="scoregrid">${cells.map(([name,value])=>`<div class="stat"><small>${name}</small><b>${value}</b></div>`).join("")}</div>
+            <p>Strip times exclude reaction. A dash means you finished before reaching that speed or distance.</p></details>`;
         }
+        function resultUI() {
+          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (race.replay ? "Replay won. More cash for your build." : S.tier === 12 ? "You have conquered the district! Keep racing the King for cash." : race.tier < S.tier - 1 ? "Replay won. More cash for your build." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch boost</small><b>${race.boost}/4</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div>${stripSlip()}<button class="primary" data-action="race">${!race.win ? "TRY AGAIN" : S.tier >= bots.length ? "REPLAY DISTRICT KING" : "RACE NEXT RIVAL"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
+        }
+        installSettings(() => { if (tab !== "race" && tab !== "meet") render(); });
         function showNotice(s) {
           notice = s;
           render();
@@ -4241,6 +4244,15 @@
           if (!b || b.disabled || b.id === "tap") return;
           const d = b.dataset;
           if(tab==="meet")return;
+          if(d.sheet){document.getElementById(d.sheet)?.showModal();return}
+          if("dismiss" in d){b.closest("dialog").close();return}
+          if("expand" in d){expanded=!expanded;render();$(".carTitle [data-expand]")?.focus({preventScroll:true});return}
+          if("compare" in d){compareBuild=!compareBuild;render();return}
+          if ("cancel" in d){preview=null;notice="";render();return}
+          if(d.mode){paintMode=d.mode;preview=null;notice="";render();return}
+          if(d.pick){b.closest("dialog").close();d[sub==="paint"?"paintpart":"part"]=d.pick}
+          if(d.kit!==undefined||d.finish!==undefined||d.color||d.cycle||d.preview)compareBuild=false;
+          if(d.vehicle||d.starter||d.demo||d.dealerpage)window.scrollTo(0,0);
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
@@ -4296,6 +4308,13 @@
             equipCar(v[0]);
             save();
             render();
+            return;
+          }
+          if (d.fleet && tab === "profile" && S.builds[d.fleet]) {
+            equipCar(d.fleet);
+            save();
+            render();
+            window.scrollTo(0, 0);
             return;
           }
           if (d.vehicle && tab === "dealer" && S.carId) {
@@ -4390,6 +4409,7 @@
             return;
           }
           if (d.sub) {
+            paintMode="colour";
             inspect = true;
             sub = d.sub;
             selected = parts.find((p) => p[2] === sub)?.[0] || selected;
@@ -4470,7 +4490,7 @@
             case "paintbuy":
               if (preview?.type !== "paint") return;
               const key = paintSelected + preview.value;
-              if (!S.paintOwned.includes(key)) {
+              if (paintCost(preview.value)) {
                 if (S.cash < 60)
                   return showNotice("Not enough cash for paint.");
                 S.cash -= 60;
@@ -4493,10 +4513,11 @@
                 confirm(`Quit this race? No cash or loss will be recorded.${race.crowdBoost && race.phase==="run"?" Your crowd boost has been used.":""}`)
               ) {
                 cancelAnimationFrame(raf);
+                race.sound?.close();
                 tab = "garage";
                 race = null;
                 render();
-              }
+              } else lastFrame = performance.now();
               break;
             case "reset":
               if (confirm("Reset your car, cash and race progress?")) {
@@ -4527,6 +4548,7 @@
         });
         $("#app").addEventListener("input", (e) => {
           if (e.target.id === "customcolor") {
+            compareBuild=false;
             preview = {
               type: "paint",
               key: paintSelected,
@@ -4543,29 +4565,31 @@
                 ? "Equip"
                 : money(60);
             }
-            const info = buy?.parentElement?.querySelector("small");
+            const info = buy?.parentElement?.querySelector("div b");
             if (info) info.textContent = e.target.value;
           }
         });
         $("#app").addEventListener("change", (e) => {
           if (e.target.id === "customcolor") render();
         });
-        document.addEventListener("visibilitychange", () => {
-          if (tab !== "race" || !race || race.loading || race.finish) return;
-          cancelAnimationFrame(raf);
-          if (!document.hidden) {
-            lastFrame = performance.now();
-            raf = requestAnimationFrame(frame);
+        document.addEventListener("keydown",event=>{
+          if(event.key==="Escape" && expanded && tab==="garage" && !document.querySelector("dialog[open]")){
+            expanded=false;
+            render();
           }
         });
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) pauseRace();
+        });
+        window.addEventListener("pagehide", pauseRace);
         window.addEventListener("keydown", (e) => {
-          if (tab === "race" && e.code === "Space") {
+          if (tab === "race" && e.code === "Space" && !e.target.closest?.("button:not(#tap)")) {
             e.preventDefault();
             if (!e.repeat) tap();
           }
         });
         document.addEventListener("change",e=>{
-          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+"&review=9");
+          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+(new URLSearchParams(location.search).has("review")?"&review=12":""));
         });
         if(!new URLSearchParams(location.search).has("garage")){
           demo=true;

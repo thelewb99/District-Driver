@@ -86,7 +86,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     page.wait_for_selector(".result", timeout=75000)
     assert career()["wins"] == 1 and career()["cash"] == cash + 425
     assert career()["invite"] == 0 and page.locator("[data-meet=join]").is_visible()
-    assert 30 <= career()["best"] <= 60
+    assert 10 <= career()["best"] <= 22
+    assert 10 <= career()["stripBests"]["celica"]["quarter"] <= career()["best"]
     page.reload()
     click("[data-action=race]")
     page.wait_for_selector(".night canvas")

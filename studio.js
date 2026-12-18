@@ -1,9 +1,12 @@
+import { settings } from "./settings.js";
+import { applyCustom } from "./custom.js";
+import { tailFX } from "./carpark.js";
 import { sculpt } from "./sculpt.js";
 import { softwareRenderer } from "./software.js";
 import { coachwork, sample } from "./coachwork.js";
 import { coachwork as british } from "./british.js";
 import { coachwork as sports } from "./sport.js";
-import { fit, districtFit } from "./models.js";
+import { fit, districtFit, shapeShell, replacements } from "./models.js";
 import {
   tyreTread,
   bench,
@@ -74,8 +77,20 @@ function texture(kind) {
   t.wrapS = t.wrapT = T.RepeatWrapping;
   return (textures[kind] = t);
 }
+// AA can only change when creating a context. Retire the old one before
+// replacing it to stay within Safari's WebGL context budget.
+let graphics, studioTarget, contextKey;
 function setup() {
-  if (renderer) return;
+  graphics = settings();
+  const next = graphics.aa + ":" + graphics.reflections;
+  if (renderer && next === contextKey) return;
+  contextKey = next;
+  if (renderer && !renderer.software) {
+    studioTarget?.dispose();
+    studioTarget = null;
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
   const canvas = document.createElement("canvas");
   const fallback = () => {
     renderer = softwareRenderer(document.createElement("canvas"));
@@ -84,25 +99,45 @@ function setup() {
   };
   try {
     const context = canvas.getContext("webgl2", {
-      antialias: true,
+      antialias: graphics.aa,
       alpha: true,
     });
     if (!context) return fallback();
     renderer = new T.WebGLRenderer({
       canvas,
       context,
-      antialias: true,
+      antialias: graphics.aa,
       alpha: true,
     });
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.77;
     const room = new T.RoomEnvironment(),
       pm = new T.PMREMGenerator(renderer);
-    environment = pm.fromScene(room, 0.025).texture;
+    // Bake the soft box reflections once per session.
+    if (graphics.reflections === "high") {
+      for (const side of sides) {
+        const strip = new T.Mesh(
+          new T.PlaneGeometry(7, 0.24),
+          new T.MeshBasicMaterial({
+            color: new T.Color(5, 5.6, 6.3),
+            side: T.DoubleSide,
+          }),
+        );
+        strip.position.set(side * 3.5, 2.3, 0);
+        strip.rotation.y = PI / 2;
+        room.add(strip);
+      }
+    }
+    studioTarget = pm.fromScene(
+      room,
+      graphics.reflections === "high" ? 0.015 : 0.14,
+    );
+    environment = studioTarget.texture;
     room.dispose();
     pm.dispose();
     document.documentElement.dataset.graphics = "webgl";
     canvas.addEventListener("webglcontextlost", (e) => {
+      if (renderer.domElement !== canvas) return;
       e.preventDefault();
       fallback();
       views.forEach(draw);
@@ -175,20 +210,36 @@ async function source() {
   return skyline;
 }
 const shells = new Map();
+const hasRebuiltShell = (id) => !!districtFit[id] || id === "e46";
 async function vehicleSource(id) {
   if (id === "r33") return source();
   if (!fit[id]) return null;
+  const replacement = replacements[id];
   if (!shells.has(id))
     shells.set(
       id,
       new T.GLTFLoader()
-        .loadAsync("./models/" + id + ".glb")
+        // Old garage and review pages can leave the previous shell in the
+        // browser HTTP cache, independently of the service worker cache.
+        .loadAsync(
+          replacement
+            ? "./models/" + id + "-source.glb?v=" + replacement.version
+            : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=10" : ""),
+        )
         .then(({ scene }) => {
           const meshes = [];
           scene.updateMatrixWorld(true);
           scene.traverse((o) => {
             if (!o.isMesh) return;
-            const geo = o.geometry;
+            // Imported files may instance a single mesh at multiple positions.
+            // Bake the world matrix once per instance, keeping the original UVs.
+            const slot = replacement
+              ? /^district_([a-z]+)_\d+$/.exec(o.material.name)?.[1]
+              : null;
+            if (replacement && !slot) throw Error("Unmapped car material");
+            if (slot === "omit") return;
+            const geo = replacement ? o.geometry.clone() : o.geometry;
+            if (!geo.attributes.normal) geo.computeVertexNormals();
             for (const attr of ["position", "normal"]) {
               const a = geo.attributes[attr],
                 data = new Float32Array(a.count * 3);
@@ -201,6 +252,17 @@ async function vehicleSource(id) {
             }
             geo.applyMatrix4(o.matrixWorld);
             geo.computeBoundingSphere();
+            if (replacement) {
+              meshes.push({
+                geo,
+                key: slot,
+                name: slot,
+                original: ["original", "bulb", "tail"].includes(slot)
+                  ? o.material
+                  : undefined,
+              });
+              return;
+            }
             if (id === "e46" && o.material.name === "glass") {
               // Separate clear headlamp covers from the dark cabin glazing.
               const light = [],
@@ -227,14 +289,110 @@ async function vehicleSource(id) {
         })
         .catch((err) => {
           shells.delete(id);
-          if (districtFit[id]) return null;
+          if (!replacement && districtFit[id]) return null;
           throw err;
         }),
     );
   return shells.get(id);
 }
+// Generate a smaller copy only for low-memory texture mode. Never mutate
+// source textures shared with a second view of the same car.
+const smallMaps = new WeakMap();
+function sampleMap(map) {
+  const img = map?.image;
+  const span = Math.max(img?.width || 0, img?.height || 0);
+  if (graphics.textures !== "low" || span <= 512) return map;
+  if (smallMaps.has(map)) return smallMaps.get(map);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round((img.width * 512) / span));
+  canvas.height = Math.max(1, Math.round((img.height * 512) / span));
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  const reduced = new T.CanvasTexture(canvas);
+  reduced.userData.resized = true;
+  for (const key of ["colorSpace", "flipY", "wrapS", "wrapT"])
+    reduced[key] = map[key];
+  reduced.repeat.copy(map.repeat);
+  reduced.offset.copy(map.offset);
+  smallMaps.set(map, reduced);
+  return reduced;
+}
+
+// Locate the outermost illuminated triangles, including textured GLB bulbs.
+// A feathered lens glow uses depth testing so the effect never shines through
+// the body from behind. Avoid a very large full-screen bloom buffer on mobile.
+let flareMap;
+function lampGlow(body, cache, L) {
+  const lamps = new Map();
+  for (const obj of body.children) {
+    const m = obj.material;
+    const back = m && (m === cache.red || obj.userData.slot === "tail");
+    if (
+      !m?.emissiveIntensity ||
+      !obj.geometry ||
+      !(
+        back ||
+        m === cache.projector ||
+        m === cache.lamp ||
+        obj.userData.slot === "bulb"
+      )
+    )
+      continue;
+    const p = obj.geometry.attributes.position;
+    obj.updateMatrix();
+    const pos = new T.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      pos.fromBufferAttribute(p, i).applyMatrix4(obj.matrix);
+      const reach = back ? -pos.z : pos.z;
+      if (Math.abs(pos.x) < 0.36 || reach < L - 0.68 || pos.y < 0.37) continue;
+      const key = (back ? "rear" : "head") + Math.sign(pos.x);
+      if (!lamps.has(key) || lamps.get(key).reach < reach)
+        lamps.set(key, { pos: pos.clone(), reach, m, back });
+    }
+  }
+  if (!flareMap) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const g = canvas.getContext("2d"),
+      light = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    light.addColorStop(0, "#fff");
+    light.addColorStop(0.16, "#ffffff70");
+    light.addColorStop(0.45, "#ffffff23");
+    light.addColorStop(1, "#ffffff00");
+    g.fillStyle = light;
+    g.fillRect(0, 0, 96, 96);
+    flareMap = new T.CanvasTexture(canvas);
+  }
+  for (const { pos, m, back } of lamps.values()) {
+    const halo = new T.Mesh(
+      new T.PlaneGeometry(0.64, 0.48),
+      new T.MeshBasicMaterial({
+        color: m.emissive,
+        map: flareMap,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        opacity: back ? 0.6 : 0.53,
+        blending: T.AdditiveBlending,
+      }),
+    );
+    halo.position.copy(pos);
+    halo.position.z += back ? -0.025 : 0.025;
+    halo.rotation.y =
+      (back ? PI : 0) + Math.sign(pos.x) * (back ? -0.24 : 0.24);
+    body.add(halo);
+  }
+}
+
 function build(config, base) {
   const { id, spec, mods: m, colors, fin, night } = config;
+  const imported = !!replacements[id];
+  // Preserve the whole bodyshell at every LOD. Scale small details by distance.
+  const low =
+    renderer.software || graphics.battery || graphics.quality === "low";
+  const coarse = low || config.role !== "garage";
+  const coat =
+    !low && graphics.reflections === "high" && config.role === "garage";
+  const detailed = hasRebuiltShell(id) && !imported;
   const scene = new T.Scene(),
     body = new T.Group(),
     rotors = [],
@@ -261,6 +419,9 @@ function build(config, base) {
   function material(k) {
     if (cache[k]) return cache[k];
     const fixed = {
+      projector: [0xc6d4e6, 0.44, 0.09],
+      reflector: [0x8a99a6, 0.75, 0.125],
+      trimCloth: [id === "xk8" ? 0x594532 : 0x22242a, 0.02, 0.78],
       lens: [0xb4c4d4, 0.28, 0.08],
       tread: [0x353638, 0.08, 0.68],
       ceramic: [0x41484e, 0.42, 0.57],
@@ -312,26 +473,64 @@ function build(config, base) {
       metal,
       rough,
     ];
-    let mat = new T.MeshStandardMaterial({
+    const lacquer =
+      coat &&
+      !fixed[k] &&
+      !["Matte", "Satin", "Brushed metal", "Chrome"].includes(f);
+    const Surface = lacquer ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
+    const mat = new Surface({
       color,
       metalness,
       roughness,
       side: T.DoubleSide,
     });
+    if (lacquer) {
+      mat.clearcoat = k === "glass" ? 0.45 : f === "Metallic" ? 0.94 : 0.72;
+      mat.clearcoatRoughness =
+        k === "glass" ? 0.072 : f === "Gloss" ? 0.135 : 0.105;
+    }
+    if (detailed && !fixed[k] && f === "Gloss" && k !== "glass") {
+      mat.metalness = 0.395;
+      mat.roughness = 0.198;
+    }
     if (k === "lens") {
       mat.transparent = true;
-      mat.opacity = 0.32;
+      mat.opacity = detailed ? 0.156 : 0.32;
       mat.depthWrite = false;
     }
     if (k === "glass") {
       mat.metalness = 0.48;
       mat.roughness = 0.115;
       mat.transparent = true;
-      mat.opacity = 0.8;
+      mat.opacity = detailed
+        ? colors.glass === "#293e53"
+          ? 0.525
+          : 0.71
+        : 0.8;
+      if (detailed) {
+        mat.forceSinglePass = true;
+        mat.depthWrite = false;
+        mat.metalness = 0.31;
+        mat.roughness = 0.13;
+      }
+    }
+    if (k === "projector" || k === "reflector") {
+      mat.emissive.set(
+        id === "mustang" || id === "camaro" || id === "406" || id === "xk8"
+          ? 0xffefd8
+          : 0xd6ebff,
+      );
+      mat.emissiveIntensity = night
+        ? k === "projector"
+          ? 4.4
+          : 1.02
+        : k === "projector"
+          ? 0.18
+          : 0.025;
     }
     if (k === "lamp" || k === "red") {
       mat.emissive.set(color);
-      mat.emissiveIntensity = night ? 1.6 : 0.12;
+      mat.emissiveIntensity = night ? 1.6 : detailed ? 0.066 : 0.12;
     }
     if (!fixed[k] && /carbon|Brushed/.test(f)) {
       mat.map = texture(f);
@@ -360,7 +559,13 @@ function build(config, base) {
     return add(new T.RoundedBoxGeometry(w, h, d, 1, r), k, x, y, z, parent);
   }
   function oval(k, x, y, z, w, h, d) {
-    let o = add(new T.SphereGeometry(1, 24, 14), k, x, y, z);
+    let o = add(
+      new T.SphereGeometry(1, coarse ? 14 : 24, coarse ? 9 : 14),
+      k,
+      x,
+      y,
+      z,
+    );
     o.scale.set(w, h, d);
     return o;
   }
@@ -496,7 +701,8 @@ function build(config, base) {
                 clamp((0.56 - Math.abs(x)) * 5, 0, 1);
             p.setXYZ(i, x, y, z);
           }
-          if (!fit[id] || districtFit[id]) g.computeVertexNormals();
+          if (!fit[id] || (!imported && districtFit[id]))
+            g.computeVertexNormals();
           g.computeBoundingSphere();
         }
         let mat =
@@ -505,7 +711,21 @@ function build(config, base) {
           ["red", "lamp", "black", "chrome", "rubber"].includes(k)
             ? material(k)
             : original;
-        if (mat.map) {
+        if (imported && original && (slot === "bulb" || slot === "tail")) {
+          mat = original.clone();
+          mat.emissiveMap = original.map;
+          mat.emissive.set(slot === "tail" ? 0xff3020 : 0xeff6ff);
+          mat.emissiveIntensity = night ? (slot === "tail" ? 3.6 : 2.5) : 0.18;
+        }
+        if (mat.map && original && graphics.textures === "low") {
+          const map = sampleMap(mat.map);
+          if (map !== mat.map) {
+            if (mat === original) mat = mat.clone();
+            if (mat.emissiveMap === mat.map) mat.emissiveMap = map;
+            mat.map = map;
+          }
+        }
+        if (mat.map && (!imported || !original)) {
           if (g === geo) g = g.clone();
           const uv = [],
             p = g.attributes.position,
@@ -519,6 +739,7 @@ function build(config, base) {
         }
         let obj = add(g, mat);
         obj.userData.shared = g === geo;
+        obj.userData.slot = slot;
         obj.userData.original = mat === original;
       }
     } else {
@@ -550,6 +771,9 @@ function build(config, base) {
         drop,
       });
       // Round the nose and tail as a unit so the inlaid lenses and grilles follow the shell.
+      const shape = districtFit[id]
+        ? shapeShell(id, L, W, height, axles, R)
+        : (p, i, x, y, z) => p.setXYZ(i, x, y, z);
       for (const part of body.children) {
         part.updateMatrix();
         const g = part.geometry;
@@ -567,7 +791,8 @@ function build(config, base) {
           const bow = bespoke ? 0.049 : 0.152;
           const center = end > 0 ? 0.416 : 0.514;
           const depth = bow * ((y - center) / 0.48) ** 2;
-          p.setXYZ(
+          shape(
+            p,
             i,
             x * (1 - (bespoke ? 0.019 : 0.065) * edge ** 2),
             y + 0.05 * edge ** 2 * clamp(1 - y / 0.43, 0, 1),
@@ -577,26 +802,128 @@ function build(config, base) {
         g.computeVertexNormals();
       }
     }
-    if (id === "e46") {
+    if (id === "e46" && !imported) {
       const dz = m.front ? 0.042 + 0.009 * m.front : 0;
       // Front plinth sits above the lower mesh.
-      if (!m.front) {
-        box("rubber", 0, 0.439, 2.243, 0.519, 0.124, 0.021, 0.011);
-        box("porcelain", 0, 0.439, 2.255, 0.504, 0.106, 0.012, 0.009);
-        for (let i = 0; i < 7; i++) {
-          const x = (i - 3) * 0.055 + (i < 4 ? -0.013 : 0.013);
-          box("black", x, 0.439, 2.263, 0.031, 0.063, 0.004, 0.002);
-          box(
-            "porcelain",
-            x,
-            0.442 + ((i % 3) - 1) * 0.011,
-            2.266,
-            0.014,
-            0.021,
-            0.003,
-            0.001,
-          );
+      for (const rearPlate of [false, true]) {
+        if (!rearPlate && m.front) continue;
+        const plinth = new T.Group();
+        body.add(plinth);
+        if (rearPlate) {
+          plinth.rotation.y = Math.PI;
+          plinth.position.set(-0.004, 0.299, 0.07);
+          plinth.scale.set(0.944, 0.98, 1);
         }
+        box("rubber", 0, 0.439, 2.243, 0.519, 0.124, 0.021, 0.011, plinth);
+        box(
+          rearPlate ? "bronze" : "porcelain",
+          0,
+          0.439,
+          2.255,
+          0.504,
+          0.106,
+          0.012,
+          0.009,
+          plinth,
+        );
+        const letters = {
+          D: [
+            [0, 0, 0, 1],
+            [0, 1, 0.66, 1],
+            [0.66, 1, 1, 0.77],
+            [1, 0.77, 1, 0.23],
+            [1, 0.23, 0.66, 0],
+            [0.66, 0, 0, 0],
+          ],
+          3: [
+            [0, 1, 0.86, 1],
+            [0.86, 1, 1, 0.89],
+            [1, 0.89, 1, 0.1],
+            [1, 0.1, 0.85, 0],
+            [0.85, 0, 0, 0],
+            [0.33, 0.5, 1, 0.5],
+          ],
+          0: [
+            [0.13, 0, 0.87, 0],
+            [0.13, 1, 0.87, 1],
+            [0, 0.06, 0, 0.94],
+            [1, 0.06, 1, 0.94],
+          ],
+          C: [
+            [0, 0, 0, 1],
+            [0, 1, 1, 1],
+            [0, 0, 1, 0],
+          ],
+          I: [[0.5, 0, 0.5, 1]],
+        };
+        const strokes = "DD330CI"
+          .split("")
+          .flatMap((ch, i) => letters[ch].map((line) => [i, ...line]));
+        const p = [],
+          ix = [];
+        for (const [i, x0, y0, x1, y1] of strokes) {
+          const x = (i - 3) * 0.052 + (i < 2 ? -0.014 : 0.014);
+          const theta = Math.atan2((y1 - y0) * 0.065, (x1 - x0) * 0.031),
+            a = p.length / 3;
+          for (const [dx, dy, j] of [
+            [x0, y0, -1],
+            [x0, y0, 1],
+            [x1, y1, -1],
+            [x1, y1, 1],
+          ]) {
+            const side = j * 0.005,
+              ext = dx === x0 && dy === y0 ? -0.004 : 0.004;
+            p.push(
+              x +
+                (dx - 0.5) * 0.031 +
+                ext * Math.cos(theta) -
+                side * Math.sin(theta),
+              0.439 +
+                (dy - 0.5) * 0.065 +
+                side * Math.cos(theta) +
+                ext * Math.sin(theta),
+              2.264,
+            );
+          }
+          ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+        const label = new T.BufferGeometry();
+        label.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+        label.setIndex(ix);
+        label.computeVertexNormals();
+        add(label, "black", 0, 0, 0, plinth);
+      }
+      // Recessed boot lock and quartered medallion.
+      for (const [key, r, d] of [
+        ["chrome", 0.043, 0.006],
+        ["black", 0.038, 0.012],
+        ["anodised", 0.028, 0.015],
+      ]) {
+        surface(key, 32, 4, (u, v) => [
+          -0.004 + r * v * Math.cos(PI * 2 * u),
+          0.902 + r * v * Math.sin(PI * 2 * u),
+          -2.149 - d - 0.006 * (1 - v * v),
+        ]);
+      }
+      for (const side of sides) {
+        const tail = (u, v, offset) => {
+          const x = 0.337 + 0.348 * u,
+            y = 0.722 + 0.094 * v + 0.016 * u;
+          return [
+            side * x - 0.004,
+            y,
+            -2.19 + 0.323 * x * x + 0.204 * (y - 0.739) - offset,
+          ];
+        };
+        // Inset clear sections at the boot shut line.
+        surface("red", 24, 6, (u, v) => tail(u, v, 0.0));
+        surface("lamp", 14, 4, (u, v) =>
+          tail(0.052 + 0.281 * u, 0.315 + 0.481 * v, 0.008),
+        );
+        for (let i = 0; i < 3; i++)
+          surface("red", 14, 2, (u, v) =>
+            tail(0.043 + 0.307 * u, 0.344 + 0.128 * i + 0.028 * v, 0.012),
+          );
       }
       // Dark central intake behind five narrow horizontal slats.
       box(
@@ -621,14 +948,62 @@ function build(config, base) {
           0.005,
         );
       for (const s of sides) {
+        // Shadowed kidney inserts with a rolled outer rim and individual fins.
+        const kidney = (u, v, offset) => {
+          const x = 0.144 + u * (0.113 + 0.014 * v) + 0.015 * v,
+            y = 0.616 + v * 0.072;
+          return [
+            s * x - 0.004,
+            y,
+            2.171 - 0.484 * x * x - 0.305 * (y - 0.616) + offset,
+          ];
+        };
+        for (const [k, r, inner, d] of [
+          ["chrome", 1.04, 0.94, 0],
+          ["black", 0.972, 0, 0.002],
+        ]) {
+          surface(k, 52, 6, (u, v) => {
+            const a = u * 2 * PI,
+              t = r * (inner + v * (1 - inner)),
+              f = (x) => Math.sign(x) * Math.abs(x) ** 0.48;
+            return kidney(
+              f(Math.cos(a)) * t,
+              f(Math.sin(a)) * t,
+              d + 0.004 * Math.sin(v * PI),
+            );
+          });
+        }
+        for (let i = -4; i <= 4; i++)
+          surface("rubber", 5, 8, (u, v) => {
+            const x = 0.193 * i + 0.032 * (2 * u - 1);
+            return kidney(
+              x,
+              (2 * v - 1) * 0.953 * (1 - x ** 4) ** 0.25,
+              0.003 + 0.005 * Math.sin(PI * u),
+            );
+          });
+        surface("rubber", 38, 8, (u, v) => {
+          const x = 0.313 + 0.338 * u;
+          const y =
+            0.633 +
+            (v - 0.5) *
+              (0.132 - 0.025 * Math.exp(-(((x - 0.487) / 0.046) ** 2))) *
+              Math.max(0, 1 - (2 * u - 1) ** 6) ** 0.24;
+          return [
+            s * x - 0.004,
+            y,
+            2.159 - 0.414 * x * x - 0.139 * (y - 0.632),
+          ];
+        });
         for (const x of [0.405, 0.568]) {
-          const z = x < 0.5 ? 2.092 : 2.035;
+          const z = x < 0.5 ? 2.102 : 2.04;
           for (const [key, r, offset] of [
             ["black", 0.059, 0],
             ["chrome", 0.054, 0.004],
-            ["disc", 0.05, 0.007],
-            ["lens", 0.045, 0.01],
-            ["lamp", 0.021, 0.013],
+            ["reflector", 0.05, 0.007],
+            ["rubber", 0.037, 0.009],
+            ["lens", 0.036, 0.018],
+            ["projector", 0.027, 0.015],
           ]) {
             surface(key, 36, 5, (u, v) => {
               const a = 2 * PI * u,
@@ -655,7 +1030,7 @@ function build(config, base) {
           const z = 0.738 + 0.423 * u,
             y = 0.629 + 0.133 * v;
           const x =
-            0.835 -
+            0.847 -
             0.184 * (y - 0.645) -
             0.034 * (z - 0.826) +
             0.005 * Math.sin(PI * v);
@@ -668,7 +1043,7 @@ function build(config, base) {
           surface(key, 67, 7, (u, v) => {
             const z = -0.889 + 1.956 * u;
             const x =
-              0.855 +
+              0.868 +
               0.006 * Math.cos(3 * z) +
               0.005 * Math.sin(PI * v) +
               (key === "body" ? 0.006 : 0);
@@ -685,7 +1060,7 @@ function build(config, base) {
         }
         box(
           "lamp",
-          s * (0.845 + flare(0)) - 0.004,
+          s * (0.857 + flare(0)) - 0.004,
           0.611,
           0.934,
           0.012,
@@ -735,6 +1110,152 @@ function build(config, base) {
             z,
           ];
         });
+      }
+    }
+    if (detailed) {
+      // Front seat centres, top of dash, screen header and wheel plane (metres).
+      const [seat, dash, header, wheelZ] = {
+        crz: [-0.25, 0.877, 0.188, 0.347],
+        mustang: [-0.267, 0.804, 0.18, 0.331],
+        mini: [-0.235, 0.886, 0.277, 0.349],
+        e46: [-0.199, 0.834, 0.282, 0.37],
+        camaro: [-0.238, 0.795, 0.18, 0.381],
+        clk: [-0.21, 0.857, 0.227, 0.387],
+        xk8: [-0.336, 0.792, 0.095, 0.26],
+        406: [-0.203, 0.817, 0.25, 0.388],
+        rcz: [-0.243, 0.862, 0.174, 0.358],
+        laguna: [-0.209, 0.866, 0.218, 0.393],
+      }[id];
+      // Batch curved trim so a row of cars does not multiply the draw calls.
+      const buckets = new Map();
+      function upholstery(key, nu, nv, point) {
+        if (!buckets.has(key)) buckets.set(key, { pos: [], index: [] });
+        const { pos, index } = buckets.get(key);
+        for (let i = 0; i <= nu; i++)
+          for (let j = 0; j <= nv; j++) {
+            const a = pos.length / 3,
+              b = a + nv + 1;
+            pos.push(...point(i / nu, j / nv));
+            if (i < nu && j < nv) index.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+      }
+      const pow = (x, e) => Math.sign(x) * Math.abs(x) ** e;
+      function pad(key, x, y, z, w, h, d, tilt = 0, e = 0.58) {
+        upholstery(key, 16, 10, (u, v) => {
+          const b = PI * (v - 0.5),
+            r = pow(Math.cos(b), e),
+            dy = h * pow(Math.sin(b), e);
+          return [
+            x + w * r * pow(Math.cos(2 * PI * u), e),
+            y + dy,
+            z + d * r * pow(Math.sin(2 * PI * u), e) - dy * tilt,
+          ];
+        });
+      }
+      const axleX = W * 0.411,
+        top = height - (id === "xk8" ? 0.195 : 0.174);
+      const leftDrive = id === "camaro" || id === "mustang",
+        sx = leftDrive ? axleX : -axleX;
+      for (const s of sides) {
+        const x = s * axleX;
+        pad("rubber", x, top - 0.465, seat + 0.082, 0.222, 0.275, 0.097, 0.206);
+        pad(
+          "trimCloth",
+          x,
+          top - 0.433,
+          seat + 0.162,
+          0.156,
+          0.207,
+          0.034,
+          0.206,
+        );
+        for (const j of sides) {
+          pad(
+            "black",
+            x + j * 0.186,
+            top - 0.458,
+            seat + 0.156,
+            0.051,
+            0.239,
+            0.067,
+            0.215,
+            0.76,
+          );
+          pad(
+            "disc",
+            x + j * 0.067,
+            top - 0.202,
+            seat + 0.023,
+            0.009,
+            0.064,
+            0.009,
+          );
+        }
+        for (let j = 0; j < 5; j++)
+          pad(
+            "rubber",
+            x,
+            top - 0.287 - j * 0.045,
+            seat + 0.171 + j * 0.009,
+            0.143,
+            0.004,
+            0.005,
+          );
+        pad(
+          "rubber",
+          x,
+          top - 0.092,
+          seat,
+          0.123,
+          0.092,
+          0.078,
+          0.1,
+          id === "mini" ? 0.91 : 0.61,
+        );
+        pad("trimCloth", x, top - 0.1, seat + 0.065, 0.096, 0.071, 0.019, 0.12);
+      }
+      pad("black", 0, 0.497, 0, 0.589, 0.072, 0.755);
+      pad("rubber", 0, dash - 0.104, wheelZ + 0.249, W * 0.759, 0.112, 0.232);
+      pad(
+        "black",
+        sx,
+        dash - 0.021,
+        wheelZ + 0.148,
+        0.214,
+        0.113,
+        0.126,
+        0,
+        0.94,
+      );
+      pad("black", 0, height - 0.187, header, 0.125, 0.036, 0.024);
+      pad("black", 0, height - 0.136, header + 0.007, 0.014, 0.049, 0.013);
+      upholstery("rubber", 36, 8, (u, v) => {
+        const r = 0.163 + 0.015 * Math.cos(v * 2 * PI),
+          y = r * Math.sin(2 * PI * u);
+        return [
+          sx + r * Math.cos(2 * PI * u),
+          dash - 0.064 + y,
+          wheelZ + y * 0.356 + 0.015 * Math.sin(v * 2 * PI),
+        ];
+      });
+      pad("black", sx, dash - 0.064, wheelZ, 0.073, 0.054, 0.049);
+      pad("rubber", sx, dash - 0.074, wheelZ, 0.167, 0.019, 0.013);
+      pad(
+        "rubber",
+        sx,
+        dash - 0.153,
+        wheelZ - 0.03,
+        0.018,
+        0.075,
+        0.016,
+        -0.35,
+      );
+      for (const [k, { pos, index }] of buckets) {
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+        g.setIndex(index);
+        g.computeVertexNormals();
+        add(g, k);
       }
     }
     const lb = skyline && m.front === 5;
@@ -1299,7 +1820,7 @@ function build(config, base) {
         }
     }
     for (const s of sides) {
-      if (m.mirrors || !base || districtFit[id]) {
+      if (m.mirrors || !base || (!imported && districtFit[id])) {
         const slim = m.mirrors === 2;
         const mx = W + (slim ? 0.064 : 0.085),
           my = mirrorY,
@@ -1320,16 +1841,22 @@ function build(config, base) {
           !m.mirrors &&
           is("mustang", "crz", "clk", "camaro", "laguna", "406")
         ) {
-          box(
-            id === "mustang" ? "black" : "mirror",
-            s * mx,
-            my,
-            mz,
-            w * 1.94,
-            h * 1.86,
-            len * 1.73,
-            0.049,
-          ).rotation.y = -s * 0.22;
+          surface(
+            id === "mustang" || id === "camaro" ? "black" : "mirror",
+            28,
+            16,
+            (u, v) => {
+              const a = u * 2 * PI,
+                b = PI * (v - 0.5),
+                f = (x) => Math.sign(x) * Math.abs(x) ** 0.67;
+              const dx = f(Math.cos(a) * Math.cos(b));
+              return [
+                s * (mx + w * dx),
+                my + h * f(Math.sin(b)) * (0.94 + 0.12 * dx),
+                mz + len * f(Math.sin(a) * Math.cos(b)) - 0.032 * dx,
+              ];
+            },
+          );
         } else oval("mirror", s * mx, my, mz, w, h, len).rotation.y = -s * 0.14;
         oval(
           "black",
@@ -1482,7 +2009,7 @@ function build(config, base) {
           a === 0 &&
           s === 1 &&
           ["wheels", "rimSize", "rim", "tyres", "fenders"].includes(focus);
-        const size = m.rimSize || 0,
+        const size = (m.rimSize || 0) + ([0, -0.6, 0.6, 1.1][m.profile] || 0),
           design = m.wheels || 0;
         const factory =
           {
@@ -1524,6 +2051,7 @@ function build(config, base) {
         scene.add(wheel);
         rotors.push(wheel);
         const carrier = new T.Group();
+        wheel.userData.carrier = carrier;
         carrier.position.set(
           cx + s * (close ? face + 0.014 : face - 0.074),
           R,
@@ -1570,7 +2098,7 @@ function build(config, base) {
           }
         }
         if (!wheel.visible) continue;
-        const steps = detail ? 80 : 44;
+        const steps = detail ? (low ? 56 : 80) : low ? 26 : coarse ? 34 : 54;
         // All profiles are axial offset, radial distance in metres. Revolve
         // around the axle with one indexed draw per material.
         function lathe(k, profile) {
@@ -1865,8 +2393,12 @@ function build(config, base) {
         L -
         inset +
         lip +
-        (b ? 0.061 : 0) +
-        (base && !districtFit[id] ? 0 : 0.036 + 0.027 * b);
+        (b ? (districtFit[id] ? 0.024 : 0.061) : 0) +
+        (base && !districtFit[id]
+          ? 0
+          : districtFit[id]
+            ? -0.009 + 0.012 * b
+            : 0.036 + 0.027 * b);
       const span = half + flare(0) + (street ? 0 : 0.019);
       const height =
         id === "mgb" ? 0.142 : id === "tt" ? 0.083 : n === 1 ? 0.051 : 0.031;
@@ -1907,7 +2439,17 @@ function build(config, base) {
             ];
           });
         }
-        if (!wrap && (id === "mgb" || id === "tt" || b)) {
+        if (!wrap && districtFit[id]) {
+          // Attach the blade behind the painted bumper, including at the corners.
+          surface(b ? "front" : apron, 36, 6, (u, v) => {
+            const x = lerp(start, 0.985, u);
+            return [
+              s * span * x * (1 - 0.048 * v),
+              y + 0.012 + v * (0.108 + 0.032 * x ** 4) + 0.024 * x ** 7,
+              nose(x) - 0.068 - 0.124 * v * v,
+            ];
+          });
+        } else if (!wrap && (id === "mgb" || id === "tt" || b)) {
           const cap = id === "mgb" ? 0.18 : id === "tt" ? 0.09 : 0.075;
           surface(b ? "front" : apron, 26, 3, (u, v) => {
             const x = lerp(start, 0.972, u);
@@ -1960,13 +2502,22 @@ function build(config, base) {
       tt: [0.104, 0.211, 0.23],
       m3: [0.063, 0.22, 0.21],
       e46: [0.099, 0.22, 0.178],
+      rcz: [0.046, 0.204, 0.168],
+      laguna: [0.046, 0.195, 0.168],
+      crz: [0.046, 0.184, 0.168],
       corvette: [0.157, 0.243, 0.149],
       mgb: [0.173, 0.292, 0.155],
       r33: [0.085, 0.215, 0.188],
     }[id] || [-0.007, 0.139, 0.168];
     const valanceZ = (x) =>
       -L +
-      rearInset +
+      (id === "laguna"
+        ? 0.156
+        : id === "crz"
+          ? 0.112
+          : districtFit[id]
+            ? 0.046
+            : rearInset) +
       rearSweep * (Math.abs(x) / W) ** 3 -
       (base ? 0.013 : 0.036) * Math.min(m.rear || 0, 2);
     if (m.diffuser || m.rear) {
@@ -2048,7 +2599,9 @@ function build(config, base) {
         mustang: [[0.572, -0.572], 0.237],
         camaro: [[0.527, -0.527], 0.237],
         xk8: [[0.555, -0.555], 0.231],
-        rcz: [[0.452, 0.551], 0.241],
+        406: [[0.526], 0.237],
+        laguna: [[0.5, -0.5], 0.287],
+        rcz: [[0.321, 0.434], 0.285],
       }[id] || [[0.428, 0.522], 0.233];
       const tips = n
         ? [
@@ -2068,32 +2621,34 @@ function build(config, base) {
         (base ? 0 : 0.009);
       const stockInset = {
         tt: 0.072,
-        xk8: 0.134,
+        xk8: 0.08,
         vantage: 0.106,
-        rcz: 0.102,
-        laguna: 0.104,
-        406: 0.074,
+        rcz: 0.057,
+        laguna: 0.13,
+        406: 0.105,
       };
       const extension =
-        id === "crz" && !n && !m.diffuser && !m.rear
-          ? -0.091
-          : is("crz", "mustang") && !m.diffuser && !m.rear
-            ? -0.015
-            : is("mini", "crz", "mustang")
-              ? 0.028
-              : !n && !m.diffuser && !m.rear && stockInset[id]
-                ? -stockInset[id]
-                : base
-                  ? id === "350z"
-                    ? 0.03
-                    : id === "challenger"
-                      ? 0.043
-                      : id === "mgb"
-                        ? 0.038
-                        : 0
-                  : m.diffuser || m.rear
-                    ? -0.006
-                    : -0.037;
+        !n && !m.diffuser && !m.rear && is("mustang", "clk", "camaro")
+          ? -0.054
+          : id === "crz" && !n && !m.diffuser && !m.rear
+            ? -0.052
+            : is("crz", "mustang") && !m.diffuser && !m.rear
+              ? -0.015
+              : is("mini", "crz", "mustang")
+                ? 0.028
+                : !n && !m.diffuser && !m.rear && stockInset[id]
+                  ? -stockInset[id]
+                  : base
+                    ? id === "350z"
+                      ? 0.03
+                      : id === "challenger"
+                        ? 0.043
+                        : id === "mgb"
+                          ? 0.038
+                          : 0
+                    : m.diffuser || m.rear
+                      ? -0.006
+                      : -0.037;
       const r = n
         ? [0, 0.052, 0.064, 0.066, 0.056, 0.051, 0.065][n]
         : id === "alpine"
@@ -2112,12 +2667,14 @@ function build(config, base) {
           tips.at(-1) < 0 ? Math.max(0.51, Math.max(...tips) * 1.7) : 0.473;
         frame[4] = tips.at(-1) < 0 ? 2.945 : 2.73;
       }
+      body.userData.tips = [];
       for (const x of tips) {
         const end =
           valanceZ(x) -
           extension -
           (m.diffuser ? 0.092 : m.rear ? 0.071 : 0.055) -
           (n === 6 ? 0.039 : 0);
+        body.userData.tips.push({ x, y, z: end });
         const sleeve = (k, rad, len, from, open) => {
           const tip = add(
             new T.CylinderGeometry(rad, rad, len, 28, 1, open),
@@ -2288,26 +2845,67 @@ function build(config, base) {
           }
         }
     }
-    const shadow = add(
-      new T.PlaneGeometry(
-        focus === "tyres" ? 0.71 : width * 1.65,
-        focus === "tyres" ? 1.1 : length * 1.38,
-      ),
-      new T.MeshBasicMaterial({
-        map: texture("shadow"),
-        transparent: true,
-        depthWrite: false,
-      }),
-      0,
-      0.001,
-      0,
+    applyCustom({
+      T,
+      config,
       scene,
-    );
-    shadow.rotation.x = -PI / 2;
-    if (focus === "tyres") {
-      const front = rotors.find((r) => r.visible);
-      shadow.position.x = front.position.x;
-      shadow.position.z = front.position.z;
+      body,
+      rotors,
+      cache,
+      add,
+      material,
+      box,
+      L,
+      W,
+      height,
+      R,
+      axles,
+      flare,
+      drop,
+      frame,
+      focus,
+      panelHeight,
+    });
+    if (night && graphics.bloom && !renderer.software) lampGlow(body, cache, L);
+    if (graphics.shadows !== "off") {
+      const shadow = add(
+        new T.PlaneGeometry(
+          focus === "tyres" ? 0.71 : width * 1.65,
+          focus === "tyres" ? 1.1 : length * 1.38,
+        ),
+        new T.MeshBasicMaterial({
+          map: texture("shadow"),
+          transparent: true,
+          depthWrite: false,
+        }),
+        0,
+        0.001,
+        0,
+        scene,
+      );
+      shadow.rotation.x = -PI / 2;
+      shadow.userData.shadow = true;
+      if (graphics.shadows === "high" && !renderer.software) {
+        // Contact patches lock the tyres to the ground without extra depth maps.
+        for (const wheel of rotors) {
+          if (!wheel.visible) continue;
+          const contact = add(
+            new T.PlaneGeometry(0.53, 0.59),
+            shadow.material,
+            wheel.position.x,
+            0.002,
+            wheel.position.z,
+            scene,
+          );
+          contact.rotation.x = -PI / 2;
+          contact.userData.shadow = true;
+        }
+      }
+      if (focus === "tyres") {
+        const front = rotors.find((r) => r.visible);
+        shadow.position.x = front.position.x;
+        shadow.position.z = front.position.z;
+      }
     }
   }
   return {
@@ -2335,10 +2933,18 @@ function draw(view) {
   const { canvas, model, role } = view;
   if (!model || !canvas.isConnected) return;
   const racing = role === "player" || role === "rival";
-  const scale = Math.min(
-      devicePixelRatio,
-      racing ? 1.5 : renderer.software ? 1.4 : 2,
-    ),
+  const scale =
+      graphics.resolution *
+      Math.min(
+        devicePixelRatio,
+        racing
+          ? 1.5
+          : renderer.software
+            ? 1.4
+            : graphics.quality === "ultra"
+              ? 2.3
+              : 2,
+      ),
     w = Math.round(canvas.clientWidth * scale),
     h = Math.round(canvas.clientHeight * scale);
   if (!w || !h) return;
@@ -2356,7 +2962,6 @@ function draw(view) {
   const { length, height, width, scene } = model;
   camera.aspect = w / h;
   camera.fov = racing ? 12 : role === "card" ? 17 : model.frame ? 26 : 18;
-  camera.updateProjectionMatrix();
   const span =
     length * Math.abs(Math.sin(angle)) + width * Math.abs(Math.cos(angle));
   const depth =
@@ -2374,15 +2979,37 @@ function draw(view) {
     distance =
       (spanY * Math.max(1, 1.54 / camera.aspect)) /
       (2 * Math.tan((camera.fov * PI) / 360));
-  camera.position
-    .set(
-      Math.sin(angle) * Math.cos(elevation),
-      Math.sin(elevation),
-      Math.cos(angle) * Math.cos(elevation),
-    )
-    .multiplyScalar(distance / zoom);
-  camera.position.add(new T.Vector3(tx, ty, tz));
-  camera.lookAt(tx, ty, tz);
+  // Interpolate around the actual part pivot, preserving wheel height and
+  // giving the shortest yaw path when returning from a rear inspection.
+  let pose = [tx, ty, tz, distance / zoom, angle, elevation, camera.fov];
+  if (view.travel) {
+    const { from, start } = view.travel;
+    const t = clamp((performance.now() - start) / 280, 0, 1);
+    if (t < 1) {
+      const ease = t * t * (3 - 2 * t);
+      pose = pose.map((n, i) => {
+        const d = n - from[i];
+        return (
+          from[i] + (i === 4 ? Math.atan2(Math.sin(d), Math.cos(d)) : d) * ease
+        );
+      });
+      if (!view.step)
+        view.step = requestAnimationFrame(() => {
+          view.step = 0;
+          if (view.travel) draw(view);
+        });
+    } else view.travel = null;
+  }
+  view.pose = pose;
+  const [x, y, z, r, a, e, fov] = pose;
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+  camera.position.set(
+    x + r * Math.sin(a) * Math.cos(e),
+    y + r * Math.sin(e),
+    z + r * Math.cos(a) * Math.cos(e),
+  );
+  camera.lookAt(x, y, z);
   renderer.setSize(w, h, false);
   const ctx = canvas.getContext("2d");
   if (!racing) {
@@ -2452,6 +3079,7 @@ function controls(view) {
     return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
   }
   el.onpointerdown = (e) => {
+    view.travel = null;
     el.setPointerCapture(e.pointerId);
     points.set(e.pointerId, e);
     if (points.size === 2) gap = distance();
@@ -2506,7 +3134,10 @@ export function preset(key) {
     side: [1.57, 0.08],
   }[key];
   orbit.zoom = 1;
-  views.forEach(draw);
+  views.forEach((v) => {
+    v.travel = null;
+    draw(v);
+  });
 }
 const resize = new ResizeObserver((entries) =>
   entries.forEach(({ target }) => {
@@ -2520,16 +3151,49 @@ const resize = new ResizeObserver((entries) =>
     }
   }),
 );
+// Stock dealer photos are baked from the exact same full-detail game meshes.
+// Avoid starting a WebGL context or decoding five GLBs just to see the list.
+// Owned builds, offline files and failed image requests use live geometry.
+async function drawStockCard(host, id, ticket) {
+  const image = new Image();
+  image.decoding = "async";
+  image.src = "./models/cards/" + encodeURIComponent(id) + ".webp";
+  try {
+    await image.decode();
+    if (ticket !== generation || !host.isConnected) return true;
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.style.objectFit = "contain";
+    canvas.dataset.stock = id;
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    host.replaceChildren(canvas);
+    return true;
+  } catch {
+    return false;
+  }
+}
+const useCard = (c) => c.role === "card" && c.stockCard && !window.asset;
 export async function mount(configs) {
   const ticket = ++generation;
   resize.disconnect();
   const old = views;
   views = [];
   try {
-    if (configs.length) setup();
+    if (configs.some((c) => !useCard(c))) setup();
     const jobs = configs.map(async (config) => {
       let { host, role, id } = config;
-      let signature = JSON.stringify({ ...config, host: null, spec: null });
+      if (useCard(config)) {
+        if ((await drawStockCard(host, id, ticket)) || ticket !== generation)
+          return;
+        setup();
+      }
+      let signature = JSON.stringify({
+        ...config,
+        graphics,
+        host: null,
+        spec: null,
+      });
       let cached = old.find((v) => v.model && v.signature === signature);
       let view = cached || {
         role,
@@ -2551,7 +3215,21 @@ export async function mount(configs) {
             zoom: 1,
           };
         }
-        if (role === "garage") controls(view);
+        if (role === "garage") {
+          view.id = id;
+          controls(view);
+          const last = old.find((v) => v.id === id && v.pose);
+          if (
+            last &&
+            last.model.focus !== config.focus &&
+            !renderer.software &&
+            !graphics.battery &&
+            !isBench(config.focus) &&
+            !isBench(last.model.focus) &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches
+          )
+            view.travel = { from: last.pose, start: performance.now() };
+        }
       }
       host.replaceChildren(view.canvas);
       draw(view);
@@ -2559,7 +3237,10 @@ export async function mount(configs) {
       resize.observe(view.canvas);
     });
     old.forEach((v) => {
-      if (!views.includes(v)) v.model?.dispose();
+      if (!views.includes(v)) {
+        if (v.step) cancelAnimationFrame(v.step);
+        v.model?.dispose();
+      }
     });
     const results = await Promise.allSettled(jobs);
     const failed = results.find((r) => r.status === "rejected");
@@ -2581,7 +3262,7 @@ export async function mount(configs) {
 }
 let lastDraw = 0;
 export function roll(time, player, ai) {
-  if (time - lastDraw < 1 / 32 && time >= lastDraw) return;
+  if (time - lastDraw < 0.96 / graphics.fps && time >= lastDraw) return;
   lastDraw = time;
   for (let v of views)
     if (v.model) {
@@ -2598,6 +3279,7 @@ export async function meetStage(canvas, builds, carpark, addCrowd) {
       build({ ...c, night: true }, await vehicleSource(c.id)),
     ),
   );
+  const exhaust = tailFX(driver.body, driver.body.userData.tips);
   const scene = driver.scene;
   const rig = new T.Group();
   for (const child of [...scene.children])
@@ -2621,15 +3303,26 @@ export async function meetStage(canvas, builds, carpark, addCrowd) {
   const fill = new T.DirectionalLight(0xdaeeff, 1.12);
   fill.position.set(3, 4, 1);
   scene.add(fill);
-  let last = -1;
+  let last = -1,
+    lastRear = false,
+    lastFlash = 0;
   return {
-    draw(t, count, rev) {
-      if (t - last < (renderer.software ? 0.105 : 0.032)) return;
+    draw(t, count, rev, flash = 0, rear = false) {
+      if (
+        rear === lastRear &&
+        flash <= lastFlash &&
+        t - last < (renderer.software ? 0.105 : 0.96 / graphics.fps)
+      )
+        return;
+      lastRear = rear;
+      lastFlash = flash;
       last = t;
       const w = Math.round(
           Math.min(
-            canvas.clientWidth * Math.min(devicePixelRatio, 1.5),
-            renderer.software ? 445 : 960,
+            canvas.clientWidth *
+              Math.min(devicePixelRatio, 1.5) *
+              graphics.resolution,
+            renderer.software ? 445 : 960 * graphics.resolution,
           ),
         ),
         h = Math.round((w * canvas.clientHeight) / canvas.clientWidth);
@@ -2652,6 +3345,7 @@ export async function meetStage(canvas, builds, carpark, addCrowd) {
       cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
       cam.position.set(-0.94 * left, 1.24 + 0.26 * left, 9.65 + 3.3 * left);
       cam.lookAt(rig.position.x * 0.8, 1.42 - 0.25 * left, rig.position.z);
+      exhaust(t, flash, rear, cam);
       cam.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       renderer.render(scene, cam);

@@ -1,0 +1,264 @@
+/* Thumb-accessible garage. Only the parts list scrolls, so the preview stays in view. */
+:root{--lime:#c0ff4e;--muted:#abbacc;--line:#2f3b49;--panel:#131c27;--btm:env(safe-area-inset-bottom,0px);--nav:calc(62px + var(--btm));--pad:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));color-scheme:dark}
+body{background:#090e14;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html{-webkit-text-size-adjust:100%}
+#app{padding:env(safe-area-inset-top) var(--pad) calc(16px + var(--btm))}
+#app:has(.tabs){padding-bottom:calc(var(--nav) + 14px)}
+#app .top{height:58px;margin:0;gap:6px;align-items:center}
+.top>div:first-child{flex:1;min-width:0}
+.top .kicker{display:none}
+.top strong{font-size:14px}
+.top:has([data-exit]) .kicker{display:block;letter-spacing:.6px;font-size:10px;margin:0}
+.top .brand{letter-spacing:-1.2px;font-size:clamp(18px,5.3vw,25px)}
+.top .brand:before{content:"";display:inline-block;height:.75em;width:.35em;transform:skewX(-17deg);margin-right:.22em;background:var(--lime);border-left:3px solid #fff;box-shadow:inset 2px 0 #090e14}
+.top .wallet{background:none;border:0;min-width:auto;padding:0 4px}
+.top .wallet small{display:none}
+.top .wallet strong{font-size:17px}
+.top .secondary,#app .square,.foot button{border:0;background:none;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0}
+.top .secondary{font-size:13px;padding:0 6px;color:var(--lime)}
+.switchTest{position:relative;display:grid;place-items:center;width:44px;height:44px}
+#testcar{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+button{transition:background-color .14s,color .14s,transform .12s}
+button:not(:disabled):active{transform:scale(.974)}
+button svg{pointer-events:none;flex-shrink:0}
+#app .tabs{position:fixed;bottom:0;left:0;right:0;z-index:12;height:var(--nav);background:#111922f5;backdrop-filter:blur(18px);border:0;border-radius:0;margin:0;border-top:1px solid var(--line);padding:0 max(var(--pad),calc(50vw - 450px)) var(--btm);gap:0}
+#app .tabs button{display:flex;flex-flow:column;justify-content:center;align-items:center;gap:4px;padding:4px 0;font-size:10px;letter-spacing:1px;border-radius:0;position:relative}
+#app .tabs button.active{color:var(--lime);background:linear-gradient(#b7ff5010,transparent)}
+.tabs .active:before{content:"";position:absolute;top:0;background:currentColor;width:34px;height:2px}
+#app .primary,.vehicle-actions button,.tryrow button,.countryrow button,.dealer .secondary{min-height:44px;box-shadow:none}
+#app .primary{font-weight:850}
+#app .origin,#app .dealership{padding:12px 0 0;background:none;border:0;overflow:visible}
+#app .section>h2{font-size:clamp(24px,6.8vw,34px);letter-spacing:-.8px;line-height:1.1}
+#app .section>.kicker{font-size:10px;color:var(--lime);margin-bottom:8px}
+#app .origins{position:sticky;top:0;z-index:4;background:#090e14;margin:0;padding:10px 0;gap:3px}
+#app .origins button{font-size:clamp(10px,2.8vw,13px);padding:6px 0;min-width:0;border-color:transparent;background:#141e29;color:#ccd7e2}
+#app .origins button.active{border-color:#baff50aa;background:#bcff5017;color:var(--lime)}
+#app .dealership .origins{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#app .vehicle{border-color:#293644;background:#131d28;border-radius:15px}
+#app .vehicleimage{background:radial-gradient(ellipse at 50% 70%,#4a596d,#172331 68%,#101923)}
+#app .vehiclebody{padding:13px}
+#app .vehiclebody h3{font-size:19px;margin:3px 0}
+#app .vehiclebody p,#app .vehiclebody small{font-size:13px}
+#app .vehicle-actions button{font-size:14px}
+#app .vehicle-actions button:disabled{background:#233040;color:#acbdce;opacity:1}
+#app .tryrow{margin:10px 0 0}
+#app .vehicle-actions{gap:9px}
+#app .vehiclegrid{gap:12px}
+#app .vehiclebody h3,.carTitle b,.nextRun b,.stats b{letter-spacing:-.3px}
+#app .countryrow:not(.origins){justify-content:center}
+#app .oppgrid .opp{padding:12px;border-radius:12px}
+#app .oppgrid .opp.active{border-color:var(--lime);background:linear-gradient(135deg,#223129,#101d23)}
+#app .oppgrid .opp.locked{opacity:.75}
+#app .scoregrid .stat small{font-size:11px;letter-spacing:.3px}
+#app .scoregrid .stat b{font-size:18px}
+#app .scoregrid{gap:6px}
+#app .result{padding:18px 12px}
+#app .result button{min-height:44px}
+#app .result .rewardbig{letter-spacing:-1px}
+#app .stripSlip summary{padding:13px 8px;cursor:pointer}
+#app .stripSlip{border-block:1px solid var(--line);margin-bottom:12px}
+#app .scoregrid .stat{padding:9px}
+.foot{gap:10px}
+body[data-screen=garage] #app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:1280px;padding-bottom:max(6px,var(--btm))}
+body[data-screen=garage] #app:has(.tabs){padding-bottom:calc(var(--nav) + 6px)}
+#app .garage{display:grid;flex:1;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0;gap:8px;align-items:stretch}
+#app .visual{position:relative;top:0;min-width:0;min-height:0;z-index:1}
+.visual>.panel{border-radius:16px;border-color:#344152}
+#app .showcase{padding:0;display:flex;flex-direction:column}
+#app .showcase:before{pointer-events:none}
+#app .showcase svg,#app .vehicle svg{width:20px;height:20px;margin:0}
+.carTitle{position:relative;display:flex;align-items:center;min-height:48px;padding:4px 4px 0 13px;gap:5px}
+.carTitle .specButton{background:none;border:0;padding:0;flex:1;text-align:left;min-width:0;min-height:44px}
+.carTitle .specButton b{font-size:clamp(13px,3.8vw,18px);font-style:italic;display:flex;align-items:center;gap:6px;font-weight:850;line-height:1.14;overflow-wrap:anywhere}
+#app .specButton svg{width:15px;height:15px;color:#bbc9d9}
+.carTitle small{font-size:11px;color:#c4d2e0;line-height:1.3;font-weight:600}
+.meetBadge{font-size:12px;border:1px solid #517c96;border-radius:9px;background:#122e40;color:#a3e9ff;font-weight:800;min-height:44px;padding:6px}
+#app #carview{height:clamp(132px,min(26dvh,55vw),330px);flex-shrink:0}
+#app .views,#app .inspectbar{padding:0 6px 4px;min-height:48px;gap:2px;align-items:center;margin:0;border:0;background:none}
+#app .views button,#app .inspectbar button{background:none;border:0;padding:0 2px;min-width:44px;min-height:44px;font-size:12px;color:#d2deed;display:grid;place-items:center}
+#app .views button[aria-pressed=true]{color:var(--lime)}
+#app .inspectbar small{font-size:10px;letter-spacing:0}
+#app .inspectbar b{font-size:13px}
+#app .inspectbar [data-cycle]{font-size:25px}
+#app .views button[data-inspect]{flex:1.35;color:var(--lime)}
+#app .garage.expanded{position:fixed;inset:env(safe-area-inset-top) 0 var(--btm);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);z-index:30;display:flex;background:#080c11}
+.garage.expanded>.visual,.garage.expanded .showcase,.garage.expanded .visual>.panel{flex:1;height:100%}
+#app .expanded #carview{flex:1;height:0;min-height:0}
+#app .expanded .shop{display:none}
+#app .shop{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;padding:0;background:#121b25;border-color:var(--line);border-radius:15px;overflow:hidden}
+#app .subtabs{margin:0;background:#162230;gap:0;border-bottom:1px solid #293747}
+#app .subtabs button{background:none;color:#aebdcd;border:0;border-radius:0;padding:2px;min-height:46px;font-size:14px}
+#app .subtabs .active{color:var(--lime);background:linear-gradient(transparent,#b8ff540a);box-shadow:inset 0 -2px var(--lime)}
+#app .categoryRow{display:flex;align-items:center;border-bottom:1px solid #293747;padding:3px}
+#app .category{position:relative;flex:1;display:flex;flex-wrap:nowrap;overflow:auto;scrollbar-width:none;scroll-snap-type:x proximity;gap:5px;max-height:none;margin:0;padding:0}
+#app .category::-webkit-scrollbar{display:none}
+#app .category button,#app .allParts button{padding:7px 11px;flex:none;background:#1d2a39;border:1px solid transparent;min-height:44px;text-align:center;scroll-snap-align:center;border-radius:9px}
+#app .category button.active,#app .allParts button.active{background:#2c3b49;border-color:#748596}
+#app .category b,#app .allParts b{font-size:13px}
+#app .shopList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 7px;scrollbar-width:thin;scrollbar-color:#56697b transparent}
+#app .shopList .kitgrid,#app .shopList .options{margin:0;display:block;padding:0;max-height:none}
+#app .shopList .kitgrid button,#app .choice{display:flex;gap:8px;min-height:60px;width:100%;align-items:center;text-align:left;padding:8px 4px;border:0;border-bottom:1px solid #293646;background:none;border-radius:0}
+#app .kitgrid b,#app .choice b{display:block;font-size:14px;line-height:1.24}
+#app .kitgrid small,#app .choice small{display:block;font-size:12px;color:#a9bace;margin-top:2px}
+#app .choice>strong,#app .kitgrid svg{margin-left:auto}
+#app .kitgrid button{flex-wrap:wrap;column-gap:2px}
+#app .kitgrid button b,#app .kitgrid button small{flex-basis:100%}
+#app .kitgrid button{position:relative;padding-right:34px!important;row-gap:0!important}
+#app .kitgrid svg{position:absolute;right:6px}
+.choice svg,.kitgrid svg{color:#91a4b6;width:18px}
+#app .choice.selected,#app .shopList .kitgrid button.active{color:var(--lime);background:#b8ff5007}
+#app .paintModes{display:flex;gap:6px;margin:8px 0}
+#app .paintModes button{background:#1b2835;border:0;border-radius:9px;padding:7px;min-height:44px;flex:1;font-size:12px;font-weight:700;white-space:nowrap}
+#app .paintModes button.active{color:var(--lime);background:#283b29}
+#app .paintModes button:last-child{margin:0!important}
+#app .swatches{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+#app .swatch{border-radius:10px;min-height:44px}
+#app .swatch.active{outline:2px solid white;outline-offset:-5px;box-shadow:inset 0 0 0 4px #172431}
+#app .finishgrid button{min-height:55px}
+#app #customcolor{width:48px;height:48px}
+#app .raceNext,#app .fitActions{border:0;border-radius:0;position:relative;display:flex;justify-content:space-between;align-items:center;background:#1a2735;gap:4px;margin:0;padding:6px 8px;min-height:58px;border-top:1px solid var(--line)}
+#app .raceNext>div{display:grid;grid-template-columns:auto auto;align-items:center;gap:1px 6px;padding-left:4px}
+#app .raceNext .kicker{grid-column:1/-1;font-size:10px;letter-spacing:1px;margin:0}
+#app .raceNext strong{font-size:14px;line-height:1.2}
+#app .raceNext p{font-size:12px;line-height:1.3;margin:0;color:#c0cedd}
+#app .raceNext button,#app .fitActions button.buy{border-radius:10px;box-shadow:none;min-height:44px;padding:8px 13px;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--lime);color:#111c0a;font-weight:850;white-space:nowrap}
+#app .raceNext button{min-width:105px;font-size:16px}
+#app .fitActions{padding:5px;gap:4px}
+.fitActions b,.fitActions small{display:block;line-height:1.2}
+.fitActions b{font-size:13px}
+.fitActions small{font-size:11px;color:#bdccdd}
+#app .fitActions .buy{font-size:13px;padding:8px}
+.fitActions>div:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.fitActions .compareBtn{font-weight:700;font-size:12px;border-radius:9px;background:#26384c;min-height:44px;border:0;padding:8px}
+.fitActions [aria-pressed=true]{background:#4a647b}
+.ddNotice{position:absolute;bottom:60px;left:10px;right:10px;pointer-events:none;background:#10271ff5;color:#dcffbe;border-radius:8px;padding:8px;text-align:center;font-size:13px;animation:fadeNote 2.3s forwards}
+@keyframes fadeNote{75%{opacity:1}100%{opacity:0;visibility:hidden}}
+.ddSheet{background:#121d29;border:1px solid #35475a;padding:0 15px 20px;width:min(460px,95%);color:#e6f0fc;border-radius:18px;max-height:78dvh;overscroll-behavior:contain}
+.ddSheet::backdrop{background:#02060cd9}
+.ddSheet header{position:sticky;top:0;background:#121d29;display:flex;align-items:center;justify-content:space-between;min-height:58px}
+.ddSheet h2{font-size:18px;margin:0}
+.ddSheet .allParts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ddSheet details summary{padding:12px 0;font-weight:800;font-size:14px}
+.ddSheet .stats{display:grid!important;grid-template-columns:repeat(3,1fr)}
+.ddSheet .credit{font-size:12px}
+#call{min-height:2.7em;line-height:1.35}
+#app .meetHead button,#app #leave{min-height:44px}
+#app .meetLine,#app .board,#app #call{font-size:13px}
+#app .board strong{font-size:18px}
+#app .meetHead h2{font-size:19px}
+@media(min-width:820px),(orientation:landscape) and (max-height:560px){
+ #app .garage{grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr)}
+ #app .garage .visual>.panel,#app .showcase{height:100%}
+ #app #carview{flex:1;height:0;min-height:0}
+}
+@media(max-height:740px){
+ #app .top{height:46px;flex:none}
+ #app .garage{gap:4px}
+ #app .categoryRow{padding:0 3px}
+ #app .subtabs button{min-height:44px}
+ #app .raceNext,#app .fitActions{min-height:48px;padding-block:3px}
+ #app .meetBody,#app .meetHead{padding:8px}
+ #app .meetLine{margin:7px 0}
+ #app #call{margin:4px 0}
+ #app #rev{padding:12px}
+ #app .racebody,#app .racehead{padding:6px 10px}
+ #app .racebody h2{margin:1px 0;font-size:22px}
+ #app .racebody p{margin:3px 0;font-size:12px;min-height:30px}
+ #app .boosts,#app .tap{margin:5px 0}
+ #app .tap{min-height:54px;padding:8px;font-size:19px}
+}
+@media(max-width:375px){
+ #app .dealership .origins{grid-template-columns:repeat(3,1fr)}
+ #app .dealership .origins span{display:inline;font-size:13px;margin-right:3px}
+ #app .origins button{font-size:10px}
+ #app .fitActions button.buy{font-size:12px;padding-inline:7px}
+ #app .views button{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ :root{--nav:calc(45px + var(--btm))}
+ #app .tabs button{flex-direction:row;gap:8px}
+ #app .carTitle{padding-top:0}
+ #app .views button{font-size:11px}
+ #app .basement,body[data-screen=race] #app>.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.92fr);align-items:start}
+ #app .meetBody,#app .racebody{grid-column:2;grid-row:1/3}
+ #app .meetView,#app .track{grid-column:1}
+ #app .racebody .phase,#app .progress,body[data-screen=race] #app .top:not(:has([data-exit])){display:none}
+ #app .board strong{font-size:14px}
+ #app .meetView canvas{max-height:74dvh}
+}
+@media(prefers-reduced-motion:no-preference){
+ .vehiclebody,.shopList,.scoregrid,.ddSheet[open],.specButton small{animation:ddIn .18s ease-out}
+ @keyframes ddIn{from{opacity:.45;translate:0 3px}to{opacity:1;translate:0 0}}
+}
+
+
+#app .kitgrid button>strong{position:absolute;right:32px;font-size:13px;color:var(--lime)}
+#app .shopList .kitgrid button{padding-right:96px!important}
+#app .specButton em{font-size:12px;color:var(--lime);font-style:normal}
+#app .fitActions button.buy{min-width:48px}
+#app .fitActions [aria-pressed=true]{color:#fff}
+#app .fitActions .square{flex-shrink:0}
+#app .specButton b{white-space:normal}
+#app .racebody [data-action=quit]{min-height:44px}
+#app .racer .driver{font-weight:800}
+#app .invite button{min-height:44px}
+#app #mute{min-width:77px;white-space:nowrap}
+#app .meetBody{width:100%}
+#app .racebody{width:100%}
+#app .meetView canvas{margin:auto}
+#app .meetHead .kicker{letter-spacing:1px}
+@media (min-width:700px) and (min-height:561px){
+ #app .meetView canvas{width:min(100%,max(320px,calc((100dvh - 445px) * 1.73)))}
+}
+@media (max-width:699px) and (min-height:725px){
+ #app .meetView canvas{height:clamp(210px,calc(100dvh - 490px - env(safe-area-inset-top) - var(--btm)),90vw);aspect-ratio:auto}
+ #app #rev{min-height:68px;font-size:18px}
+ #app #leave{min-height:48px}
+ #app .board strong{font-size:21px}
+ #app #rpm{font-size:24px}
+}
+@media (max-width:375px){
+ #app .meetHead h2{font-size:15px}
+ #app .meetHead .kicker{font-size:9px;letter-spacing:.4px}
+ #app .meetHead{gap:4px}
+ #app .views:has([data-inspect]) [data-view]{font-size:10.5px}
+ #app .views:has([data-inspect]) button{min-width:42px}
+ #app .views:has([data-inspect]) button:last-child{min-width:54px}
+ #app .fitActions small{display:none}
+ #app .fitActions b{font-size:12px}
+ #app .top .kicker{letter-spacing:0}
+}
+@media (max-height:615px) and (orientation:portrait){
+ #app .garage:not(.expanded) #carview{height:max(94px,18dvh)}
+ #app .garage:not(.expanded) .carTitle{padding-top:0;min-height:44px}
+ #app .views,#app .inspectbar{min-height:44px;padding-bottom:0}
+ #app .shopList .kitgrid button,#app .choice{min-height:52px}
+ #app .tabs button{font-size:9px;letter-spacing:.35px;gap:1px}
+ :root{--nav:calc(49px + var(--btm))}
+ #app .paintModes{margin:3px 0}
+ #app .fitActions small{display:none}
+ #app .progress{display:none}
+ #app .phase{display:none}
+ #app .racebody>div:last-child{margin-top:0!important}
+ #app .racebody .feedback{margin:2px 0;min-height:20px}
+ #app .track{height:185px;min-height:185px}
+}
+@media (max-height:470px) and (orientation:landscape){
+ #app .fitActions small{display:none}
+ #app .racebody>div:last-child{margin-top:0!important}
+ #app .meetView canvas{max-height:calc(100dvh - 74px - var(--btm))}
+ #app .racebody .feedback{margin:2px 0;min-height:20px}
+ #app .showcase .carTitle b{font-size:13px}
+ #app .kitgrid button small{font-size:11px}
+}
+@media (max-height:400px) and (max-width:720px) and (orientation:landscape){
+ #app .garage{grid-template-columns:minmax(0,1fr) minmax(280px,1fr)}
+ #app .garage:not(.expanded) .carTitle{padding:0 3px 0 7px;gap:0}
+ #app .carTitle small{display:none}
+ #app .visual .views button{min-width:30px;font-size:10px}
+ #app .visual .inspectbar small{display:none}
+ #app .views:has([data-inspect]) button:last-child{min-width:50px}
+ #app .meetHead h2{font-size:14px}
+ #app .meetHead .kicker{font-size:8px;letter-spacing:.5px}
+ #app .basement,body[data-screen=race] #app>.panel{grid-template-columns:1fr 1fr}
+}

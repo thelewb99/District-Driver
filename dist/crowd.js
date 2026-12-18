@@ -16,20 +16,20 @@ export function addCrowd(scene) {
   const places = [
     [-1.68, 2.84],
     [1.8, 2.73],
-    [-0.27, -2.85],
-    [1.14, -3.36],
-    [-1.33, 0.73],
-    [1.33, 1.07],
     [2.52, 3.32],
     [-2.41, 3.58],
-    [-1.81, -2.98],
-    [2.25, -2.82],
-    [1.33, -0.82],
-    [-1.33, -0.91],
-    [0.41, -2.7],
-    [-0.96, -3.17],
+    [-1.33, 0.73],
+    [1.33, 1.07],
     [-3.24, 2.86],
     [3.31, 2.91],
+    [-1.89, -2.98],
+    [2.63, -3.09],
+    [1.33, -0.82],
+    [-1.33, -0.91],
+    [1.86, -2.85],
+    [-2.64, -3.25],
+    [3.5, -3.05],
+    [-3.45, -2.97],
   ];
   const joint = (parent, x, y, z) => {
     const g = new T.Group();
@@ -307,6 +307,39 @@ export function addCrowd(scene) {
     b.norm = normal.array.slice();
     scene.add(b.mesh);
   }
+  // All contact shadows share one alpha-faded material and draw call.
+  const shadowSurface = document.createElement("canvas");
+  shadowSurface.width = shadowSurface.height = 48;
+  const g = shadowSurface.getContext("2d"),
+    fade = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+  fade.addColorStop(0, "#000000dc");
+  fade.addColorStop(1, "#00000000");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 48, 48);
+  const floorG = new T.BufferGeometry(),
+    floats = new Float32Array(rigs.length * 12),
+    uv = [],
+    index = [];
+  for (let i = 0; i < rigs.length; i++) {
+    const start = i * 4;
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    index.push(start, start + 2, start + 1, start, start + 3, start + 2);
+  }
+  floorG.setAttribute("position", new T.Float32BufferAttribute(floats, 3));
+  floorG.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  floorG.setIndex(index);
+  floorG.computeVertexNormals();
+  const floor = new T.Mesh(
+    floorG,
+    new T.MeshBasicMaterial({
+      map: new T.CanvasTexture(shadowSurface),
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+    }),
+  );
+  floor.frustumCulled = false;
+  scene.add(floor);
   const arrivals = [];
   let energy = 0,
     last = 0;
@@ -355,7 +388,7 @@ export function addCrowd(scene) {
         0.89 +
         (0.008 + 0.005 * (i % 3) + 0.103 * surge) * bounce +
         0.022 * walk * Math.sin(stride) ** 2;
-      torso.rotation.x = 0.045 + 0.13 * surge;
+      torso.rotation.x = 0.045 + 0.09 * surge + 0.022 * Math.sin(phase * 0.6);
       torso.rotation.z = 0.055 * Math.sin(phase * 0.54);
       neck.rotation.x = 0.18 + 0.083 * Math.sin(phase);
       neck.rotation.y = 0.19 * Math.cos(phase * 0.49);
@@ -387,6 +420,17 @@ export function addCrowd(scene) {
           : 0;
       }
     }
+    const pos = floorG.attributes.position;
+    for (let i = 0; i < count; i++) {
+      const { x, z } = rigs[i].root.position;
+      pos.setXYZ(4 * i, x - 0.38, 0.013, z - 0.31);
+      pos.setXYZ(4 * i + 1, x + 0.38, 0.013, z - 0.31);
+      pos.setXYZ(4 * i + 2, x + 0.38, 0.013, z + 0.31);
+      pos.setXYZ(4 * i + 3, x - 0.38, 0.013, z + 0.31);
+    }
+    pos.needsUpdate = true;
+    floor.visible = count > 0;
+    floorG.setDrawRange(0, count * 6);
     poses.updateMatrixWorld(true);
     for (const b of groups.values()) {
       const g = b.mesh.geometry,

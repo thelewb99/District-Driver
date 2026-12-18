@@ -1,7 +1,15 @@
-const version = "drag-district-studio-9";
+const version = "drag-district-studio-12";
 const shell = [
   "./",
   "./index.html",
+  "./menu.css",
+  "./settings.css",
+  "./custom.js",
+  "./menu.js",
+  "./settings.js",
+  "./career.js",
+  "./engine.js",
+  "./physics.js",
   "./studio.js",
   "./sculpt.js",
   "./software.js",
@@ -45,7 +53,7 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   const mesh =
-    path.pathname.endsWith(".glb") ||
+    path.pathname.endsWith(".glb") || path.pathname.endsWith(".webp") ||
     path.href === new URL("./r33-district.glb", self.location.href).href;
   if (
     !mesh &&
@@ -54,8 +62,11 @@ self.addEventListener("fetch", (e) => {
     return;
   e.respondWith(
     (async () => {
-      const cache = await caches.open(version);
-      const hit = await cache.match(req);
+      let cache, hit;
+      try {
+        cache = await caches.open(version);
+        hit = await cache.match(req);
+      } catch { return fetch(req); }
       if (hit) return hit;
       const response = await fetch(req);
       if (mesh && response.ok && response.status === 200) {

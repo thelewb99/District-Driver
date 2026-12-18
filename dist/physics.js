@@ -1,0 +1,471 @@
+// Original longitudinal game calibrations, not manufacturer test figures.
+// kg, drive, front mass fraction, CdA, rolling radius, final drive, ratios,
+// relative torque at 0/20/40/60/80/100% of the limiter.
+import { engineSpec } from "./engine.js";
+export const chassis = {
+  mustang: [
+    1495,
+    "RWD",
+    0.56,
+    0.71,
+    0.326,
+    3.27,
+    [3.37, 1.99, 1.33, 1, 0.67],
+    [0.46, 0.76, 0.94, 1, 0.93, 0.76],
+  ],
+  camaro: [
+    1560,
+    "RWD",
+    0.54,
+    0.68,
+    0.329,
+    3.42,
+    [2.66, 1.78, 1.3, 1, 0.74, 0.5],
+    [0.49, 0.8, 0.91, 1, 0.97, 0.77],
+  ],
+  challenger: [
+    1735,
+    "RWD",
+    0.54,
+    0.79,
+    0.356,
+    3.64,
+    [2.84, 1.57, 1, 0.69],
+    [0.41, 0.68, 0.87, 0.96, 1, 0.83],
+  ],
+  celica: [
+    1155,
+    "FWD",
+    0.62,
+    0.59,
+    0.307,
+    4.53,
+    [3.17, 2.05, 1.48, 1.17, 0.92, 0.82],
+    [0.32, 0.61, 0.79, 0.82, 1, 0.87],
+  ],
+  "350z": [
+    1475,
+    "RWD",
+    0.53,
+    0.59,
+    0.337,
+    3.54,
+    [3.79, 2.32, 1.62, 1.27, 1, 0.79],
+    [0.45, 0.72, 0.89, 1, 0.96, 0.82],
+  ],
+  crz: [
+    1210,
+    "FWD",
+    0.61,
+    0.59,
+    0.304,
+    4.29,
+    [3.14, 1.87, 1.24, 0.95, 0.85, 0.69],
+    [0.5, 0.92, 1, 0.96, 0.87, 0.72],
+  ],
+  e46: [
+    1495,
+    "RWD",
+    0.51,
+    0.61,
+    0.316,
+    2.93,
+    [4.21, 2.49, 1.66, 1.24, 1],
+    [0.45, 0.69, 0.91, 1, 0.94, 0.79],
+  ],
+  tt: [
+    1290,
+    "FWD",
+    0.6,
+    0.61,
+    0.323,
+    3.94,
+    [3.36, 2.09, 1.47, 1.1, 0.87, 0.72],
+    [0.39, 0.74, 0.99, 1, 0.86, 0.69],
+  ],
+  clk: [
+    1590,
+    "RWD",
+    0.54,
+    0.61,
+    0.316,
+    3.27,
+    [3.59, 2.19, 1.41, 1, 0.83],
+    [0.48, 0.72, 0.97, 1, 0.91, 0.75],
+  ],
+  rcz: [
+    1297,
+    "FWD",
+    0.62,
+    0.64,
+    0.329,
+    3.94,
+    [3.54, 1.92, 1.32, 0.98, 0.82, 0.68],
+    [0.36, 0.7, 1, 1, 0.89, 0.72],
+  ],
+  406: [
+    1480,
+    "FWD",
+    0.64,
+    0.65,
+    0.324,
+    4.18,
+    [3.46, 1.87, 1.28, 0.95, 0.76],
+    [0.42, 0.67, 0.9, 1, 0.95, 0.82],
+  ],
+  laguna: [
+    1490,
+    "FWD",
+    0.62,
+    0.64,
+    0.33,
+    3.89,
+    [3.73, 2.05, 1.32, 0.97, 0.76, 0.63],
+    [0.4, 0.76, 1, 0.97, 0.83, 0.65],
+  ],
+  mini: [
+    1190,
+    "FWD",
+    0.62,
+    0.62,
+    0.305,
+    3.65,
+    [3.31, 2.13, 1.48, 1.14, 0.95, 0.82],
+    [0.36, 0.78, 1, 0.99, 0.85, 0.69],
+  ],
+  xk8: [
+    1645,
+    "RWD",
+    0.53,
+    0.72,
+    0.334,
+    3.06,
+    [3.57, 2.2, 1.51, 1, 0.8],
+    [0.42, 0.69, 0.91, 0.99, 0.98, 0.8],
+  ],
+  mgb: [
+    991,
+    "RWD",
+    0.52,
+    0.78,
+    0.307,
+    3.91,
+    [3.44, 2.17, 1.38, 1],
+    [0.45, 0.67, 0.92, 1, 0.89, 0.73],
+  ],
+  corvette: [
+    1460,
+    "RWD",
+    0.51,
+    0.57,
+    0.336,
+    3.42,
+    [2.66, 1.78, 1.3, 1, 0.74, 0.5],
+    [0.49, 0.8, 0.93, 0.99, 1, 0.84],
+  ],
+  r33: [
+    1540,
+    "AWD",
+    0.56,
+    0.69,
+    0.325,
+    4.11,
+    [3.21, 1.93, 1.3, 1, 0.75],
+    [0.32, 0.56, 0.9, 1, 0.9, 0.71],
+  ],
+  m3: [
+    1655,
+    "RWD",
+    0.51,
+    0.68,
+    0.332,
+    3.85,
+    [4.06, 2.4, 1.58, 1.19, 1, 0.87],
+    [0.33, 0.63, 0.89, 0.96, 1, 0.94],
+  ],
+  alpine: [
+    1103,
+    "RWD",
+    0.44,
+    0.57,
+    0.321,
+    3.86,
+    [3.45, 2.17, 1.59, 1.2, 0.97, 0.78, 0.63],
+    [0.42, 0.77, 1, 0.98, 0.82, 0.7],
+  ],
+  vantage: [
+    1620,
+    "RWD",
+    0.49,
+    0.66,
+    0.336,
+    3.91,
+    [3.15, 1.95, 1.44, 1.15, 0.94, 0.77],
+    [0.35, 0.66, 0.85, 0.94, 1, 0.89],
+  ],
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const mile = 1609.344,
+  step = 1 / 120,
+  mph = 1 / 0.44704;
+export const distanceFor = (tier) => (tier < 8 ? mile / 4 : mile / 2);
+export function ratedPower(id, stockHp, mods = {}) {
+  const {
+    engine = 0,
+    turbo = 0,
+    intake = 0,
+    exhaust = 0,
+    ecu = 0,
+    manifold = 0,
+    intercooler = 0,
+    fuel = 0,
+    compressor = 0,
+  } = mods;
+  const spec = engineSpec({ id, mods });
+  const gain =
+    0.077 * engine +
+    0.06 * turbo +
+    0.035 * intake +
+    0.012 * exhaust +
+    0.026 * ecu +
+    0.021 * manifold +
+    0.018 * fuel +
+    (spec.turbo || spec.blower ? 0.023 : 0.006) * intercooler +
+    [0, 0.26, 0.22][compressor];
+  return Math.round(stockHp * (1 + gain));
+}
+function torqueAt(curve, fraction) {
+  const x = clamp(fraction, 0, 1) * 5,
+    i = Math.min(4, Math.floor(x));
+  return curve[i] + (curve[i + 1] - curve[i]) * (x - i);
+}
+export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
+  const [kg, axle, front, cdA, radius, finalDrive, gears, curve] = chassis[id];
+  const spec = engineSpec({ id, mods }),
+    hp = ratedPower(id, stockHp, mods);
+  const ratio = [1, 0.94, 1.06, 1.12][mods.finalDrive || 0] * finalDrive;
+  const box = mods.gearbox || 0;
+  const mass =
+    kg * (1 - [0, 0.025, 0.07, 0.13][mods.weight || 0]) +
+    75 +
+    (mods.rimSize || 0) * 3 -
+    Math.min(8, (mods.wheels || 0) * 0.8);
+  let peak = 0;
+  for (let i = 1; i <= 100; i++)
+    peak = Math.max(peak, (torqueAt(curve, i / 100) * i) / 100);
+  // Match peak crankshaft power to the garage rating.
+  const torque = (hp * 745.7 * 60) / (2 * Math.PI * spec.limit * peak);
+  return {
+    id,
+    hp,
+    spec,
+    curve,
+    torque,
+    axle,
+    front,
+    mass,
+    mods,
+    crowdBoost,
+    aero: cdA * (1 + (mods.fenders || 0) * 0.004 + (mods.spoiler || 0) * 0.001),
+    radius:
+      radius * (1 + 0.003 * (mods.rimSize || 0) - 0.004 * (mods.profile || 0)),
+    ratios: gears.map((g, i) => ratio * g * (1 + box * 0.004 * (i - 1))),
+    efficiency: { FWD: 0.89, RWD: 0.86, AWD: 0.81 }[axle] + 0.003 * box,
+    shiftDelay: 0.31 - 0.03 * box - 0.018 * (mods.clutch || 0),
+    speed: 0,
+    distance: 0,
+    rpm: spec.idle,
+    gear: 1,
+    throttle: 0,
+    spin: 0,
+    boost: 0,
+    cut: false,
+    launch: true,
+    shift: 0,
+    accel: 0,
+    nitrous: false,
+    nitroLeft: (mods.nitrous || 0) * 1.6,
+    temp: 23,
+    times: {},
+    clock: 0,
+    over: 0,
+    gate: 0,
+    progress: 0,
+    shaftRPM: 0,
+    launchCharge: 0,
+  };
+}
+export function stage(d, bars) {
+  d.launchCharge = bars / 4;
+  d.rpm = Math.round(
+    d.spec.idle + (d.spec.limit - d.spec.idle) * d.launchCharge * 0.45,
+  );
+  d.throttle = 0.16 + 0.5 * d.launchCharge;
+  d.temp = 23 + bars * 5;
+  d.boost = d.spec.turbo ? d.launchCharge * 0.45 : 0;
+}
+export function shift(d, grade) {
+  if (d.gear === d.ratios.length || d.shift > 0) return;
+  d.gear++;
+  d.shift = d.shiftDelay + { green: 0, amber: 0.16, red: 0.5 }[grade];
+  d.gate = d.progress = d.over = 0;
+}
+const speeds = [
+  [60 * 0.44704, "sixty"],
+  [100 * 0.44704, "hundred"],
+  [130 * 0.44704, "oneThirty"],
+];
+const gates = [
+  [mile / 8, "eighth"],
+  [mile / 4, "quarter"],
+  [mile / 2, "half"],
+];
+function timing(d, v0, x0, dt) {
+  const t = d.clock,
+    dv = d.speed - v0,
+    dx = d.distance - x0;
+  for (const [speed, name] of speeds)
+    if (v0 < speed && d.speed >= speed && !d.times[name])
+      d.times[name] = t + (dt * (speed - v0)) / dv;
+  for (const [distance, name] of gates) {
+    if (x0 >= distance || d.distance < distance) continue;
+    const cross = (distance - x0) / dx;
+    d.times[name] = t + dt * cross;
+    d.times[name + "Trap"] = (v0 + dv * cross) * mph;
+  }
+}
+// 120 Hz longitudinal integration. Driven axle loading is adjusted by the
+// previous step's acceleration. Sliding tyres trade traction for heat.
+export function advance(d, dt = step) {
+  const { spec, mods: m, speed: v, distance: x } = d;
+  d.launch = false;
+  const gearing = d.ratios[d.gear - 1] / d.radius;
+  const launchFloor =
+    spec.idle + (spec.limit - spec.idle) * (0.135 + 0.315 * d.launchCharge);
+  d.shaftRPM = (v * gearing * 60) / (2 * Math.PI);
+  const locked = Math.max(d.shaftRPM, d.gear === 1 ? launchFloor : spec.idle);
+  const shifting = d.shift > 0;
+  d.shift = Math.max(0, d.shift - dt);
+  d.cut = !shifting && d.shaftRPM >= spec.limit;
+  d.over = d.cut || d.over > 0 ? d.over + dt : 0;
+  d.rpm = Math.round(
+    clamp(
+      shifting
+        ? d.rpm + (locked - d.rpm) * Math.min(1, dt / 0.057)
+        : locked * (1 + d.spin * 0.18),
+      spec.idle,
+      spec.limit,
+    ),
+  );
+  const fraction = d.rpm / spec.limit;
+  d.throttle = shifting ? 0 : d.cut ? 0.04 : 1;
+  const spool = spec.turbo
+    ? shifting && m.ecu === 3
+      ? 0.82
+      : d.throttle * clamp((fraction - 0.18) * 3.4, 0, 1)
+    : spec.blower
+      ? fraction * d.throttle
+      : 0;
+  const lag = spec.turbo
+    ? 0.32 +
+      0.018 * (m.turbo || 0) -
+      0.025 * (m.manifold || 0) -
+      0.03 * (m.ecu || 0)
+    : 0.045;
+  d.boost += (spool - d.boost) * Math.min(1, dt / lag);
+  d.nitrous =
+    d.nitroLeft > 0 && d.gear >= 2 && d.throttle === 1 && d.spin < 0.3;
+  if (d.nitrous) d.nitroLeft = Math.max(0, d.nitroLeft - dt);
+  const pressureLoss = spec.turbo ? 0.33 : spec.blower ? 0.13 : 0;
+  const induction = 1 - (1 - d.boost) * pressureLoss;
+  const nitro = d.nitrous ? 1 + 0.072 * m.nitrous : 1;
+  const drive =
+    d.torque *
+    torqueAt(d.curve, fraction) *
+    d.throttle *
+    gearing *
+    d.efficiency *
+    induction *
+    nitro *
+    (d.crowdBoost ? 1.05 : 1);
+  const launchAid = m.launch || 0;
+  const transfer =
+    clamp(d.accel / 9.81, -0.35, 1.6) * (0.192 - 0.004 * (m.suspension || 0));
+  const loaded =
+    d.axle === "AWD"
+      ? 0.96
+      : d.axle === "FWD"
+        ? d.front - transfer
+        : 1 - d.front + transfer;
+  const grip =
+    (1.102 +
+      [0, 0.08, 0.15, 0.25, 0.34, 0.45][m.tyres || 0] +
+      0.022 * (m.differential || 0) +
+      0.006 * (m.fitment || 0) -
+      0.01 * (m.camber || 0)) *
+    (1 - 0.0023 * Math.abs(58 - d.temp)) *
+    (0.95 + 0.008 * (m.suspension || 0) + 0.012 * launchAid);
+  const limit = Math.max(0.16, loaded) * grip * d.mass * 9.81;
+  const slip = clamp((drive / limit - 1) * 0.87, 0, 1) * (1 - 0.32 * launchAid);
+  d.spin += (slip - d.spin) * Math.min(1, dt / 0.08);
+  d.temp = clamp(
+    d.temp + dt * (13 * d.spin + 0.017 * v - 0.04 * (d.temp - 23)),
+    23,
+    120,
+  );
+  const resistance = 0.5 * 1.225 * d.aero * v * v + 0.013 * d.mass * 9.81;
+  const force = Math.min(
+    drive,
+    limit * (1 - (0.22 - 0.15 * d.launchCharge) * d.spin),
+  );
+  d.accel = (force - resistance) / (d.mass * 1.04);
+  d.speed = Math.max(0, v + d.accel * dt);
+  d.distance = x + (v + d.speed) * 0.5 * dt;
+  timing(d, v, x, dt);
+  d.clock += dt;
+  // Shift indication tracks wheel speed, independent of display refresh.
+  if (!shifting && d.gear < d.ratios.length) {
+    const near = spec.limit * 0.955;
+    if (
+      !d.gate &&
+      d.shaftRPM > 0 &&
+      d.shaftRPM + Math.max(0.1, d.accel) * gearing * 9.55 * 1.15 >= near
+    )
+      d.gate = Math.min(d.shaftRPM, near - 0.025 * spec.limit);
+    if (d.gate)
+      d.progress = clamp(
+        (76 * (d.shaftRPM - d.gate)) / (near - d.gate) + d.over * 60,
+        0,
+        100,
+      );
+  }
+}
+
+// The ladder races fixed builds on the same physics as the player. No rubber-banding.
+const rivalTunes = [
+  // engine, tyres, gearbox, turbo, driver reaction, four launch bars
+  [0, 0, 0, 0, 1.74, 0],
+  [0, 0, 0, 0, 0.66, 1],
+  [0, 0, 0, 0, 0.47, 2],
+  [0, 0, 0, 0, 0.4, 3],
+  [0, 0, 0, 0, 0.36, 3],
+  [1, 1, 0, 0, 0.33, 3],
+  [4, 2, 2, 4, 0.3, 4],
+  [1, 2, 1, 0, 0.27, 4],
+  [2, 1, 2, 1, 0.26, 4],
+  [0, 0, 1, 0, 0.24, 4],
+  [2, 2, 1, 1, 0.2, 4],
+  [2, 2, 2, 1, 0.17, 4],
+];
+export function rivalBuild(tier, id, stockHp) {
+  const [engine, tyres, gearbox, turbo, delay, bars] = rivalTunes[tier];
+  const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo });
+  stage(d, bars);
+  d.reaction = delay;
+  d.grade = tier === 0 ? "red" : tier < 5 ? "amber" : "green";
+  return d;
+}
+export function rivalStep(d) {
+  if (d.progress >= (d.grade === "red" ? 95 : 76)) shift(d, d.grade);
+  advance(d);
+}

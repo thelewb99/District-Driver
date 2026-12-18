@@ -7,11 +7,39 @@ const internal = new Set([
   "gearbox",
   "weight",
   "suspension",
+  "clutch",
+  "differential",
+  "intercooler",
+  "manifold",
+  "fuel",
+  "ecu",
+  "nitrous",
+  "launch",
+  "finalDrive",
+  "compressor",
 ]);
 export function isBench(part) {
   return internal.has(part);
 }
 export const labels = {
+  clutch: "Friction pack · cutaway",
+  differential: "Differential · cutaway",
+  intercooler: "Charge cooler · study",
+  manifold: "Header · one bank",
+  fuel: "Fuel rail · one bank",
+  ecu: "Engine controller",
+  nitrous: "Bottle rack",
+  launch: "Launch controller",
+  finalDrive: "Crown wheel",
+  compressor: "Induction · cutaway",
+  profile: "Tyre sidewall",
+  camber: "Front alignment",
+  fitment: "Wheel offset",
+  tint: "Glass film",
+  underglow: "Underbody lighting",
+  headlights: "Lamp colour",
+  livery: "Livery",
+  decal: "Door decals",
   brakes: "Front brake · wheel off",
   pads: "Pads · exploded view",
   caliper: "Caliper · wheel off",
@@ -56,6 +84,16 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
     ];
   if (internal.has(k))
     return {
+      clutch: [0, 0, 0, 0.431, 0.48, 0.23],
+      differential: [0, 0, 0, 0.47, 0.57, 0.32],
+      finalDrive: [0, 0, 0, 0.469, 0.73, 0.27],
+      intercooler: [0, 0, 0, 0.54, 0.34, 0.15],
+      manifold: [0, 0, 0, 0.442, 0.43, 0.34],
+      fuel: [-0.022, 0, 0, 0.476, 0.31, 0.33],
+      ecu: [0, 0, 0, 0.315, 0.51, 0.24],
+      launch: [0, 0, 0, 0.322, 0.47, 0.28],
+      nitrous: [0, 0, 0, 0.68, 0.42, 0.28],
+      compressor: [0.315, 0.248, -0.183, 0.61, 0.32, 1.035],
       intake: [0.329, 0.251, 0.16, 0.621, 0.25, 1.04],
       engine: [0, 0.2, 0, 1.18, 0.48, 0.91],
       turbo: [0.32, 0.251, -0.176, 0.582, 0.33, 1.02],
@@ -64,7 +102,7 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
       weight: [0, 0.13, 0, 1.62, 0.62, 0.5],
     }[k];
   if (k === "tyres") return [x - 0.134, R, front, 2.56 * R, 0.58, 0.28];
-  if (["wheels", "rimSize", "rim", "fenders"].includes(k))
+  if (["wheels", "profile", "rimSize", "rim", "fenders"].includes(k))
     return [
       x - 0.05,
       R + (k === "fenders" ? 0.19 : 0),
@@ -74,6 +112,20 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
       0.14,
     ];
   return {
+    camber: [W - 0.085, R + 0.075, front, 0.985, 0.346, 0.025],
+    fitment: [W - 0.124, R + 0.051, front, 1.12, 0.56, 0.16],
+    tint: [0, top - 0.221, 0, 1.84, 1.05, 0.29],
+    underglow: [0, 0.395, 0, L * 1.34, 1.295, 0.118],
+    headlights: [0, 0.503, L - 0.211, W * 1.51, 0.22, 0.135],
+    livery: [0, 0.58, 0, L * 1.79, 0.981, 0.484],
+    decal: [
+      W - 0.056,
+      height * 0.41,
+      (front + axles[1]) * 0.5,
+      0.983,
+      1.49,
+      0.12,
+    ],
     front: [0, 0.46, L - 0.14, 1.19, 0.35, 0.15],
     splitter: [0, 0.26, L - 0.15, 0.99, 0.47, 0.12],
     rear: [0, 0.5, -L + 0.15, 1.24, 2.84, 0.18],
@@ -255,12 +307,387 @@ export function brakeAssembly(parent, tools, m, rr, detail, showPads) {
     }
   }
 }
+// Standalone workshop views, with a shared metric scale and keyed stages.
+// Distances are in metres. Only the selected component is built.
+function extraBench(stand, tools, k, n, id) {
+  const { block, cylinder, loop } = toolkit(stand, tools);
+  const accent = ["disc", "anodised", "red", "bronze"][n];
+  const arc = (count, fn) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (tau * i) / count;
+      fn(Math.cos(angle), Math.sin(angle), angle, i);
+    }
+  };
+  const line = (mat, radius, ...points) => {
+    // Sweep one tube along a degree-four Bézier, without extra Three modules.
+    const at = (t) => {
+      const w = 1 - t,
+        weights = [
+          w ** 4,
+          4 * t * w ** 3,
+          6 * t * t * w * w,
+          4 * t ** 3 * w,
+          t ** 4,
+        ];
+      return points.reduce(
+        (pos, p, i) => pos.addScaledVector(new T.Vector3(...p), weights[i]),
+        new T.Vector3(),
+      );
+    };
+    const positions = [],
+      indices = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24,
+        mid = at(t);
+      const tangent = at(t + 0.001)
+        .sub(at(t - 0.001))
+        .normalize();
+      const right = tangent
+        .clone()
+        .cross(new T.Vector3(1, 0, 0))
+        .normalize();
+      const up = right.clone().cross(tangent);
+      for (let j = 0; j < 12; j++) {
+        const angle = (tau * j) / 12;
+        const point = mid
+          .clone()
+          .addScaledVector(right, radius * Math.cos(angle))
+          .addScaledVector(up, radius * Math.sin(angle));
+        positions.push(point.x, point.y, point.z);
+        const a = i * 12 + j,
+          b = i * 12 + ((j + 1) % 12);
+        if (i > 0) indices.push(a, b, a - 12, b, b - 12, a - 12);
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    tools.add(geo, mat, 0, 0, 0, stand);
+  };
+  if (k === "clutch") {
+    const count = Math.max(1, n);
+    cylinder("disc", 0, 0, -0.095, 0.171, 0.035, "z");
+    arc(
+      46,
+      (x, y, a) =>
+        (block(
+          "disc",
+          x * 0.174,
+          y * 0.174,
+          -0.095,
+          0.009,
+          0.012,
+          0.032,
+          0.001,
+        ).rotation.z = a),
+    );
+    for (let i = 0; i < count; i++) {
+      const z = -0.054 + i * 0.043;
+      cylinder(i % 2 ? "disc" : "black", 0, 0, z, 0.14, 0.018, "z");
+      arc(n === 1 ? 6 : 10, (x, y, a) => {
+        block(
+          n === 3 ? "ceramic" : n ? "bronze" : "rubber",
+          x * 0.107,
+          y * 0.107,
+          z + 0.013,
+          0.047,
+          0.053,
+          0.01,
+          0.003,
+        ).rotation.z = a;
+      });
+    }
+    const z = -0.054 + count * 0.043;
+    loop(accent, 0, 0, z, 0.131, 0.022, "z");
+    arc(16, (x, y, a, i) => {
+      const plate = block(
+        "disc",
+        x * 0.07,
+        y * 0.07,
+        z + 0.012,
+        0.09,
+        0.014,
+        0.007,
+        0.002,
+      );
+      plate.rotation.order = "ZYX";
+      plate.rotation.z = a;
+      plate.rotation.y = 0.24;
+      if (i % 2 === 0)
+        cylinder(
+          "chrome",
+          x * 0.132,
+          y * 0.132,
+          z + 0.021,
+          0.007,
+          0.012,
+          "z",
+          0.007,
+          6,
+        );
+    });
+    cylinder("bronze", 0, 0, z + 0.016, 0.034, 0.064, "z");
+    cylinder("black", 0, 0, z + 0.049, 0.022, 0.004, "z");
+    return true;
+  }
+  if (k === "differential" || k === "finalDrive") {
+    const ratio = k === "finalDrive" ? [1, 0.94, 1.06, 1.12][n] : 1;
+    const teeth = Math.round(36 * ratio);
+    const radius = 0.121 * ratio;
+    cylinder("chrome", 0, 0, 0, 0.026, 0.64, "x");
+    cylinder("black", -0.08, 0, 0, radius, 0.046, "x");
+    arc(teeth, (y, z, a) => {
+      const tooth = block(
+        "disc",
+        -0.08,
+        y * radius,
+        z * radius,
+        0.048,
+        0.026,
+        0.011,
+        0.002,
+      );
+      tooth.rotation.order = "XYZ";
+      tooth.rotation.x = a;
+      tooth.rotation.y = 0.32;
+    });
+    const count = k === "differential" ? 2 + n : 2;
+    for (const sign of [-1, 1]) {
+      cylinder(accent, sign * 0.146, 0, 0, 0.072, 0.095, "x", 0.05);
+      loop("disc", sign * 0.191, 0, 0, 0.048, 0.008);
+      cylinder("chrome", sign * 0.206, 0, 0, 0.042, 0.02, "x");
+      arc(6, (y, z) =>
+        cylinder(
+          "black",
+          sign * 0.183,
+          y * 0.052,
+          z * 0.052,
+          0.006,
+          0.025,
+          "x",
+          0.006,
+          6,
+        ),
+      );
+    }
+    cylinder("disc", 0.035, 0, 0, 0.048, 0.138, "x");
+    arc(count * 2, (y, z, a) => {
+      cylinder(
+        "bronze",
+        0.025,
+        y * 0.062,
+        z * 0.062,
+        0.017,
+        0.117,
+        "x",
+        0.021,
+        8,
+      );
+      if (n > 1)
+        block(
+          accent,
+          0.025,
+          y * 0.086,
+          z * 0.086,
+          0.123,
+          0.013,
+          0.014,
+          0.002,
+        ).rotation.x = a;
+    });
+    return true;
+  }
+  if (k === "intercooler") {
+    const w = 0.36 + n * 0.065,
+      h = 0.156 + n * 0.037;
+    block("black", 0, 0, 0, w, h, 0.077);
+    for (let i = 0; i < 16 + 4 * n; i++)
+      block(
+        "disc",
+        0,
+        h * ((i + 0.5) / (16 + 4 * n) - 0.5),
+        0.042,
+        w,
+        0.0045,
+        0.01,
+        0.001,
+      );
+    for (let i = -4; i <= 4; i++)
+      block("chrome", (w * i) / 9, 0, 0.047, 0.003, h, 0.003, 0.001);
+    for (const s of [-1, 1]) {
+      block(accent, s * (w / 2 + 0.023), 0, 0, 0.064, h, 0.091, 0.021);
+      cylinder("disc", s * (w / 2 + 0.081), -h * 0.23, 0, 0.039, 0.087, "x");
+      cylinder(
+        n ? "anodised" : "rubber",
+        s * (w / 2 + 0.117),
+        -h * 0.23,
+        0,
+        0.042,
+        0.049,
+        "x",
+      );
+      cylinder("black", s * (w / 2 + 0.142), -h * 0.23, 0, 0.031, 0.002, "x");
+      for (const a of [0.104, 0.134])
+        loop("chrome", s * (w / 2 + a), -h * 0.23, 0, 0.043, 0.003);
+      if (n === 3)
+        cylinder("bronze", s * (w / 2 + 0.024), h / 2, 0, 0.015, 0.058);
+    }
+    return true;
+  }
+  if (k === "manifold" || k === "fuel") {
+    const count = ["e46", "r33"].includes(id)
+      ? 6
+      : ["350z", "406", "challenger", "clk"].includes(id)
+        ? 3
+        : 4;
+    const pitch = 0.514 / count;
+    if (k === "manifold") {
+      block("disc", 0, 0.099, -0.076, 0.582, 0.094, 0.017);
+      for (let i = 0; i < count; i++) {
+        const x = pitch * (i - (count - 1) / 2);
+        cylinder("black", x, 0.096, -0.061, 0.034, 0.021, "z");
+        cylinder(
+          "chrome",
+          x + 0.038,
+          0.121,
+          -0.063,
+          0.006,
+          0.023,
+          "z",
+          0.006,
+          6,
+        );
+        line(
+          ["ceramic", "disc", "chrome", "bronze"][n],
+          0.024 + n * 0.001,
+          [x, 0.096, -0.065],
+          [x, 0.096, 0.02],
+          [x * 0.919, 0.075 + n * 0.011, 0.073 + Math.cos(i * 2) * n * 0.022],
+          [x * 0.59, -0.025, 0.09 + Math.sin(i) * n * 0.019],
+          [x * 0.27, -0.098, 0.068],
+        );
+      }
+      cylinder("disc", 0, -0.115, 0.067, 0.088, 0.081, "y", 0.046);
+      loop("chrome", 0, -0.156, 0.067, 0.049, 0.006, "y");
+    } else {
+      cylinder(accent, 0, 0.076, 0, 0.027, 0.568, "x", 0.027, 8);
+      for (let i = 0; i < count; i++) {
+        const x = pitch * (i - (count - 1) / 2);
+        cylinder("black", x, 0.038, 0, 0.021, 0.05);
+        cylinder("disc", x, -0.024, 0, 0.016 + 0.002 * n, 0.104);
+        cylinder("bronze", x, -0.083, 0, 0.008, 0.037);
+        block(accent, x, -0.008, 0.021, 0.032, 0.047, 0.053, 0.007);
+        loop("rubber", x, -0.055, 0, 0.018 + n * 0.002, 0.003, "y");
+      }
+      if (n === 3) {
+        cylinder("chrome", -0.33, 0, 0, 0.037, 0.164);
+        cylinder("black", -0.33, 0.069, 0, 0.039, 0.04);
+        cylinder("bronze", -0.303, 0.076, 0, 0.016, 0.047, "x", 0.016, 6);
+      }
+    }
+    return true;
+  }
+  if (k === "ecu" || k === "launch") {
+    const w = k === "ecu" ? 0.36 : 0.225;
+    block("black", 0, 0, -0.022, w, 0.237, 0.061, 0.017);
+    block(accent, 0, 0, 0.007, w - 0.008, 0.228, 0.019, 0.008);
+    for (let i = 0; i < 12; i++)
+      block(
+        "disc",
+        -0.44 * w + i * 0.08 * w,
+        0.043,
+        0.02,
+        0.006,
+        0.108,
+        0.014,
+        0.002,
+      );
+    const sockets = 2 + n;
+    for (let i = 0; i < sockets; i++) {
+      const x = ((i + 0.5 - sockets / 2) * w) / sockets;
+      block(
+        "rubber",
+        x,
+        -0.065,
+        0.038,
+        (w / sockets) * 0.88,
+        0.051,
+        0.047,
+        0.005,
+      );
+      for (let j = -2; j <= 2; j++)
+        cylinder(
+          "bronze",
+          x + j * 0.009,
+          -0.065,
+          0.066,
+          0.0028,
+          0.012,
+          "z",
+          0.0028,
+          6,
+        );
+    }
+    for (const x of [-1, 1])
+      for (const y of [-1, 1])
+        cylinder(
+          "chrome",
+          x * (w / 2 - 0.013),
+          y * 0.104,
+          0.02,
+          0.006,
+          0.009,
+          "z",
+          0.006,
+          6,
+        );
+    return true;
+  }
+  if (k === "nitrous") {
+    block("black", 0, -0.26, 0, 0.57, 0.03, 0.32);
+    for (const x of [-0.198, 0.198])
+      block("disc", x, -0.239, 0, 0.037, 0.024, 0.25);
+    if (!n) {
+      for (const y of [-0.08, 0.08])
+        block("disc", 0, -0.227, y, 0.437, 0.016, 0.03);
+      return true;
+    }
+    for (const x of n === 3 ? [-0.123, 0.123] : [0]) {
+      const r = n === 1 ? 0.082 : 0.099;
+      cylinder("anodised", x, -0.057, 0, r, 0.362);
+      cylinder("anodised", x, 0.154, 0, 0.049, 0.063, "y", r);
+      for (const y of [-0.167, 0.065]) loop("chrome", x, y, 0, r, 0.008, "y");
+      cylinder("porcelain", x, -0.047, 0, r + 0.001, 0.118);
+      for (const y of [-0.111, 0.017])
+        loop("red", x, y, 0, r + 0.002, 0.004, "y");
+      cylinder("bronze", x, 0.196, 0, 0.022, 0.061, "y", 0.022, 6);
+      cylinder("red", x, 0.239, 0, 0.042, 0.018, "y", 0.042, 10);
+      cylinder("chrome", x, 0.202, 0.043, 0.034, 0.041, "z");
+      cylinder("porcelain", x, 0.202, 0.065, 0.028, 0.002, "z");
+      block(
+        "red",
+        x + 0.005,
+        0.21,
+        0.067,
+        0.002,
+        0.021,
+        0.003,
+        0.001,
+      ).rotation.z = -0.63;
+    }
+    return true;
+  }
+  return false;
+}
+
 export function bench(scene, tools, config) {
   const { focus: k, mods: m, id } = config;
   const stand = new T.Group();
   scene.add(stand);
   const { block, cylinder, loop } = toolkit(stand, tools);
   const n = m[k] || 0;
+  if (extraBench(stand, tools, k, n, id)) return;
   if (k === "suspension") {
     cylinder("disc", 0, -0.166, 0, 0.046, 0.422);
     cylinder("chrome", 0, 0.143, 0, 0.022, 0.449);
@@ -384,6 +811,22 @@ export function bench(scene, tools, config) {
     }
     return;
   }
+  // Raised bonnet and stamped inner frame for all engine inspections.
+  const bonnet = new T.Group();
+  bonnet.position.set(0, 0.269, -0.55);
+  bonnet.rotation.x = -1.28;
+  stand.add(bonnet);
+  const lid = toolkit(bonnet, tools).block;
+  lid("hood", 0, 0.022, 0.51, 1.49, 0.025, 1.035, 0.012);
+  lid("rubber", 0, 0, 0.51, 1.31, 0.024, 0.862);
+  for (const sign of [-1, 1]) {
+    lid("body", sign * 0.342, -0.027, 0.51, 0.047, 0.024, 0.981).rotation.y =
+      sign * 0.602;
+    lid("body", sign * 0.676, -0.012, 0.51, 0.044, 0.032, 0.966);
+    cylinder("chrome", sign * 0.688, 0.464, -0.341, 0.007, 0.62).rotation.x =
+      -0.41;
+  }
+  lid("body", 0, -0.019, 0.93, 1.357, 0.032, 0.046);
   // Open engine bay study. The filter remains visible with its airbox cover removed.
   block("black", 0, 0, 0, 1.61, 0.12, 1.08, 0.045);
   for (let s of [-1, 1]) {
@@ -567,11 +1010,17 @@ export function bench(scene, tools, config) {
   }
   block("porcelain", 0.579, 0.148, 0.256, 0.103, 0.161, 0.161, 0.026);
   cylinder("anodised", 0.579, 0.24, 0.256, 0.041, 0.029);
-  const twins = id === "r33" && turbo < 4 && engine < 5;
+  const twins = !m.compressor && id === "r33" && turbo < 4 && engine < 5;
   const supercharger =
-    turbo === 4 && is("mustang", "350z", "e46", "corvette", "m3");
+    m.compressor === 2 ||
+    (!m.compressor &&
+      turbo === 4 &&
+      is("mustang", "350z", "e46", "corvette", "m3"));
   const boosted =
-    id === "r33" || turbo >= 4 || is("tt", "laguna", "rcz", "mini", "alpine");
+    m.compressor === 1 ||
+    id === "r33" ||
+    turbo >= 4 ||
+    is("tt", "laguna", "rcz", "mini", "alpine");
   cylinder("disc", 0.189, 0.183, -0.243, 0.05, 0.419, "x");
   if (supercharger) {
     block("disc", 0.321, 0.213, -0.211, 0.298, 0.15, 0.323, 0.038);
@@ -596,10 +1045,19 @@ export function bench(scene, tools, config) {
   } else if (boosted) {
     for (let i = 0; i < (twins ? 2 : 1); i++) {
       const x = twins ? 0.227 + i * 0.222 : 0.337;
-      const r = (twins ? 0.071 : 0.098) + turbo * 0.005;
+      const r =
+        (twins ? 0.071 : m.compressor === 1 ? 0.112 : 0.098) + turbo * 0.005;
       const z = -0.228;
       cylinder("ceramic", x, 0.179, z, r + 0.016, 0.121);
-      loop(turbo === 6 ? "bronze" : "disc", x, 0.251, z, r, 0.032, "y");
+      loop(
+        turbo === 6 ? "bronze" : m.compressor === 1 ? "anodised" : "disc",
+        x,
+        0.251,
+        z,
+        r,
+        0.032,
+        "y",
+      );
       loop("chrome", x, 0.271, z, r - 0.023, 0.007, "y");
       cylinder("black", x, 0.248, z, r * 0.802, 0.043);
       for (let j = 0; j < 10 + turbo; j++) {

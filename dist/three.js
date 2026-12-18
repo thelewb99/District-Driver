@@ -3827,3 +3827,7 @@ three/build/three.module.js:
    * SPDX-License-Identifier: MIT
    *)
 */
+
+// Built into GLTFLoader for KHR_materials_clearcoat.
+export { Ft as MeshPhysicalMaterial };
+export const AdditiveBlending = 2;

@@ -1,14 +1,15 @@
 #!/bin/sh
-# Render copies the HTML, icons, manifest and service worker into dist.
-# Stage the remaining runtime assets alongside them before each release.
+# Render adds index, icons, manifest and the root service worker from Git.
 set -eu
 cd "$(dirname "$0")"
-mkdir -p dist/models
-cp meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js models.js software.js sculpt.js studio.js three.js THREE-LICENSE.txt r33-district.glb dist/
-cp models/*.glb dist/models/
-# Isolated test route, including its own module URLs to avoid stale career caches.
-mkdir -p dist/meet/models
-cp dist/*.js THREE-LICENSE.txt r33-district.glb icon-192.png icon.svg manifest.webmanifest dist/meet/
-cp models/*.glb dist/meet/models/
+for dest in dist dist/meet; do
+  mkdir -p "$dest/models/cards"
+  cp engine.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
+    models.js software.js sculpt.js studio.js three.js THREE-LICENSE.txt r33-district.glb \
+    custom.js physics.js career.js settings.js settings.css menu.js menu.css "$dest/"
+  cp models/*.glb "$dest/models/"
+  cp models/cards/*.webp "$dest/models/cards/"
+done
+cp icon-192.png icon.svg manifest.webmanifest dist/meet/
 cp meet-test.html dist/meet/index.html
 cp review/comparison.jpg dist/meet/comparison.jpg

@@ -5,88 +5,88 @@ import { sample } from "./coachwork.js";
 const designs = {
   crz: {
     body: [
-      [0, 0.675, 0.762, 0.021],
-      [0.042, 0.745, 0.822, 0.027],
-      [0.138, 0.839, 0.867, 0.032],
-      [0.253, 0.926, 0.856, 0.033],
-      [0.331, 0.941, 0.835, 0.024],
-      [0.494, 0.985, 0.831, 0.023],
-      [0.631, 1.024, 0.852, 0.019],
-      [0.739, 1.057, 0.863, 0.025],
-      [0.839, 1.132, 0.87, 0.019],
-      [0.927, 1.184, 0.826, 0.016],
-      [1, 1.155, 0.733, 0.01],
+      [0, 0.643, 0.749, 0.021],
+      [0.042, 0.721, 0.808, 0.027],
+      [0.138, 0.823, 0.867, 0.032],
+      [0.253, 0.879, 0.856, 0.033],
+      [0.331, 0.901, 0.835, 0.024],
+      [0.494, 0.945, 0.831, 0.023],
+      [0.631, 0.988, 0.852, 0.019],
+      [0.739, 1.047, 0.863, 0.025],
+      [0.839, 1.099, 0.87, 0.019],
+      [0.927, 1.122, 0.826, 0.016],
+      [1, 1.078, 0.733, 0.01],
     ],
     roof: [
       [0.266, 0, 0],
-      [0.363, 0.178, 0.085],
-      [0.468, 0.322, 0.156],
-      [0.518, 0.354, 0.171],
-      [0.594, 0.335, 0.164],
-      [0.677, 0.294, 0.14],
-      [0.787, 0.202, 0.12],
-      [0.86, 0.113, 0.093],
+      [0.363, 0.196, 0.085],
+      [0.468, 0.353, 0.156],
+      [0.54, 0.389, 0.171],
+      [0.605, 0.364, 0.164],
+      [0.677, 0.313, 0.14],
+      [0.787, 0.199, 0.12],
+      [0.86, 0.109, 0.093],
       [0.965, 0, 0],
     ],
-    glass: [0.478, 0.647, 0.85, 0.681],
+    glass: [0.471, 0.649, 0.811, 0.657],
     ends: [0.301, 0.166],
     sill: 0.144,
   },
   mustang: {
     body: [
-      [0, 0.726, 0.772, 0.026],
-      [0.042, 0.767, 0.843, 0.032],
-      [0.125, 0.811, 0.893, 0.032],
-      [0.208, 0.844, 0.925, 0.019],
-      [0.311, 0.832, 0.884, 0.022],
-      [0.438, 0.835, 0.856, 0.021],
-      [0.568, 0.85, 0.869, 0.022],
-      [0.665, 0.884, 0.914, 0.028],
-      [0.768, 0.925, 0.932, 0.022],
-      [0.905, 0.941, 0.896, 0.018],
-      [1, 0.919, 0.798, 0.018],
+      [0, 0.724, 0.761, 0.026],
+      [0.042, 0.763, 0.855, 0.032],
+      [0.125, 0.809, 0.912, 0.032],
+      [0.208, 0.836, 0.925, 0.019],
+      [0.311, 0.818, 0.884, 0.022],
+      [0.438, 0.806, 0.856, 0.021],
+      [0.568, 0.823, 0.869, 0.022],
+      [0.665, 0.852, 0.914, 0.028],
+      [0.768, 0.907, 0.932, 0.022],
+      [0.905, 0.976, 0.896, 0.018],
+      [1, 0.957, 0.798, 0.018],
     ],
     roof: [
       [0.309, 0, 0],
-      [0.382, 0.193, 0.082],
-      [0.464, 0.399, 0.166],
-      [0.52, 0.462, 0.176],
-      [0.603, 0.435, 0.179],
-      [0.67, 0.337, 0.148],
-      [0.753, 0.107, 0.128],
+      [0.382, 0.181, 0.082],
+      [0.469, 0.408, 0.166],
+      [0.526, 0.486, 0.176],
+      [0.603, 0.469, 0.179],
+      [0.67, 0.362, 0.148],
+      [0.753, 0.101, 0.128],
       [0.818, 0, 0],
     ],
-    glass: [0.467, 0.607, 0.716, 0.608],
-    ends: [0.238, 0.146],
+    glass: [0.463, 0.616, 0.713, 0.605],
+    ends: [0.284, 0.146],
     sill: 0.148,
   },
   mini: {
     body: [
-      [0, 0.843, 0.732, 0.021],
-      [0.036, 0.859, 0.79, 0.029],
-      [0.097, 0.866, 0.816, 0.033],
-      [0.162, 0.873, 0.841, 0.038],
-      [0.275, 0.895, 0.798, 0.024],
+      [0, 0.751, 0.725, 0.021],
+      [0.036, 0.817, 0.79, 0.029],
+      [0.097, 0.873, 0.827, 0.033],
+      [0.162, 0.89, 0.841, 0.038],
+      [0.275, 0.898, 0.798, 0.024],
       [0.399, 0.92, 0.789, 0.024],
-      [0.578, 0.97, 0.793, 0.026],
-      [0.72, 0.99, 0.828, 0.019],
-      [0.806, 1.009, 0.845, 0.024],
-      [0.912, 1.012, 0.811, 0.029],
+      [0.578, 0.939, 0.793, 0.026],
+      [0.72, 0.951, 0.828, 0.019],
+      [0.806, 0.981, 0.845, 0.024],
+      [0.912, 1.002, 0.811, 0.029],
       [1, 0.981, 0.731, 0.032],
     ],
     roof: [
       [0.276, 0, 0],
-      [0.358, 0.189, 0.053],
-      [0.449, 0.358, 0.105],
-      [0.527, 0.398, 0.123],
+      [0.358, 0.204, 0.053],
+      [0.437, 0.363, 0.105],
+      [0.527, 0.4, 0.123],
       [0.599, 0.394, 0.122],
-      [0.69, 0.342, 0.113],
-      [0.742, 0.305, 0.119],
+      [0.69, 0.368, 0.113],
+      [0.742, 0.33, 0.119],
       [0.824, 0.164, 0.092],
       [0.918, 0, 0],
     ],
-    glass: [0.451, 0.739, 0.837, 0.659],
-    ends: [0.17, 0.112],
+    glass: [0.423, 0.721, 0.864, 0.659],
+    ends: [0.218, 0.112],
     sill: 0.151,
   },
 };
@@ -144,7 +144,7 @@ export function sculpt({
   const axle = (t) => Math.min(...axles.map((a) => Math.abs(a - z(t))));
   const endpoint = (t, x) =>
     z(t) +
-    Math.abs(x) ** (gt ? 3.35 : cr && t < 0.3 ? 3.62 : 2.72) *
+    Math.abs(x) ** (gt ? 3.17 : cr && t < 0.3 ? 2.87 : 2.72) *
       (ends[1] * clamp((t - 0.845) / 0.155) ** 1.67 -
         ends[0] * clamp(1 - t / (mini ? 0.119 : cr ? 0.185 : 0.177)) ** 1.55);
   const edge = (t) =>
@@ -158,11 +158,11 @@ export function sculpt({
     const swell = bell((t - 0.48) / 0.182),
       lip = bell((dist - 0.29) / 0.22);
     const press = gt
-      ? 0.012 * bell((h - 0.079) / 0.039) -
+      ? 0.022 * bell((h - 0.098) / 0.028) -
         0.049 * swell * bell((low - 0.604) / 0.162) +
         0.016 * lip * bell((h - 0.177) / 0.124)
       : cr
-        ? 0.009 * bell((h - 0.108) / 0.051) -
+        ? 0.022 * bell((h - 0.158 + 0.147 * t) / 0.037) -
           0.043 * swell * bell((low - 0.325 - 0.22 * (t - 0.45)) / 0.235) +
           0.019 * bell((t - 0.727) / 0.112) * bell((h - 0.189) / 0.144)
         : 0.023 * bell((h - 0.112) / 0.109) -
@@ -183,7 +183,7 @@ export function sculpt({
       ? 0.021 * bell((r - 0.49) / 0.064) + 0.015 * bell(x / 0.42)
       : cr
         ? 0.017 * bell((r - 0.789) / 0.141) - 0.009 * bell((r - 0.63) / 0.052)
-        : 0.026 * bell(x / 0.468);
+        : 0.021 * bell(x / 0.468) + 0.017 * bell((r - 0.739) / 0.088);
     return [
       edge(t) * x,
       belt(t) +
@@ -228,7 +228,16 @@ export function sculpt({
     [A, B, "black"],
     [B, 1, "body"],
   ])
-    patch(k, 42, 44, (u, v) => top(mix(a, b, u), 2 * v - 1));
+    patch(k, 54, 46, (u, v) => {
+      const x = 2 * v - 1;
+      return top(
+        mix(a, b, u),
+        x,
+        k === "black"
+          ? -0.432 * (1 - x ** 10) * clamp(10 * u) * clamp(9 * (1 - u))
+          : 0,
+      );
+    });
   for (const [a, b, k] of [
     [A, header, "glass"],
     [header, back, roofKey],
@@ -255,20 +264,7 @@ export function sculpt({
         cabin(mix(a, b, y + 0.036 * u), 1.875 * (v - 0.5), 0.005),
       );
   }
-  // Dashboard and seat silhouettes are visible through the tinted windscreen.
-  box("black", 0, belt(A) - 0.049, z(A) - 0.197, 1.29, 0.119, 0.317, 0.04);
   for (const s of [-1, 1]) {
-    box(
-      "rubber",
-      s * 0.343,
-      0.779,
-      -0.212,
-      0.435,
-      0.615,
-      0.152,
-      0.066,
-    ).rotation.x = -0.13;
-    box("black", s * 0.343, 1.051, -0.258, 0.235, 0.196, 0.142, 0.055);
     const front = station(axles[0] + rad + 0.044),
       aft = station(axles[1] - rad - 0.044);
     for (const [a, b, k] of [
@@ -418,28 +414,39 @@ export function sculpt({
           0.006,
         );
       });
-    patch(mini ? "black" : "body", 60, 10, (u, v) =>
-      pillar(mix(A, B, u), v, s),
-    );
-    const glassPt = (u, v, d) => {
-      const t = mix(A + 0.019, quarter, u),
-        h = Math.max(0.031, arch(t)),
-        pad = Math.min(0.45, (mini ? 0.018 : 0.027) / h);
-      const below = pad + (cr ? 0.61 : mini ? 0.021 : 0.048) * u ** 4;
-      const cap = clamp(Math.min(u * 17, (1 - u) * (mini ? 7 : gt ? 5 : 3.72)));
-      return pillar(
-        t,
-        below + v * Math.max(0, 1 - pad - below) * cap ** 0.64,
-        s,
-        d,
-      );
+    // The side glass replaces the opening in the door frame.
+    const frame = mini ? "black" : "body";
+    const startGlass = A + (mini ? 0.009 : 0.019);
+    for (const [a, b] of [
+      [A, startGlass],
+      [quarter, B],
+    ])
+      patch(frame, 20, 12, (u, v) => pillar(mix(a, b, u), v, s));
+    const pane = (u) => {
+      const t = mix(startGlass, quarter, u),
+        h = Math.max(0.025, arch(t));
+      const pad = Math.min(0.44, (mini ? 0.012 : gt ? 0.021 : 0.026) / h);
+      const below = pad + (cr ? 0.47 : mini ? 0.016 : 0.033) * u ** 5;
+      const cap = clamp(Math.min(u * 19, (1 - u) * (mini ? 7 : gt ? 4 : 4.7)));
+      return [t, below, below + Math.max(0, 1 - pad - below) * cap ** 0.64];
     };
-    patch("glass", 60, 12, (u, v) => glassPt(u, v, 0.007));
+    const glassPt = (u, v, d) => {
+      const [t, lo, hi] = pane(u);
+      return pillar(t, mix(lo, hi, v), s, d);
+    };
+    for (const upper of [false, true])
+      patch(frame, 84, 7, (u, v) => {
+        const [t, lo, hi] = pane(u);
+        return pillar(t, upper ? mix(hi, 1, v) : lo * v, s);
+      });
+    patch("glass", 84, 12, (u, v) => glassPt(u, v, 0.001));
+    for (const k of [0, 1])
+      patch("rubber", 84, 3, (u, v) => glassPt(u, k, 0.009 - 0.024 * v));
     for (const k of [0, 0.96])
       patch(mini ? "chrome" : "rubber", 60, 1, (u, v) =>
         glassPt(u, k + v * 0.04, 0.011),
       );
-    const split = (door - A - 0.019) / (quarter - A - 0.019);
+    const split = (door - startGlass) / (quarter - startGlass);
     patch("black", 5, 15, (u, v) =>
       glassPt(
         split + (cr ? 0.053 : 0.031) * u - (mini ? 0.004 : 0.046) * v,
@@ -455,11 +462,11 @@ export function sculpt({
         const t = mix(A + 0.065, B - 0.104, u);
         const p = pillar(
           t,
-          1 - (0.165 + 0.241 * clamp((t - 0.622) / 0.036)) * (1 - v),
+          1 - (0.084 + 0.229 * clamp((t - 0.622) / 0.046)) * (1 - v),
           s,
-          0.023 + 0.018 * Math.sin(v * pi),
+          0.008 + 0.007 * Math.sin(v * pi),
         );
-        p[1] += 0.019 * Math.sin(v * pi * 0.5);
+        p[1] += 0.004 * Math.sin(v * pi * 0.5);
         return p;
       });
     }
@@ -631,6 +638,143 @@ export function sculpt({
         ),
       );
     }
+    // A continuous arc from the inner tip to the wing. Positions past the
+    // bumper seam follow the side panel in metres, including its return.
+    function sweptLight(s) {
+      const outline = gt
+        ? [
+            [0.393, 0.534, 0.544],
+            [0.485, 0.516, 0.649],
+            [0.549, 0.516, 0.697],
+            [0.84, 0.519, 0.705],
+            [0.999, 0.534, 0.71],
+            [1.063, 0.553, 0.693],
+            [1.118, 0.579, 0.667],
+            [1.16, 0.642, 0.651],
+          ]
+        : [
+            [0.49, 0.458, 0.463],
+            [0.552, 0.466, 0.541],
+            [0.635, 0.473, 0.621],
+            [0.699, 0.48, 0.656],
+            [0.963, 0.55, 0.714],
+            [1, 0.58, 0.719],
+            [1.065, 0.616, 0.735],
+            [1.169, 0.684, 0.748],
+            [1.218, 0.75, 0.751],
+          ];
+      const at = (a, y, d) => {
+        if (a <= 1) {
+          const p = end(s * a, (y - sill) / (H - sill), d);
+          p[0] += s * d * 0.39 * clamp((a - 0.55) / 0.45);
+          return p;
+        }
+        const t = (a - 1) * (gt ? 0.47 : 0.4);
+        if (cr && y > belt(t)) {
+          const p = top(t + ((y - belt(t)) * 0.159) / (H - sill), s);
+          p[0] += s * d * 0.39;
+          p[1] += d;
+          p[2] += d * clamp(1 - t / 0.027);
+          return p;
+        }
+        const p = side(t, y, s, d * 0.39);
+        if (cr) p[1] += d * clamp((y - sill) / (belt(t) - sill)) ** 9;
+        p[2] += d * clamp(1 - t / 0.027);
+        return p;
+      };
+      const pane = (k, start, stop, lo, hi, depth, bow = 0) => {
+        // Keep a shared station at the turn so the stitches never cross the fender.
+        const points = [start, ...(start < 1 && stop > 1 ? [1] : []), stop];
+        for (let i = 1; i < points.length; i++)
+          patch(
+            k,
+            Math.max(3, Math.ceil((points[i] - points[i - 1]) * 68)),
+            8,
+            (u, v) => {
+              const a = mix(points[i - 1], points[i], u);
+              const frac = (a - start) / (stop - start);
+              return at(
+                a,
+                mix(
+                  sample(outline, a, 1),
+                  sample(outline, a, 2),
+                  mix(lo, hi, v),
+                ),
+                depth + bow * Math.sin(pi * frac) * Math.sin(pi * v),
+              );
+            },
+          );
+      };
+      const a = outline[0][0],
+        b = outline.at(-1)[0];
+      pane("black", a, b, 0, 1, 0.008);
+      pane("rubber", a + 0.017, b - 0.011, 0.044, 0.961, 0.013);
+      pane("chrome", a + 0.034, b - 0.026, 0.083, 0.156, 0.018);
+      if (gt) {
+        // Rectangular reflector and fluted indicator wrapping around the corner.
+        pane("chrome", 0.465, 0.742, 0.161, 0.875, 0.022, 0.007);
+        pane("disc", 0.488, 0.716, 0.203, 0.826, 0.033, 0.006);
+        for (let j = 0; j < 11; j++)
+          pane(
+            "chrome",
+            0.5 + j * 0.019,
+            0.507 + j * 0.019,
+            0.242,
+            0.792,
+            0.042,
+            0.004,
+          );
+        pane("reflector", 0.524, 0.692, 0.283, 0.744, 0.046, 0.007);
+        pane("projector", 0.542, 0.68, 0.346, 0.68, 0.056, 0.006);
+        pane("amber", 0.915, 1.107, 0.154, 0.9, 0.024, 0.007);
+        for (let j = 0; j < 4; j++)
+          pane(
+            "chrome",
+            0.893 + 0.058 * j,
+            0.901 + 0.058 * j,
+            0.148,
+            0.904,
+            0.034,
+          );
+      } else {
+        for (const [x, y, rx, ry] of [
+          [0.688, 0.554, 0.052, 0.044],
+          [0.837, 0.581, 0.078, 0.061],
+        ]) {
+          for (const [k, r, t, d] of [
+            ["chrome", 1, 0, 0.021],
+            ["black", 0.9, 0, 0.024],
+            ["reflector", 0.8, 0, 0.027],
+            ["lamp", 0.78, 0.86, 0.03],
+            ["black", 0.61, 0, 0.032],
+            ["lens", 0.52, 0, 0.037],
+            ["projector", 0.435, 0, 0.041],
+          ]) {
+            patch(k, 32, 5, (u, v) => {
+              const f = mix(t, 1, v) * r;
+              return at(
+                x + rx * f * Math.cos(2 * pi * u),
+                y + ry * f * Math.sin(2 * pi * u),
+                d + 0.006 * (1 - f * f),
+              );
+            });
+          }
+        }
+        pane("chrome", 0.931, b - 0.027, 0.212, 0.87, 0.023);
+        pane("amber", 0.965, b - 0.048, 0.54, 0.718, 0.029);
+        for (let i = 0; i < 10; i++)
+          pane(
+            "lamp",
+            0.59 + 0.036 * i,
+            0.616 + 0.036 * i,
+            0.104,
+            0.195,
+            0.027,
+          );
+      }
+      pane("lens", a + 0.012, b - 0.01, 0.032, 0.966, 0.046, 0.009);
+    }
+
     if (!tail) {
       if (cr) {
         // Front view measured in fractions of the bumper, wider across the top.
@@ -649,7 +793,7 @@ export function sculpt({
             1,
           );
         const opening = (u, v, d) =>
-          end((2 * u - 1) * widthAt(v), 0.081 + 0.599 * v, d);
+          end((2 * u - 1) * widthAt(v), 0.081 + 0.617 * v, d);
         patch("rubber", 66, 34, (u, v) => opening(u, v, 0.008));
         patch("black", 66, 34, (u, v) =>
           opening(0.016 + 0.968 * u, 0.021 + 0.945 * v, 0.014),
@@ -662,7 +806,7 @@ export function sculpt({
             patch("rubber", 6, 1, (u, w) =>
               end(
                 x + (0.026 - 0.005 * w) * Math.cos(u * 2 * pi),
-                0.081 + 0.599 * v + (0.033 - 0.006 * w) * Math.sin(u * 2 * pi),
+                0.081 + 0.617 * v + (0.033 - 0.006 * w) * Math.sin(u * 2 * pi),
                 0.021,
               ),
             );
@@ -674,12 +818,12 @@ export function sculpt({
           ]) {
             patch(k, 24, 10, (u, v) => {
               const a = mix(t, 1 - t, u),
-                x = 0.429 + 0.526 * a;
+                x = 0.445 + 0.512 * a;
               return end(
                 s * x,
                 0.088 +
-                  0.053 * a +
-                  (0.05 + 0.193 * Math.sin(a * 1.97)) * (v * (1 - 2 * t) + t),
+                  0.013 * a +
+                  (0.025 + 0.252 * Math.sin(a * 1.98)) * (v * (1 - 2 * t) + t),
                 d,
               );
             });
@@ -689,15 +833,16 @@ export function sculpt({
               end(
                 s * (0.511 + 0.414 * u),
                 0.128 +
-                  0.046 * u +
+                  0.014 * u +
                   (0.056 + 0.139 * Math.sin(1.83 * u)) * (i * 0.2 + v * 0.051),
                 0.022,
               ),
             );
+          projector(s * 0.833, 0.222, 0.065, 0.084, 0.026);
           patch("front", 36, 8, (u, v) =>
             end(
               s * (0.501 + 0.494 * u),
-              0.426 + 0.17 * u + 0.114 * v,
+              0.357 + 0.171 * u + 0.107 * v,
               0.005 + 0.035 * Math.sin(pi * v) * Math.sin(pi * u),
             ),
           );
@@ -711,39 +856,80 @@ export function sculpt({
         for (const s of [-1, 1])
           band("chrome", s * 0.026, 0.012, 0.006, 0.784, 0.881, 0.025);
       } else if (gt) {
-        intake(0, 0.253, 0.38, 0.648, 0.927, 0.005, false, 0, 3);
-        for (let j = 0; j < 5; j++)
-          band(
-            "rubber",
-            0,
-            0.253 + 0.021 * j,
-            0.254 + 0.021 * j,
-            0.68 + 0.052 * j,
-            0.694 + 0.052 * j,
-            0.021,
-          );
-        intake(0, 0.399, 0.479, 0.087, 0.247, 0.009, false, 1, 3);
+        intake(0, 0.263, 0.428, 0.655, 0.991, 0.005, false, 0, 3);
+        for (let row = 0; row < 7; row++)
+          for (let col = -11; col <= 11; col++) {
+            const y = 0.687 + row * 0.044,
+              x = (col + 0.5 * (row % 2)) * 0.037;
+            if (Math.abs(x) > 0.234 + row * 0.021) continue;
+            patch("rubber", 6, 1, (u, v) =>
+              end(
+                x + (0.021 - 0.004 * v) * Math.cos(2 * pi * u),
+                y + (0.028 - 0.006 * v) * Math.sin(2 * pi * u),
+                0.021,
+              ),
+            );
+          }
+        intake(0, 0.429, 0.523, 0.103, 0.324, 0.009, false, 1, 3);
         for (const s of [-1, 1]) {
-          intake(s * 0.694, 0.134, 0.119, 0.116, 0.257, 0.009, false, 0, 3);
-          projector(s * 0.709, 0.187, 0.058, 0.061, 0.019);
+          intake(s * 0.725, 0.135, 0.129, 0.124, 0.321, 0.009, false, 0, 3);
+          projector(s * 0.735, 0.222, 0.067, 0.079, 0.019);
           patch("front", 36, 7, (u, v) =>
             end(s * u, 0.488 + 0.105 * v + 0.027 * u, 0.019 * Math.sin(pi * v)),
           );
         }
-        band("chrome", 0, 0.081, 0.052, 0.779, 0.814, 0.043, 3);
-        band("chrome", 0.065, 0.022, 0.012, 0.795, 0.841, 0.049);
-        for (const s of [-1, 1])
-          band("chrome", s * 0.051, 0.009, 0.007, 0.751, 0.785, 0.047);
+        const horse = [
+          [
+            [-0.069, 0.789],
+            [-0.043, 0.828],
+            [0.004, 0.81],
+            [0.047, 0.856],
+            [0.083, 0.832],
+            [0.049, 0.825],
+            [0.022, 0.774],
+            [-0.029, 0.79],
+          ],
+          [
+            [-0.04, 0.811],
+            [-0.078, 0.82],
+            [-0.115, 0.786],
+            [-0.08, 0.799],
+          ],
+          [
+            [-0.031, 0.797],
+            [-0.044, 0.757],
+            [-0.082, 0.741],
+            [-0.055, 0.77],
+            [-0.054, 0.812],
+          ],
+          [
+            [0.013, 0.79],
+            [0.052, 0.78],
+            [0.087, 0.753],
+            [0.042, 0.767],
+            [0.008, 0.764],
+          ],
+        ];
+        for (const poly of horse)
+          for (let i = 1; i < poly.length - 1; i++)
+            patch("chrome", 1, 1, (u, v) =>
+              end(
+                ...[0, 1].map((k) =>
+                  mix(poly[0][k], mix(poly[i][k], poly[i + 1][k], v), u),
+                ),
+                0.043,
+              ),
+            );
       } else {
-        intake(0, 0.615, 0.447, 0.458, 0.725, 0.012, true, 0, 3);
+        intake(0, 0.667, 0.529, 0.472, 0.797, 0.012, true, 0, 3);
         for (let i = 0; i < 6; i++)
           band(
             "rubber",
             0,
-            0.569 - 0.021 * i,
-            0.566 - 0.021 * i,
-            0.475 + i * 0.041,
-            0.489 + i * 0.041,
+            0.617 - 0.018 * i,
+            0.615 - 0.018 * i,
+            0.491 + i * 0.052,
+            0.509 + i * 0.052,
             0.025,
             3,
           );
@@ -751,7 +937,8 @@ export function sculpt({
         intake(0, 0.519, 0.621, 0.087, 0.326, 0.007, false, 5, 4);
         for (const s of [-1, 1]) {
           intake(s * 0.478, 0.081, 0.102, 0.102, 0.294, 0.021, false, 0, 3);
-          projector(s * 0.791, 0.296, 0.067, 0.079, 0.019);
+          intake(s * 0.806, 0.138, 0.137, 0.122, 0.353, 0.012, false, 0, 3);
+          projector(s * 0.809, 0.249, 0.077, 0.098, 0.029);
           patch("rubber", 27, 5, (u, v) =>
             end(
               s * (0.614 + 0.386 * u),
@@ -764,21 +951,21 @@ export function sculpt({
             patch(k, 48, 6, (u, v) => {
               const a = 2 * pi * u,
                 q = mix(inner, 1, v),
-                dx = 0.12 * r * q * Math.cos(a),
-                dy = 0.13 * ry * q * Math.sin(a) + offset;
-              const x = 0.579 + dx - 0.14 * dy,
-                y = 0.703 + dy;
+                dx = 0.129 * r * q * Math.cos(a),
+                dy = 0.124 * ry * q * Math.sin(a) + offset;
+              const x = 0.597 + dx + 0.284 * dy,
+                y = 0.645 + dy;
               // Seat the bezel on the same clamshell surface as the bonnet.
               const fy = clamp((y - sill) / (H - sill)),
                 fx = clamp(x / flank(0, y));
               const base = end(fx, fy);
-              const rEdge = clamp((q * r - 0.995) / 0.21);
-              const plane = L - 0.04 - 0.53 * dx - 0.5 * dy;
+              const rEdge = clamp((q * r - 1.002) / 0.19);
+              const plane = L - 0.123 - 0.69 * dx - 0.71 * dy;
               return [
                 s * x,
                 y,
                 mix(
-                  Math.max(base[2] + d * 0.55, plane + d * 0.67) +
+                  Math.max(base[2] + d * 0.74, plane + d * 0.75) +
                     0.009 * (1 - q * q),
                   base[2] - 0.011,
                   rEdge,
@@ -790,13 +977,16 @@ export function sculpt({
           pod("black", 1.047, 0.017);
           pod("chrome", 1, 0.023, 0.876);
           pod("rubber", 0.88, 0.027);
-          pod("disc", 0.812, 0.03);
-          pod("lamp", 0.775, 0.037, 0.902);
-          pod("chrome", 0.502, 0.041, 0.724, 0.012);
+          pod("ceramic", 0.812, 0.03);
+          pod("chrome", 0.775, 0.037, 0.878);
+          pod("reflector", 0.502, 0.041, 0.724, 0.012);
           pod("black", 0.376, 0.045, 0, 0.012);
           pod("lens", 0.286, 0.049, 0, 0.012);
-          pod("lamp", 0.157, 0.052, 0, 0.012);
-          pod("amber", 0.232, 0.054, 0, -0.06, 0.202);
+          pod("projector", 0.251, 0.052, 0, 0.012);
+          pod("black", 0.224, 0.051, 0, -0.067, 0.175);
+          pod("lamp", 0.179, 0.053, 0, -0.067, 0.136);
+          pod("amber", 0.068, 0.055, 0, -0.067, 0.058);
+          pod("lens", 0.913, 0.057);
         }
       }
       patch(m.splitter ? "splitter" : "rubber", 46, 5, (u, v) =>
@@ -807,12 +997,92 @@ export function sculpt({
         ),
       );
     } else {
-      const py = cr ? 0.346 : gt ? 0.671 : 0.338;
-      band("black", 0, 0.357, 0.376, py - 0.104, py + 0.107, 0.013);
-      band("bronze", 0, 0.319, 0.322, py - 0.077, py + 0.077, 0.023, 12);
-      for (const c of [-0.181, -0.102, 0.017, 0.094, 0.169]) {
-        band("black", c, 0.028, 0.028, py - 0.044, py + 0.044, 0.032, 6);
-        band("bronze", c, 0.013, 0.013, py - 0.027, py + 0.026, 0.037, 4);
+      const py = cr ? 0.346 : gt ? 0.671 : 0.363;
+      const pw = gt ? 0.249 : 0.339,
+        ph = gt ? 0.097 : 0.065;
+      band(
+        "rubber",
+        0,
+        pw + 0.042,
+        pw + 0.057,
+        py - ph - 0.026,
+        py + ph + 0.026,
+        0.011,
+        6,
+      );
+      band("bronze", 0, pw, pw, py - ph, py + ph, 0.019, 14);
+      const glyphs = {
+        D: "04003041433404",
+        C: "40000444",
+        R: "0400404202,2244",
+        Z: "00400444",
+        G: "400004444222",
+        T: "0040,2024",
+        M: "0400224044",
+        I: "2024",
+        N: "04004440",
+        S: "400002424404",
+      };
+      const word = cr ? "DD CRZ" : gt ? "GT" : "MINI S";
+      for (let j = 0; j < word.length; j++) {
+        const cx = (j - (word.length - 1) * 0.5) * 0.086;
+        if (word[j] === " ") continue;
+        for (const path of glyphs[word[j]].split(",")) {
+          const pt = (i) => [
+            cx + (Number(path[i]) - 2) * 0.012,
+            py + (2 - Number(path[i + 1])) * 0.019,
+          ];
+          for (let k = 2; k < path.length; k += 2) {
+            const [x, y] = pt(k - 2),
+              [X, Y] = pt(k),
+              a = Math.atan2(Y - y, X - x);
+            patch("black", 4, 1, (u, v) =>
+              end(
+                -mix(x, X, u) - 0.012 * (v - 0.5) * Math.sin(a),
+                mix(y, Y, u) - 0.012 * (v - 0.5) * Math.cos(a),
+                0.027,
+              ),
+            );
+          }
+        }
+      }
+      for (const s of [-1, 1]) {
+        const seam = cr
+          ? [
+              [0.872, 0.995],
+              [0.807, 0.854],
+              [0.49, 0.609],
+              [0.569, 0.49],
+              [0.537, 0.239],
+              [0.424, 0.207],
+              [0, 0.207],
+            ]
+          : gt
+            ? [
+                [0.356, 0.994],
+                [0.339, 0.881],
+                [0.336, 0.552],
+                [0.289, 0.485],
+                [0, 0.485],
+              ]
+            : [
+                [0.79, 0.992],
+                [0.657, 0.829],
+                [0.632, 0.516],
+                [0.526, 0.477],
+                [0, 0.477],
+              ];
+        for (let i = 1; i < seam.length; i++)
+          patch("rubber", 14, 1, (u, v) => {
+            const [x, y] = seam[i - 1],
+              [X, Y] = seam[i],
+              a = Math.atan2(Y - y, X - x);
+            return end(
+              s * (mix(x, X, u) + 0.007 * Math.sin(a) * v),
+              mix(y, Y, u) - 0.007 * Math.cos(a) * v,
+              0.009,
+            );
+          });
       }
       band(
         "rubber",
@@ -835,7 +1105,7 @@ export function sculpt({
         band("red", s * 0.708, 0.11, 0.112, 0.217, 0.253, 0.019);
     }
     if (mini) {
-      const cy = tail ? 0.689 : 0.819;
+      const cy = tail ? 0.689 : 0.876;
       for (let j = 0; j < 3; j++)
         band(
           "chrome",
@@ -851,45 +1121,37 @@ export function sculpt({
       band("lamp", 0, 0.039, 0.032, cy - 0.006, cy + 0.008, 0.058);
     }
     if (tail && gt) ring("anodised", 0, 0.86, 0.068, 0.028, 0.022);
-    if (tail && cr) ring("chrome", 0, 0.592, 0.061, 0.052, 0.021, 0.79);
+    if (tail && cr) {
+      band("chrome", 0, 0.061, 0.065, 0.541, 0.622, 0.019, 3);
+      band("black", 0, 0.053, 0.057, 0.549, 0.614, 0.024, 3);
+      band("chrome", 0, 0.032, 0.035, 0.572, 0.585, 0.031);
+      for (const s of [-1, 1])
+        band("chrome", s * 0.029, 0.01, 0.007, 0.547, 0.617, 0.032);
+    }
     for (const s of [-1, 1]) {
-      if (!tail && mini) continue;
-      const rows = tail
-        ? gt
+      if (!tail) {
+        if (!mini) sweptLight(s);
+        continue;
+      }
+      const rows = gt
+        ? [
+            [0.348, 0.531, 0.875],
+            [0.583, 0.536, 0.887],
+            [0.889, 0.599, 0.911],
+            [0.993, 0.667, 0.901],
+          ]
+        : cr
           ? [
-              [0.348, 0.568, 0.873],
-              [0.583, 0.563, 0.887],
-              [0.889, 0.599, 0.911],
-              [0.993, 0.667, 0.901],
-            ]
-          : cr
-            ? [
-                [0.507, 0.592, 0.634],
-                [0.785, 0.479, 0.806],
-                [0.978, 0.538, 0.955],
-                [1, 0.704, 0.932],
-              ]
-            : [
-                [0.676, 0.503, 0.818],
-                [0.726, 0.414, 0.882],
-                [0.911, 0.455, 0.895],
-                [0.985, 0.58, 0.806],
-              ]
-        : gt
-          ? [
-              [0.385, 0.657, 0.681],
-              [0.454, 0.647, 0.868],
-              [0.623, 0.646, 0.898],
-              [0.952, 0.651, 0.919],
-              [0.999, 0.657, 0.701],
+              [0.486, 0.613, 0.633],
+              [0.729, 0.553, 0.812],
+              [0.944, 0.597, 0.928],
+              [1, 0.646, 0.921],
             ]
           : [
-              [0.583, 0.656, 0.668],
-              [0.639, 0.676, 0.952],
-              [0.706, 0.704, 0.979],
-              [0.911, 0.797, 1.063],
-              [0.989, 0.878, 1.151],
-              [1, 0.932, 0.99],
+              [0.676, 0.503, 0.818],
+              [0.726, 0.414, 0.882],
+              [0.911, 0.455, 0.895],
+              [0.985, 0.58, 0.806],
             ];
       const at = (u, v, d) => {
         const x = mix(rows[0][0], rows.at(-1)[0], u);
@@ -914,6 +1176,16 @@ export function sculpt({
             lens("red", u + 0.014, u + 0.324, 0.032, 0.965, 0.022, 0.017);
             lens("red", u + 0.052, u + 0.283, 0.094, 0.91, 0.041, 0.005);
             if (!i) lens("lamp", 0.049, 0.287, 0.082, 0.28, 0.051);
+            for (let j = 0; j < 7; j++)
+              lens(
+                "red",
+                u + 0.046,
+                u + 0.289,
+                0.314 + j * 0.084,
+                0.336 + j * 0.084,
+                0.052,
+                0.004,
+              );
           }
         } else if (mini) {
           lens("chrome", 0.025, 0.976, 0.021, 0.972, 0.021);
@@ -923,64 +1195,45 @@ export function sculpt({
           lens("lamp", 0.193, 0.803, 0.391, 0.502, 0.062);
         } else {
           lens("red", 0.016, 0.985, 0.068, 0.931, 0.023);
-          lens("black", 0.077, 0.963, 0.235, 0.773, 0.032);
-          lens("lamp", 0.123, 0.939, 0.367, 0.619, 0.039);
-        }
-        // Wrap the rear lenses onto the quarters.
-        if (!gt)
-          patch("red", 23, 7, (u, v) => {
-            const t = 1 - u * (mini ? 0.031 : 0.069);
-            const h = (mini ? 0.162 : 0.117) * Math.sqrt(1 - u);
-            return side(
-              t,
-              belt(t) -
-                (mini ? 0.291 : 0.212) +
-                (mini ? 0.062 : -0.082) * u +
-                (v * 2 - 1) * h,
-              s,
-              0.008,
+          lens("disc", 0.077, 0.963, 0.246, 0.824, 0.032);
+          lens("lamp", 0.123, 0.939, 0.356, 0.663, 0.039);
+          for (let j = 0; j < 12; j++)
+            lens(
+              "red",
+              0.128 + j * 0.064,
+              0.17 + j * 0.064,
+              0.068,
+              0.226,
+              0.033,
+              0.007,
             );
-          });
-      } else {
-        lens(gt ? "black" : "disc", 0.019, 0.986, 0.046, 0.955, 0.018);
-        lens("chrome", 0.048, 0.944, 0.086, 0.187, 0.026);
-        if (cr) lens("lamp", 0.078, 0.914, 0.116, 0.233, 0.036);
-        lens(
-          gt ? "amber" : "lens",
-          gt ? 0.698 : 0.773,
-          0.943,
-          0.222,
-          0.882,
-          0.033,
-        );
-        for (let j = 0; j < 4; j++)
-          lens(
-            gt ? "chrome" : "lamp",
-            0.737 + 0.05 * j,
-            0.754 + 0.05 * j,
-            0.252,
-            0.811,
-            0.041,
-          );
-        const x = gt ? 0.554 : 0.796;
-        projector(
-          x * s,
-          gt ? 0.768 : 0.868,
-          gt ? 0.079 : 0.066,
-          gt ? 0.082 : 0.085,
-          0.034,
-        );
-        if (cr) projector(0.689 * s, 0.828, 0.035, 0.049, 0.033);
-        lens("lens", 0.03, 0.96, 0.064, 0.961, 0.043);
-        if (gt)
-          patch("amber", 13, 3, (u, v) =>
-            side(
-              0.041 + 0.044 * u,
-              belt(0.041 + 0.044 * u) - 0.147 + 0.026 * v,
-              s,
-              0.006,
-            ),
-          );
+          lens("lens", 0.029, 0.972, 0.055, 0.959, 0.042, 0.01);
+        }
+        if (cr) {
+          // Carry all three bands through the corner, with a shared edge.
+          for (const [k, lo, hi, d] of [
+            ["rubber", 0.637, 0.922, 0.009],
+            ["red", 0.65, 0.91, 0.014],
+            ["lamp", 0.735, 0.826, 0.02],
+          ]) {
+            patch(k, 20, 6, (u, v) =>
+              end(s * (0.902 + 0.098 * u), mix(lo, hi, v), d + 0.039 * (1 - u)),
+            );
+            patch(k, 27, 7, (u, v) => {
+              const t = 1 - 0.071 * u;
+              const y =
+                mix(
+                  sill,
+                  belt(1),
+                  0.782 + (mix(lo, hi, v) - 0.782) * Math.sqrt(1 - u),
+                ) +
+                0.014 * u;
+              const p = side(t, y, s, d * clamp(u * 16));
+              p[2] -= d * clamp(1 - u * 16);
+              return p;
+            });
+          }
+        }
       }
     }
   }
