@@ -396,7 +396,11 @@ function assess(ctx, id, weather, f, t) {
   const original = Math.max(170, donor?.hp || car[4]);
   const stockNm = (original * 7121) / (d.spec.limit * peak);
   const dynTorque = torque * (1 + 0.04 * (m.nitrous || 0) * mult(t, "nitrous"));
-  const demand = Math.sqrt(weight / 1350) * Math.max(1, Math.sqrt(load / 350));
+  // A high-output chassis such as the Z/28 already has running gear sized
+  // for its stock mass and power. Honour that baseline, even after a swap,
+  // while keeping the extra demand of tuning, conversions and nitrous.
+  const runningGear = Math.max(350, car[4] * ((chassis[id][0] + 75) / 1350) / 1.44);
+  const demand = Math.sqrt(weight / 1350) * Math.max(1, Math.sqrt(load / runningGear));
   const oilHeat = 1 + Math.max(0, ambient - 20) / 100;
   const eventStress = 1 + 0.07 * number(f.fatigue, 0, 0, 1);
   const scale = (nom) => Math.max(nom, original);

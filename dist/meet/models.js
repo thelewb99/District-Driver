@@ -1,6 +1,30 @@
 // Optional, reviewed artist files. Keep them separate from baked shells.
 // Add a prepare-shell.py entry only after inspecting the stock car and kits.
 export const replacements = {
+  "mustang": {
+    "author": "Pooya_dh",
+    "source": "https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943",
+    "license": "CC-BY-NC-4.0",
+    "version": "16"
+  },
+  "camaro": {
+    "author": "Ddiaz Design",
+    "source": "https://sketchfab.com/3d-models/2014-chevrolet-camaro-z28-334d1776265f45e5b6bf0ed5e66dcbd3",
+    "license": "CC-BY-4.0",
+    "version": "16"
+  },
+  "mini": {
+    "author": "Mona x Supercars",
+    "source": "https://sketchfab.com/3d-models/mini-cooper-s-facelift-2baca439d2494e02b99596014b49ebd3",
+    "license": "CC-BY-4.0",
+    "version": "16"
+  },
+  "escort": {
+    "author": "Ezo",
+    "source": "https://sketchfab.com/3d-models/1986-ford-escort-xr3-69eb711566834234b5dfbde3c6d4ee0a",
+    "license": "CC-BY-4.0",
+    "version": "16"
+  },
   "406": {
     "author": "szymonpasterczyk734",
     "source": "https://sketchfab.com/3d-models/peugeot-406-coupe-1995-2004-29dbad44a23f40e2bafa78335bb96c42",
@@ -66,9 +90,6 @@ export const districtFit = {
   alpine: [1.189, -1.23, 0.772, 0.32],
   c2: [1.01,-1.305,.717,.293],
   crz: [1.1125, -1.3125, 0.737, 0.307],
-  mustang: [1.175, -1.398, 0.797, 0.323],
-  mini: [1.17, -1.297, 0.7085, 0.307],
-  camaro: [1.334, -1.232, 0.808, 0.326],
   clk: [1.419, -1.296, 0.737, 0.318],
   xk8: [1.34, -1.248, 0.7815, 0.334],
   rcz: [1.2385, -1.3735, 0.82, 0.337],
@@ -77,6 +98,10 @@ export const districtFit = {
 };
 export const fit = {
   ...districtFit,
+  escort: [1.2607, -1.1393, 0.7435, 0.2946],
+  mini: [1.17165, -1.32335, 0.7409, 0.3088],
+  camaro: [1.468, -1.384, 0.836, 0.349],
+  mustang: [1.45513, -1.28787, 0.740955, 0.307194],
   tt: [1.203, -1.278, 0.792, 0.337],
   "350z": [1.327, -1.309, 0.767, 0.332],
   celica: [1.248, -1.34, 0.741, 0.313],
@@ -98,7 +123,7 @@ export function attribution(id) {
     const terms = anchor.cloneNode(false);
     terms.href = "https://creativecommons.org/licenses/" + (license === "CC-BY-NC-4.0" ? "by-nc" : "by") + "/4.0/";
     terms.textContent = license;
-    return "Adapted mesh by " + anchor.outerHTML + " · " + terms.outerHTML;
+    return "Adapted mesh by " + anchor.outerHTML + " · " + terms.outerHTML + (id === "escort" ? " · XR3 body with XR3i game specs" : "");
   }
   if (districtFit[id]) return "Original Revline mesh";
   if (!credits[id]) return "Hand-shaped 3D study";

@@ -103,7 +103,7 @@ export function polish({
   projected,
   stockPaint,
 }) {
-  stopListening();
+  const listening = stopListening();
   const top = $("#app>.top");
   if (tab !== "race")
     top.insertAdjacentHTML(
@@ -421,8 +421,14 @@ export function polish({
           : "Simulated sound",
     );
     desc.append(title, detail);
-    box.append(desc, listenButton(mods, S.carId));
+    const listen = listenButton(mods, S.carId);
+    box.append(desc, listen);
     shop.append(box);
+    // Changing the preview while listening restarts the identical sweep from
+    // the same tap. Comparing, fitting or leaving the shop always stops it.
+    if (listening?.id === S.carId && !compare && preview?.type === "part" &&
+        preview.key === selected && listening[selected] !== preview.value)
+      listen.click();
   }
   if (action) {
     footer.remove();

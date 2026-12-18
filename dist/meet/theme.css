@@ -457,259 +457,134 @@ button.primary,
 #app .green {
   color: #fafafa;
 }
+/* The starter rail shows the actual stock renders, using the same light
+   assets as the dealer. The large, draggable area stays clear of actions. */
 #app .sport-start {
-  max-width: 560px;
+  max-width: 1060px;
   margin: 0 auto;
-  padding: clamp(10px, 2.1dvh, 28px) 0 4px;
+  padding: clamp(6px, 1.8dvh, 24px) 0 calc(6px + env(safe-area-inset-bottom));
 }
-#app .sport-start p {
-  font-size: 14px;
-  line-height: 1.45;
-  color: #c2bfc9;
-  margin: 6px 0;
-}
-.st-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 11px;
-  color: #ff6674;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-weight: 700;
-}
-.st-caption small,
-.st-caption strong {
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  font-weight: 550;
-  color: #c1bec9;
-}
-.sport-start h1 {
-  font-size: clamp(35px, 10vw, 52px);
-  margin: 6px 0;
-}
-.st-line {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-  margin: 18px -1px 14px;
-  padding-bottom: 2px;
-}
-.st-line::-webkit-scrollbar {
-  display: none;
-}
-.st-line .st-model {
-  border-radius: 12px;
-  background: #1e1d24;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 6px;
-  min-width: 66px;
-  flex: 1;
-  border: 1px solid #34343c;
-  scroll-snap-align: center;
-}
-.st-model b {
-  font-size: 12px;
-}
-.st-model span {
-  font-size: 17px;
-  line-height: 1.1;
-}
-.st-line .st-model[aria-pressed="true"] {
-  background: #431e28;
-  color: #ff838c;
-  border-color: #ff4354;
-}
+.st-heading,.st-caption,.st-actions,.st-line {display:flex;align-items:center}
+.st-heading,.st-caption {justify-content:space-between; gap:6px}
+.sport-start h1 {font-size:clamp(28px,8.65vw,47px);margin:0}
+.st-count {font-size:12px;color:#acaab7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-count b {font-size:15px;color:#ff5366}
+#app .sport-start p {font-size:clamp(12px,3.4vw,14px);line-height:1.35;color:#c2bfc9;margin:6px 0 clamp(10px,1.9dvh,22px)}
 .st-main {
-  overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid #383842;
-  background: #1b1a20;
+  display:grid; grid-template-columns:minmax(0,1fr);
+  border:1px solid #383842; background:#1a191f; border-radius:18px;overflow:hidden;
 }
 .st-art {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  touch-action: pan-y;
-  background: radial-gradient(
-    ellipse at 53% 61%,
-    #44434d 0,
-    #272832 55%,
-    #16161b 99%
-  );
+  position:relative;isolation:isolate;overflow:hidden;touch-action:pan-y pinch-zoom;
+  user-select:none;-webkit-user-select:none;cursor:grab;
+  background:radial-gradient(ellipse at 50% 64%,#454651 0,#272731 51%,#16161c 96%);
 }
-.st-art:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: repeating-linear-gradient(
-    115deg,
-    #ffffff04 0 1px,
-    transparent 1px 22px
-  );
-}
+.st-art:active{cursor:grabbing}
 .st-art-code {
-  position: absolute;
-  left: 11%;
-  top: -16%;
-  font: italic 700 clamp(154px, 49vw, 240px)/1 var(--display);
-  color: #ffffff0c;
-  letter-spacing: -0.05em;
-  z-index: -1;
+  position:absolute;top:-8%;left:50%;transform:translateX(-50%);
+  white-space:nowrap;color:#ffffff0c;letter-spacing:-.04em;
+  font:italic 700 clamp(78px,24vw,170px)/1 var(--display);
+  text-transform:uppercase;
 }
+.st-track {height:100%;position:relative;transition:transform .16s ease-out;pointer-events:none}
 .st-render {
-  width: 100%;
-  height: clamp(162px, 29.5dvh, 306px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width:100%;height:clamp(178px,28dvh,330px);display:grid;place-items:center;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);
 }
-.st-render canvas {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
+.st-render canvas,.st-peek {display:block;min-width:0;min-height:0;width:100%;height:100%;max-height:100%;object-fit:contain}
+.st-peek {position:absolute;top:0}
+.st-prev {right:100%}
+.st-next {left:100%}
+#app .st-arrow {
+  position:absolute;left:2px;top:50%;transform:translateY(-50%);width:44px;height:64px;
+  border:none;background:none;padding:0 9px 4px 0;color:white;font:400 38px/1 Arial,sans-serif;
+  text-shadow:0 1px 4px #000;cursor:pointer;
 }
-.st-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  left: 0;
-  background: #08080b69;
-  border: none;
-  border-radius: 0 12px 12px 0;
-  width: 44px;
-  height: 60px;
-  font-size: 30px;
-  font-weight: 400;
-  z-index: 3;
-}
-.st-arrow[data-stepcar="1"] {
-  right: 0;
-  left: auto;
-  border-radius: 12px 0 0 12px;
-}
-.st-spec {
-  padding: 16px;
-}
-.st-spec h2 {
-  margin: 8px 0 14px;
-  font-size: clamp(27px, 7vw, 38px);
-}
+#app .st-arrow[data-stepcar="1"] {left:auto;right:2px;padding:0 0 4px 9px}
+.st-spec {padding:clamp(12px,1.9dvh,20px)}
+.st-caption {font-size:11px;color:#ff8993;letter-spacing:.04em;text-transform:uppercase;font-weight:700}
+.st-caption small {font-size:11px;letter-spacing:.015em;color:#cdcad3;font-weight:550}
+.st-spec h2 {font-size:clamp(24px,6.9vw,35px);margin:7px 0 12px}
 .st-facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 11px 0;
-  border-block: 1px solid #373640;
-  gap: 9px;
+  display:grid;grid-template-columns:repeat(3,1fr);align-items:start;gap:12px 5px;
+  border-top:1px solid #373640;padding:12px 0 1px;margin:0;
 }
-.st-facts span {
-  color: #bbbcc7;
-  font-size: 11px;
+.st-facts div:not(:nth-child(3n+1)) {border-left:1px solid #393840;padding-left:clamp(6px,2vw,16px)}
+.st-facts dt {font-size:clamp(10px,2.8vw,12px);color:#bbbcc7}
+.st-facts dd {margin:3px 0 0;font-size:clamp(13px,3.7vw,16px);font-weight:700;color:white;letter-spacing:-.02em;white-space:nowrap}
+.st-line {
+  position:relative;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+  gap:7px;margin:clamp(10px,1.7dvh,18px) 0;padding:1px 0;
 }
-.st-facts span:not(:first-child) {
-  border-left: 1px solid #393840;
-  padding-left: 13px;
+.st-line::-webkit-scrollbar {display:none}
+#app .st-line .st-model {
+  flex:1 0 clamp(80px,22vw,106px);min-width:0;padding:2px 2px 7px;
+  border-radius:12px;background:#1b1a20;border:1px solid #34343c;scroll-snap-align:center;
+  display:flex;align-items:center;flex-direction:column;gap:1px;
 }
-.st-facts b {
-  display: block;
-  color: #fff;
-  font-size: 16px;
-  letter-spacing: -0.02em;
-  margin-top: 4px;
+.st-model img {height:clamp(38px,5.7dvh,54px);width:100%;object-fit:contain;pointer-events:none}
+.st-model b {color:#d0cfd9;font-size:11px}
+#app .st-line .st-model[aria-pressed=true] {border-color:#ff4053;background:#431f29}
+#app .st-model[aria-pressed=true] b {color:#fff}
+.st-actions {display:grid;grid-template-columns:4fr 5fr;gap:9px}
+#app .st-actions button,#app .st-dealer {
+  display:flex;justify-content:center;align-items:center;gap:6px;font-size:14px;
+  padding:10px 6px;min-height:48px;
 }
-#app .st-spec p {
-  font-size: 13px;
-  margin: 12px 0 15px;
-  min-height: 37px;
+#app .st-dealer {background:none;border:0;width:100%;color:#d8d7df;margin:3px 0 0;min-height:44px}
+@media(min-width:750px), (orientation:landscape) and (min-width:560px) {
+  .st-main {grid-template-columns:minmax(0,1.45fr) minmax(309px,1fr)}
+  .st-spec {align-self:center;padding:clamp(14px,2vw,28px)}
+  .st-render {height:100%;min-height:clamp(245px,33vw,385px)}
+  .st-facts {grid-template-columns:repeat(2,1fr);row-gap:18px}
+  .st-facts div:nth-child(n) {padding:0;border:none}
+  .st-spec h2 {font-size:clamp(26px,3.1vw,36px);margin:10px 0 20px}
+  .st-actions {width:min(100%,540px);margin:auto}
+  #app .st-line .st-model {flex-basis:76px}
+  .st-model img {height:clamp(40px,5.5vw,57px)}
+  .st-art-code {top:5%;font-size:clamp(88px,12vw,170px)}
 }
-.st-actions {
-  display: grid;
-  grid-template-columns: 4fr 5fr;
-  gap: 10px;
+@media(max-height:720px) {
+  #app .sport-start {padding-top:2px}
+  #app .sport-start p {margin:4px 0 9px}
+  .st-render {height:clamp(125px,24dvh,172px)}
+  .st-spec {padding:10px 12px}
+  .st-spec h2 {margin:5px 0 8px}
+  .st-line {margin:7px 0}
+  .st-facts {row-gap:7px;padding-top:8px}
+  .st-model img {height:37px}
+  #app .st-actions button {min-height:44px}
 }
-#app .st-actions button,
-.st-dealer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  padding: 13px 6px;
-  min-height: 48px;
+@media(max-height:600px) and (max-width:550px) {
+  #app .sport-start p {font-size:11px}
+  .st-render {height:121px}
+  .st-spec h2 {font-size:22px}
+  .st-facts {row-gap:5px}
+  .st-facts dd {margin-top:1px}
+  .st-model img {height:32px}
+  #app .st-line .st-model {padding-bottom:4px}
 }
-.st-dealer {
-  background: none;
-  width: 100%;
-  margin: 8px 0 0;
-  border: 0;
-  color: #dbdbe4;
-  font-weight: 700;
+@media(orientation:landscape) and (max-height:510px) {
+  .sport-start {display:grid;grid-template-columns:minmax(0,1fr) minmax(164px,28%);column-gap:9px}
+  .st-heading,.sport-start>p,.st-main,.st-line {grid-column:1/-1}
+  .st-art {min-width:0;min-height:0}
+  .st-track {position:absolute;inset:0}
+  .st-render {min-height:0;height:100%}
+  .st-main {min-height:clamp(145px,41dvh,205px)}
+  .st-spec {padding:8px 12px}
+  .st-line {margin:4px 0}
+  #app .st-line .st-model {padding:1px 2px 4px}
+  .st-model img {height:29px}
+  .st-actions {width:100%}
+  #app .st-dealer {margin:0}
+  .st-spec h2 {font-size:22px}
+  .st-facts {grid-template-columns:repeat(3,1fr)}
+  .st-facts dd {font-size:13px}
+  .st-facts dt {font-size:10px}
+  .sport-start h1 {font-size:26px}
+  #app .sport-start p {margin:2px 0 6px;font-size:12px}
 }
-@media (max-height: 740px) {
-  #app .sport-start {
-    padding: 3px 0;
-  }
-  .st-line {
-    margin: 10px 0;
-  }
-  .st-spec {
-    padding: 12px;
-  }
-  .st-render {
-    height: clamp(143px, 25dvh, 188px);
-  }
-  .st-spec h2 {
-    margin: 6px 0 9px;
-  }
-  .st-facts {
-    padding: 8px 0;
-  }
-  #app .st-spec p {
-    margin: 8px 0;
-  }
-  .st-dealer {
-    margin: 0;
-  }
-  .sport-start h1 {
-    font-size: 32px;
-  }
-}
-@media (min-width: 880px) {
-  #app .sport-start {
-    max-width: 960px;
-  }
-  .st-main {
-    display: grid;
-    grid-template-columns: 1.45fr 1fr;
-  }
-  .st-render {
-    height: 100%;
-    min-height: 350px;
-  }
-  .st-spec {
-    padding: 28px 24px;
-    align-self: center;
-  }
-  .st-spec h2 {
-    margin-bottom: 24px;
-  }
-  .st-line {
-    gap: 10px;
-    margin: 24px 0;
-  }
-  .st-model b {
-    font-size: 14px;
-  }
-}
+@media(prefers-reduced-motion:reduce){.st-track{transition:none}}
 @media (max-width: 360px) {
   #app .top .wallet strong {
     font-size: 13px;
@@ -722,12 +597,6 @@ button.primary,
   }
   #app .tabs button {
     font-size: 10px;
-  }
-  .st-facts span:not(:first-child) {
-    padding-left: 7px;
-  }
-  .st-facts b {
-    font-size: 14px;
   }
 }
 #app .ex-strip {
@@ -764,7 +633,12 @@ button.primary,
   background: #411c25;
   color: white;
 }
+#app .ex-listen[aria-pressed="true"]::after {
+  content:" RPM";
+  font-size:9px;
+}
 #app .ex-listen[aria-pressed="true"] {
+  font-variant-numeric: tabular-nums;
   background: #bc1229;
 }
 #app .ex-strip + .shopList .choice > div {

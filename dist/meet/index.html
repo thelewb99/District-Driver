@@ -1637,9 +1637,9 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=15.1">
-<link rel="stylesheet" href="./settings.css?dd=15.1">
-<link rel="stylesheet" href="./theme.css?dd=15.1">
+<link rel="stylesheet" href="./menu.css?dd=16">
+<link rel="stylesheet" href="./settings.css?dd=16">
+<link rel="stylesheet" href="./theme.css?dd=16">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1660,29 +1660,29 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=15.1",
-    "./listen.js": "./listen.js?dd=15.1",
-    "./exhaust.js": "./exhaust.js?dd=15.1",
-    "./engine.js": "./engine.js?dd=15.1",
-    "./meet.js": "./meet.js?dd=15.1",
-    "./carpark.js": "./carpark.js?dd=15.1",
-    "./crowd.js": "./crowd.js?dd=15.1",
-    "./inspection.js": "./inspection.js?dd=15.1",
-    "./software.js": "./software.js?dd=15.1",
-    "./studio.js": "./studio.js?dd=15.1",
-    "./vantage.js": "./vantage.js?dd=15.1",
-    "./three.js": "./three.js?dd=15.1",
-    "./models.js": "./models.js?dd=15.1",
-    "./career.js": "./career.js?dd=15.1",
-    "./showroom.js": "./showroom.js?dd=15.1",
-    "./physics.js": "./physics.js?dd=15.1",
-    "./settings.js": "./settings.js?dd=15.1",
-    "./custom.js": "./custom.js?dd=15.1",
-    "./menu.js": "./menu.js?dd=15.1",
-    "./coachwork.js": "./coachwork.js?dd=15.1",
-    "./british.js": "./british.js?dd=15.1",
-    "./sport.js": "./sport.js?dd=15.1",
-    "./sculpt.js": "./sculpt.js?dd=15.1"
+    "./roster.js": "./roster.js?dd=16",
+    "./listen.js": "./listen.js?dd=16",
+    "./exhaust.js": "./exhaust.js?dd=16",
+    "./engine.js": "./engine.js?dd=16",
+    "./meet.js": "./meet.js?dd=16",
+    "./carpark.js": "./carpark.js?dd=16",
+    "./crowd.js": "./crowd.js?dd=16",
+    "./inspection.js": "./inspection.js?dd=16",
+    "./software.js": "./software.js?dd=16",
+    "./studio.js": "./studio.js?dd=16",
+    "./vantage.js": "./vantage.js?dd=16",
+    "./three.js": "./three.js?dd=16",
+    "./models.js": "./models.js?dd=16",
+    "./career.js": "./career.js?dd=16",
+    "./showroom.js": "./showroom.js?dd=16",
+    "./physics.js": "./physics.js?dd=16",
+    "./settings.js": "./settings.js?dd=16",
+    "./custom.js": "./custom.js?dd=16",
+    "./menu.js": "./menu.js?dd=16",
+    "./coachwork.js": "./coachwork.js?dd=16",
+    "./british.js": "./british.js?dd=16",
+    "./sport.js": "./sport.js?dd=16",
+    "./sculpt.js": "./sculpt.js?dd=16"
   }
 }
     </script>
@@ -1691,7 +1691,7 @@
       import { newParts, addJaguarKit } from "./custom.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { retired } from "./roster.js?dd=15.1";
+      import { retired } from "./roster.js?dd=16";
       import { polish } from "./menu.js";
       import { advance, distanceFor, drivetrain, ratedPower, rivalBuild, rivalStep, shift, stage, step } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
@@ -2077,50 +2077,28 @@
           [
             "mustang",
             "USA",
-            "Ford Mustang GT",
-            "1999–2004 New Edge",
-            260,
-            6500,
+            "Ford Mustang Coupé",
+            "1965 · 289 V8",
+            225,
+            10000,
             0,
             0.96,
             [1, 1.01, 1.01, -0.1, 0.93, "mustang"],
-            "#b22532",
-            [
-              [
-                "Cervini's Stalker",
-                "https://www.cervinis.com/99-04mustang-10-piece-stalker-kit.html",
-                {
-                  front: "Stalker front bumper",
-                  rear: "Stalker rear bumper",
-                  hood: "Stalker bonnet",
-                  skirts: "Stalker side skirts",
-                  spoiler: "Stalker wing",
-                },
-              ],
-            ],
+            "#193d8a",
+            [["Club Sport", null, {"front": "Sport apron", "rear": "Club rear apron", "hood": "GT bonnet", "skirts": "Rocker extensions", "spoiler": "Classic ducktail"}]],
           ],
           [
             "camaro",
             "USA",
-            "Chevrolet Camaro Z28",
-            "1998–2002 fourth generation",
-            305,
-            7200,
+            "Chevrolet Camaro Z/28",
+            "2014 · LS7",
+            505,
+            26000,
             0,
-            0.97,
+            0.96,
             [1.06, 1.04, 0.84, 0.12, 1.15, "camaro"],
-            "#a6adb4",
-            [
-              [
-                "Wings West W-Typ",
-                "https://visracing.com/products/1998-2002-chevrolet-camaro-w-typ-4pc-complete-kit-890220",
-                {
-                  splitter: "W-Typ front lip",
-                  skirts: "W-Typ side skirts",
-                  rear: "W-Typ rear lower aero",
-                },
-              ],
-            ],
+            "#a82321",
+            [["Z/28 Track", null, {"splitter": "Track front lip", "skirts": "Track skirts", "rear": "Track rear apron"}]],
           ],
           [
             "challenger",
@@ -2383,21 +2361,28 @@
           [
             "mini",
             "UK",
-            "MINI Cooper S Coupé",
-            "2011–2015 R58",
-            184,
-            4800,
+            "MINI Cooper S",
+            "2021–2024 · F56",
+            178,
+            8800,
             0,
-            0.95,
+            0.96,
             [0.8, 0.92, 1.04, 0.05, 0.86, "mini"],
-            "#ba2735",
-            [
-              [
-                "Trackdevelopments R58",
-                "https://www.trackdevelopmentsuk.com/product-page/mini-r58-coupe-swan-neck-spoiler",
-                { spoiler: "R58 swan-neck spoiler" },
-              ],
-            ],
+            "#167466",
+            [["F56 Rally", null, {"spoiler": "Rally roof spoiler"}]],
+          ],
+          [
+            "escort",
+            "UK",
+            "Ford Escort XR3i",
+            "1986 · Mk4",
+            105,
+            3800,
+            0,
+            0.96,
+            [0.89, 0.92, 1.04, 0.05, 0.86, "escort"],
+            "#c53514",
+            [["XR Club", null, {"front": "Club sport valance", "rear": "Club rear bumper", "skirts": "Club side skirts", "spoiler": "Club tail spoiler"}]],
           ],
           [
             "xk8",
@@ -2800,11 +2785,11 @@
         ];
         const cars = [
           "Toyota Celica",
-          "MINI Cooper S Coupé",
+          "MINI Cooper S",
           "BMW 330Ci",
-          "Ford Mustang GT",
+          "Ford Mustang Coupé",
           "Nissan 350Z",
-          "Jaguar XK8",
+          "Chevrolet Camaro Z/28",
           "Dodge Challenger",
           "BMW M3",
           "Skyline GT-R",
@@ -3081,72 +3066,14 @@
             ref: "https://upload.wikimedia.org/wikipedia/commons/f/f8/Coup%C3%A9_406_bleu_byzance_1998.jpg",
           },
           mustang: {
-            d: [4.65, 1.86, 1.35, 2.573, 1.15, 0.323],
-            b: [
-              [0, 0.76, 0.78],
-              [0.035, 0.85, 0.94],
-              [0.14, 0.89, 1],
-              [0.23, 0.91, 0.99],
-              [0.34, 0.85, 0.94],
-              [0.56, 0.85, 0.93],
-              [0.65, 0.86, 0.92],
-              [0.78, 0.83, 1],
-              [0.9, 0.78, 0.94],
-              [0.975, 0.72, 0.83],
-              [1, 0.67, 0.72],
-            ],
-            c: [
-              [0.19, 0.89, 0.8],
-              [0.27, 1.04, 0.76],
-              [0.36, 1.23, 0.65],
-              [0.44, 1.34, 0.59],
-              [0.54, 1.35, 0.6],
-              [0.6, 1.28, 0.66],
-              [0.68, 1.08, 0.76],
-              [0.73, 0.86, 0.86],
-            ],
-            w: [0.31, 0.44, 0.7],
-            door: [0.4, 0.72],
-            lamp: "edge",
-            tail: "triple",
-            grille: "slot",
-            trim: "scoop",
+            d: [4.603, 1.843, 1.315, 2.743, 0.846, 0.307194],
             sp: 5,
-            ref: "https://cdn.dealeraccelerate.com/sjc/1/741/65308/790x1024/2002-ford-mustang",
+            ref: "https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943",
           },
           camaro: {
-            d: [4.908, 1.882, 1.303, 2.566, 1.12, 0.326],
-            b: [
-              [0, 0.66, 0.76],
-              [0.05, 0.76, 0.94],
-              [0.17, 0.78, 0.99],
-              [0.27, 0.8, 1],
-              [0.41, 0.78, 0.94],
-              [0.57, 0.77, 0.91],
-              [0.68, 0.74, 0.88],
-              [0.8, 0.69, 0.96],
-              [0.92, 0.58, 0.88],
-              [0.98, 0.48, 0.71],
-              [1, 0.43, 0.61],
-            ],
-            c: [
-              [0.13, 0.78, 0.78],
-              [0.24, 0.91, 0.77],
-              [0.35, 1.1, 0.69],
-              [0.43, 1.25, 0.62],
-              [0.49, 1.303, 0.59],
-              [0.56, 1.28, 0.62],
-              [0.65, 1.06, 0.7],
-              [0.77, 0.72, 0.85],
-            ],
-            w: [0.25, 0.45, 0.73],
-            door: [0.43, 0.74],
-            lamp: "camaro",
-            tail: "camaro",
-            grille: "low",
-            trim: "t-top",
-            sp: 5,
-            ref: "https://bidders-highway.fra1.cdn.digitaloceanspaces.com/46c02c499f7e17e51ebb8d5061b4eb87",
+            d: [4.8883, 1.962, 1.3763, 2.852, 0.97615, 0.349],
+            sp: 10,
+            ref: "https://sketchfab.com/3d-models/2014-chevrolet-camaro-z28-334d1776265f45e5b6bf0ed5e66dcbd3",
           },
           challenger: {
             d: [5.023, 1.923, 1.449, 2.946, 1.1, 0.357],
@@ -3466,36 +3393,14 @@
             ref: "https://www.carenthusiast.com/renault/renault_laguna_coupe_2009_001.jpg",
           },
           mini: {
-            d: [3.734, 1.683, 1.384, 2.467, 0.697, 0.307],
-            b: [
-              [0, 0.79, 0.74],
-              [0.045, 0.91, 0.89],
-              [0.14, 0.94, 1],
-              [0.25, 0.95, 0.97],
-              [0.43, 0.91, 0.95],
-              [0.6, 0.88, 0.95],
-              [0.72, 0.87, 0.95],
-              [0.83, 0.81, 1],
-              [0.94, 0.69, 0.88],
-              [1, 0.49, 0.7],
-            ],
-            c: [
-              [0.1, 0.94, 0.8],
-              [0.19, 1.06, 0.77],
-              [0.28, 1.26, 0.69],
-              [0.36, 1.36, 0.65],
-              [0.49, 1.384, 0.65],
-              [0.6, 1.36, 0.68],
-              [0.72, 0.86, 0.88],
-            ],
-            w: [0.18, 0.39, 0.68],
-            door: [0.33, 0.69],
-            lamp: "round",
-            tail: "tall",
-            grille: "mini",
-            trim: "blackarch",
+            d: [3.887, 1.743, 1.433, 2.495, 0.77185, 0.3088],
             sp: 8,
-            ref: "https://hips.hearstapps.com/hmg-prod/amv-prod-cad-assets/images/11q4/435080/2012-mini-cooper-s-coupe-photo-435089-s-986x603.jpg?fill=18%3A11&resize=1200%3A%2A",
+            ref: "https://sketchfab.com/3d-models/mini-cooper-s-facelift-2baca439d2494e02b99596014b49ebd3",
+          },
+          escort: {
+            d: [4.153, 1.702, 1.388, 2.4, 0.8158, 0.2946],
+            sp: 7,
+            ref: "https://sketchfab.com/3d-models/1986-ford-escort-xr3-69eb711566834234b5dfbde3c6d4ee0a",
           },
           xk8: {
             d: [4.76, 1.829, 1.295, 2.588, 1.04, 0.334],
@@ -3744,7 +3649,7 @@
             <div class="vehiclebody">
               <small>${countryFlags[v[1]]} ${v[3]}</small>
               <h3>${v[2]}</h3>
-              <p>${v[4]} hp stock &nbsp;·&nbsp; ${a.kits.length} packages &nbsp;·&nbsp; <a href="${modelSpecs[v[0]].ref}" target="_blank" rel="noopener noreferrer">Photo →</a></p>
+              <p>${v[4]} hp stock &nbsp;·&nbsp; ${a.kits.length} packages &nbsp;·&nbsp; <a href="${modelSpecs[v[0]].ref}" target="_blank" rel="noopener noreferrer">Reference →</a></p>
               <div class="vehicle-actions"><button class="secondary" data-demo="${v[0]}">Test drive</button>${primary}</div>
             </div>
           </article>`;
@@ -3852,7 +3757,7 @@
           "e46",
           "mustang",
           "350z",
-          "xk8",
+          "camaro",
           "challenger",
           "m3",
           "r33",
@@ -4343,7 +4248,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=15" : "./?career=15");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=16" : "./?career=16");
             return;
           }
           if (d.browse) {
@@ -4675,8 +4580,12 @@
             if (!e.repeat) tap();
           }
         });
+        const trialParams = new URLSearchParams(location.search);
+        const soundCheck = trialParams.has("sound");
         document.addEventListener("change",e=>{
-          if(e.target.id==="testcar")location.replace("?car="+encodeURIComponent(e.target.value)+(new URLSearchParams(location.search).has("review")?"&review=15":""));
+          if(e.target.id!=="testcar")return;
+          const mode = soundCheck ? "&sound=16" : trialParams.has("review") ? "&review=16" : "&v=16";
+          location.replace("?car=" + encodeURIComponent(e.target.value) + mode);
         });
         if(!new URLSearchParams(location.search).has("garage")){
           demo=true;
@@ -4685,9 +4594,14 @@
           activateCatalog(testId);
           S={...fresh(),cash:75000,tier:0,carId:null,builds:{[testId]:newBuild(testId)}};
           equipCar(testId);
-          S.invite=new URLSearchParams(location.search).has("review")?null:0;
+          S.invite = soundCheck || trialParams.has("review") ? null : 0;
+          if (soundCheck) {
+            sub = "performance";
+            selected = "system";
+            inspect = true;
+          }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=15");
+          location.replace("../?career=16");
           return;
         }
         render();

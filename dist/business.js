@@ -142,12 +142,24 @@ function state(ctx) {
     // Restore item specs from the original stock rotation. Ignore arbitrary
     // modification and price fields coming from imported saves.
     const o = listings(ctx, l.end - 1, 'auction').find((o) => o.uid === key);
+    if (ctx.retired?.has('xk8') && !b.escortRoster && l.o?.id && (!o || oldPrices[o.id])) {
+      // An auction can be open across a model change. Return a valid old
+      // bid once, rather than charging for a different car or losing it.
+      const old = previousLot(ctx, key, l.end - 1);
+      if (old && !l.done && l.held && l.held === l.bid && l.held <= buyout({ o: old })) {
+        ctx.S.cash += l.held;
+        ctx.log('Bid refunded · car list updated');
+      }
+      delete b.lots[key];
+      continue;
+    }
     if (!o || l.held > round(o.estimate * 1.08) || (l.held && l.held !== l.bid)) {
       delete b.lots[key];
       continue;
     }
     l.o = o;
   }
+  if (ctx.retired?.has('xk8')) b.escortRoster = true;
   loaded.add(b);
   return b;
 }
@@ -171,7 +183,11 @@ export function space(ctx) {
 }
 export function barnList(ctx) {
   const b = state(ctx);
-  return [ctx.retired?.has('mgb') ? 'celica' : 'mgb', 'xk8', 'r33', 'vantage'].map((id, i) => ({
+  // Completed discoveries keep their original car and heritage livery slot.
+  // Only unclaimed leads switch to the current line-up.
+  const classic = ctx.retired?.has('mgb') && !b.claimed.mgb ? 'celica' : 'mgb';
+  const ford = ctx.retired?.has('xk8') && !b.claimed.xk8 ? 'escort' : 'xk8';
+  return [classic, ford, 'r33', 'vantage'].map((id, i) => ({
     id,
     name: ctx.getCar(id)[2],
     district: 2 * i,
@@ -268,6 +284,21 @@ function order(ctx, t, kind, id) {
       'Needs a new home. Priced for a quick sale.',
     ][r(31, 4)],
   };
+}
+// Recreate the previous five-minute rotation from trusted catalogue prices
+// when checking a bid carried by a pre-Escort save.
+const oldPrices = { mustang: 6500, camaro: 7200, mini: 4800, xk8: 7400 };
+function previousLot(ctx, key, time) {
+  const vehicles = ctx.vehicles.filter(v => v[0] !== 'escort' && !ctx.retired.has(v[0]));
+  vehicles.push(['xk8']);
+  const getCar = id => {
+    const row = ctx.getCar(id);
+    if (!Object.hasOwn(oldPrices, id)) return row;
+    const previous = row.slice();
+    previous[5] = oldPrices[id];
+    return previous;
+  };
+  return listings({ vehicles, getCar }, time, 'auction').find(item => item.uid === key);
 }
 export function listings(ctx, t, kind) {
   const ids = ctx.vehicles
@@ -721,7 +752,7 @@ const clock = (n) => {
   return Math.floor(secs / 60) + 'm ' + String(secs % 60).padStart(2, '0') + 's';
 };
 const thumb = (id) =>
-  `<img class="bz-thumb" loading="lazy" alt="" src="./models/cards/${esc(id)}.webp?v=15">`;
+  `<img class="bz-thumb" loading="lazy" alt="" src="./models/cards/${esc(id)}.webp?v=16">`;
 const views = {
   market: [
     ['used', 'Buy'],

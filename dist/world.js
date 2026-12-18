@@ -385,7 +385,7 @@ const grid = [
   "e46",
   "mustang",
   "camaro",
-  "xk8",
+  "escort",
   "350z",
   "challenger",
   "m3",
@@ -1075,21 +1075,26 @@ export function eventScreen(host, ctx, incoming) {
     highRisk = stats.risk > 0.3,
     lowGrip = stats.grip < 1,
     pain = hp < e.hp;
+  const preset = e.tour && f.target - f.estimate < 0.75
+    ? { mile: "Top speed", sprint: "Drag strip", roll: "Drag strip" }[e.mode]
+    : null;
   const advice = highRisk
     ? ["service", "Inspect reliability before racing"]
-    : lowGrip ||
-        e.weather === "cold" ||
-        e.weather === "snow" ||
-        e.weather === "heavy"
-      ? [
-          "tyres",
-          e.weather === "cold"
-            ? "Try winter tyres for cold grip"
-            : "Check tyre compound and grip",
-        ]
-      : pain
-        ? ["power", "Improve power delivery"]
-        : ["service", "Check service condition"];
+    : preset
+      ? ["dyno", "Try Dyno → Presets → " + preset]
+      : lowGrip ||
+          e.weather === "cold" ||
+          e.weather === "snow" ||
+          e.weather === "heavy"
+        ? [
+            "tyres",
+            e.weather === "cold"
+              ? "Try winter tyres for cold grip"
+              : "Check tyre compound and grip",
+          ]
+        : pain
+          ? ["power", "Improve power delivery"]
+          : ["service", "Check service condition"];
   const prizeRule = pink
     ? "One prize car per championship win"
     : e.repeated
@@ -1150,7 +1155,7 @@ export function eventScreen(host, ctx, incoming) {
     if (b.hasAttribute("data-garage")) return ctx.go("garage");
     if (b.hasAttribute("data-workshop")) return ctx.go("workshop");
     if (b.hasAttribute("data-dyno")) return ctx.go("dyno");
-    if (b.hasAttribute("data-advice")) return ctx.go("engineering", advice[0]);
+    if (b.hasAttribute("data-advice")) return advice[0] === "dyno" ? ctx.go("dyno") : ctx.go("engineering", advice[0]);
     if (b.hasAttribute("data-return")) return ctx.go("map", d.i);
     if (!b.hasAttribute("data-world-start")) return;
     const current = pick(ctx, e),
