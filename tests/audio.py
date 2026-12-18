@@ -57,7 +57,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         }
         return levels;
     }"""
-    cars = "crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini xk8 mgb corvette r33 m3 alpine vantage"
+    cars = "c2 crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini xk8 mgb corvette r33 m3 alpine vantage"
     families = "I3 I4 I5 I6 F4 F6 V6 V8 V10 V12 Rotary EV"
     for car in (cars + ' ' + families).split():
         print(car, page.evaluate(test, car), flush=True)
