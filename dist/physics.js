@@ -360,35 +360,49 @@ export function stage(d, bars) {
   d.boost = d.launchCharge * d.spec.staging.boost;
   d.pressure = d.boost * d.peakBar;
 }
-// A player-selected shift should cut power briefly, not park the motor.
-export const playerShiftTime = (base) => Math.max(0.06, base * 0.70);
+// Player shifts have a short clutch cut and progressive torque pickup.
+export const playerShiftTime = (base) => clamp(0.060 + base * 0.20, 0.070, 0.129);
 
-// Keep the driveline cut separate from a shift's ability/grade lockout.
-// A bad or missed shift can stay slow without holding the engine at zero.
-export function startShiftRecovery(d, duration, base, responsive) {
-  d.shift = d.shiftDuration = duration;
-  d.shiftCut = responsive
-    ? Math.min(duration, clamp(base * 0.48, 0.034, 0.105))
-    : duration;
+// Shift grade changes how strongly the clutch bites, not how long the
+// engine sits almost unloaded. Rival timing is independent of this path.
+export function startShiftRecovery(d, duration, base, responsive, automatic = false) {
+  d.missedAutoShift = automatic;
+  if (automatic) {
+    d.shift = d.shiftDuration = duration;
+    d.shiftCut = Math.min(duration, clamp(base * 0.48, 0.034, 0.105));
+    return;
+  }
+  const miss = responsive ? clamp((duration - base) / 0.30, 0, 1) : 0;
+  d.shiftCut = responsive ? clamp(base * 0.32, 0.026, 0.043) : duration;
+  d.shift = d.shiftDuration = responsive ? base + 0.030 * miss : duration;
+  d.shiftRamp = responsive ? Math.min(d.shift - d.shiftCut, 0.052 + 0.020 * miss) : 0;
+  d.shiftBite = 0.77 - 0.22 * miss;
+  d.shiftReturn = d.shift - d.shiftCut;
 }
 export function shiftDriveLoad(d) {
   if (!(d.shift > 0)) return 1;
-  if (d.shiftCut > 0 || !(d.shiftDuration > 0)) return 0;
-  const recovery = clamp(1 - d.shift / d.shiftDuration, 0, 1);
-  return 0.12 + 0.32 * recovery * recovery;
+  if (d.shiftCut > 0) return 0;
+  if (d.missedAutoShift) {
+    const recovery = clamp(1 - d.shift / d.shiftDuration, 0, 1);
+    return 0.12 + 0.32 * recovery * recovery;
+  }
+  if (!(d.shiftRamp > 0)) return 1;
+  const progress = clamp((d.shiftReturn - d.shift) / d.shiftRamp, 0, 1);
+  return 1 - (1 - d.shiftBite) * (1 - progress) ** 2;
 }
 export function advanceShift(d, dt) {
   d.shift = Math.max(0, d.shift - dt);
   d.shiftCut = Math.max(0, d.shiftCut - dt);
 }
-export function shift(d, grade, responsive = true) {
+export function shift(d, grade, responsive = true, automatic = false) {
   if (d.gear === d.ratios.length || d.shift > 0) return;
   d.gear++;
-  const base = responsive ? playerShiftTime(d.shiftDelay) : d.shiftDelay;
+  const base = automatic ? Math.max(0.06, d.shiftDelay * .70)
+    : responsive ? playerShiftTime(d.shiftDelay) : d.shiftDelay;
   const penalty = responsive
     ? { green: 0, amber: 0.10, red: 0.30 }[grade]
     : { green: 0, amber: 0.16, red: 0.5 }[grade];
-  startShiftRecovery(d, base + penalty, base, responsive);
+  startShiftRecovery(d, base + penalty, base, responsive, automatic);
   d.gate = d.progress = d.over = 0;
 }
 const speeds = [
@@ -559,7 +573,7 @@ export function stripTelemetry(d, coast = 0) {
   const rolling = Math.exp(-0.14 * coast);
   return {
     rpm: Math.max(d.spec.idle, takeUp(d.spec,d.stagedRPM,d.rpm,d.clock) * rolling),
-    throttle: coast ? 0 : d.throttle,
+    throttle: coast || d.shiftCut > 0 ? 0 : d.throttle,
     cut: !coast && d.cut,
     gear: d.gear,
     shift: coast ? 0 : d.shift,

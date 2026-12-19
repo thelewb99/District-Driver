@@ -162,11 +162,12 @@ function car(s, e) {
 const wheel = (d, g = d.gear) =>
   (d.s.ratios[g - 1] * d.s.finalDrive) / d.s.radius;
 const rpmFraction = (d, g) => (d.v * wheel(d, g) * 9.5493) / d.s.redline;
-function up(d, grade = 0, responsive = false) {
+function up(d, grade = 0, responsive = false, automatic = false) {
   if (d.shift > 0 || d.gear >= d.s.ratios.length) return;
   d.gear++;
-  const base = responsive ? playerShiftTime(d.s.shiftDelay) : d.s.shiftDelay;
-  startShiftRecovery(d, base + grade, base, responsive);
+  const base = automatic ? Math.max(0.06, d.s.shiftDelay * .70)
+    : responsive ? playerShiftTime(d.s.shiftDelay) : d.s.shiftDelay;
+  startShiftRecovery(d, base + grade, base, responsive, automatic);
   d.limiter = 0;
 }
 function straight(d, dt) {
@@ -600,8 +601,8 @@ export function simulation(stats, e, rng = Math.random) {
       message(k === "pass" ? "Overtake · higher stress" : "Holding the line");
     }
   }
-  function shiftNow(delay) {
-    up(d, delay, true);
+  function shiftNow(delay, automatic = false) {
+    up(d, delay, true, automatic);
   }
   function decide(title, options) {
     r.nudge = 0;
@@ -929,7 +930,7 @@ export function simulation(stats, e, rng = Math.random) {
     if (r.reaction === null) return;
     d.assist = r.charge > 0.6 || s.mods?.launch > 0;
     if (d.limiter > shiftTuning.limiterGrace && d.gear < s.ratios.length && d.shift <= 0) {
-      shiftNow(0.44);
+      shiftNow(0.44, true);
       r.shifts++;
       r.miss++;
       message("Limiter · auto shift");
@@ -1649,6 +1650,7 @@ export function raceScreen(host, ctx, e) {
       last = Math.max(last, inputTime);
       if (r.reaction !== null) return render();
     }
+    const gearBefore = d.gear;
     if (action(key, val) === "falseStart") {
       r.fine = launchFine(ctx.S.cash);
       ctx.S.cash -= r.fine;
@@ -1657,6 +1659,7 @@ export function raceScreen(host, ctx, e) {
       raf = null;
       sound.pause();
     }
+    if (d.gear !== gearBefore && ctx.sound !== false) updateRaceSound();
     if (key === "start") countdown = 4;
     if (key === "start" || key === "resolve") wake();
     render();
@@ -1731,6 +1734,13 @@ export function raceScreen(host, ctx, e) {
   window.addEventListener("pagehide", pause);
   window.addEventListener("keydown", keys);
   window.addEventListener("keyup", keys);
+  function updateRaceSound() {
+    sound.update(
+      eventTelemetry(r, d),
+      track ? circuitTelemetry(r, rival, lastRival)
+        : rival && eventTelemetry(r, r.a, rival),
+    );
+  }
   function frame(now) {
     raf = null;
     if (closed || paused || r.decision || r.phase === "grid") return;
@@ -1769,11 +1779,7 @@ export function raceScreen(host, ctx, e) {
       }
       if (r.phase === "grid" && pre === "run") sound.pause();
       else if (!r.decision && ctx.sound !== false)
-        sound.update(
-          eventTelemetry(r, d),
-          track ? circuitTelemetry(r, rival, lastRival)
-            : rival && eventTelemetry(r, r.a, rival),
-        );
+        updateRaceSound();
       render();
     }
     last = now;

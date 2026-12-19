@@ -1,0 +1,141 @@
+const version = "revline-23.4-shift-pickup";
+const shell = [
+  "./",
+  "./index.html",
+  "./city.js",
+  "./crew_story.js",
+  "./collection.js",
+  "./guide.js",
+  "./roster.js",
+  "./vantage.js",
+  "./theme.css",
+  "./fonts/BarlowCondensed_700Bold_Italic.woff",
+  "./fonts/Inter_400Regular.woff",
+  "./fonts/Inter_700Bold.woff",
+
+  "./city.css",
+  "./crew_story.css",
+  "./models/cards/crew-mara.webp",
+  "./models/cards/crew-dev.webp",
+  "./business.js",
+  "./business.css",
+  "./phone.js",
+  "./phone.css",
+  "./engineering.js",
+  "./engineering.css",
+  "./dyno.js",
+  "./dyno.css",
+  "./modes.js",
+  "./modes.css",
+  "./world.js",
+  "./world.css",
+  "./menu.css",
+  "./settings.css",
+  "./custom.js",
+  "./menu.js",
+  "./settings.js",
+  "./career.js",
+  "./exhaust.js",
+  "./listen.js",
+  "./staging.js",
+  "./start.js",
+  "./recorded.js",
+  "./audio/engines.js",
+  "./audio/goodwood.js",
+  "./recordings.html",
+  "./engine.js",
+  "./vq35-dsp.js",
+  "./fleet-dsp.js",
+  "./fleet-profiles.js",
+  "./eu-profiles.js",
+  "./jp-profiles.js",
+  "./us-profiles.js",
+  "./physics.js",
+  "./studio.js",
+  "./aero.js",
+  "./showroom.js",
+  "./sculpt.js",
+  "./software.js",
+  "./coachwork.js",
+  "./british.js",
+  "./sport.js",
+  "./audio/after-hours.mp3",
+  "./audio/c2.mp3",
+  "./audio/applause.mp3",
+  "./carlisten.js",
+  "./soundtrack.js",
+  "./sponsor.js",
+  "./battle.js",
+  "./meet.js",
+  "./friends.js",
+  "./friends.css",
+  "./carpark.js",
+  "./crowd.js",
+  "./models.js",
+  "./inspection.js",
+  "./three.js",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./icon-192.png",
+];
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(version);
+      await cache.addAll(
+        shell.map((url) => new Request(url, { cache: "reload" })),
+      );
+      await self.skipWaiting();
+    })(),
+  ),
+);
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const k of await caches.keys())
+        if ((k.startsWith("drag-district-") || k.startsWith("revline-")) && k !== version)
+          await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || req.headers.has("range")) return;
+  const path = new URL(req.url);
+  if (path.origin !== self.location.origin) return;
+  // The matching release can reuse its locally cached modules offline.
+  if (["?dd=226", "?dd=233", "?dd=234"].includes(path.search) && /\.(js|css)$/.test(path.pathname)) path.search = "";
+  // The career bookmark uses the same HTML as the home screen. Keep
+  // the real navigation URL intact so the app can still select the map.
+  if (req.mode === "navigate" && /^\?career=\d+(?:&release=\d+(?:\.\d+)?)?$/.test(path.search) &&
+      path.pathname === new URL("./", self.location.href).pathname)
+    path.search = "";
+  const mesh =
+    path.pathname.endsWith(".glb") || path.pathname.endsWith(".webp") ||
+    path.href === new URL("./r33-district.glb", self.location.href).href;
+  if (
+    !mesh &&
+    !shell.some((url) => new URL(url, self.location.href).href === path.href)
+  )
+    return;
+  e.respondWith(
+    (async () => {
+      let cache, hit;
+      try {
+        cache = await caches.open(version);
+        hit = await cache.match(path.href);
+      } catch { return fetch(req); }
+      if (hit) return hit;
+      const response = await fetch(req);
+      if (mesh && response.ok && response.status === 200) {
+        try {
+          await cache.put(req, response.clone());
+        } catch (err) {
+          console.warn("Car cache unavailable", err);
+        }
+      }
+      return response;
+    })(),
+  );
+});

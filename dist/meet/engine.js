@@ -1189,7 +1189,7 @@ export function createVoice(
         shiftStarted = t;
         takeupUntil = t + Math.min(.65, Math.max(.08, telemetry.shift ?? .018) + .12);
         shiftEnd = t + Math.min(0.031, telemetry.shiftCut ?? telemetry.shift ?? 0.018);
-        clutchOut = true;
+        clutchOut = (telemetry.shiftCut ?? telemetry.shift ?? .018) > 0;
         // Short gearbox tick, then actual engine unload rather than two loud pops.
         shot(pop,t+.004,.23*sound.attack,105+spec.tone*.46,2.25,.73,effects);
         if (!distant) shot(pop,t+.015,.055,770,1.1,1.34,effects);
@@ -1222,7 +1222,7 @@ export function createVoice(
       if (t > takeupUntil || !telemetry.gear) takeupUntil = -1;
       if (!clutchOut && !cut && t <= takeupUntil &&
           pedal > (telemetry.shiftCut == null ? .30 : .10)) {
-        // The gear has engaged but its torque can ramp in at only .12.
+        // The gear has engaged and the first load is back.
         // Trigger once at the first real load, not at a fixed pedal peak.
         takeupUntil = -1;
         tipIn = t;

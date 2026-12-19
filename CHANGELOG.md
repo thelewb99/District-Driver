@@ -1,3 +1,8 @@
+## Revline 23.4 — Quicker shift pickup
+- Manual Quick Ladder and Career shifts use a short clutch cut and progressive torque return rather than sitting at low power. Earlier and later taps still cost momentum, and missed shifts still carry the automatic penalty.
+- The shift cue starts on the tap in Career; if the browser first sees the shift after the clutch has re-engaged, it does not insert another audio cut.
+- The existing career save and original fleet engine voices are unchanged.
+
 ## Revline 23.3 — Original fleet audio
 - Original RPM- and load-driven engine voices for 14 active cars, eight legacy cars, and four engine swaps. Race and meet modes share each car’s model.
 - Deeper VQ35DE-inspired sound and distinct exhaust, header, intake and boost responses. Shift timing and career data are unchanged.
