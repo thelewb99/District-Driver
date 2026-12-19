@@ -741,7 +741,8 @@ export function createVoice(
   };
   const timbre = acoustics[spec.voiceId] ?? [690, 0.132, 0.58, 1];
   const [resonance, , , roughness, liftRPM] = timbre;
-  const head = heads[spec.voiceId] ?? [
+  const head = (track && spec.voiceId==="350z"
+    ? [0.15,1060,4.7,0.103] : heads[spec.voiceId]) ?? [
     spec.layout === "F4" ? 0.29 : 0.087,
     resonance,
     3.4,
@@ -842,7 +843,7 @@ export function createVoice(
     }
     set(cabin.frequency,sound.droneHz);
     set(rasp.frequency,sound.peak||spec.tone*4.8);
-    raspDB=(spec.voiceId==="350z"?6.3:2.3)+sound.rasp;
+    raspDB=(spec.voiceId==="350z" ? (track ? 1.55 : 6.3) : 2.3)+sound.rasp;
     set(rasp.gain,raspDB);
     set(reflection.delayTime,.43*sound.length/spec.tone);
     set(bleed.gain,sound.reflection);
@@ -1101,7 +1102,7 @@ export function createVoice(
   let gear = 0,
     previousRev = 0,
     previousPedal = -1,
-    shiftEnd = -1,
+    shiftEnd = -1, shiftStarted = -1,
     clutchOut = false,
     cutStart = -1,
     tipIn = -1,
@@ -1149,6 +1150,7 @@ export function createVoice(
         spin = clamp(telemetry.spin || 0);
       if (!silent && gear && telemetry.gear > gear) {
         // Driveline unloading and recoupling, plus any intake release.
+        shiftStarted = t;
         shiftEnd = t + Math.min(0.031, telemetry.shift ?? 0.018);
         clutchOut = true;
         // Short gearbox tick, then actual engine unload rather than two loud pops.
@@ -1245,7 +1247,11 @@ export function createVoice(
       ? spec.staging.style === "cut" ? .72 + .08 * Number(spec.antiLag)
         : spec.staging.style === "soft" ? .53 : .44 + .15*rev
       : pedal;
-    const load = firingCut ? .13 : clutchOut ? .26 : .23 + .77 * throttle;
+    // A gear change unloads torque but doesn't turn the exhaust off. Keep
+    // the new, falling crank note audible and limit the sharp interruption
+    // to the start of the shift, including slow/penalized shifts.
+    const shiftDip = clutchOut ? Math.exp(-(t-shiftStarted)/.043) : 0;
+    const load = firingCut ? .13 : clutchOut ? .62-.22*shiftDip : .23 + .77*throttle;
     const attack = sound.attack * throttle * Math.exp(-(t - tipIn) / (0.053 * spec.rise));
     const coast = (1 - throttle) * rev * Math.exp(-(t - release) / 0.27);
     const torque = (track && !staged) || dyno ? 1.16 : .97;
@@ -1306,7 +1312,7 @@ export function createVoice(
         (firingCut
           ? 0.17
           : clutchOut
-            ? 0.64
+            ? .93-.28*shiftDip
             : 1 + attack * 0.26 + coast * 0.18 - 0.53 * rev * (1 - throttle)) *
         (spec.electric ? clamp(12 * rev) : 1),
       track && !clutchOut && attack > .12 ? .005 : .008,
@@ -1369,7 +1375,7 @@ export function createVoice(
       // spools more slowly and whistles lower, retaining speed on a lift.
       pressure = telemetry.boost == null ? rev*rev : clamp(telemetry.boost);
       const charge =
-        Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, load) * pressure *
+        Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, clutchOut ? .26 : load) * pressure *
         (holding ? 1.13 + .21 * Number(spec.antiLag) : 1);
       target(
         whineFilter.frequency,

@@ -358,10 +358,14 @@ export function stage(d, bars) {
   d.boost = d.launchCharge * d.spec.staging.boost;
   d.pressure = d.boost * d.peakBar;
 }
-export function shift(d, grade) {
+// A player-selected shift should cut power briefly, not park the motor.
+export const playerShiftTime = (base) => Math.max(0.06, base * 0.70);
+export function shift(d, grade, responsive = true) {
   if (d.gear === d.ratios.length || d.shift > 0) return;
   d.gear++;
-  d.shift = d.shiftDelay + { green: 0, amber: 0.16, red: 0.5 }[grade];
+  d.shift = responsive
+    ? playerShiftTime(d.shiftDelay) + { green: 0, amber: 0.10, red: 0.30 }[grade]
+    : d.shiftDelay + { green: 0, amber: 0.16, red: 0.5 }[grade];
   d.gate = d.progress = d.over = 0;
 }
 const speeds = [
@@ -550,6 +554,6 @@ export function stripTelemetry(d, coast = 0) {
   };
 }
 export function rivalStep(d) {
-  if (d.progress >= (d.grade === "red" ? 95 : 76)) shift(d, d.grade);
+  if (d.progress >= (d.grade === "red" ? 95 : 76)) shift(d, d.grade, false);
   advance(d);
 }

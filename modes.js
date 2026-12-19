@@ -2,7 +2,7 @@ const isQuickStrip = (e) => e.mode === "drag" || e.mode === "sprint";
 import { stagedRPM, takeUp } from "./staging.js";
 import { engineSpec, raceAudio } from "./engine.js";
 import { startingTree, showTree } from "./start.js";
-import { launchControl, launchFine, launchGrade, launchFactor } from "./physics.js";
+import { launchControl, launchFine, launchGrade, launchFactor, playerShiftTime } from "./physics.js";
 import { incident } from "./engineering.js";
 
 // Career race simulation. Distances in metres, speed m/s internally, clock seconds.
@@ -160,10 +160,10 @@ function car(s, e) {
 const wheel = (d, g = d.gear) =>
   (d.s.ratios[g - 1] * d.s.finalDrive) / d.s.radius;
 const rpmFraction = (d, g) => (d.v * wheel(d, g) * 9.5493) / d.s.redline;
-function up(d, grade = 0) {
+function up(d, grade = 0, responsive = false) {
   if (d.shift > 0 || d.gear >= d.s.ratios.length) return;
   d.gear++;
-  d.shift = d.s.shiftDelay + grade;
+  d.shift = (responsive ? playerShiftTime(d.s.shiftDelay) : d.s.shiftDelay) + grade;
   d.limiter = 0;
 }
 function straight(d, dt) {
@@ -247,12 +247,12 @@ function straight(d, dt) {
 function ahead(d, e) {
   return e.mode === "roll" ? d.v * MPH >= e.to - 0.01 : d.x >= distance(e);
 }
-function reference(s, e) {
+function reference(s, e, responsive = false) {
   const d = car(s, e);
   while (d.gear < s.ratios.length && rpmFraction(d) > 0.91) d.gear++;
   d.assist = true;
   while (d.t < 60 && !ahead(d, e)) {
-    if (rpmFraction(d) > 0.946) up(d);
+    if (rpmFraction(d) > 0.946) up(d, 0, responsive);
     straight(d, 0.04);
     if (
       d.v * MPH >= s.topSpeed - 0.01 &&
@@ -307,7 +307,7 @@ export function forecast(stats, e) {
     if (e.tour && corners(e)) estimate *= 1.17;
     target = distance(e) / pace(a, e) / (t * (0.85 + 0.02 * rank));
   } else {
-    const us = reference(p, e),
+    const us = reference(p, e, true),
       them = reference(a, e);
     estimate = us.time + 0.28;
     target = them.time + rivalDelay(e);
@@ -576,7 +576,7 @@ export function simulation(stats, e, rng = Math.random) {
               : "early";
         r.shifts++;
         if (quality === "perfect") r.perfect++;
-        shiftNow(quality === "perfect" ? 0 : quality === "good" ? 0.13 : 0.34);
+        shiftNow(quality === "perfect" ? 0 : quality === "good" ? 0.09 : 0.28);
         message(quality.toUpperCase() + " SHIFT");
       }
     }
@@ -598,7 +598,7 @@ export function simulation(stats, e, rng = Math.random) {
     }
   }
   function shiftNow(delay) {
-    up(d, delay);
+    up(d, delay, true);
   }
   function decide(title, options) {
     r.nudge = 0;
@@ -926,7 +926,7 @@ export function simulation(stats, e, rng = Math.random) {
     if (r.reaction === null) return;
     d.assist = r.charge > 0.6 || s.mods?.launch > 0;
     if (d.limiter > shiftTuning.limiterGrace && d.gear < s.ratios.length && d.shift <= 0) {
-      shiftNow(0.86);
+      shiftNow(0.44);
       r.shifts++;
       r.miss++;
       message("Limiter · auto shift");

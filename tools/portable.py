@@ -49,7 +49,7 @@ def literal(data):
 html=sub(read('index.html'),'<title>Revline · Street Racing</title>', '<title>Revline 23 · Street Racing</title>')
 html=re.sub(r'<link rel="(apple-touch-icon|manifest)"[^>]*>', '', html)
 html=sub(html,'href="icon.svg"','href="data:image/svg+xml;base64,'+encode(Path('icon.svg'))+'"')
-html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=224">',style,html)
+html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=225">',style,html)
 html=sub(html,'location.assign("./?career=22")','location.assign("?career=22")')
 # A file: page has no trusted origin for a multiplayer connection.
 start=html.index('        function enterFriends(){')
