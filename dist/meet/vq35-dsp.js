@@ -1,0 +1,155 @@
+// Original early VQ35DE-inspired DSP; no recordings, no extracted game audio.
+// The six firing events are evenly spaced on a four-stroke 720 degree cycle.
+// This is an acoustic approximation, not a recording or measurement of the OEM car.
+const hz = 24000;
+const period = 1280;
+const cycleCount = 23;
+const equivalentRPM = hz * 120 / period;
+const cache = new WeakMap();
+const twoPi = 2*Math.PI;
+const clamp = (n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+
+function point(x, centre, radius) {
+  const z=(x-centre)/radius;
+  if(Math.abs(z)>=1)return 0;
+  const t=1-z*z;
+  return t*t*t;
+}
+
+export function vq35Recipe() {
+  // Three phase-aligned tables: light-load exhaust, loaded exhaust,
+  // and a genuinely separate runner/induction excitation.
+  const n=period*cycleCount;
+  const light=new Float32Array(n), heavy=new Float32Array(n), inlet=new Float32Array(n);
+  const eventCount=cycleCount*6;
+  const dt=period/6;
+  const tailLen=.054*hz;
+  const inletLen=.020*hz;
+  const collectorHz=[123,201,365];
+  const bankDelays=[.00065,.00142];
+  const weight=[1,.91,.96,1.018,.948,1.025];
+  // Variation is intentionally faint and circular to avoid a seam. It does
+  // not move ignition timings or create an audible beat at the loop length.
+  let seed=380035;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  for(let j=0;j<eventCount;j++){
+    const cylinder=j%6, bank=cylinder&1, energy=weight[cylinder]*(.99+.02*random());
+    const origin=j*dt+bankDelays[bank]*hz;
+    const shape=.89+.24*random();
+    const bankWeight=bank ? .81 : 1;
+    for(let k=0;k<=tailLen;k++){
+      const pos=Math.floor(origin)+k;
+      const t=(pos-origin)/hz;
+      if(t<0)continue;
+      const x=(pos+n)%n, end=clamp((.054-t)/.008);
+      // Fast positive pressure crest followed by rarefaction and runner
+      // reflections; broaden rather than clip the wave as load increases.
+      const soft=.49*point(t,.00158,.00156*shape)-.22*point(t,.0049,.0031*shape);
+      const hard=.61*point(t,.00132,.00137*shape)-.25*point(t,.0046,.00295*shape)
+        +.091*point(t,.0075,.0024);
+      const gate=clamp(t/.0025);
+      let a=0,b=0;
+      for(let r=0;r<3;r++){
+        const f=collectorHz[r]*(bank ? 1.011 : .989);
+        const modal=gate*Math.sin(twoPi*f*t)*Math.exp(-t/[.013,.008,.0038][r]);
+        a+=modal*[.146,.10,.017][r];
+        b+=modal*[.158,.113,.024][r];
+      }
+      const bounce=.109*point(t,.0082+.00037*bank,.0025)-.048*point(t,.0113,.0026);
+      light[x]+=energy*bankWeight*end*(soft+a+.35*bounce);
+      heavy[x]+=energy*bankWeight*end*(hard+b+bounce);
+    }
+
+    const inOrigin=j*dt-.0048*hz;
+    for(let k=0;k<=inletLen;k++){
+      const pos=Math.floor(inOrigin)+k, t=(pos-inOrigin)/hz;
+      if(t<0)continue;
+      const x=(pos+n)%n, end=clamp((.02-t)/.004);
+      const modal=clamp(t/.002)*Math.exp(-t/.0045)*
+        (.15*Math.sin(twoPi*368*t)+.066*Math.sin(twoPi*574*t));
+      inlet[x]+=energy*end*(.127*point(t,.00136,.00125)-.083*point(t,.00366,.0019)+modal);
+    }
+  }
+
+  // Preserve natural low/high-load level differences; remove DC only.
+  const centered=(samples,scale)=>{
+    const mean=samples.reduce((a,b)=>a+b,0)/samples.length;
+    for(let j=0;j<samples.length;j++)samples[j]=(samples[j]-mean)*scale;
+    return samples;
+  };
+  return [centered(light,.76),centered(heavy,.83),centered(inlet,1.21)];
+}
+
+function buffers(ctx) {
+  if(cache.has(ctx))return cache.get(ctx);
+  const b=vq35Recipe().map(w=>{
+    const p=ctx.createBuffer(1,w.length,hz);
+    p.getChannelData(0).set(w);
+    return p;
+  });
+  cache.set(ctx,b);
+  return b;
+}
+
+export function originalVq35Motor(ctx,spec) {
+  // Authenticity is scoped to this original model only. Never relabel a swap
+  // or another engine. Engine wrapper should fall back on a null result.
+  if(spec.voiceId!=="350z" || spec.electric)return null;
+  const output=ctx.createGain(), intake=ctx.createGain(), tailBus=ctx.createGain();
+  // Stationary muffler/air receiver, independent of RPM. Broader low
+  // mids rather than a narrow pitched drone, and no subharmonic synth.
+  const fixed=(type,frequency,q,db=0)=>{
+    const f=ctx.createBiquadFilter();
+    f.type=type;
+    f.frequency.value=frequency;
+    f.Q.value=q;
+    f.gain.value=db;
+    return f;
+  };
+  const warm=fixed("lowshelf",285,.707,2.85);
+  const body=fixed("peaking",171,.8,1.9);
+  const edge=fixed("peaking",1190,.86,-1.6);
+  const lid=fixed("lowpass",2350,.71);
+  tailBus.connect(warm);warm.connect(body);body.connect(edge);edge.connect(lid);lid.connect(output);
+  output.gain.value=.87;
+  const current=ctx.currentTime;
+  const rows=buffers(ctx).map((buffer,j)=>{
+    const source=ctx.createBufferSource(), g=ctx.createGain();
+    source.buffer=buffer;
+    source.loop=true;
+    source.playbackRate.value=(spec.idle || 750)/equivalentRPM;
+    source.connect(g);
+    g.connect(j===2 ? intake : tailBus);
+    g.gain.value=[.73,.27,1][j];
+    source.start(current);
+    return {source,g};
+  });
+  const target=(p,value,t,s)=>p.setTargetAtTime(value,t,s);
+
+  return {
+    output,intake,
+    update(rpm,rev,load,working,t){
+      const r=clamp(Number.isFinite(rpm) ? rpm : (spec.idle || 750),180,8200);
+      const pressure=clamp((load-.18)/.79)*(.84+.16*clamp(working));
+      // Linear blend maintains gain on the highly correlated pressure trains.
+      // A nonzero light-load path stays running through gear changes.
+      const balance=.08+.92*pressure;
+      const lift=.84+.16*clamp(load);
+      const isBlower=spec.blower || spec.turbo;
+      target(rows[0].g.gain,(1-balance)*lift,t,.017);
+      target(rows[1].g.gain,balance*lift,t,.017);
+      target(rows[2].g.gain,(.45+.55*clamp(load))*(isBlower ? .82 : 1),t,.022);
+      for(const {source} of rows)target(source.playbackRate,r/equivalentRPM,t,.009);
+    },
+    limiter(modulation) {
+      for(const {source} of rows)modulation.connect(source.detune);
+    },
+    stop(t) {
+      for(const {source,g} of rows) {
+        target(source.playbackRate,42/equivalentRPM,t,.057);
+        target(g.gain,0,t,.045);
+      }
+    },
+    originalEngineAudio:true,
+  };
+}

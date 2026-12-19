@@ -1,4 +1,4 @@
-const version = "revline-23-switchyard-fleet-audio";
+const version = "revline-23.3-original-fleet-audio";
 const shell = [
   "./",
   "./index.html",
@@ -44,6 +44,12 @@ const shell = [
   "./audio/goodwood.js",
   "./recordings.html",
   "./engine.js",
+  "./vq35-dsp.js",
+  "./fleet-dsp.js",
+  "./fleet-profiles.js",
+  "./eu-profiles.js",
+  "./jp-profiles.js",
+  "./us-profiles.js",
   "./physics.js",
   "./studio.js",
   "./aero.js",
@@ -99,7 +105,7 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
-  if (path.search === "?dd=226" && /\.(js|css)$/.test(path.pathname)) path.search = "";
+  if (["?dd=226", "?dd=233"].includes(path.search) && /\.(js|css)$/.test(path.pathname)) path.search = "";
   // The career bookmark uses the same HTML as the home screen. Keep
   // the real navigation URL intact so the app can still select the map.
   if (req.mode === "navigate" && /^\?career=\d+(?:&release=\d+(?:\.\d+)?)?$/.test(path.search) &&

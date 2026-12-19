@@ -1,3 +1,8 @@
+## Revline 23.3 — Original fleet audio
+- Original RPM- and load-driven engine voices for 14 active cars, eight legacy cars, and four engine swaps. Race and meet modes share each car’s model.
+- Deeper VQ35DE-inspired sound and distinct exhaust, header, intake and boost responses. Shift timing and career data are unchanged.
+- Chromium and WebKit audio regressions exercised 140 exhaust fitments and 378 pairs, induction upgrades, and pause/resume.
+
 # Revline 23 · Switchyard
 
 - Engine-specific racing and shift audio, including distinct intake, turbo and supercharger sounds and audible header changes.

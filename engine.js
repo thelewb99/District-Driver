@@ -1,5 +1,8 @@
 import { stagingFor } from "./staging.js";
 import { recordedMotor } from "./recorded.js";
+import { originalVq35Motor } from "./vq35-dsp.js";
+import { fleetMotor } from "./fleet-dsp.js";
+import { FLEET } from "./fleet-profiles.js";
 import { installScore, updateMusic, spectators, siren, takeFocus } from "./soundtrack.js";
 import { systemFor } from "./exhaust.js";
 // Driving parameters and acoustic calibration for the recorded engines.
@@ -291,6 +294,7 @@ export function engineSpec({
     ),
     rise: rise / (1 + 0.27 * tune + 0.025 * (mods.intake || 0)),
     sound: system.sound,
+    exhaustName: system.name,
     tone: tone * system.pitch * (1 + 0.08 * manifold),
     staging: stagingFor(donor ? swap : id, mods, turbo),
     turbine: turbo && system.name === "Turbo-back" ? 1.44 : 1,
@@ -741,7 +745,9 @@ export function createVoice(
   };
   const timbre = acoustics[spec.voiceId] ?? [690, 0.132, 0.58, 1];
   const [resonance, , , roughness, liftRPM] = timbre;
-  const head = (track && spec.voiceId==="350z"
+  const fleetProfile = !spec.electric && Object.hasOwn(FLEET,spec.voiceId) ? FLEET[spec.voiceId] : null;
+  const originalVq = spec.voiceId === "350z" && !!fleetProfile;
+  const head = ((originalVq || (track && spec.voiceId==="350z"))
     ? [0.15,1060,4.7,0.103] : heads[spec.voiceId]) ?? [
     spec.layout === "F4" ? 0.29 : 0.087,
     resonance,
@@ -756,11 +762,11 @@ export function createVoice(
   const muffler = filter("lowpass", 620, 0.69);
   // The runners act upstream of the silencer. These fixed resonances colour
   // the original firing orders without changing cylinder timing or pitch.
-  const runners = track && !spec.electric && filter("peaking", 340, 1.16);
+  const runners = (track || fleetProfile) && !spec.electric && filter("peaking", 340, 1.16);
   const headerEdge = runners && filter("peaking", 960, 1.1);
   // Tailpipe and intake start from the recorded crank. The race bank
   // restores engine orders where road-mic resonances would mask them.
-  const recorded = recordedMotor(ctx,spec,{track});
+  const recorded = originalVq ? originalVq35Motor(ctx,spec) : fleetProfile ? fleetMotor(ctx,spec,fleetProfile) : recordedMotor(ctx,spec,{track});
   const induction = recorded ? null : combustion(ctx, spec, true, timbre, head);
   const highPass = filter("highpass", 38);
   const feed = ctx.createGain(), tail = ctx.createGain();
@@ -768,18 +774,24 @@ export function createVoice(
   // Apply pressure distortion to the exhaust only, leaving the intake dry.
   const canister = recorded && filter("peaking", 240, 2.7);
   const collector = recorded && filter("peaking", 300, 1.34);
+  const outletBody = fleetProfile && filter("peaking", 320, 1.04);
+  const outletDip = fleetProfile && filter("peaking", 180, 1.06);
   const preamp=recorded && ctx.createGain(), pressureKnee=recorded && ctx.createWaveShaper();
   const trim=recorded && ctx.createGain();
   const throat = recorded && filter("highshelf", 1100);
   if (recorded) {
-    pressureKnee.curve=track ? stripPressureCurve : pressureCurve;
+    pressureKnee.curve=(track || fleetProfile) ? stripPressureCurve : pressureCurve;
     recorded.output.connect(preamp);
     preamp.connect(pressureKnee);
     pressureKnee.connect(trim);
     trim.connect(canister);
     canister.connect(collector);
     collector.connect(throat);
-    throat.connect(feed);
+    if (outletBody) {
+      throat.connect(outletBody);
+      outletBody.connect(outletDip);
+      outletDip.connect(feed);
+    } else throat.connect(feed);
   }
   feed.connect(highPass);
   if (runners) {
@@ -843,7 +855,7 @@ export function createVoice(
     }
     set(cabin.frequency,sound.droneHz);
     set(rasp.frequency,sound.peak||spec.tone*4.8);
-    raspDB=(spec.voiceId==="350z" ? (track ? 1.55 : 6.3) : 2.3)+sound.rasp;
+    raspDB=(originalVq ? .9 : spec.voiceId==="350z" ? (track ? 1.55 : 6.3) : 2.3)+sound.rasp;
     set(rasp.gain,raspDB);
     set(reflection.delayTime,.43*sound.length/spec.tone);
     set(bleed.gain,sound.reflection);
@@ -860,16 +872,36 @@ export function createVoice(
       const quiet = sound.ring < .5 && sound.pulse > 1;
       set(canister.frequency, longPipe ? 331 : openCat ? 315 :
         resonated ? 1.42*spec.tone : quiet ? 205 : sound.droneHz * 1.76 / sound.length);
-      set(canister.gain, longPipe ? 7.5 : openCat ? 5.8 : resonated ? 8.4 : quiet ? -8.6 :
+      set(canister.gain, longPipe ? 7.5 : openCat ? 5.8 : resonated ? (fleetProfile ? 10.8 : 8.4) : quiet ? -8.6 :
         2.8*(sound.collector-1) - 1.5*sound.bass/7);
-      pressureDrive = track ? .56 + .41 * spec.pipe + .14 * sound.grain
+      pressureDrive = fleetProfile ? .58 + .29 * spec.pipe + .065 * sound.grain
+        : track ? .56 + .41 * spec.pipe + .14 * sound.grain
         : .48 + 1.25 * spec.pipe + .43 * sound.grain;
       set(preamp.gain, pressureDrive);
       set(trim.gain, .82 / pressureDrive ** .7);
       set(collector.frequency, spec.tone*(.67+1.7*sound.length)/sound.pulse);
-      set(collector.gain, 8*(sound.collector-1) + 4*(sound.ring-1) + 2*spec.manifold);
+      set(collector.gain, (fleetProfile ? 12 : 8)*(sound.collector-1) + (fleetProfile ? 6 : 4)*(sound.ring-1) + 2*spec.manifold);
       set(throat.frequency, 680*sound.pulse);
-      set(throat.gain, 3.8*(sound.ring-1) + 1.4*spec.pipe);
+      set(throat.gain, (fleetProfile ? 6.3 : 3.8)*(sound.ring-1) + (fleetProfile ? 2.1 : 1.4)*spec.pipe);
+      if (outletBody) {
+        // Authored response differences for similar fittings. Keep all
+        // gains broad and fixed in Hertz, not extra engine-rate oscillators.
+        const curves = {
+          "350z/Borla S-Type Classic": [550, 7.0, 263, -4.3],
+          "camaro/Sports cat": [465, 5.4, 240, -4.4],
+          "e46/Borla S-Type": [320, 6.7, 154, -4.9],
+          "xk8/Sports cat": [590, 8.4, 260, -8.0],
+          "xk8/Adamesh Stage 1": [305, 5.6, 605, -5.2],
+          "corvette/Sports cat": [475, 5.1, 220, -4.2],
+          "corvette/Borla ATAK": [690, 4.6, 365, -2.8],
+          "vantage/Sports cat": [540, 4.1, 296, -4.6],
+        };
+        const [hz, gain, notch, depth] = curves[spec.id + "/" + spec.exhaustName] || (spec.id === "corvette" && spec.pipe === 0 ? [470, 6.7, 302, -5.4] : [320, 0, 180, 0]);
+        set(outletBody.frequency,hz);
+        set(outletBody.gain,gain);
+        set(outletDip.frequency,notch);
+        set(outletDip.gain,depth);
+      }
       pipe ??= {gain:tail.gain};
       return true;
     }
@@ -906,10 +938,11 @@ export function createVoice(
   if (recorded) {
     const coupling=ctx.createGain();
     coupling.gain.value=0;
-    recorded.output.connect(intakeFilter);
+    const intakeSource=recorded.intake ?? recorded.output;
+    intakeSource.connect(intakeFilter);
     intakeFilter.connect(coupling);
     coupling.connect(engine);
-    intake={src:recorded.output,gain:coupling.gain};
+    intake={src:intakeSource,gain:coupling.gain};
   } else intake=run(induction.buf,engine,intakeFilter);
   // Valves and cam drive keep turning even with the throttle shut or spark
   // cut. Tap the crank-synchronous intake pulses before the throttle filter.
@@ -1018,12 +1051,12 @@ export function createVoice(
     // boost release itself comes separately from lift(), on turbo cars only.
     // A high-flow intake uncovers the turbo's transient that the factory
     // airbox muffles; keep the stock gulp and boost the fitted part only.
-    const openIntake = spec.turbo ? (.61+.17*size)*size : .35*size;
+    const openIntake = (spec.turbo ? (.61+.17*size)*size : .35*size) + (fleetProfile && blip ? (spec.litres>=6 && !spec.turbo && !spec.blower ? .60 : .24)*size : 0);
     const loudness = (spec.blower ? .21 : spec.turbo ? .19 : .24) + openIntake;
     const gain = loudness*airSpeed*(gulp ? 1 : blip ? .89 : .66)*(distant ? .62 : 1);
     const raceInlet = track && spec.voiceId!=="350z";
     const centre = ((spec.blower ? 1130 : spec.turbo ? 1500 : raceInlet ? 620 : 780) +
-      resonance*(raceInlet ? 1.12 : .83) + 660*rev) * (1-.16*size);
+      resonance*(raceInlet ? 1.12 : .83) + 660*rev) * (1-(fleetProfile && blip ? .09 : .16)*size);
     const onset = gulp ? t : t + .004;
     shot(breath,onset,gain,centre,1.25,.98-.16*size);
     if (!distant && (gulp || blip))
@@ -1214,7 +1247,7 @@ export function createVoice(
         target(skid.gain, Math.sqrt(spin) * (stagingSkidScale(telemetry)), 0.022);
         target(spray.gain, injecting ? 0.073 : 0, 0.04);
       }
-    } else if (room) target(room.gain, 0.025 + 0.002 * Math.sin(t * 2.1), 0.19);
+    } else if (room) target(room.gain, (originalVq ? .012 : .025) + .002 * Math.sin(t * 2.1), 0.19);
     if (sprayRoad)
       target(sprayRoad.gain, rain * (0.6 + clamp((telemetry.speed || 0) / 45)));
     if (crowd)
@@ -1276,7 +1309,8 @@ export function createVoice(
     target(rasp.gain,raspDB+sound.bite*working*(.36+.64*rev)-.9*(1-load),.03);
     if (gas) {
       target(turbulence.frequency,690+resonance*.33+rev*(1200+450*spec.pipe),.027);
-      const hiss = track ? .003+.025*working**1.55 : .005+.053*working**1.4;
+      const hiss = fleetProfile ? .002 + (.017 - .007*fleetProfile.lowEnd) * working**1.65
+        : track ? .003+.025*working**1.55 : .005+.053*working**1.4;
       target(gas.gain,hiss*sound.grain*(.4+.6*spec.pipe),.026);
     }
     // New values at irregular intervals, ramped by the same AudioParams as
@@ -1300,7 +1334,7 @@ export function createVoice(
     const highCam = liftRPM ? clamp((rpm - liftRPM) / 360) * pedal : 0;
     if (recorded) {
       recorded.update(speed,rev,load,working,t);
-      if (track && !spec.electric) {
+      if ((track || fleetProfile) && !spec.electric) {
         // Give the collector a different bite at load without boiling every
         // recording down to the same clipped buzz. Real RPM still drives pitch.
         const drive = pressureDrive * (.81 + .36 * working + .11 * attack);
@@ -1365,7 +1399,7 @@ export function createVoice(
         load *
         (0.54 +
           attack * 0.45 +
-          spec.intake * 0.5 +
+          spec.intake * (fleetProfile ? 0.91 : 0.5) +
           spec.tune * 0.26 +
           highCam * 0.52) *
         (spec.electric ? clamp(12 * rev) : 1),
@@ -1377,7 +1411,8 @@ export function createVoice(
         0.024,
       );
     target(airFilter.frequency, (track && spec.voiceId!=="350z" ? 260 + .32*resonance : 450) + rev * 2100);
-    target(air.gain,(.013+rev*.103)*(1+spec.airflow*.84)*load*(1+.18*braking));
+    const broadAir=fleetProfile ? .004+rev*(.028+.065*spec.intake) : .013+rev*.103;
+    target(air.gain,broadAir*(1+spec.airflow*.84)*load*(1+.18*braking));
     if (rotor) {
       // The blower is belt-driven, so it winds down and back up with the
       // crank through a shift even when the throttle momentarily lifts.
@@ -1389,7 +1424,7 @@ export function createVoice(
     if (spool) {
       // Free revs build less boost than a loaded pull. A larger wheel
       // spools more slowly and whistles lower, retaining speed on a lift.
-      pressure = telemetry.boost == null ? rev*rev : clamp(telemetry.boost);
+      pressure = telemetry.boost == null ? rev*rev*(originalVq && !track ? .48 : 1) : clamp(telemetry.boost);
       const charge =
         Math.max(spec.antiLag && rev > 0.4 ? 0.54 : 0, clutchOut ? .26 : load) * pressure *
         (holding ? 1.13 + .21 * Number(spec.antiLag) : 1);
