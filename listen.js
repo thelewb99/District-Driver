@@ -135,7 +135,7 @@ export function listenControls({ mods, id, key, audition }) {
     return controls;
   }
   const spec = engineSpec({ id, mods });
-  const choice = mods[key];
+  const signature = JSON.stringify(spec);
   function start(next) {
     if (document.hidden || !canHear()) return;
     if (!active) {
@@ -144,7 +144,7 @@ export function listenControls({ mods, id, key, audition }) {
       // Unlock AudioContext synchronously within the original gesture.
       voice.resume();
       voice.update(drive.rpm, 0, 0, false, false);
-      active = { controls, id, key, choice, spec, drive, voice, throttle: 0 };
+      active = { controls, id, key, signature, spec, drive, voice, throttle: 0 };
       active.frame = requestAnimationFrame(tick);
       document.addEventListener("visibilitychange", stopListening);
       window.addEventListener("pagehide", stopListening);
@@ -161,17 +161,28 @@ export function listenControls({ mods, id, key, audition }) {
     start(button.dataset.listen);
   };
   if (active && (active.id !== id || active.key !== key)) stopListening();
+  if (active && active.signature !== signature) {
+    // A donor-engine change cannot reuse the old crank/source graph.
+    if (!active.voice.setSpec(spec)) stopListening();
+    else Object.assign(active, { signature, spec });
+  }
   if (active) {
     active.controls = controls;
-    if (audition) active.once = false;
-    if (active.choice !== choice) {
-      active.voice.setSpec(spec);
-      Object.assign(active, { choice, spec });
+    if (audition && active.once) {
+      // Rerun the exact same trace for another part, not whichever RPM
+      // happened to be audible at the moment the option was tapped.
+      active.drive = motor(active.spec);
+      active.throttle = 0;
+      mode(active, "sweep");
+    } else {
+      // Keep an explicitly chosen hold / blip / sweep alive for A/B.
+      renew(active);
+      show(controls, active);
     }
-    renew(active);
-    show(controls, active);
   } else if (audition) {
-    start("idle");
+    // Audition parts under load, not on indistinguishable idle alone.
+    // No explicit mode means the finite sweep closes itself after 4.85 s.
+    start();
   }
   return controls;
 }

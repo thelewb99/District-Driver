@@ -1,12 +1,14 @@
 // Original early VQ35DE-inspired DSP; no recordings, no extracted game audio.
 // The six firing events are evenly spaced on a four-stroke 720 degree cycle.
 // This is an acoustic approximation, not a recording or measurement of the OEM car.
+import { pressureGrain } from "./fleet-dsp.js";
+
 const hz = 24000;
 const period = 1280;
 const cycleCount = 23;
 const equivalentRPM = hz * 120 / period;
 const cache = new WeakMap();
-const twoPi = 2*Math.PI;
+let pressureTable;
 const clamp = (n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 
 function point(x, centre, radius) {
@@ -25,17 +27,19 @@ export function vq35Recipe() {
   const dt=period/6;
   const tailLen=.054*hz;
   const inletLen=.020*hz;
-  const collectorHz=[123,201,365];
-  const bankDelays=[.00065,.00142];
+  const bankDelays=[.00056,.00132];
+  const runner=[.00019,.00052,.00027,.00029,.00049,.00022];
+  const collector=[.0076,.0078,.0081,.0084,.0089,.0087];
   const weight=[1,.91,.96,1.018,.948,1.025];
   // Variation is intentionally faint and circular to avoid a seam. It does
   // not move ignition timings or create an audible beat at the loop length.
   let seed=380035;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
   for(let j=0;j<eventCount;j++){
-    const cylinder=j%6, bank=cylinder&1, energy=weight[cylinder]*(.99+.02*random());
-    const origin=j*dt+bankDelays[bank]*hz;
-    const shape=.89+.24*random();
+    const cylinder=j%6, bank=cylinder&1, energy=weight[cylinder]*(.95+.10*random());
+    const origin=j*dt+(bankDelays[bank]+runner[cylinder]+(random()-.5)*.00019)*hz;
+    const shape=.88+.24*random();
+    const noise=pressureGrain(hz,random,Math.ceil(tailLen)+1,.42);
     const bankWeight=bank ? .81 : 1;
     for(let k=0;k<=tailLen;k++){
       const pos=Math.floor(origin)+k;
@@ -47,17 +51,14 @@ export function vq35Recipe() {
       const soft=.49*point(t,.00158,.00156*shape)-.22*point(t,.0049,.0031*shape);
       const hard=.61*point(t,.00132,.00137*shape)-.25*point(t,.0046,.00295*shape)
         +.091*point(t,.0075,.0024);
-      const gate=clamp(t/.0025);
-      let a=0,b=0;
-      for(let r=0;r<3;r++){
-        const f=collectorHz[r]*(bank ? 1.011 : .989);
-        const modal=gate*Math.sin(twoPi*f*t)*Math.exp(-t/[.013,.008,.0038][r]);
-        a+=modal*[.146,.10,.017][r];
-        b+=modal*[.158,.113,.024][r];
-      }
-      const bounce=.109*point(t,.0082+.00037*bank,.0025)-.048*point(t,.0113,.0026);
-      light[x]+=energy*bankWeight*end*(soft+a+.35*bounce);
-      heavy[x]+=energy*bankWeight*end*(hard+b+bounce);
+      // Reflections remain pressure pulses, not sine resonators pitch-
+      // shifted by playbackRate. Fixed-Hz pipe/body modes happen downstream.
+      const reflection=collector[cylinder];
+      const bounce=.178*point(t,reflection*shape,.00285)-.087*point(t,reflection+.0037,.0031)
+        +.060*point(t,reflection+.0061,.0036);
+      const grain=noise[k]*(.155*point(t,.0032,.0031)+.047*point(t,reflection,.0022));
+      light[x]+=energy*bankWeight*end*(soft+.51*bounce+.60*grain);
+      heavy[x]+=energy*bankWeight*end*(hard+bounce+1.35*grain);
     }
 
     const inOrigin=j*dt-.0048*hz;
@@ -65,9 +66,10 @@ export function vq35Recipe() {
       const pos=Math.floor(inOrigin)+k, t=(pos-inOrigin)/hz;
       if(t<0)continue;
       const x=(pos+n)%n, end=clamp((.02-t)/.004);
-      const modal=clamp(t/.002)*Math.exp(-t/.0045)*
-        (.15*Math.sin(twoPi*368*t)+.066*Math.sin(twoPi*574*t));
-      inlet[x]+=energy*end*(.127*point(t,.00136,.00125)-.083*point(t,.00366,.0019)+modal);
+      // Independent, shorter induction gulp leading the exhaust front.
+      const valve=.093*point(t,.0054,.0018)-.043*point(t,.0078,.002);
+      const texture=.163*(noise[Math.floor(inletLen-k)]??0)*point(t,.0032,.0029);
+      inlet[x]+=energy*end*(.142*point(t,.00136,.00125)-.088*point(t,.00366,.0019)+valve+texture);
     }
   }
 
@@ -82,7 +84,7 @@ export function vq35Recipe() {
 
 function buffers(ctx) {
   if(cache.has(ctx))return cache.get(ctx);
-  const b=vq35Recipe().map(w=>{
+  const b=(pressureTable ??= vq35Recipe()).map(w=>{
     const p=ctx.createBuffer(1,w.length,hz);
     p.getChannelData(0).set(w);
     return p;
@@ -107,11 +109,16 @@ export function originalVq35Motor(ctx,spec) {
     return f;
   };
   const warm=fixed("lowshelf",285,.707,2.85);
-  const body=fixed("peaking",171,.8,1.9);
-  const edge=fixed("peaking",1190,.86,-1.6);
-  const lid=fixed("lowpass",2350,.71);
-  tailBus.connect(warm);warm.connect(body);body.connect(edge);edge.connect(lid);lid.connect(output);
-  output.gain.value=.87;
+  const body=fixed("peaking",248,.81,4.2);
+  const edge=fixed("peaking",1190,.86,-4.1);
+  const lid=fixed("lowpass",1950,.71);
+  const pipeMode=fixed("peaking",390,.83,1.8);
+  const inletBody=fixed("peaking",515,.9,2.7);
+  const inletLid=fixed("lowpass",2040,.73);
+  const inletBus=ctx.createGain();
+  inletBus.connect(inletBody);inletBody.connect(inletLid);inletLid.connect(intake);
+  tailBus.connect(warm);warm.connect(body);body.connect(pipeMode);pipeMode.connect(edge);edge.connect(lid);lid.connect(output);
+  output.gain.value=.98;
   const current=ctx.currentTime;
   const rows=buffers(ctx).map((buffer,j)=>{
     const source=ctx.createBufferSource(), g=ctx.createGain();
@@ -119,7 +126,7 @@ export function originalVq35Motor(ctx,spec) {
     source.loop=true;
     source.playbackRate.value=(spec.idle || 750)/equivalentRPM;
     source.connect(g);
-    g.connect(j===2 ? intake : tailBus);
+    g.connect(j===2 ? inletBus : tailBus);
     g.gain.value=[.73,.27,1][j];
     source.start(current);
     return {source,g};

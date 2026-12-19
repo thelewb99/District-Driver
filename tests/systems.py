@@ -61,9 +61,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     assert "HKS Full Dual" in page.locator(".inspectbar").inner_text()
     assert "/15325" in page.locator(".ex-strip a").get_attribute("href")
     assert state()["cash"] == 1800 and state()["parts"]["system"] == 0
-    # Choosing a part explicitly starts an idle. Latch a sustained note
+    # Choosing a part automatically sweeps under load. Latch a sustained note
     # and keep the very same RPM across parts and both sides of A/B.
-    assert page.locator("[data-listen=idle]").get_attribute("aria-pressed") == "true"
+    assert page.locator("[data-listen=sweep]").get_attribute("aria-pressed") == "true"
     page.wait_for_function("audible()")
     tap("[data-listen=hold]")
     rpm = "parseInt(document.querySelector('.ex-listen').textContent.slice(2))"

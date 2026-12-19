@@ -1,3 +1,9 @@
+## Revline 23.5 — Audible shifts and clearer exhaust comparisons
+- Manual upshifts have a short linkage click and a different intake cue for naturally aspirated, turbocharged and supercharged engines. The engine stays audible through the clutch cut and resumes under load.
+- Combustion texture and fixed-frequency intake/exhaust resonances replace the smoothest artificial tones, without changing firing order, rev limits or gearbox ratios.
+- Headers and downstream exhausts shape separate parts of the sound. Selecting a part or switching fitted/preview plays the same under-load sweep instead of idling.
+- Settings shows the release number. The updated iPhone link can load a new version without erasing Safari data or the existing career save.
+
 ## Revline 23.4 — Quicker shift pickup
 - Manual Quick Ladder and Career shifts use a short clutch cut and progressive torque return rather than sitting at low power. Earlier and later taps still cost momentum, and missed shifts still carry the automatic penalty.
 - The shift cue starts on the tap in Career; if the browser first sees the shift after the clutch has re-engaged, it does not insert another audio cut.

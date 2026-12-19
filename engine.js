@@ -640,6 +640,46 @@ function launchLimiter(ctx, spec, rpm, cylinders, roughness, feed, pipe, intake,
   };
 }
 
+
+// These are broad acoustic transfer curves, not added synth voices. The
+// tailpipe gets a complementary presence/notch pair where a phone can still
+// reproduce it. Bass, cylinder timing and induction remain separate.
+const outletColours = Object.freeze({
+  "Factory system": [430, 0, 1070, 0, 0],
+  "Cat-back": [325, 4.1, 870, -8, -2.7],
+  "Sports silencer": [350, 4.5, 900, -8.5, -2.9],
+  "Straight pipe": [755, 6.4, 365, -3.1, 2.8],
+  "Sports cat": [1080, 5.6, 542, -5.1, 1.1],
+  "Stainless manifold-back": [512, 6.2, 1080, -3.7, -1.6],
+  "Turbo-back": [430, 5.3, 712, -6.1, 2.2],
+  "Resonated race system": [665, 3.9, 1380, -7.8, -1.65],
+  "QuickSilver Ultralight": [445, 5.7, 910, -5.6, -.9],
+  "Fabspeed Sport Cat": [1000, 5.5, 443, -6.1, 1.7],
+  "HKS Super Turbo": [322, 5.9, 930, -6.0, -1.7],
+});
+function exhaustColour(sound, name) {
+  if (Object.hasOwn(outletColours, name)) return outletColours[name];
+  // Brand rows already contain authored pulse shape, reflection and case
+  // length. Retain those differences rather than assign by price or slot.
+  const body = 290 + .27 * sound.peak + 175 * (sound.collector - .5);
+  const hollow = (sound.reflection < 0 ? 910 : 675) * Math.sqrt(sound.length);
+  return [
+    body,
+    3.4 + 2.1 * Math.min(1, Math.abs(sound.pulse - 1) + .39 * Math.abs(sound.ring - 1)),
+    Math.abs(body - hollow) < body * .22 ? hollow * 1.5 : hollow,
+    -3.6 - 4.3 * Math.abs(sound.reflection),
+    clamp((sound.ring - .45) / 1.5) * 3.6 - 1.65,
+  ];
+}
+// Distinct runner/collector shapes. Each row has two complementary bands,
+// with the strongest low-mid cues deliberately above 300 Hz.
+const headerColours = Object.freeze([
+  [425, 0, 960, 0, 650, 0],
+  [527, 5.9, 1330, 3.4, 850, -5.6],
+  [730, 6.0, 1535, 3.7, 435, -5.4],
+  [393, 4.7, 1040, 6.0, 670, -5.9],
+]);
+
 export function createVoice(
   ctx,
   spec,
@@ -689,7 +729,7 @@ export function createVoice(
     b.Q.value = q;
     return b;
   };
-  const noise = (seconds, decay = 0) => {
+  const noise = (seconds, decay = 0, rand = Math.random) => {
     const b = ctx.createBuffer(
       1,
       Math.floor(ctx.sampleRate * seconds),
@@ -699,7 +739,7 @@ export function createVoice(
     const falloff = Math.exp(-decay / d.length);
     let amplitude = 1;
     for (let i = 0; i < d.length; i++) {
-      d[i] = (Math.random() * 2 - 1) * amplitude;
+      d[i] = (rand() * 2 - 1) * amplitude;
       amplitude *= falloff;
     }
     return b;
@@ -762,8 +802,12 @@ export function createVoice(
   const muffler = filter("lowpass", 620, 0.69);
   // The runners act upstream of the silencer. These fixed resonances colour
   // the original firing orders without changing cylinder timing or pitch.
-  const runners = (track || fleetProfile) && !spec.electric && filter("peaking", 340, 1.16);
-  const headerEdge = runners && filter("peaking", 960, 1.1);
+  const runners = !spec.electric && filter("peaking", 425, .92);
+  const headerEdge = runners && filter("peaking", 960, 1.16);
+  const headerNull = runners && filter("peaking", 650, 1.12);
+  const outletPresence = runners && filter("peaking", 430, .97);
+  const outletNull = runners && filter("peaking", 1070, 1.24);
+  const outletAir = runners && filter("highshelf", 1360);
   // Tailpipe and intake start from the recorded crank. The race bank
   // restores engine orders where road-mic resonances would mask them.
   const recorded = originalVq ? originalVq35Motor(ctx,spec) : fleetProfile ? fleetMotor(ctx,spec,fleetProfile) : recordedMotor(ctx,spec,{track});
@@ -797,13 +841,19 @@ export function createVoice(
   if (runners) {
     highPass.connect(runners);
     runners.connect(headerEdge);
-    headerEdge.connect(manifold);
+    headerEdge.connect(headerNull);
+    headerNull.connect(manifold);
   } else highPass.connect(manifold);
   manifold.connect(cabin);
   cabin.connect(bark);
   bark.connect(rasp);
   rasp.connect(muffler);
-  muffler.connect(tail);
+  if (outletPresence) {
+    muffler.connect(outletPresence);
+    outletPresence.connect(outletNull);
+    outletNull.connect(outletAir);
+    outletAir.connect(tail);
+  } else muffler.connect(tail);
   tail.gain.value=0;
   tail.connect(engine);
   const reflection = ctx.createDelay(.012), bleed=ctx.createGain();
@@ -843,15 +893,35 @@ export function createVoice(
     set(manifold.gain,(spec.layout==="I6"?4.25:5.6)+sound.bass);
     if (runners) {
       const k = Math.min(3,Math.max(0,Math.round(spec.manifold * 3)));
-      const throat = spec.turbo ? .88 : 1;
-      const family = Math.sqrt(spec.tone * resonance);
-      // Shorter and longer runner setups deliberately emphasise different
-      // orders, not three increments of the same loudness knob.
-      set(runners.frequency, family * [1,1.28,.88,1.08][k] * throat);
-      set(runners.Q, [1.1,1.4,1.78,1.25][k]);
-      set(runners.gain, [0,3.7,5.9,3.35][k] * throat);
-      set(headerEdge.frequency, resonance * [1,1.73,1.31,1.94][k] * throat);
-      set(headerEdge.gain, [0,1.9,2.8,6.8][k] * throat);
+      const throat = spec.turbo ? .80 : 1;
+      const family = (resonance / 690) ** .25;
+      // These heads place more of their race-collector difference on
+      // harmonics transferable to a small speaker.
+      const raceHeaders = k === 3 && (spec.id === "mustang" || spec.id === "350z");
+      const [body, bodyDb, edge, edgeDb, hollowness, nullDb] = raceHeaders
+        ? [550, 5.5, 1210, 7, 380, -6.5] : headerColours[k];
+      set(runners.frequency, family * body);
+      set(runners.gain, bodyDb * throat);
+      set(headerEdge.frequency, family * edge);
+      set(headerEdge.gain, edgeDb * throat);
+      set(headerNull.frequency, family * hollowness);
+      set(headerNull.gain, nullDb * throat);
+      const mustangOutlet = spec.id === "mustang" && ({
+        "Straight pipe": [820, 9, 410, -8, 3.4],
+        "Sports silencer": [470, 6.8, 810, -8.7, -2.7],
+        "MagnaFlow Street 2.5″": [535, 6.2, 730, -4.5, -.8],
+      })[spec.exhaustName];
+      const vqSportCatalyst = spec.id === "350z" && spec.exhaustName === "Sports cat"
+        ? [735, 8, 420, -6.5, 1.8] : null;
+      const [outletHz, bodyGain, hollowHz, hollowGain, airGain] = mustangOutlet || vqSportCatalyst ||
+        (spec.id === "challenger" && spec.exhaustName === "Resonated race system"
+          ? [885, 5.2, 440, -6.5, -2.7]
+          : exhaustColour(sound, spec.exhaustName));
+      set(outletPresence.frequency, family * outletHz);
+      set(outletPresence.gain, bodyGain);
+      set(outletNull.frequency, family * hollowHz);
+      set(outletNull.gain, hollowGain);
+      set(outletAir.gain, airGain);
     }
     set(cabin.frequency,sound.droneHz);
     set(rasp.frequency,sound.peak||spec.tone*4.8);
@@ -1036,6 +1106,71 @@ export function createVoice(
     g.connect(output);
     s.start(at);
   }
+  // Use short, unpitched pressure/shift-linkage impulses, not a chirp.
+  // Both the bite and release start from the first observed gear edge, so a
+  // stalled animation frame can't stretch the cue into a second dead gap.
+  let shiftSeed = 6391;
+  const shiftRandom = () => (shiftSeed = (Math.imul(shiftSeed,1664525)+1013904223)>>>0) / 4294967296;
+  const syncImpact = track && !distant ? noise(.038, 3.2, shiftRandom) : null;
+  const syncAir = track && !distant ? noise(.118, 2.1, shiftRandom) : null;
+  // A close mechanical cue must not push the whole motor down through
+  // the sustained-engine compressor. It still follows the Engine slider,
+  // lifecycle fade/mute and the same final output peak limiter.
+  const shiftBus = syncImpact && ctx.createGain();
+  if (shiftBus) {
+    shiftBus.gain.value = mixer.engine * 2.3;
+    shiftBus.connect(master);
+  }
+  function shiftImpulse(buffer, at, length, level, hz, endHz, q) {
+    const src = ctx.createBufferSource(), shape = ctx.createGain();
+    const band = filter("bandpass", hz, q);
+    src.buffer = buffer;
+    src.playbackRate.value = buffer.duration / length;
+    band.frequency.setValueAtTime(hz, at);
+    band.frequency.exponentialRampToValueAtTime(endHz, at + length);
+    shape.gain.setValueAtTime(0, at);
+    shape.gain.linearRampToValueAtTime(level, at + Math.min(.003, length * .18));
+    shape.gain.exponentialRampToValueAtTime(.0001, at + length);
+    src.connect(band);
+    band.connect(shape);
+    shape.connect(shiftBus);
+    src.onended = () => { src.disconnect(); band.disconnect(); shape.disconnect(); };
+    src.start(at);
+  }
+  function playerShiftCue(t, rev, cut) {
+    const open = clamp(spec.airflow);
+    // Dog/linkage bite reads through small phone speakers, with a softer
+    // lower second impact as the next gear takes up underneath the air.
+    const biteHz = 620 + 260 * rev + 125 * cylinderSize;
+    shiftImpulse(syncImpact, t + .001, .025, .92 + .19 * rev,
+      biteHz * 1.16, biteHz * .75, .90);
+    shiftImpulse(syncImpact, t + .0025, .018, .50 + .10 * rev,
+      biteHz * 1.68, biteHz * 1.27, .76);
+    const biteAt = t + Math.min(.041, Math.max(.020, cut));
+    shiftImpulse(syncImpact, biteAt, .029, .47 + .09 * rev,
+      biteHz * .77, biteHz * .58, .74);
+    const flow = .49 + .51 * rev;
+    if (spec.turbo) {
+      // Pressurised turbo lift: flutter and hiss, not a fixed whistle.
+      const gain = (.53 + .81 * open) * flow * (.72 + .28 * Math.sqrt(clamp(pressure)));
+      shiftImpulse(syncAir, t + .003, .103, gain,
+        2600 + 540 * rev, 980 - 240 * open, .76);
+      shiftImpulse(syncAir, t + .032, .072, gain * .29, 1470, 670, 1.1);
+    } else if (spec.blower) {
+      // The existing belt-driven tone continues with RPM; the transient is
+      // rotor load letting go, then a dull pull from the bypass closing.
+      const gain = (.52 + .77 * open) * flow;
+      shiftImpulse(syncAir, t + .004, .091, gain, 1700 + rev * 440, 680, 1.32);
+      shiftImpulse(syncAir, biteAt, .074, gain * .45, 1140, 570, .83);
+    } else {
+      // NA has only an intake runner gulp, with no staged compressor dump.
+      const gain = (.51 + .79 * open) * flow;
+      const runner = 780 + .24 * resonance + 410 * rev;
+      shiftImpulse(syncAir, t + .003, .089, gain, runner * 1.18, runner * .58, .91);
+      shiftImpulse(syncAir, biteAt, .080, gain * .64,
+        runner * (1 - .12 * open), runner * .63, 1.16);
+    }
+  }
   function ignition(at, energy) {
     if (energy > 0.38 && spec.overrun > 0.54)
       flash(at - ctx.currentTime, energy);
@@ -1190,11 +1325,17 @@ export function createVoice(
         takeupUntil = t + Math.min(.65, Math.max(.08, telemetry.shift ?? .018) + .12);
         shiftEnd = t + Math.min(0.031, telemetry.shiftCut ?? telemetry.shift ?? 0.018);
         clutchOut = (telemetry.shiftCut ?? telemetry.shift ?? .018) > 0;
-        // Short gearbox tick, then actual engine unload rather than two loud pops.
-        shot(pop,t+.004,.23*sound.attack,105+spec.tone*.46,2.25,.73,effects);
-        if (!distant) shot(pop,t+.015,.055,770,1.1,1.34,effects);
-        shiftAir(t, previousRev, "lift");
-        if (!spec.electric) lift(previousRev, .91, true);
+        // The player cue is audible on the engine channel even with
+        // general effects muted. Rival shifts remain lower and positional.
+        if (!distant && !spec.electric) {
+          playerShiftCue(t, Math.max(previousRev, rev),
+            telemetry.shiftCut ?? Math.min(.041, telemetry.shift ?? .018));
+        } else {
+          shot(pop,t+.004,.23*sound.attack,105+spec.tone*.46,2.25,.73,effects);
+          shiftAir(t, previousRev, "lift");
+        }
+        if (!spec.electric && (distant || spec.overrun > .2))
+          lift(previousRev, .91, true);
       } else if (!silent && !spec.electric && telemetry.gear>0 && gear>telemetry.gear) {
         // The throttle blip and driveline lash are distinct from an upshift.
         takeupUntil = -1;
@@ -1293,8 +1434,10 @@ export function createVoice(
     // A gear change unloads torque but doesn't turn the exhaust off. Keep
     // the new, falling crank note audible and limit the sharp interruption
     // to the start of the shift, including slow/penalized shifts.
-    const shiftDip = clutchOut ? Math.exp(-(t-shiftStarted)/.043) : 0;
-    const load = firingCut ? .13 : clutchOut ? .62-.22*shiftDip : .23 + .77*throttle;
+    const shiftDip = clutchOut ? Math.exp(-(t-shiftStarted)/.023) : 0;
+    // The unloaded exhaust still carries the spinning engine. Avoid making
+    // a throttle cut sound as if the ignition or sound source switched off.
+    const load = firingCut ? .13 : clutchOut ? .77-.14*shiftDip : .23 + .77*throttle;
     const attack = sound.attack * throttle * Math.exp(-(t - tipIn) / (0.053 * spec.rise));
     const coast = (1 - throttle) * rev * Math.exp(-(t - release) / 0.27);
     const torque = (track && !staged) || dyno ? 1.16 : .97;
@@ -1353,16 +1496,21 @@ export function createVoice(
     const recoveryPressure = track && !spec.electric && !clutchOut && !firingCut &&
       telemetry.shiftCut === 0 && telemetry.shift > 0 && throttle > .10
       ? 1 + .34*(1-throttle) : 1;
+    // Preserve the vibrating exhaust tail across the RPM step, particularly
+    // on heavy V8s dropping below the strongest collector resonance.
+    const shiftBody = track && !distant && !firingCut && shiftStarted >= 0
+      ? 1 + (.23 + .35 * cylinderSize) * Math.exp(-(t-shiftStarted)/.139)
+      : 1;
     target(
       pipe.gain,
-      (.24+.66*rev+.34*load) * recoveryPressure * (1+variation+.074*cylinderSize) *
+      (.24+.66*rev+.34*load) * recoveryPressure * shiftBody * (1+variation+.074*cylinderSize) *
         (track && !staged ? 1+.14*working : 1-.032*working) *
         pipeTrim *
         (1 + spec.pipe * 0.59 + spec.manifold * 0.14) *
         (firingCut
           ? 0.17
           : clutchOut
-            ? .93-.28*shiftDip
+            ? .97-.13*shiftDip
             : 1 + attack * 0.26 + coast * 0.18 - 0.53 * rev * (1 - throttle)) *
         (spec.electric ? clamp(12 * rev) : 1),
       track && !clutchOut && attack > .12 ? .005 : .008,
