@@ -93,6 +93,70 @@ function radiate(ctx,input,output,rows,cut,direct){
     const modal=node(ctx,'bandpass',hz,q); input.connect(modal);modal.connect(amp(ctx,output,gain));
   }
 }
+// Continuously flowing gas is not phase-locked to combustion. At high RPM,
+// turbulent jets and pipe reflections are wideband; a stretched pulse table
+// alone becomes a very regular whistle. This independent pressure path
+// exchanges a little periodic energy for a pipe-shaped roar. It uses no
+// recordings, keeps exact crank pitch, and gets the same downstream header/
+// exhaust transfer function as the other source (not an added global effect).
+let flowTable;
+const flowBuffers=new WeakMap();
+function flowBuffer(ctx){
+  if(flowBuffers.has(ctx))return flowBuffers.get(ctx);
+  if(!flowTable){
+    const loop=sr*4, cross=Math.round(sr*.21), work=new Float32Array(loop+cross);
+    let rng=0x78c4a353, fast=0, bottom=0, jet=0, motion=0, target=.46, remain=0;
+    const noise=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/2**31-1);
+    for(let i=0;i<work.length;i++){
+      const w=noise();
+      if(--remain<=0){remain=195+Math.round(480*(w*.5+.5));target=.55+.38*noise()}
+      motion+=.006*(target-motion);
+      fast+=.54*(w-fast);bottom+=.055*(fast-bottom);
+      jet+=.107*(w-jet);
+      work[i]=(.68+.64*motion)*(1.42*(fast-bottom)+.83*jet);
+    }
+    for(let i=0;i<cross;i++){
+      // Two distinct sections have zero slope at the handoff.
+      const g=.5-.5*Math.cos(Math.PI*i/cross);
+      work[i]=g*work[i]+(1-g)*work[i+loop];
+    }
+    flowTable=work.subarray(0,loop);
+  }
+  const b=ctx.createBuffer(1,flowTable.length,sr);b.getChannelData(0).set(flowTable);
+  flowBuffers.set(ctx,b);return b;
+}
+export function turbulentTail(ctx,output,spec,profile){
+  const body=profile.lowEnd??.67;
+  // Larger runners retain more 300–650 Hz breath. This is not identical
+  // whine across the roster; each engine's receiver reshapes the same
+  // shaped turbulence, which is independent of the dominant firing order.
+  const centre=profile.exhaustResonances?.[1]?.[0]??390;
+  const a=clamp(170+.27*centre,235,440);
+  const b=clamp((profile.exhaustResonances?.[2]?.[0]??750)*.43+215,410,905);
+  const filterA=node(ctx,'bandpass',a,.64);
+  const filterB=node(ctx,'bandpass',b,.87);
+  const trim=amp(ctx,output,0);
+  const source=ctx.createBufferSource();source.buffer=flowBuffer(ctx);source.loop=true;
+  const offset=((Math.round(profile.displacementL*3709)^(profile.bankSequence?.length??6)*1177)%3690)/1000;
+  source.loopStart=0;source.loopEnd=source.buffer.duration;
+  source.connect(filterA);source.connect(filterB);
+  filterA.connect(amp(ctx,trim,.70+body*.50));
+  filterB.connect(amp(ctx,trim,.65-.33*body));
+  source.playbackRate.value=.865+.032*(profile.bankSequence?.length??6);
+  source.start(ctx.currentTime,offset);
+  return {
+    update(rev,load,working,t){
+      const high=clamp((rev-.65)/.33);
+      const ramp=high*high*(3-2*high);
+      const active=ramp*(.38+.62*clamp(load))*(.69+.31*clamp(working));
+      const tuning=profile.airflowTuning??clamp(.145+.35*(body-.36),.14,.30);
+      trim.gain.setTargetAtTime(active*tuning,t,.032);
+      return 1-.11*active;
+    },
+    stop(t){trim.gain.setTargetAtTime(0,t,.043)}
+  };
+}
+
 export function fleetMotor(ctx,spec,profile) {
   if(!profile || spec.electric)return null;
   const output=ctx.createGain(), intake=ctx.createGain(), tailBus=ctx.createGain(), inBus=ctx.createGain();
@@ -107,6 +171,7 @@ export function fleetMotor(ctx,spec,profile) {
   body.connect(edge);edge.connect(output);
   output.gain.value=1+.075*depth;
   radiate(ctx,inBus,intake,profile.intakeResonances,1100+850*(1-profile.lowEnd),.75);
+  const flow=turbulentTail(ctx,output,spec,profile);
   const now=ctx.currentTime, rate=rpm=>rpm/baseRpm;
   const rows=buffers(ctx,profile).map((b,j)=>{
     const g=amp(ctx,j===2?inBus:tailBus,[.82,.18,.6][j]),s=ctx.createBufferSource();
@@ -117,7 +182,7 @@ export function fleetMotor(ctx,spec,profile) {
   return {output,intake,originalEngineAudio:true,
     update(rpm,rev,load,working,t){
       const pressure=.09+.89*clamp((load-.15)/.84)*(.84+.16*clamp(working));
-      const strength=.84+.16*clamp(load);
+      const strength=(.84+.16*clamp(load))*flow.update(rev,load,working,t);
       set(rows[0][1].gain,(1-pressure)*strength,t,.015);
       set(rows[1][1].gain,pressure*strength,t,.015);
       const highCam=profile.highCamRpm?clamp((rpm-profile.highCamRpm)/550):0;
@@ -126,6 +191,7 @@ export function fleetMotor(ctx,spec,profile) {
       for(const [s] of rows)set(s.playbackRate,target,t,.010);
     },
     limiter(m){for(const [s] of rows)m.connect(s.detune)},
-    stop(t){for(const [s,g] of rows){set(s.playbackRate,rate(45),t,.05);set(g.gain,0,t,.04)}}
+    stop(t){flow.stop(t);for(const [s,g] of rows){set(s.playbackRate,rate(45),t,.05);set(g.gain,0,t,.04)}}
   };
 }
+

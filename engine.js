@@ -1425,8 +1425,18 @@ export function createVoice(
     const cutting = cut || limiting;
     if (!cutting) cutStart = -1;
     else if (cutStart < 0) cutStart = t;
-    const phase = limiting ? ((t - cutStart) * (5 + spec.limit / 2200)) % 1 : 0;
-    const firingCut = cutting && phase < (spec.antiLag ? 0.32 : staged ? .41 : .48);
+    // A limiter skips bursts of firings, but the existing waves still
+    // travel through the pipe. Avoid a metronomic near-silence across
+    // the whole exhaust. Leave hard two-step launch cues unchanged.
+    const rollOff = fleetProfile && cutting && !staged;
+    const elapsedCycles = cutting ? (t - cutStart) * (5 + spec.limit / 2200) : 0;
+    const group = Math.floor(elapsedCycles);
+    const beat = elapsedCycles - group;
+    const irregular = .075 * Math.sin(group * 2.399963) + .042 * Math.cos(group * 1.618034);
+    const phase = limiting ? rollOff
+      ? clamp(beat + irregular * Math.sin(Math.PI * beat)) : beat : 0;
+    const duty=rollOff ? .38 + .068 * Math.sin(group * 1.944) : spec.antiLag ? .32 : staged ? .41 : .48;
+    const firingCut = cutting && phase < duty;
     const throttle = limiting && !firingCut ? 0.92 : holding
       ? spec.staging.style === "cut" ? .72 + .08 * Number(spec.antiLag)
         : spec.staging.style === "soft" ? .53 : .44 + .15*rev
@@ -1437,7 +1447,7 @@ export function createVoice(
     const shiftDip = clutchOut ? Math.exp(-(t-shiftStarted)/.023) : 0;
     // The unloaded exhaust still carries the spinning engine. Avoid making
     // a throttle cut sound as if the ignition or sound source switched off.
-    const load = firingCut ? .13 : clutchOut ? .77-.14*shiftDip : .23 + .77*throttle;
+    const load = firingCut ? (rollOff ? .48 : .13) : clutchOut ? .77-.14*shiftDip : .23 + .77*throttle;
     const attack = sound.attack * throttle * Math.exp(-(t - tipIn) / (0.053 * spec.rise));
     const coast = (1 - throttle) * rev * Math.exp(-(t - release) / 0.27);
     const torque = (track && !staged) || dyno ? 1.16 : .97;
@@ -1473,7 +1483,7 @@ export function createVoice(
     const catchTime=crankStart<0?2:t-crankStart;
     const catchUp=catchTime<.76 && rev<.17 ?
       (1-.71*Math.exp(-catchTime*13)+.29*Math.sin(catchTime*5.6)*Math.exp(-catchTime*3.3)) : 1;
-    const speed=rpm*catchUp*(1+flutter+deviation*(1-rev*.65)-.024*Math.sin(Math.PI*phase));
+    const speed=rpm*catchUp*(1+flutter+deviation*(1-rev*.65)-(rollOff?.008:.024)*Math.sin(Math.PI*phase));
     const highCam = liftRPM ? clamp((rpm - liftRPM) / 360) * pedal : 0;
     if (recorded) {
       recorded.update(speed,rev,load,working,t);
@@ -1508,7 +1518,7 @@ export function createVoice(
         pipeTrim *
         (1 + spec.pipe * 0.59 + spec.manifold * 0.14) *
         (firingCut
-          ? 0.17
+          ? (rollOff ? .49 + .15 * Math.sin(Math.PI * clamp(phase / duty)) : .17)
           : clutchOut
             ? .97-.13*shiftDip
             : 1 + attack * 0.26 + coast * 0.18 - 0.53 * rev * (1 - throttle)) *

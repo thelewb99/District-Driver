@@ -1,14 +1,14 @@
 // Original early VQ35DE-inspired DSP; no recordings, no extracted game audio.
 // The six firing events are evenly spaced on a four-stroke 720 degree cycle.
 // This is an acoustic approximation, not a recording or measurement of the OEM car.
-import { pressureGrain } from "./fleet-dsp.js";
+import { pressureGrain, turbulentTail } from "./fleet-dsp.js";
 
 const hz = 24000;
-const period = 1280;
+const defaultPeriod = 1280;
+const anchorPeriods = [defaultPeriod, 720, 533, 443];
 const cycleCount = 23;
-const equivalentRPM = hz * 120 / period;
 const cache = new WeakMap();
-let pressureTable;
+const tables = new Map();
 const clamp = (n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 
 function point(x, centre, radius) {
@@ -18,7 +18,7 @@ function point(x, centre, radius) {
   return t*t*t;
 }
 
-export function vq35Recipe() {
+export function vq35Recipe(period=defaultPeriod) {
   // Three phase-aligned tables: light-load exhaust, loaded exhaust,
   // and a genuinely separate runner/induction excitation.
   const n=period*cycleCount;
@@ -84,10 +84,13 @@ export function vq35Recipe() {
 
 function buffers(ctx) {
   if(cache.has(ctx))return cache.get(ctx);
-  const b=(pressureTable ??= vq35Recipe()).map(w=>{
+    const b=anchorPeriods.map(period=>{
+    if(!tables.has(period)) tables.set(period,vq35Recipe(period));
+    return {rpm:hz*120/period, layers:tables.get(period).map(w=>{
     const p=ctx.createBuffer(1,w.length,hz);
     p.getChannelData(0).set(w);
     return p;
+    })};
   });
   cache.set(ctx,b);
   return b;
@@ -119,18 +122,25 @@ export function originalVq35Motor(ctx,spec) {
   inletBus.connect(inletBody);inletBody.connect(inletLid);inletLid.connect(intake);
   tailBus.connect(warm);warm.connect(body);body.connect(pipeMode);pipeMode.connect(edge);edge.connect(lid);lid.connect(output);
   output.gain.value=.98;
+  const flow=turbulentTail(ctx,tailBus,spec,{
+    airflowTuning:.265, lowEnd:.67, displacementL:3.498, bankSequence:"ABABAB",
+    exhaustResonances:[[171,.8,1],[390,.83,1],[880,.8,1]],
+  });
   const current=ctx.currentTime;
-  const rows=buffers(ctx).map((buffer,j)=>{
+  // All anchors share the same cycle count and start in phase. Since
+  // source rate is divided by the exact anchor RPM, the crank frequencies
+  // match across anchor boundaries; weights sum to one rather than doubling.
+  const banks=buffers(ctx).map(({rpm:anchor,layers}, i)=>({anchor, rows:layers.map((buffer,j)=>{
     const source=ctx.createBufferSource(), g=ctx.createGain();
     source.buffer=buffer;
     source.loop=true;
-    source.playbackRate.value=(spec.idle || 750)/equivalentRPM;
+    source.playbackRate.value=(spec.idle || 750)/anchor;
     source.connect(g);
     g.connect(j===2 ? inletBus : tailBus);
-    g.gain.value=[.73,.27,1][j];
+    g.gain.value=i===0?[.73,.27,1][j]:0;
     source.start(current);
     return {source,g};
-  });
+  })}));
   const target=(p,value,t,s)=>p.setTargetAtTime(value,t,s);
 
   return {
@@ -141,19 +151,31 @@ export function originalVq35Motor(ctx,spec) {
       // Linear blend maintains gain on the highly correlated pressure trains.
       // A nonzero light-load path stays running through gear changes.
       const balance=.08+.92*pressure;
-      const lift=.84+.16*clamp(load);
+      const lift=(.84+.16*clamp(load))*flow.update(rev,load,working,t);
       const isBlower=spec.blower || spec.turbo;
-      target(rows[0].g.gain,(1-balance)*lift,t,.017);
-      target(rows[1].g.gain,balance*lift,t,.017);
-      target(rows[2].g.gain,(.45+.55*clamp(load))*(isBlower ? .82 : 1),t,.022);
-      for(const {source} of rows)target(source.playbackRate,r/equivalentRPM,t,.009);
+      const next=banks.findIndex(b=>b.anchor>=r);
+      // Smoothstep around neighboring pressure recordings. At 6500 RPM
+      // the 6501-RPM pressure table is nearly unpitched instead of 2.9x.
+      const hi=next<0?banks.length-1:next, lo=Math.max(0,hi-1);
+      const blend=next<0?1:hi===lo?0:clamp((r-banks[lo].anchor)/(banks[hi].anchor-banks[lo].anchor));
+      const eased=blend*blend*(3-2*blend);
+      const gains=[(1-balance)*lift,balance*lift,(.45+.55*clamp(load))*(isBlower?.82:1)];
+      for(let i=0;i<banks.length;i++){
+        const {anchor,rows}=banks[i];
+        const weight=hi===lo?(i===hi?1:0):i===lo?1-eased:i===hi?eased:0;
+        for(let j=0;j<3;j++){
+          target(rows[j].source.playbackRate,r/anchor,t,.009);
+          target(rows[j].g.gain,weight*gains[j],t,.018);
+        }
+      }
     },
     limiter(modulation) {
-      for(const {source} of rows)modulation.connect(source.detune);
+      for(const {rows} of banks)for(const {source} of rows)modulation.connect(source.detune);
     },
     stop(t) {
-      for(const {source,g} of rows) {
-        target(source.playbackRate,42/equivalentRPM,t,.057);
+      flow.stop(t);
+      for(const {anchor,rows} of banks)for(const {source,g} of rows) {
+        target(source.playbackRate,42/anchor,t,.057);
         target(g.gain,0,t,.045);
       }
     },
