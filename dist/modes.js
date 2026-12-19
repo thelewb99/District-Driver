@@ -2,7 +2,7 @@ const isQuickStrip = (e) => e.mode === "drag" || e.mode === "sprint";
 import { stagedRPM, takeUp } from "./staging.js";
 import { engineSpec, raceAudio } from "./engine.js";
 import { startingTree, showTree } from "./start.js";
-import { launchControl, launchFine, launchGrade, launchFactor, playerShiftTime } from "./physics.js";
+import { launchControl, launchFine, launchGrade, launchFactor, playerShiftTime, startShiftRecovery, shiftDriveLoad, advanceShift } from "./physics.js";
 import { incident } from "./engineering.js";
 
 // Career race simulation. Distances in metres, speed m/s internally, clock seconds.
@@ -137,6 +137,8 @@ function car(s, e) {
     t: 0,
     gear: 1,
     shift: 0,
+    shiftCut: 0,
+    shiftDuration: 0,
     spin: 0,
     peakSpin: 0,
     rpm: 900,
@@ -163,7 +165,8 @@ const rpmFraction = (d, g) => (d.v * wheel(d, g) * 9.5493) / d.s.redline;
 function up(d, grade = 0, responsive = false) {
   if (d.shift > 0 || d.gear >= d.s.ratios.length) return;
   d.gear++;
-  d.shift = (responsive ? playerShiftTime(d.s.shiftDelay) : d.s.shiftDelay) + grade;
+  const base = responsive ? playerShiftTime(d.s.shiftDelay) : d.s.shiftDelay;
+  startShiftRecovery(d, base + grade, base, responsive);
   d.limiter = 0;
 }
 function straight(d, dt) {
@@ -179,9 +182,9 @@ function straight(d, dt) {
   );
   // A late release drops out of launch control and bogs before recovering.
   const pickup = d.late ? .28 + .72 * clamp(d.t / .72) : 1;
-  const throttle = d.shift > 0 ? 0 : cut ? 0.04 : d.gas * pickup;
+  const throttle = d.shift > 0 ? d.gas * pickup * shiftDriveLoad(d) : cut ? 0.04 : d.gas * pickup;
   d.rpm = Math.round(r * s.redline);
-  d.shift = Math.max(0, d.shift - dt);
+  advanceShift(d, dt);
   d.boost +=
     (clamp((r - 0.17) * 3.4) * throttle - d.boost) *
     Math.min(1, dt / Math.max(0.05, s.turboResponse));
@@ -1149,7 +1152,8 @@ function eventTelemetry(r, d, opponent) {
   let throttle = d.gas;
   if (waiting) throttle = launch ? 0.12 + charge * 0.52 : 0.24;
   else if (d.late && d.t < .72) throttle *= .28 + .72 * d.t / .72;
-  else if (pitting || finished || d.shift || r.brake) throttle = 0;
+  else if (pitting || finished || r.brake) throttle = 0;
+  else if (d.shift) throttle *= shiftDriveLoad(d);
   else if (cut) throttle = 0.04;
   else if (track) {
     const attack = r.action === "pass" && r.elapsed < r.actionUntil;
@@ -1163,7 +1167,7 @@ function eventTelemetry(r, d, opponent) {
   return {
     rpm: pitting ? 850 : rpm, throttle, gear: d.gear, speed: d.v,
     distance: d.x, spin: finished ? 0 : d.spin, engineTemp: d.heat,
-    boost, pressure: boost * d.s.boost, shift: d.shift, cut,
+    boost, pressure: boost * d.s.boost, shift: d.shift, shiftCut: d.shiftCut, cut,
     nitrous: !waiting && d.spraying && d.nos > 0 && throttle > 0.25,
     launch, staged: launch, launchCharge: charge, launchControl: launch && charge >= .99,
   };
@@ -1173,9 +1177,16 @@ function eventTelemetry(r, d, opponent) {
 // in the field from its actual travel; avoid four extra voices on mobile.
 function circuitTelemetry(r, rival, last) {
   const { a, elapsed, others: [distance] } = r;
-  const speed = elapsed > last.time ? (distance - last.distance) / (elapsed - last.time) : 0;
-  last.time = elapsed;
-  last.distance = distance;
+  // A draw can run twice at the same simulated instant on fast displays.
+  // Do not drop to first gear and invent another audio shift on the next draw.
+  if (elapsed !== last.time) {
+    last.speed = elapsed > last.time
+      ? Math.max(0, (distance - last.distance) / (elapsed - last.time))
+      : 0;
+    last.time = elapsed;
+    last.distance = distance;
+  }
+  const speed = last.speed;
   const gear = clamp(Math.ceil(speed / 14), 1, a.s.ratios.length);
   const rpm = clamp(speed * wheel(a, gear) * 9.5493, rival.idle, rival.redline);
   const launch = r.phase === "lights";
@@ -1183,7 +1194,7 @@ function circuitTelemetry(r, rival, last) {
   const boost = throttle * clamp((rpm / rival.redline - 0.17) * 3.4);
   return {
     rpm, throttle, gear, speed, distance, boost, pressure: boost * a.s.boost,
-    spin: 0, nitrous: false, shift: 0, cut: false, launch, staged: launch,
+    spin: 0, nitrous: false, shift: 0, shiftCut: 0, cut: false, launch, staged: launch,
   };
 }
 
@@ -1195,7 +1206,7 @@ export function raceScreen(host, ctx, e) {
     bend = corners(e),
     drift = m === "drift";
   const rival = opponentVoice(ctx, e);
-  const lastRival = { time: 0, distance: 0 };
+  const lastRival = { time: 0, distance: 0, speed: 0 };
   const sound = raceAudio({
     id: ctx.S.carId,
     mods: s.mods,

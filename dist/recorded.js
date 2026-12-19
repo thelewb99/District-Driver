@@ -7,7 +7,7 @@ import goodwood from "./audio/goodwood.js";
 const rate = 20000;
 const banks = { ...engines, m3: goodwood };
 const shared = { ls: "corvette", mgb: "escort", xk8: "vantage", clk: "406", laguna: "tt" };
-const decoded = new WeakMap(), vqDecoded = new WeakMap();
+const decoded = new WeakMap(), trackDecoded = new WeakMap();
 const pcm = Float32Array.from({length:256}, (_, byte) => {
   const x = (byte > 127 ? byte - 256 : byte) / 127;
   return Math.sign(x) * (256 ** Math.abs(x) - 1) / 255;
@@ -27,11 +27,49 @@ const vqColours = [
   [[6,1,.119],[18,.72],[26,.44]],
   [[6,1,.125],[7,.55],[12,1,.036],[18,.85]],
 ];
-function bringOutVq(samples,period,take) {
-  const mix = vqColours[take];
+// Crank-order floors measured over a complete 720° cycle. These are
+// conservative race voicings, not replacements or claims of OEM recordings.
+// I4/I6 get regular combustion cadence; cross-plane V8s keep some of their
+// uneven collector pulse train under the nominal eight-event firing order.
+const cycleVoice = {
+  c2:[.093,.032], crz:[.075,.025], celica:[.095,.039],
+  tt:[.091,.031], mini:[.095,.033], alpine:[.082,.024],
+  rcz:[.085,.028], laguna:[.072,.023], escort:[.105,.042],
+  mgb:[.121,.048], k20:[.097,.035],
+  e46:[.109,.035], r33:[.084,.031], jz:[.091,.029],
+  challenger:[.108,.038], clk:[.091,.028], 406:[.092,.036],
+  mustang:[.089,.034,.087], camaro:[.103,.042,.079],
+  corvette:[.106,.039,.072], ls:[.108,.036,.075],
+  m3:[.102,.051,.040], vantage:[.099,.042,.065], xk8:[.085,.030,.071],
+  s85:[.102,.046],
+};
+function bringOutCycle(samples,period,take,spec) {
+  if (spec.voiceId==="350z") return reshapeOrders(samples,period,vqColours[take]);
+  const layout=spec.layout, order=Number(layout.slice(1));
+  const shape=cycleVoice[spec.voiceId];
+  if (!shape || !order) return;
+  const [body,bite,collector] = shape;
+  const rise=.85+.12*take;
+  const strong=[[order,1,body*rise],[order*2,1,bite*rise]];
+  if (collector) strong.push([4,1,collector*(1-.11*take)]);
+  // Keep road-mic texture and actual harmonics. Attenuate only competing
+  // non-firing orders in the middle/top of the range, not broad-band noise.
+  const edge=take===2 ? .80 : .85;
+  for (let k=order+1;k<=36;k++){
+    if (k%order===0 || (collector && k%4===0)) continue;
+    strong.push([k,edge,0,body*.58]);
+  }
+  reshapeOrders(samples,period,strong);
+}
+function reshapeOrders(samples,period,mix) {
   if(!mix) return;
   const phaseCurve = new Float32Array(period);
-  for (const [order,multiplier,floor=0] of mix) {
+  const mean = new Float64Array(period);
+  // Average only once per take regardless of how many orders we inspect.
+  for (let i=0;i<samples.length;i+=period)
+    for (let j=0;j<period;j++) mean[j]+=samples[i+j];
+  const normalize=2/samples.length;
+  for (const [order,multiplier,floor=0,ceiling=0] of mix) {
     const angle = 2*Math.PI*order/period;
     const cos=new Float32Array(period), sin=new Float32Array(period);
     for(let i=0;i<period;i++){
@@ -40,28 +78,31 @@ function bringOutVq(samples,period,take) {
     }
     let x=0,y=0;
     // Project only the steady cycle order, not the real unsteady texture.
-    for(let i=0;i<samples.length;i+=period) {
-      for(let j=0;j<period;j++){x+=samples[i+j]*cos[j];y+=samples[i+j]*sin[j];}
-    }
-    x*=2/samples.length;
-    y*=2/samples.length;
-    const old=Math.hypot(x,y), gain=Math.max(multiplier, floor/Math.max(.00001,old))-1;
+    for(let j=0;j<period;j++){x+=mean[j]*cos[j];y+=mean[j]*sin[j];}
+    x*=normalize;
+    y*=normalize;
+    const old=Math.hypot(x,y);
+    if (ceiling && old < ceiling) continue;
+    const level=Math.max(old*multiplier,floor);
+    if (old<.0001) { x=0; y=level; }
+    const gain=old<.0001 ? 1 : level/old-1;
     for(let i=0;i<period;i++)phaseCurve[i]+=gain*(x*cos[i]+y*sin[i]);
   }
   for(let i=0;i<samples.length;i++)samples[i]=Math.max(-.94,Math.min(.94,samples[i]+phaseCurve[i%period]));
 }
-function decode(ctx, row, vqTake=-1) {
+function decode(ctx, row, take, spec, track) {
   // Opponents can share the player’s buffer without sharing any controls.
-  const bankCache = vqTake>=0 ? vqDecoded : decoded;
+  const bankCache = track ? trackDecoded : decoded;
   let cache = bankCache.get(ctx);
   if (!cache) bankCache.set(ctx, cache = new Map());
-  if (cache.has(row)) return cache.get(row);
+  const key = track ? spec.voiceId + ":" + take : row;
+  if (cache.has(key)) return cache.get(key);
   const bytes = atob(row[1]);
   const buffer = ctx.createBuffer(1, bytes.length, rate);
   const samples = buffer.getChannelData(0);
   for (let i=0;i<samples.length;i++) samples[i]=pcm[bytes.charCodeAt(i)];
-  if(vqTake>=0)bringOutVq(samples,row[0],vqTake);
-  cache.set(row,buffer);
+  if(track)bringOutCycle(samples,row[0],take,spec);
+  cache.set(key,buffer);
   return buffer;
 }
 
@@ -71,7 +112,7 @@ export function recordedMotor(ctx,spec,{track=false}={}) {
   const output = ctx.createGain();
   const rows = banks[key].map((row,take)=>{
     const source=ctx.createBufferSource(), gain=ctx.createGain();
-    source.buffer=decode(ctx,row,track && key==="350z" ? take : -1);
+    source.buffer=decode(ctx,row,take,spec,track);
     source.loop=true;
     const perRPM=row[0]/(rate*120);
     source.playbackRate.value=spec.idle*perRPM;

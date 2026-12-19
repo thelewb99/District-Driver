@@ -758,8 +758,8 @@ export function createVoice(
   // the original firing orders without changing cylinder timing or pitch.
   const runners = track && !spec.electric && filter("peaking", 340, 1.16);
   const headerEdge = runners && filter("peaking", 960, 1.1);
-  // Only the non-car sound bench uses procedural combustion. The normal
-  // intake, cam cover and tailpipe all start with the same recorded motor.
+  // Tailpipe and intake start from the recorded crank. The race bank
+  // restores engine orders where road-mic resonances would mask them.
   const recorded = recordedMotor(ctx,spec,{track});
   const induction = recorded ? null : combustion(ctx, spec, true, timbre, head);
   const highPass = filter("highpass", 38);
@@ -944,8 +944,9 @@ export function createVoice(
   if (rotor) {
     // Belt-driven rotors and their meshing gears track crank speed.
     // Keep the fundamental dominant, with a lighter upper pair.
+    const mesh = track && spec.voiceId!=="350z" ? clamp(spec.litres/7) : .5;
     rotor.setPeriodicWave(ctx.createPeriodicWave(
-      new Float32Array(4), new Float32Array([0,1,.23,.082])));
+      new Float32Array(4), new Float32Array([0,1,.17+.12*mesh,.114-.064*mesh])));
     rotor.frequency.value = spec.idle * 0.29;
     whine.gain.value = 0;
     rotor.connect(whine);
@@ -1020,8 +1021,9 @@ export function createVoice(
     const openIntake = spec.turbo ? (.61+.17*size)*size : .35*size;
     const loudness = (spec.blower ? .21 : spec.turbo ? .19 : .24) + openIntake;
     const gain = loudness*airSpeed*(gulp ? 1 : blip ? .89 : .66)*(distant ? .62 : 1);
-    const centre = ((spec.blower ? 1130 : spec.turbo ? 1500 : 780) +
-      resonance*.83 + 660*rev) * (1-.16*size);
+    const raceInlet = track && spec.voiceId!=="350z";
+    const centre = ((spec.blower ? 1130 : spec.turbo ? 1500 : raceInlet ? 620 : 780) +
+      resonance*(raceInlet ? 1.12 : .83) + 660*rev) * (1-.16*size);
     const onset = gulp ? t : t + .004;
     shot(breath,onset,gain,centre,1.25,.98-.16*size);
     if (!distant && (gulp || blip))
@@ -1034,8 +1036,9 @@ export function createVoice(
     if (spec.turbo && rev > 0.48 && pressure > 0.035) {
       // Dump valve hiss followed by decaying compressor flutter.
       const charge = Math.sqrt(pressure) * spec.boost;
-      shot(breath,t+(shift ? .011 : .028),(track ? .39 : .245)*charge,
-        5100-450*spec.turboSize,1.15,.72);
+      const valveHz = (track && spec.voiceId!=="350z" ? 4750+.46*resonance : 5100)
+        - 450*spec.turboSize;
+      shot(breath,t+(shift ? .011 : .028),(track ? .39 : .245)*charge, valveHz,1.15,.72);
       if (spec.boost > 0.55 || spec.intake) {
         for (let i = 0; i < 4; i++)
           shot(
@@ -1102,7 +1105,7 @@ export function createVoice(
   let gear = 0,
     previousRev = 0,
     previousPedal = -1,
-    shiftEnd = -1, shiftStarted = -1,
+    shiftEnd = -1, shiftStarted = -1, takeupUntil = -1,
     clutchOut = false,
     cutStart = -1,
     tipIn = -1,
@@ -1151,7 +1154,8 @@ export function createVoice(
       if (!silent && gear && telemetry.gear > gear) {
         // Driveline unloading and recoupling, plus any intake release.
         shiftStarted = t;
-        shiftEnd = t + Math.min(0.031, telemetry.shift ?? 0.018);
+        takeupUntil = t + Math.min(.65, Math.max(.08, telemetry.shift ?? .018) + .12);
+        shiftEnd = t + Math.min(0.031, telemetry.shiftCut ?? telemetry.shift ?? 0.018);
         clutchOut = true;
         // Short gearbox tick, then actual engine unload rather than two loud pops.
         shot(pop,t+.004,.23*sound.attack,105+spec.tone*.46,2.25,.73,effects);
@@ -1160,6 +1164,7 @@ export function createVoice(
         if (!spec.electric) lift(previousRev, .91, true);
       } else if (!silent && !spec.electric && telemetry.gear>0 && gear>telemetry.gear) {
         // The throttle blip and driveline lash are distinct from an upshift.
+        takeupUntil = -1;
         shiftAir(t, rev, "blip");
         tipIn=t;
         shot(breath,t,.12*sound.attack,920+rev*940,1.1,1.63);
@@ -1175,17 +1180,22 @@ export function createVoice(
         // Braking for a corner can release boost even without an upshift.
         lift(previousRev, lastDrop);
       }
-      if (silent) clutchOut = false;
-      if (clutchOut && t >= shiftEnd && !(telemetry.shift > 0)) {
+      if (silent) {
         clutchOut = false;
-        if (pedal > 0.3) {
-          // Coupling torque and the first strong combustion cycles return
-          // together. A slow manual shift leaves a longer gap than a race box.
-          tipIn = t;
-          shiftAir(t, rev, "takeup");
-          const bite = .28 * pedal * sound.attack * (distant ? .65 : 1);
-          shot(pop, t, bite, 82 + spec.tone, 2.15, 0.76, effects);
-        }
+        takeupUntil = -1;
+      }
+      if (clutchOut && t >= shiftEnd && !((telemetry.shiftCut ?? telemetry.shift) > 0))
+        clutchOut = false;
+      if (t > takeupUntil || !telemetry.gear) takeupUntil = -1;
+      if (!clutchOut && !cut && t <= takeupUntil &&
+          pedal > (telemetry.shiftCut == null ? .30 : .10)) {
+        // The gear has engaged but its torque can ramp in at only .12.
+        // Trigger once at the first real load, not at a fixed pedal peak.
+        takeupUntil = -1;
+        tipIn = t;
+        shiftAir(t, rev, "takeup");
+        const bite = .28 * pedal * sound.attack * (distant ? .65 : 1);
+        shot(pop, t, bite, 82 + spec.tone, 2.15, 0.76, effects);
       }
       if (!silent && telemetry.nitrous && !injecting)
         shot(breath, t + 0.002, 0.18, 5200, 1.2, 0.86, effects);
@@ -1303,9 +1313,15 @@ export function createVoice(
       target(pipe.src.playbackRate,targetRate,inertia);
       target(intake.src.playbackRate, Math.max(.007, speed / induction.base), .012);
     }
+    // Partially restored drive still spins and fires the engine. A short
+    // acoustic carry fills out its lower exhaust note while the penalty
+    // still limits torque. It does not affect throttle, boost or RPM.
+    const recoveryPressure = track && !spec.electric && !clutchOut && !firingCut &&
+      telemetry.shiftCut === 0 && telemetry.shift > 0 && throttle > .10
+      ? 1 + .34*(1-throttle) : 1;
     target(
       pipe.gain,
-      (.24+.66*rev+.34*load) * (1+variation+.074*cylinderSize) *
+      (.24+.66*rev+.34*load) * recoveryPressure * (1+variation+.074*cylinderSize) *
         (track && !staged ? 1+.14*working : 1-.032*working) *
         pipeTrim *
         (1 + spec.pipe * 0.59 + spec.manifold * 0.14) *
@@ -1360,7 +1376,7 @@ export function createVoice(
         (0.12 * roughness + 0.075 * rev) * (1 - 0.85 * throttle),
         0.024,
       );
-    target(airFilter.frequency, 450 + rev * 2100);
+    target(airFilter.frequency, (track && spec.voiceId!=="350z" ? 260 + .32*resonance : 450) + rev * 2100);
     target(air.gain,(.013+rev*.103)*(1+spec.airflow*.84)*load*(1+.18*braking));
     if (rotor) {
       // The blower is belt-driven, so it winds down and back up with the

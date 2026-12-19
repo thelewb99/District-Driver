@@ -335,6 +335,8 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
     cut: false,
     launch: true,
     shift: 0,
+    shiftCut: 0,
+    shiftDuration: 0,
     accel: 0,
     nitrous: false,
     nitroLeft: (mods.nitrous || 0) * 1.6,
@@ -360,12 +362,33 @@ export function stage(d, bars) {
 }
 // A player-selected shift should cut power briefly, not park the motor.
 export const playerShiftTime = (base) => Math.max(0.06, base * 0.70);
+
+// Keep the driveline cut separate from a shift's ability/grade lockout.
+// A bad or missed shift can stay slow without holding the engine at zero.
+export function startShiftRecovery(d, duration, base, responsive) {
+  d.shift = d.shiftDuration = duration;
+  d.shiftCut = responsive
+    ? Math.min(duration, clamp(base * 0.48, 0.034, 0.105))
+    : duration;
+}
+export function shiftDriveLoad(d) {
+  if (!(d.shift > 0)) return 1;
+  if (d.shiftCut > 0 || !(d.shiftDuration > 0)) return 0;
+  const recovery = clamp(1 - d.shift / d.shiftDuration, 0, 1);
+  return 0.12 + 0.32 * recovery * recovery;
+}
+export function advanceShift(d, dt) {
+  d.shift = Math.max(0, d.shift - dt);
+  d.shiftCut = Math.max(0, d.shiftCut - dt);
+}
 export function shift(d, grade, responsive = true) {
   if (d.gear === d.ratios.length || d.shift > 0) return;
   d.gear++;
-  d.shift = responsive
-    ? playerShiftTime(d.shiftDelay) + { green: 0, amber: 0.10, red: 0.30 }[grade]
-    : d.shiftDelay + { green: 0, amber: 0.16, red: 0.5 }[grade];
+  const base = responsive ? playerShiftTime(d.shiftDelay) : d.shiftDelay;
+  const penalty = responsive
+    ? { green: 0, amber: 0.10, red: 0.30 }[grade]
+    : { green: 0, amber: 0.16, red: 0.5 }[grade];
+  startShiftRecovery(d, base + penalty, base, responsive);
   d.gate = d.progress = d.over = 0;
 }
 const speeds = [
@@ -403,7 +426,8 @@ export function advance(d, dt = step) {
   d.shaftRPM = (v * gearing * 60) / (2 * Math.PI);
   const locked = Math.max(d.shaftRPM, d.gear === 1 ? launchFloor : spec.idle);
   const shifting = d.shift > 0;
-  d.shift = Math.max(0, d.shift - dt);
+  const shiftLoad = shiftDriveLoad(d);
+  advanceShift(d, dt);
   d.cut = !shifting && d.shaftRPM >= spec.limit;
   d.over = d.cut || d.over > 0 ? d.over + dt : 0;
   d.rpm = Math.round(
@@ -416,7 +440,7 @@ export function advance(d, dt = step) {
     ),
   );
   const fraction = d.rpm / spec.limit;
-  d.throttle = shifting ? 0 : d.cut ? 0.04 : 1;
+  d.throttle = shifting ? shiftLoad : d.cut ? 0.04 : 1;
   const spool = spec.turbo
     ? shifting && m.ecu === 3
       ? 0.82
@@ -539,6 +563,7 @@ export function stripTelemetry(d, coast = 0) {
     cut: !coast && d.cut,
     gear: d.gear,
     shift: coast ? 0 : d.shift,
+    shiftCut: coast ? 0 : d.shiftCut,
     speed: d.speed * rolling,
     distance: d.distance + d.speed * (1 - rolling) / 0.14,
     spin: coast ? 0 : d.spin,
