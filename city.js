@@ -24,6 +24,7 @@ import { drivetrain } from "./physics.js";
 import { mount, roll, preset } from "./showroom.js";
 import { collectionScreen, attachCollection } from "./collection.js";
 import { settings } from "./settings.js";
+import { availableCrewChapter, crewStoryScreen } from "./crew_story.js";
 
 const screens = {
   guide: guideScreen,
@@ -38,6 +39,11 @@ const screens = {
   phone: phoneScreen,
   sponsors: sponsorsScreen,
   shows: showsScreen,
+  story: (host, ctx, arg) => crewStoryScreen(host, ctx, {
+    id: arg?.id,
+    onOpen: (id) => ctx.go("story", { ...arg, id }, true),
+    onClose: () => ctx.go(arg?.returnTo ?? "map", arg?.returnArg, true),
+  }),
   dyno: dynoScreen,
   audio: audioScreen,
 };
@@ -53,6 +59,7 @@ const titles = {
   phone: "Driver hub",
   sponsors: "Sponsors",
   shows: "Show ground",
+  story: "Switchyard crew",
   dyno: "Rolling road",
   audio: "Audio",
   slip: "Race report",
@@ -362,7 +369,10 @@ export function startCity(api) {
     if (!arena)
       app.querySelector(".city-top").onclick = (ev) => {
         const k = ev.target.closest("button")?.dataset.ct;
-        if (k === "back") back();
+        if (k === "back") {
+          if (to === "story") go(arg?.returnTo ?? "map", arg?.returnArg, true);
+          else back();
+        }
         if (ev.target.closest("[data-cityto=guide]")) go("guide");
       };
     window.scrollTo(0, 0);
@@ -385,6 +395,19 @@ export function startCity(api) {
     );
     if (own === epoch) {
       dispose = stop;
+      if (to === "map") {
+        const crew = document.createElement("button");
+        crew.type = "button";
+        crew.className = "new-menu";
+        const next = availableCrewChapter(city);
+        crew.textContent = next ? "Switchyard · " + next.title + " →" : "Switchyard · Crew files →";
+        crew.addEventListener("click", () => go("story", {
+          id: next?.id,
+          returnTo: "map",
+          returnArg: arg,
+        }));
+        page.prepend(crew);
+      }
       if (to !== "phone" || !arg || arg === "home") ctx.openTip(page, to);
     } else if (typeof stop === "function") stop();
   }
@@ -477,7 +500,9 @@ export function startCity(api) {
     save();
     draw("slip", { e, r, earned, notes, bonus, car, opened });
   }
-  function report(el, { e, r, earned, notes, bonus, car, opened }) {
+  function report(el, result) {
+    const { e, r, earned, notes, bonus, car, opened } = result;
+    const nextCrew = availableCrewChapter(city);
     const list = (items) =>
       items
         .map((v) =>
@@ -491,6 +516,7 @@ export function startCity(api) {
    <div class="ct-card"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>
+   ${nextCrew ? '<button class="new-menu" data-next="story">Switchyard · ' + escape(nextCrew.title) + ' →</button>' : ""}
    ${opened.map(([key, , name]) => `<button class="new-menu" data-next="${key}">Unlocked · ${name} →</button>`).join("")}
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
    <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${(e.tour || e.mode === "pink") && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
@@ -498,6 +524,10 @@ export function startCity(api) {
    <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}<button class="secondary" data-next="engineering">Inspect components</button></section></div>`;
     el.onclick = (ev) => {
       const key = ev.target.closest("button")?.dataset.next;
+      if (key === "story" && nextCrew) {
+        go("story", { id: nextCrew.id, returnTo: "slip", returnArg: result });
+        return;
+      }
       if (key)
         go(key, key === "event" ? e : key === "map" ? e.district : undefined);
     };

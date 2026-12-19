@@ -29,7 +29,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       document.body.dataset.city = 'run';
       document.querySelector('#app').replaceChildren(host);
       const ctx = {
-        S:{carId:'350z'}, vehicles:[['350z']], sound:false, raceView:()=>true,
+        S:{carId:'350z',cash:150}, save:()=>{}, vehicles:[['350z']], sound:false, raceView:()=>true,
         getCar:()=>['350z','','',0,276],
         stats:()=>({hp:310,nitrous:2,ratios:[3,2,1.5,1.2,1,.9],redline:6500}),
         finish:()=>{}, go:()=>{},
@@ -116,6 +116,37 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         return issues;
         }""")
         assert not issues, (engine, w, h, issues)
+
+    # The career pedal does not turn a second finger, a disabled button or
+    # a compatibility click into a launch, shift or fine.
+    page.evaluate("""async () => {
+      await showRace('drag'); press('start');
+      const pedal = document.querySelector('[data-md=drive]');
+      const touch = primary => pedal.dispatchEvent(new PointerEvent('pointerdown',
+        { bubbles:true, button:0, pointerType:'touch', isPrimary:primary }));
+      const signal = () => document.querySelector('.launchLights').dataset.light;
+      touch(false); check(1);
+      pedal.disabled = true; touch(true); check(1);
+      pedal.disabled = false;
+      if (signal() !== 'red') throw Error('Invalid inputs advanced the starting tree');
+      touch(true); check(0);
+      if (document.querySelector('[data-read=prompt]').textContent !== 'False start · £50 fine')
+        throw Error('First primary touch did not record one false start');
+      press('start');
+      for(let i=0; i<42 && signal()!=='green'; i++) advance(1);
+      if (signal() !== 'green') throw Error('Tree did not reach green');
+      const freshPedal = document.querySelector('[data-md=drive]');
+      if (!freshPedal.closest('.md-screen').matches('[data-start-signal=green]'))
+        throw Error('Pedal did not show the visible launch window');
+      freshPedal.dispatchEvent(new PointerEvent('pointerdown',
+        { bubbles:true, button:0, pointerType:'touch', isPrimary:true }));
+      freshPedal.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+      if (document.querySelector('[data-read=prompt]').textContent.indexOf('Perfect launch') < 0)
+        throw Error('First visible green press did not launch');
+      if (freshPedal.textContent !== 'SHIFT' || freshPedal.closest('.md-screen').dataset.startSignal)
+        throw Error('Launch did not immediately hand off to the shift control');
+      check(1);
+    }""")
 
     # A pit call already suspends the race. Switching apps must not bury
     # an invisible pause beneath the decision or start a second clock.

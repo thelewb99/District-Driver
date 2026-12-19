@@ -1,3 +1,11 @@
+# Revline 23 · Switchyard
+
+- Engine-specific racing and shift audio, including distinct intake, turbo and supercharger sounds and audible header changes.
+- Smoother Career launch controls, tighter late-career shifts and stronger short-strip rivals.
+- First Quick Ladder wins keep full prize; rematches pay 10%.
+- Optional six-chapter Switchyard story with one-time crew and investor rewards.
+- Two original Blender characters, shown as lightweight pre-rendered portraits in mobile cutscenes. Existing Career saves and C2 are preserved.
+
 # Revline 22
 
 [Compare front splitters](https://district-driver.onrender.com/meet/?car=mustang&panel=splitter&bumper=2&option=2&review=22) · [Try the Mustang ducktail](https://district-driver.onrender.com/meet/?car=mustang&panel=spoiler&option=1&review=22) · [Career](https://district-driver.onrender.com/?career=22)

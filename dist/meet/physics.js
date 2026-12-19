@@ -243,6 +243,14 @@ export const mile = 1609.344,
   step = 1 / 120,
   mph = 1 / 0.44704;
 export const distanceFor = (tier) => (tier < 8 ? mile / 4 : mile / 2);
+export const ladderShiftTuning = (tier) => {
+  const advanced = clamp(tier - 4, 0, 7);
+  return {
+    greenHalf: 7.5 - tier * 0.28 - advanced * 0.1,
+    amberHalf: 17 - advanced * 0.45,
+    limiterGrace: 0.38 - advanced * 0.01,
+  };
+};
 export function ratedPower(id, stockHp, mods = {}) {
   const {
     engine = 0,
@@ -506,9 +514,13 @@ const rivalTunes = [
 ];
 export function rivalBuild(tier, id, stockHp) {
   const [engine, tyres, gearbox, turbo, delay, bars] = rivalTunes[tier];
-  const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo });
+  // Later rivals earn their edge through a faster crew and a clutch upgrade,
+  // never by reading the player's car or changing speed mid-race.
+  const advanced = Math.max(0, tier - 6);
+  const clutch = advanced >= 4 ? 2 : advanced ? 1 : 0;
+  const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo, ...(clutch ? { clutch } : {}) });
   stage(d, bars);
-  d.reaction = delay;
+  d.reaction = Math.max(0.115, delay - advanced * 0.011);
   d.grade = tier === 0 ? "red" : tier < 5 ? "amber" : "green";
   return d;
 }

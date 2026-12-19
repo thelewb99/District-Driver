@@ -1,3 +1,4 @@
+const isQuickStrip = (e) => e.mode === "drag" || e.mode === "sprint";
 import { stagedRPM, takeUp } from "./staging.js";
 import { engineSpec, raceAudio } from "./engine.js";
 import { startingTree, showTree } from "./start.js";
@@ -84,26 +85,39 @@ function spec(s) {
 // Title defences take place in each district, but the rivals come back
 // with a top-tier track setup. Keep the visual start and target in sync.
 const rivalTier = (e) => e.opponentTier ?? e.district ?? 0;
+const advancedGrid = (e) => clamp(rivalTier(e) - 2, 0, 4);
+// A narrower, later band rewards precise shifts only after the introductory
+// grids. Use these same thresholds for input, meter, and button feedback.
+export const careerShiftTuning = (e) => {
+  const level = advancedGrid(e);
+  return {
+    perfect: 0.9 + level * 0.007,
+    good: 0.8 + level * 0.006,
+    limiterGrace: 0.34 - level * 0.02,
+  };
+};
 const rivalDelay = (e) => {
   const tier = rivalTier(e),
     allowance = Math.max(0, 5 - tier);
   // Keep the introductory eighth mile forgiving. Later grids reward
   // reacting to green instead of relying on the automatic limiter shift.
-  if (e.tour) return e.mode === "sprint" ? 0.86 : 0.72;
-  if (e.boss) return (e.mode === "mile" ? 0.56 : 0.42) + allowance * 0.12;
+  const edge = isQuickStrip(e) ? advancedGrid(e) : 0;
+  if (e.tour) return (e.mode === "sprint" ? 0.86 : 0.72) - edge * 0.035;
+  if (e.boss) return (e.mode === "mile" ? 0.56 : 0.42) + allowance * 0.12 - edge * 0.025;
   if (!tier || e.id === "d0-0") return 1.1 + allowance * 0.12;
   // Leave time for a manual shift on the Z/28's short first gear.
   if (e.id === "d0-1" && e.mode === "sprint") return 0.74;
-  return e.mode === "sprint" ? 0.66 : 0.62 + allowance * 0.08;
+  return (e.mode === "sprint" ? 0.66 : 0.62 + allowance * 0.08) - edge * 0.045;
 };
 
 function enemy(e) {
+  const performanceEdge = isQuickStrip(e) ? advancedGrid(e) : 0;
   const rank = rivalTier(e),
     hp = e.hp || 140,
     weather = wet[e.weather] || 1;
   return spec({
     hp,
-    weight: 1210 + rank * 45,
+    weight: 1210 + rank * 45 - performanceEdge * 20,
     drive: rank >= 4 ? "AWD" : "RWD",
     topSpeed: Math.pow(hp * 1530, 1 / 3) * 2.13,
     grip: weather * (0.99 + 0.055 * rank),
@@ -111,7 +125,7 @@ function enemy(e) {
     braking: weather * (1 + 0.075 * rank),
     boost: rank * 0.18,
     finalDrive: 3.95 - rank * 0.16,
-    shiftDelay: 0.35 - 0.024 * rank,
+    shiftDelay: Math.max(0.14, 0.35 - 0.024 * rank - performanceEdge * 0.009),
   });
 }
 function car(s, e) {
@@ -336,6 +350,7 @@ export function simulation(stats, e, rng = Math.random) {
     len = distance(e),
     d = car(s, e),
     a = car(enemy(e), e);
+  const shiftTuning = careerShiftTuning(e);
   const endurance = m === "endurance",
     laps = endurance ? 6 : 3;
   const r = {
@@ -554,9 +569,9 @@ export function simulation(stats, e, rng = Math.random) {
         message(grade + " launch · " + r.reaction.toFixed(3) + "s" + (d.perfectStart ? " · +5%" : ""));
       } else if (!d.shift && d.gear < s.ratios.length && d.rev >= 0.58) {
         const quality =
-          d.rev >= 0.9 && d.rev < 1
+          d.rev >= shiftTuning.perfect && d.rev < 1
             ? "perfect"
-            : d.rev > 0.8
+            : d.rev > shiftTuning.good
               ? "good"
               : "early";
         r.shifts++;
@@ -910,7 +925,7 @@ export function simulation(stats, e, rng = Math.random) {
     }
     if (r.reaction === null) return;
     d.assist = r.charge > 0.6 || s.mods?.launch > 0;
-    if (d.limiter > 0.34 && d.gear < s.ratios.length && d.shift <= 0) {
+    if (d.limiter > shiftTuning.limiterGrace && d.gear < s.ratios.length && d.shift <= 0) {
       shiftNow(0.86);
       r.shifts++;
       r.miss++;
@@ -1228,16 +1243,34 @@ export function raceScreen(host, ctx, e) {
     progress = $(".md-progress i");
   const scene = $(".md-scene");
   const stage = $(".md-stage"), panel = $(".md-panel");
+  const isSolo = bend || drift;
+  if (opponent) opponent.hidden = isSolo;
+  scene.dataset.weather = r.weather;
+  let sceneWidth = scene.clientWidth;
+  const sceneSize = !track && typeof ResizeObserver === "function"
+    ? new ResizeObserver(([entry]) => { sceneWidth = entry.contentRect.width; })
+    : null;
+  sceneSize?.observe(scene);
+  let controls = [], displayedSignal = null, lastMotion = null;
+  function setStyle(node, key, value) {
+    if (node.style[key] !== value) node.style[key] = value;
+  }
+  function setPressed(button, value) {
+    const state = String(value);
+    if (button.getAttribute("aria-pressed") !== state)
+      button.setAttribute("aria-pressed", state);
+  }
   // Pointer IDs and keys have independent lifetimes. Releasing a thumb must
   // not cancel the opposite thumb's steering or a brake held on the keyboard.
   const held = new Map();
-  if (bend || drift) scene.classList.add("md-solo");
+  if (isSolo) scene.classList.add("md-solo");
   scene.style.setProperty(
     "--mist",
     String(clamp(1 - (s.visibility ?? 1), 0, 0.45)),
   );
   let raf,
     last,
+    lastDraw = -Infinity,
     closed = false,
     paused = false,
     phase = "",
@@ -1268,6 +1301,9 @@ export function raceScreen(host, ctx, e) {
         }
       });
   }
+  const perfectAt = careerShiftTuning(r.e).perfect;
+  const canShift = () => !bend && !track && !drift && !d.shift && d.gear < s.ratios.length;
+  const perfectShiftReady = () => canShift() && d.rev >= perfectAt && d.rev < 1;
   function prompt() {
     if (r.falseStart) return "False start · £" + r.fine + " fine";
     if (r.phase === "grid") {
@@ -1287,6 +1323,8 @@ export function raceScreen(host, ctx, e) {
       return startLight(r) === "late" ? "Late start" : "Watch the bottom lights";
     if (bend && r.turn?.brake)
       return "BRAKE · " + toMph(r.turn.target) + " mph";
+    if (perfectShiftReady()) return "Shift now";
+    if (canShift() && d.rev >= 1) return "Limiter · shift";
     if (r.message && r.elapsed < r.until) return r.message;
     if (track)
       return r.pit
@@ -1303,10 +1341,8 @@ export function raceScreen(host, ctx, e) {
     if (drift)
       return Math.floor(r.score) + " / " + Math.ceil(r.fc.target) + " pts";
     if (d.gear === s.ratios.length) return "Top gear";
-    if (d.rev >= 0.9) return "Shift now";
-    return d.shift > 0
-      ? "Changing gear"
-      : Math.round(d.rpm).toLocaleString("en-GB") + " rpm";
+    if (d.shift > 0) return "Changing gear";
+    return Math.round(d.rpm).toLocaleString("en-GB") + " rpm";
   }
   function render() {
     if (closed) return;
@@ -1314,7 +1350,12 @@ export function raceScreen(host, ctx, e) {
     const light = manualStart(e) && startLight(r);
     if (lamps) {
       showTree(lamps, light || (r.phase === "run" && !d.late ? "away" : "off"), d.x, m === "roll");
-      gauge.hidden = !!light;
+      if (gauge.hidden !== !!light) gauge.hidden = !!light;
+      const signal = !gridPhase && light || "";
+      if (displayedSignal !== signal) {
+        root.dataset.startSignal = signal;
+        displayedSignal = signal;
+      }
     }
     // Preserve captured controls when the countdown crosses zero.
     const layout = gridPhase ? "grid" : "driving";
@@ -1329,6 +1370,7 @@ export function raceScreen(host, ctx, e) {
             ? button("quit", "Return to map")
             : "Preparing your cars…"
         : choices(r);
+      controls = Array.from(row.querySelectorAll("button"));
     }
     if (decision !== r.decision || dialog.hidden === (paused || !!r.decision)) {
       decision = r.decision;
@@ -1352,13 +1394,12 @@ export function raceScreen(host, ctx, e) {
     );
     set("prompt", prompt());
     set("weather", r.weather.toUpperCase());
-    scene.dataset.weather = r.weather;
     const f = drift
       ? r.elapsed / 19
       : m === "roll"
         ? (d.v * MPH - e.from) / (e.to - e.from)
         : d.x / r.len;
-    progress.style.transform = "scaleX(" + clamp(f) + ")";
+    setStyle(progress, "transform", "scaleX(" + clamp(f) + ")");
     const gap = d.x - r.a.x;
     set(
       "place",
@@ -1432,15 +1473,22 @@ export function raceScreen(host, ctx, e) {
         dots[i].setAttribute("cy", p.y);
       });
     } else {
-      const lead = clamp(gap / 45, -1, 1) * 22;
-      player.style.left = (bend || drift ? 19 : 28 + lead) + "%";
-      opponent.style.left = 28 - lead + "%";
-      opponent.hidden = bend || drift;
-      if (drift)
-        player.style.transform =
-          "translateY(" + r.drift * 33 + "%) rotate(" + r.drift * 18 + "deg)";
-      scene.style.setProperty("--road", -((d.x * 15) % 96) + "px");
-      ctx.roll?.(r.elapsed, d.x / 9.5, r.a.x / 9.5);
+      // Offset the staged positions with transforms, not per-frame layout.
+      // Static cars need no canvas render during the starting lights.
+      const width = sceneSize ? sceneWidth : scene.clientWidth;
+      const lead = clamp(gap / 45, -1, 1) * width * 0.22;
+      const offset = isSolo ? width * -0.09 : lead;
+      const motion = "translate3d(" + offset + "px," + (drift ? r.drift * 33 : 0) + "%,0)"
+        + (drift ? " rotate(" + r.drift * 18 + "deg)" : "");
+      setStyle(player, "transform", motion);
+      if (!isSolo) setStyle(opponent, "transform", "translate3d(" + -lead + "px,0,0)");
+      const roadOffset = -((d.x * 15) % 96) + "px";
+      if (scene.style.getPropertyValue("--road") !== roadOffset)
+        scene.style.setProperty("--road", roadOffset);
+      if (!lastMotion || lastMotion.player !== d.x || lastMotion.rival !== r.a.x) {
+        lastMotion = { player: d.x, rival: r.a.x };
+        ctx.roll?.(r.elapsed, d.x / 9.5, r.a.x / 9.5);
+      }
     }
     const staged = r.phase === "lights";
     root.classList.toggle("md-stage-wait", staged);
@@ -1450,9 +1498,9 @@ export function raceScreen(host, ctx, e) {
         ? 0.84
         : bend
           ? 0.75
-          : 0.9;
+          : perfectAt;
     zone.style.left = (mark - (drift ? 0.13 : 0)) * 100 + "%";
-    zone.style.width = (drift ? 26 : track ? 16 : bend ? 25 : 10) + "%";
+    zone.style.width = (drift ? 26 : track ? 16 : bend ? 25 : (1 - mark) * 100) + "%";
     pointer.style.left =
       100 *
         clamp(
@@ -1470,28 +1518,25 @@ export function raceScreen(host, ctx, e) {
     gauge.classList.toggle("hot", track || bend);
     root.classList.toggle(
       "md-go",
-      r.phase === "run" && r.reaction !== null && !bend && !track && !drift && d.rev >= 0.9,
+      r.phase === "run" && r.reaction !== null && perfectShiftReady(),
     );
     if (!gridPhase) {
-      for (const b of row.querySelectorAll("button")) {
+      for (const b of controls) {
         const k = b.dataset.md,
           v = +b.dataset.val;
         function label(text) {
           if (b.textContent !== text) b.textContent = text;
         }
         if (k === "pace" || k === "rate")
-          b.setAttribute(
-            "aria-pressed",
-            String(v === (k === "rate" ? r.rate : r.style)),
-          );
+          setPressed(b, v === (k === "rate" ? r.rate : r.style));
         if (k === "nos") {
           b.disabled = d.nos <= 0;
           label("N₂O " + d.nos.toFixed(1));
-          b.setAttribute("aria-pressed", String(d.spraying));
+          setPressed(b, d.spraying);
         }
         if (k === "boost") {
           label(d.gas === 1 ? "Full power" : "Eco");
-          b.setAttribute("aria-pressed", String(d.gas === 1));
+          setPressed(b, d.gas === 1);
         }
         if (k === "pit") b.disabled = r.pit > 0;
         if (k === "pass" || k === "defend")
@@ -1528,6 +1573,7 @@ export function raceScreen(host, ctx, e) {
   function wake() {
     if (paused || closed || r.decision || r.phase === "grid" || raf != null) return;
     last = performance.now();
+    lastDraw = -Infinity;
     sound.resume();
     raf = requestAnimationFrame(frame);
   }
@@ -1535,6 +1581,7 @@ export function raceScreen(host, ctx, e) {
     if (closed) return;
     closed = true;
     releaseControls();
+    sceneSize?.disconnect();
     sound.close();
     cancelAnimationFrame(raf);
     document.removeEventListener("visibilitychange", hide);
@@ -1544,7 +1591,7 @@ export function raceScreen(host, ctx, e) {
     window.removeEventListener("keyup", keys);
     root.remove();
   }
-  function invoke(key, val) {
+  function invoke(key, val, pressedAt) {
     if (closed) return;
     if (key === "pause") {
       pause();
@@ -1577,13 +1624,18 @@ export function raceScreen(host, ctx, e) {
     // still stationary. Otherwise a low frame rate gives a free head start.
     if (key === "drive" && r.phase === "run" && r.reaction === null && manualStart(e)) {
       const now = performance.now();
-      let dt = clamp((now - last) / 1000, 0, .18);
+      // Prefer when the browser recorded the press over when its callback ran.
+      // Old/foreign-clock timestamps (including older WebKit epoch timestamps)
+      // fall back to this document's monotonic clock.
+      const inputTime = Number.isFinite(pressedAt) && pressedAt > 0 &&
+        pressedAt <= now && now - pressedAt <= 1000 ? pressedAt : now;
+      let dt = clamp((inputTime - last) / 1000, 0, .18);
       while (dt > 0) {
         const step = Math.min(dt, 1 / 90);
         tick(step);
         dt -= step;
       }
-      last = Math.max(last, now);
+      last = Math.max(last, inputTime);
       if (r.reaction !== null) return render();
     }
     if (action(key, val) === "falseStart") {
@@ -1603,7 +1655,7 @@ export function raceScreen(host, ctx, e) {
     if (!b || b.disabled) return;
     if (["lean", "brake"].includes(b.dataset.md)) return;
     if (b.dataset.md === "drive" && ev.detail > 0) return;
-    invoke(b.dataset.md, +b.dataset.val);
+    invoke(b.dataset.md, +b.dataset.val, ev.timeStamp);
   });
   function hold(id, b) {
     if (closed || paused || r.decision || !b) return;
@@ -1622,11 +1674,12 @@ export function raceScreen(host, ctx, e) {
   }
   root.addEventListener("pointerdown", (ev) => {
     const b = ev.target.closest("[data-md]");
-    if (!b || paused || r.decision || ev.button !== 0) return;
-    // Judge the press, not the lift. Holding through the countdown is early.
+    if (!b || b.disabled || paused || r.decision || ev.button !== 0) return;
+    // Judge one primary press, not the lift or a second thumb brushing the pad.
     if (b.dataset.md === "drive") {
+      if (ev.isPrimary === false) return;
       ev.preventDefault();
-      invoke("drive");
+      invoke("drive", undefined, ev.timeStamp);
       return;
     }
     if (!["lean", "brake"].includes(b.dataset.md)) return;
@@ -1651,7 +1704,7 @@ export function raceScreen(host, ctx, e) {
         return;
       }
       if (bend) down ? hold(ev.code, $('[data-md="brake"]')) : release(ev.code);
-      else if (!track && !drift && down) invoke("drive");
+      else if (!track && !drift && down) invoke("drive", undefined, ev.timeStamp);
     }
     if (drift && ["ArrowLeft", "ArrowRight"].includes(ev.code)) {
       ev.preventDefault();
@@ -1670,10 +1723,11 @@ export function raceScreen(host, ctx, e) {
   function frame(now) {
     raf = null;
     if (closed || paused || r.decision || r.phase === "grid") return;
-    if (now - last < 15) {
+    if (now - lastDraw < 1000 / 60 - 1.5) {
       raf = requestAnimationFrame(frame);
       return;
     }
+    lastDraw = now;
     if (!paused && !r.decision && r.phase !== "grid") {
       let dt = Math.max(0, Math.min(0.18, (now - last) * 0.001)) * r.rate;
       const pre = r.phase;

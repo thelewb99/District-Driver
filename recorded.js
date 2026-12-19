@@ -30,7 +30,7 @@ function decode(ctx, row) {
   return buffer;
 }
 
-export function recordedMotor(ctx,spec) {
+export function recordedMotor(ctx,spec,{track=false}={}) {
   const key = recordingFor(spec.voiceId);
   if (!key) return null;
   const output = ctx.createGain();
@@ -50,14 +50,23 @@ export function recordedMotor(ctx,spec) {
   // The three microphones/takes stay on a common crank position. Blend
   // equal-power pairs, bringing the loaded take in earlier under torque.
   function update(speed,rev,load,working,t) {
-    const position=Math.min(2, Math.max(0,
-      rev*(2.22-.28*load) + .32*load + .36*working - .13));
+    // Keep the mid take audible beyond the first half of a loaded pull, rather
+    // than pinning a single high sample for the rest of every gear. The last
+    // take still comes fully forward near redline on each recorded car.
+    const last = rows.length - 1;
+    const position = Math.min(last,Math.max(0,track
+      ? rev*(2.04-.17*load) + .18*load + .15*working - .17
+      : rev*(2.22-.28*load) + .32*load + .36*working - .13));
+    const fraction = position % 1;
+    // Recorded takes are crank-phase aligned and partially correlated; taper
+    // the equal-power midpoint bump rather than pumping the race compressor.
+    const blendTrim = track ? 1/(1+.25*Math.sin(Math.PI*fraction)) : 1;
     for (let k=0;k<rows.length;k++) {
       const {source,perRPM,level}=rows[k];
       const distance=Math.abs(position-k);
       const amplitude=distance>=1 ? 0 : Math.cos(Math.PI*.5*distance);
-      source.playbackRate.setTargetAtTime(speed*perRPM,t,.012);
-      level.setTargetAtTime(amplitude,t,.028);
+      source.playbackRate.setTargetAtTime(speed*perRPM,t,track ? .008 : .012);
+      level.setTargetAtTime(amplitude * blendTrim,t,track ? .021 : .028);
     }
   }
   return {

@@ -1,0 +1,36 @@
+.crew-story { --crew-gold:#f7ac60; color:#fff7ed; }
+.crew-story h1 { letter-spacing:-.035em; }
+.crew-eyebrow { color:var(--crew-gold); letter-spacing:.15em; font:700 .72rem/1.5 system-ui,sans-serif; }
+.crew-summary { color:#d9c8b7; }
+.crew-story .crew-plate {
+  min-height:180px; height:clamp(180px,48vw,350px); position:relative; isolation:isolate;
+  overflow:hidden; display:flex; align-items:flex-end; border:1px solid #784e38; border-radius:18px;
+  background:radial-gradient(ellipse at 60% 35%,#966342aa 0,transparent 58%),linear-gradient(145deg,#46322d,#15151c 66%);
+}
+.crew-story .crew-plate[data-hero="dev"] {
+  background:radial-gradient(ellipse at 65% 35%,#759eb899 0,transparent 54%),linear-gradient(145deg,#2b3a4c,#15151c 70%); border-color:#4a637e;
+}
+.crew-story .crew-plate[data-hero="kit"] {
+  background:radial-gradient(ellipse at 35% 34%,#688e7988 0,transparent 55%),linear-gradient(145deg,#45594e,#15151c 70%); border-color:#526a60;
+}
+.crew-story .crew-stage {
+  position:relative; z-index:2; margin:0; padding:1rem; width:100%; box-sizing:border-box; color:#fff1df;
+  background:linear-gradient(transparent,#09090dea); font-size:.78rem; letter-spacing:.055em;
+}
+.crew-story .crew-plate canvas,.crew-story .crew-plate img,.crew-story .crew-plate model-viewer {
+  width:100%; height:100%; display:block; position:absolute; inset:0; object-fit:cover;
+}
+.crew-story .crew-dialogue { margin:.6rem 0 1rem; padding:1rem; border-left:3px solid var(--crew-gold); background:#201b24; }
+.crew-story .crew-dialogue strong { color:#ffc78a; }
+.crew-story .crew-dialogue p { margin:.45rem 0 0; }
+.crew-story .crew-controls { display:flex; flex-wrap:wrap; gap:.5rem; }
+.crew-story .crew-card { margin:.6rem 0; padding:.8rem 1rem; border:1px solid #604c49; border-radius:12px; }
+.crew-story button { min-height:44px; padding:.65rem .9rem; border:1px solid #85664f; border-radius:9px; background:#29212b; color:#fff7ed; }
+.crew-story button:focus-visible { outline:3px solid var(--crew-gold); outline-offset:2px; }
+.crew-story button:hover { background:#46312d; }
+.crew-story .crew-result { color:#ffdda9; }
+.crew-story .crew-plate img.crew-hero { object-fit:contain; object-position:65% bottom; }
+@media (prefers-reduced-motion:no-preference) {
+  .crew-story .crew-hero { animation:crew-push 6s ease-out both; transform-origin:65% 80%; }
+}
+@keyframes crew-push { from { transform:scale(1); } to { transform:scale(1.06); } }

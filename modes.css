@@ -127,6 +127,7 @@
 }
 .md-screen .md-cars > div {
   position: absolute;
+  left: 28%;
   width: clamp(96px, 42%, 268px);
   top: 22%;
   height: 42%;
@@ -296,6 +297,14 @@
   background: #27394a;
   color: white;
   box-shadow: inset 0 -4px #152432;
+}
+.md-screen[data-start-signal="green"] button[data-md="drive"]:not(.pressed) {
+  background: #77eb89;
+  color: #081710;
+  box-shadow: inset 0 -4px #347244;
+}
+.md-screen[data-start-signal="amber"] button[data-md="drive"]:not(.pressed) {
+  box-shadow: inset 0 -4px #bd8635;
 }
 .md-screen.md-go button[data-md="drive"],
 .md-screen button.md-big.pressed {
