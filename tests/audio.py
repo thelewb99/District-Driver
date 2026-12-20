@@ -60,27 +60,28 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         return levels;
     }"""
     cars = "c2 crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini escort xk8 mgb corvette r33 m3 alpine vantage"
-    # Verify recorded sources at the actual Web Audio boundary. Fitting a
+    # Verify the three live engine sources at the Web Audio boundary. Fitting a
     # different exhaust must leave the same three loops running.
     page.evaluate("""async cars => {
       const {engineSpec,createVoice}=await import('/engine.js');
-      const {recordingFor}=await import('/recorded.js');
+      const {FLEET}=await import('/fleet-profiles.js');
       const swaps=['k20','ls','s85','jz'];
       const ctx=new OfflineAudioContext(1,1024,44100);
       const start=AudioBufferSourceNode.prototype.start;
       const loops=[];
       AudioBufferSourceNode.prototype.start=function(...args) {
-        if(this.loop && this.buffer?.sampleRate===20000) loops.push(this);
+        if(this.loop && this.buffer?.sampleRate===24000) loops.push(this);
         return start.apply(this,args);
       };
       try {
         for(const key of [...cars,...swaps]) {
           const config=swaps.includes(key)?{id:'mini',swap:key}:{id:key};
           const spec=engineSpec(config);
-          if(!recordingFor(spec.voiceId))throw Error('Missing recorded engine '+key);
+          if(!FLEET[spec.voiceId])throw Error('Missing engine profile '+key);
           loops.length=0;
           const voice=createVoice(ctx,spec,()=>.4,{preview:true});
-          if(loops.length!==3)throw Error('Missing low/mid/high takes '+key);
+          const frames=spec.voiceId==='350z'?1280*23:1440*19;
+          if(loops.length!==3||loops.some(n=>n.buffer.length!==frames))throw Error('Missing light, loaded or intake signal '+key);
           const rpm=3100;
           voice.update(rpm,(rpm-spec.idle)/(spec.limit-spec.idle),true,false,false);
           const changed=voice.setSpec(engineSpec({...config,mods:{system:2}}));
@@ -154,7 +155,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
           }
           return Math.hypot(re,im)*Math.sqrt(2/(energy*mono.length));
         }
-        return [75,100,125,150,175,200,225,275,870].map(order);
+        // Include exhaust and intake harmonics through 1,525 Hz.
+        // Both six-cylinder engines have the same 150 Hz firing frequency.
+        return [75,100,125,150,175,200,225,275,870,...Array.from({length:50},(_,i)=>25*(12+i))].map(order);
       }
       const ids=['mustang','camaro','mini','xk8','350z','e46','F4','m3'];
       const rows={};
@@ -165,9 +168,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       // should remain distinguishable after normalising and summing to mono.
       if(!(rows.mini[1]>.2 && rows.e46[3]>.45 && swapped[3]>.4))
         throw Error("Lost inline firing order or donor sound");
-      // Field recordings have different microphone positions and collectors.
-      // Check the actual firing order at 3,000 rpm and the distance between
-      // spectra, independent of the old oscillator's 125/225/275 Hz partials.
+      // Check the actual firing order and collector spectra at 3,000 rpm.
       const distance=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
       if(!(rows.F4[4]>rows.mini[4]+.15 && rows['350z'][3]>.1 &&
            distance(rows['350z'],rows.e46)>.35))
@@ -181,7 +182,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       return { ...rows, swapped, blower };
     }""")
     for car, values in orders.items():
-        print(car, "normalised engine harmonics", [round(x, 3) for x in values])
+        print(car, "normalised engine harmonics", [round(x, 3) for x in values[:9]])
     # Continuous timing is significant here. A single event on a suspended
     # context cannot test ignition cycling, clutch release or throttle lift.
     race = page.evaluate("""async () => {
@@ -204,9 +205,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
           const rev=limiting ? 1 : i<24 ? .25+.75*i/24 : shifting ? 1-(i-51)*.034 :
             i<90 ? .63+.29*(i-62)/28 : .92-.7*(i-90)/30;
           const rpm=spec.idle+rev*(spec.limit-spec.idle);
-          const pedal=limiting ? .04 : shifting||i>=90 ? 0 : 1;
+          // The clutch cut lasts two frames. Torque returns during the rest
+          // of the shift and the engine keeps turning throughout.
+          const cut=shifting ? Math.max(0,(53-i)/60) : 0;
+          const pedal=limiting ? .04 : cut||i>=90 ? 0 : shifting ? (i-52)/10 : 1;
           voice.update(rpm,rev,pedal,limiting,false,{
-            gear:i>=51?2:1,shift:shifting?(62-i)/60:0,boost:rev,speed:30,
+            gear:i>=51?2:1,shift:shifting?(62-i)/60:0,shiftCut:cut,boost:rev,speed:30,
           });
         };
         frame(0);
@@ -228,8 +232,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         }
         const pulses=Array.from({length:18},(_,i)=>rms(.445+.021*i,.466+.021*i));
         const bounce=Math.max(...pulses)/Math.min(...pulses);
-        const clutch=rms(.942,1.018), power=rms(1.18,1.44),coast=rms(1.86,1.99);
-        if(!(peak<.934 && bounce>1.8 && power>clutch*1.3 && power>coast*1.3 && flashes.length>=3))
+        const clutch=rms(.855,.883), power=rms(1.18,1.44),coast=rms(1.86,1.99);
+        if(!(peak<.934 && bounce>1.8 && clutch>power*.6 && clutch<power*1.4 && power>coast*1.3 && flashes.length>=3))
           throw Error('Race transients '+[id,peak,bounce,clutch,power,coast,flashes.length]);
         results[id]=[peak,bounce,clutch,power,coast,flashes.length];
       }

@@ -1,6 +1,7 @@
 // Previously cached garage documents still import their labels here.
 export { labels } from "./showroom.js";
 import * as T from "./three.js";
+import { inductionFor } from "./exhaust.js";
 const tau = Math.PI * 2;
 const internal = new Set([
   "intake",
@@ -74,15 +75,6 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
     tint: [0, top - 0.221, 0, 1.84, 1.05, 0.29],
     underglow: [0, 0.395, 0, L * 1.34, 1.295, 0.118],
     headlights: [0, 0.503, L - 0.211, W * 1.51, 0.22, 0.135],
-    livery: [0, 0.58, 0, L * 1.79, 0.981, 0.484],
-    decal: [
-      W - 0.056,
-      height * 0.41,
-      (front + axles[1]) * 0.5,
-      0.983,
-      1.49,
-      0.12,
-    ],
     front: [0, 0.46, L - 0.14, 1.19, 0.35, 0.15],
     splitter: [0, 0.26, L - 0.15, 0.99, 0.47, 0.12],
     rear: [0, 0.5, -L + 0.15, 1.24, 2.84, 0.18],
@@ -124,7 +116,7 @@ export function brakeAssembly(parent, tools, m, rr, detail, showPads, bolts = 5)
   parent.add(assembly);
   const { block, cylinder, loop } = toolkit(assembly, tools);
   const stage = m.brakes || 0,
-    pad = m.pads || 0;
+    pad = m.brakes || 0;
   const r = [0.141, 0.146, 0.151, 0.159, 0.168, 0.181, 0.179, 0.185][stage];
   const rotor = (k, x, r, d, n) => cylinder(k, x, 0, 0, r, d, "x", r, n);
   rotor("black", -0.023, r * 0.98, 0.026);
@@ -816,19 +808,21 @@ export function bench(scene, tools, config) {
   const engine = m.engine || 0,
     turbo = m.turbo || 0;
   const is = (...ids) => ids.includes(id);
-  const v8 = is("mustang", "camaro", "m3", "xk8", "corvette", "vantage");
-  const v6 = is("challenger", "350z", "clk", "406");
-  const straightSix = is("r33", "e46");
-  const vee = v8 || v6;
+  const donor = ["k20", "ls", "s85", "jz"].includes(m.swap);
+  const v10 = m.swap === "s85";
+  const v8 = donor ? m.swap === "ls" : is("mustang", "camaro", "m3", "xk8", "corvette", "vantage");
+  const v6 = !donor && is("challenger", "350z", "clk", "406");
+  const straightSix = donor ? m.swap === "jz" : is("r33", "e46");
+  const vee = v8 || v6 || v10;
   const inlineFour = !vee && !straightSix;
-  const cylinders = v8 ? 8 : v6 || straightSix ? 6 : 4;
+  const cylinders = v10 ? 10 : v8 ? 8 : v6 || straightSix ? 6 : 4;
   const transverse = (inlineFour && id !== "mgb") || id === "406";
   const core = new T.Group();
   stand.add(core);
   core.position.set(-0.179, 0.195, -0.006);
   if (transverse) core.rotation.y = Math.PI / 2;
   const { block: part, cylinder: bore, loop: bead } = toolkit(core, tools);
-  const len = straightSix ? 0.747 : v8 ? 0.656 : 0.551;
+  const len = straightSix || v10 ? 0.747 : v8 ? 0.656 : 0.551;
   const wide = vee ? 0.562 : 0.391;
   const count = vee ? cylinders / 2 : cylinders;
   const colour =
@@ -971,25 +965,17 @@ export function bench(scene, tools, config) {
   }
   block("porcelain", 0.579, 0.148, 0.256, 0.103, 0.161, 0.161, 0.026);
   cylinder("anodised", 0.579, 0.24, 0.256, 0.041, 0.029);
-  const twins = !m.compressor && id === "r33" && turbo < 4 && engine < 5;
-  const supercharger =
-    m.compressor === 2 ||
-    (!m.compressor &&
-      turbo === 4 &&
-      is("mustang", "350z", "e46", "corvette", "m3"));
-  const boosted =
-    m.compressor === 1 ||
-    id === "r33" ||
-    turbo >= 4 ||
-    is("tt", "laguna", "rcz", "mini", "alpine");
+  const { blower: supercharger, turbo: boosted } = inductionFor(id, m);
+  const twins = !donor && !m.compressor && id === "r33";
   cylinder("disc", 0.189, 0.183, -0.243, 0.05, 0.419, "x");
   if (supercharger) {
     block("disc", 0.321, 0.213, -0.211, 0.298, 0.15, 0.323, 0.038);
     for (let j = 0; j < 2; j++) {
       const x = 0.26 + j * 0.116;
       cylinder("chrome", x, 0.27, -0.22, 0.078, 0.312, "z");
-      cylinder("black", x, 0.27, -0.048, 0.056, 0.032, "z");
-      loop("bronze", x, 0.27, -0.031, 0.041, 0.006, "z");
+      const pulley = 0.056 - turbo * 0.0026;
+      cylinder(turbo ? "anodised" : "black", x, 0.27, -0.048, pulley, 0.032, "z");
+      loop(turbo >= 5 ? "chrome" : "bronze", x, 0.27, -0.031, pulley - 0.015, 0.006, "z");
       cylinder("chrome", x, 0.27, -0.023, 0.012, 0.023, "z", 0.012, 6);
     }
     for (let j = 0; j < 7; j++)
@@ -1006,8 +992,8 @@ export function bench(scene, tools, config) {
   } else if (boosted) {
     for (let i = 0; i < (twins ? 2 : 1); i++) {
       const x = twins ? 0.227 + i * 0.222 : 0.337;
-      const r =
-        (twins ? 0.071 : m.compressor === 1 ? 0.112 : 0.098) + turbo * 0.005;
+      const r = twins ? 0.071 + turbo * 0.0012 :
+        (m.compressor === 1 ? 0.112 : 0.098) + turbo * 0.005;
       const z = -0.228;
       cylinder("ceramic", x, 0.179, z, r + 0.016, 0.121);
       loop(

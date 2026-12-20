@@ -37,41 +37,27 @@ function garage(id) {
   };
   return ctx;
 }
-// Observe the tachometer ten times per second. React on the first cue
-// after 290 ms and shift on reaching the blue band.
-function drive(ctx, event, reaction = 0.29, shift = true, dial = 0) {
+function drive(ctx, event, action) {
   const s = ctx.stats(ctx.S.carId, event.weather);
-  const { r, action, tick } = simulation(s, event, () => 0.95);
-  let next = 0;
-  for (let frame = 0; frame < 6000 && !r.result; frame++) {
-    if (r.phase === "grid") {
-      if (event.mode === "bracket") action("dial", dial);
-      action("start");
-      next = 0;
-    } else if (r.phase === "run" && r.elapsed >= next) {
-      if (r.reaction === null ? r.elapsed >= reaction : shift && r.d.rev >= 0.9)
-        action("drive");
-      next = r.elapsed + 0.1;
-    }
-    tick(1 / 60);
+  const sim = simulation(s, event, () => .73);
+  for (let frame = 0; frame < 6000 && !sim.result; frame++) {
+    if (sim.issue) sim.act(action);
+    sim.step(.05);
   }
-  assert(r.result, event.id + " did not finish");
-  return r.result;
+  assert(sim.result, event.id + " did not finish");
+  return sim.result;
 }
-let passiveWins = 0;
 for (const id of starters) {
   const ctx = garage(id);
   const [first, sprint, quarter, bracket] = eventsFor(ctx);
-  assert(drive(ctx, first, 0.46).win, id + " first launch");
-  assert(drive(ctx, sprint).win, id + " normal sprint");
-  assert(drive(ctx, quarter).win, id + " quarter");
-  if (drive(ctx, sprint, 0.42, false).win) passiveWins++;
-  assert(!drive(ctx, sprint, 1.2, false).win, id + " late sprint");
-  assert(drive(ctx, bracket).win, id + " suggested dial");
-  assert.match(drive(ctx, bracket, 0.29, true, 1).reason, /Breakout/);
-  assert(!drive(ctx, bracket, 0.29, true, -1).win);
+  assert(drive(ctx, first, "push").win, id + " first event");
+  for (const e of [first, sprint, quarter, bracket]) {
+    const full = drive(ctx, e, "push"), safe = drive(ctx, e, "ease"), out = drive(ctx, e, "retire");
+    assert(out.dnf && !out.win && out.time < full.time);
+    assert(safe.time > full.time && safe.conserved && !full.conserved);
+    assert(safe.condition.tyres > full.condition.tyres);
+  }
 }
-assert(passiveWins < starters.length / 2);
 {
   const ctx = garage("350z");
   ctx.city.settled = 12;
@@ -93,7 +79,7 @@ assert(passiveWins < starters.length / 2);
 }
 console.log(
   starters.length +
-    " stock starters passed manual launches, sprints and brackets.",
+    " stock starters passed opening, pace, retirement and wear checks.",
 );
 
 // Stress the smallest possible purse with no clean run or skill bonuses.
@@ -112,7 +98,7 @@ for (const { i } of districts) {
     replays++;
   }
   const regular = eventsFor(ctx, i).find((e) => e.mode === "bracket");
-  const perfect = { win: true, perfectLaunch: true, allPerfect: true };
+  const perfect = { win: true, conserved: true, repaired: true };
   ctx.stats = () => ({ hp: 75 });
   const pay = settle(ctx, regular, perfect);
   assert(!pay.lines.some((l) => /Underdog|Lower class/.test(l)));

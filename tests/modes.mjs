@@ -1,188 +1,184 @@
-// Run from the repository root with node tests/modes.mjs.
-// simulation(stats,event,rng) supplies the identical action and tick handlers
-// used by the real raceScreen. No timers, real money or player saves touched.
+// Pure deterministic race checks. The browser drives the same step and act
+// methods. No timers, network calls, or changes to the user's current game.
 import assert from "node:assert/strict";
 import { simulation, forecast } from "../modes.js";
-import { stats } from "../engineering.js";
-import { drivetrain, launchControl, launchFine, launchGrade, launchFactor } from "../physics.js";
 import { eventsFor } from "../world.js";
-const parts = {},
-  S = { carId: "celica", parts },
-  city = { unlocked: 7, records: {}, bosses: {}, fleet: {}, xp: 50000 };
+import { stats, wear, workOrder } from "../engineering.js";
+import { drivetrain } from "../physics.js";
+
+const parts = {
+  engine: 8, gearbox: 6, turbo: 6, differential: 3, suspension: 6, brakes: 7,
+  clutch: 3, compressor: 1, weight: 3, fuel: 3, manifold: 3, ecu: 3, launch: 2,
+  intercooler: 3, tyres: 5,
+};
+const id = "350z";
+const city = {
+  unlocked: 7, records: {}, bosses: {}, fleet: { [id]: {} },
+  xp: 80000, sportStart: true, series: {},
+};
 const ctx = {
-  S,
-  city,
-  getCar: (id) => [id, "", "Celica", 0, 189],
+  S: { carId: id, cash: 3000, parts }, city,
+  base: () => drivetrain(id, 276, parts),
+  getCar: key => [key, "", key, 0, 276],
   build: () => ({ parts }),
-  base: () => drivetrain("celica", 189, parts),
+  money: String, save() {},
 };
-const stock = stats(ctx);
-function play(s, e, options = {}) {
-  const { r, tick, action } = simulation(s, e, () =>
-    options.failure ? 0 : 0.99,
-  );
-  let frames = 0,
-    decisions = 0,
-    pits = 0;
-  while (!r.result && frames++ < 100000) {
-    if (r.phase === "grid") {
-      if (e.mode === "roll") {
-        while (
-          r.d.gear < s.ratios.length &&
-          (r.d.v * 9.55 * s.ratios[r.d.gear - 1] * s.finalDrive) / s.radius >
-            0.9 * s.redline
-        )
-          action("gear", 1);
-      }
-      if (e.mode === "bracket") action("dial", -0.7);
-      action("start");
-    } else if (r.decision) {
-      decisions++;
-      action("resolve", options.failure ? 1 : 0);
-    } else if (r.phase === "run") {
-      if (r.reaction === null && r.elapsed > 0.14) action("drive");
-      if (r.d.rev > 0.925 && !options.miss) action("drive");
-      if (e.mode === "drift") {
-        const next = 0.62 * Math.sin((r.elapsed + 0.11) * 1.15);
-        action(
-          "lean",
-          Math.abs(next - r.drift) < 0.022 ? 0 : Math.sign(next - r.drift),
-        );
-      }
-      if (r.turn && !options.miss) action("brake", r.turn.brake);
-      if (["circuit", "endurance"].includes(e.mode)) {
-        action("pace", r.d.heat > 109 ? 0 : 2);
-        if ((r.tyres < 9 || r.fuel < 8) && !r.pit) {
-          action("pit");
-          pits++;
-        }
-      }
+function drive(s, event, choice = "push", roll = .73, dt = .25) {
+  const sim = simulation(s, event, () => roll);
+  let issues = 0;
+  for (let n = 0; !sim.result && n < 50000; n++) {
+    if (sim.issue) {
+      issues++;
+      assert(sim.act(choice), event.mode + " should accept " + choice);
     }
-    tick(1 / 60);
+    const old = sim.progress, rival = sim.rival;
+    sim.step(dt);
+    assert(sim.progress >= old && sim.progress <= 1);
+    assert(sim.rival >= rival && sim.rival <= 1);
+    for (const key of ["elapsed", "rpm", "rivalRpm", "mph", "rivalMph", "gear", "rivalGear", "turn", "gap", "risk"])
+      assert(Number.isFinite(sim[key]), key);
   }
-  assert(r.result, "No finish in " + e.name);
-  assert(
-    Number.isFinite(r.result.speed) && Number.isFinite(r.result.time),
-    e.name,
-  );
-  return { ...r.result, decisions, pits, rounds: r.rounds.length };
+  assert(sim.result, event.mode + " never finished");
+  const answer = structuredClone(sim.result);
+  sim.step(120);
+  assert(!sim.act("retire"));
+  assert.deepEqual(sim.result, answer);
+  return { ...answer, issues };
 }
-const seen = new Set(),
-  wins = new Set();
+
+// Eight calendars, all three rounds of every best-of-three championship,
+// pink slips and all three weather rotations of the post-game title tour.
+const seen = new Set(), wins = new Set();
 let count = 0;
-const built = {
-  ...stock,
-  hp: 2280,
-  torque: 2550,
-  weight: 1070,
-  topSpeed: 270,
-  grip: 2.04,
-  braking: 1.46,
-  cooling: 1.4,
-  handling: 1.27,
-  drive: "AWD",
-  redline: 8600,
-  finalDrive: 3.2,
-  ratios: [3.2, 2.2, 1.65, 1.23, 0.91, 0.67],
-};
+for (let district = 0; district < 8; district++) city.bosses[district] = true;
 for (let district = 0; district < 8; district++) {
-  const events = eventsFor(ctx, district);
-  for (let round = 1; round < 3; round++) {
-    const another = {
-      ...ctx,
-      city: { ...city, series: { [district]: { wins: 1, losses: round - 1 } } },
-    };
-    events.push(eventsFor(another, district).at(-1));
+  const field = eventsFor(ctx, district).slice(0, 14);
+  for (const losses of [0, 1]) {
+    city.series[district] = { wins: 1, losses };
+    field.push(eventsFor(ctx, district)[13]);
   }
-  for (const e of events) {
-    const s = district === 0 ? stats(ctx, "celica", e.weather) : built;
-    const f = forecast(s, e);
-    assert(f.chance >= 0 && f.chance <= 1 && Number.isFinite(f.estimate));
-    const result = play(s, e);
+  for (const season of [1, 2, 3]) {
+    city.defence = { season };
+    field.push(eventsFor(ctx, district)[14]);
+  }
+  for (const event of field) {
+    parts.tyres = ["rain","heavy","snow"].includes(event.weather) ? 2 : 5;
+    const s = stats(ctx, id, event.weather);
+    const f = forecast(s, event);
+    assert(f.chance >= 0 && f.chance <= 1);
+    assert(f.risk >= 0 && f.risk <= 1);
+    assert(f.estimate > 0 && f.target > 0);
+    assert.equal(f.unit, event.mode === "trap" ? "mph" : event.mode === "drift" ? "pts" : "s");
+    const r = drive(s, event);
+    assert(!r.dnf && r.time > 0 && r.speed > 0 && r.issues > 0);
+    if (event.mode === "endurance") assert.equal(r.issues, 3);
+    if (event.mode === "drift") assert(r.score > 0);
+    if (event.mode === "roll") assert.equal(simulation(s, event).mph, event.from);
+    seen.add(event.mode);
+    if (r.win) wins.add(event.mode);
     count++;
-    seen.add(e.mode);
-    if (result.win) wins.add(e.mode);
-    if (!result.win)
-      console.log(
-        e.mode,
-        result.win,
-        result.time.toFixed(2),
-        f.target.toFixed(2),
-      );
-    if (e.mode === "sprint") assert(result.rounds >= 2);
-    if (e.mode === "endurance") assert(result.decisions >= 2);
   }
 }
-const [first, sprint] = eventsFor(ctx, 0);
-assert(play(stock, first).win);
-assert.equal(launchFine(1800), 50);
-assert.equal(launchFine(13), 13);
-assert.equal(launchFine(0), 0);
-for (const mode of ["drag","sprint","bracket","mile","roll","trap","pink"]) {
-  const event = { ...first, mode, from: 35, to: 80 };
-  const {r, action, tick} = simulation(stock, event, () => .5);
-  for (const delay of [.1, 2.1]) {
-    action("start");
-    for (let i=0; i<delay*100; i++) tick(.01);
-    assert.equal(action("drive"), "falseStart");
-    assert.equal(action("drive"), undefined);
-    assert(r.falseStart && r.phase==="grid" && !r.result);
-    assert.equal(r.elapsed, 0);
-    assert.equal(r.d.x, 0);
-    assert.equal(r.rounds.length, 0);
-  }
-  action("start");
-  while (r.phase==="lights") tick(.01);
-  assert.equal(r.charge, 1);
-  action("drive");
-  assert(!r.d.late && !r.falseStart && r.reaction === 0);
-}
-function launchAt(delay) {
-  const {r,action,tick}=simulation(stock, first);
-  action("start");
-  while (r.phase === "lights") tick(.01);
-  for (let i=0;i<delay*100 && r.reaction===null;i++) tick(.01);
-  if (delay<launchControl.timeout) action("drive");
-  for(let i=0;i<50;i++) tick(.01);
-  return r;
-}
-assert.equal(launchGrade(.15), "Perfect");
-assert.equal(launchGrade(.151), "Good");
-assert.equal(launchGrade(.4), "Good");
-assert.equal(launchGrade(.401), "Late");
-assert.equal(launchFactor(true,0),1.05);
-assert.equal(launchFactor(false,0),1);
-assert.equal(launchFactor(true,1),1);
-const boosted=launchAt(.15), clean=launchAt(.16);
-assert(boosted.d.perfectStart && !clean.d.perfectStart && !clean.d.late);
-assert(boosted.d.v > clean.d.v*1.03 && boosted.d.v < clean.d.v*1.1);
-const fast=launchAt(.22), slow=launchAt(.52), unattended=launchAt(3);
-assert(fast.d.v > slow.d.v * 1.15);
-assert(!fast.d.late && slow.d.late && unattended.d.late);
-assert(unattended.reaction>=launchControl.timeout && unattended.reaction<2.02);
-console.log("Seven starting grids, false starts, launch strength and unattended release passed");
-assert(play(stock, first, { miss: true }).time > play(stock, first).time);
-const fragile = {
-  ...stock,
-  risk: 1,
-  faults: ["engine"],
-  condition: { engine: 32 },
-  stress: { engine: { danger: 1, ratio: 1.8 } },
-};
-assert.equal(play(fragile, first, { failure: true }).incident?.key, "engine");
-assert(
-  !play(
-    stock,
-    eventsFor(ctx, 0).find((e) => e.mode === "time"),
-    { miss: true },
-  ).win,
-);
 assert.equal(seen.size, 12);
-assert.equal(wins.size, 12, [...seen].filter((x) => !wins.has(x)).join(","));
-console.log(
-  "All " +
-    count +
-    " event slots finished. All " +
-    seen.size +
-    " modes winnable.",
-);
+assert.deepEqual(seen, wins);
+assert.equal(count, 152);
+console.log(count + " career starts completed. All twelve disciplines are winnable.");
+
+// The race is genuinely paused at the decision, even across long frames.
+// A driver can back off at any point without changing the rival's build.
+const build = { hp: 230, drive: "RWD", weight: 1200, grip: 1.25 };
+const close = { mode: "drag", hp: 370, opponentTier: 3 };
+const sim = simulation(build, close, () => .5);
+assert(sim.act("safe") && sim.power < 1);
+assert(sim.act("full") && sim.power === 1);
+sim.step(90);
+const time = sim.elapsed;
+assert(sim.issue && sim.progress > .2 && sim.progress < .8);
+assert(!sim.issue.choices.some(c => /boost/i.test(c.label)));
+assert(!sim.act("full"));
+assert(!sim.act("invalid"));
+sim.step(1000);
+assert.equal(sim.elapsed, time);
+assert(sim.act("retire"));
+assert(sim.result.dnf && !sim.result.win && sim.result.time === time);
+const fast = drive(build, close, "push", .5);
+const safe = drive(build, close, "ease", .5);
+assert(fast.win && !safe.win && safe.time > fast.time);
+assert(!fast.conserved && safe.conserved);
+for (const key of Object.keys(fast.condition)) {
+  assert(safe.condition[key] > fast.condition[key]);
+  assert(sim.result.condition[key] > fast.condition[key]);
+}
+const boosted = simulation({ ...build, turbo: true }, close, () => .5);
+boosted.step(400);
+assert(boosted.issue.choices.some(c => /boost/i.test(c.label)));
+
+// Running through a driveline fault can break the part. Pit repairs cannot
+// revive a mechanically retired car or re-enter a race that's already over.
+for (const [key, reason] of [["shafts", /broken driveshaft/i], ["clutch", /distorted clutch/i]]) {
+  const tired = { ...build, condition: { [key]: 15 } };
+  const risk = forecast(tired, close).risk;
+  assert(risk > forecast(build, close).risk);
+  const event = simulation(tired, close, () => .2);
+  event.step(30);
+  assert(!event.issue.choices.some(c => c.id === "repair"));
+  assert(!event.act("repair"));
+  const fail = drive(tired, close, "push", .2);
+  assert(fail.dnf && !fail.win && fail.incident.key === key);
+  assert.match(fail.reason, reason);
+  assert.equal(fail.condition[key], 0);
+  const longFrame = drive(tired, close, "push", .2, 90);
+  assert(Math.abs(longFrame.time - fail.time) < 1e-7);
+  assert.deepEqual(longFrame.condition, fail.condition);
+  assert(fail.time < fast.time);
+  assert.equal(tired.condition[key], 15);
+  const finish = drive(tired, close, "ease", .2);
+  assert(!finish.dnf && finish.condition[key] > 0);
+  // Switching to full immediately after the warning still incurs the risk.
+  event.act("ease");
+  assert(event.risk < risk);
+  event.act("full");
+  event.step(90);
+  assert(event.result.dnf);
+  wear(ctx, close, fail);
+  assert.deepEqual(stats(ctx).condition, fail.condition);
+  assert(simulation(stats(ctx), close).result.dnf);
+  assert(workOrder(ctx, "service"));
+  assert.equal(stats(ctx).condition[key], 100);
+}
+
+// The clock and rival keep moving while the driver is off the road.
+for (const key of ["tyres", "engine", "radiator"]) {
+  const damaged = { ...build, condition: { [key]: 54 } };
+  const pit = simulation(damaged, close, () => .5);
+  pit.step(50);
+  assert(pit.act("repair"));
+  assert.equal(pit.risk, 0);
+  const { rival, progress, stop } = pit;
+  assert(stop >= 5);
+  pit.step(1);
+  assert(pit.progress === progress && pit.rival > rival && pit.stop < stop);
+  assert(!pit.act("full"));
+  pit.step(60);
+  const ignored = drive(damaged, close, "push", .5);
+  assert(pit.result.repaired && !pit.result.dnf);
+  assert(pit.result.time > ignored.time + stop);
+  assert(pit.result.condition[key] > damaged.condition[key]);
+  assert(pit.result.condition[key] > ignored.condition[key]);
+  const quit = simulation(damaged, close, () => .5);
+  quit.step(50);
+  quit.act("repair");
+  quit.step(1);
+  quit.act("retire");
+  assert(!quit.result.repaired && quit.result.condition[key] <= damaged.condition[key]);
+}
+
+for (const mode of ["sprint", "mile", "circuit", "endurance", "drift"]) {
+  const e = { mode, hp: 260, weather: "rain" };
+  const a = drive(build, e, "push", .87, .05);
+  const b = drive(build, e, "push", .87, 90);
+  assert(Math.abs(a.time - b.time) < 1e-7);
+  assert.deepEqual(a.condition, b.condition);
+  assert.equal(a.win, b.win);
+}
+console.log("Pace, boost, repair time, DNF, retirement, per-car wear and frame-rate independence passed.");

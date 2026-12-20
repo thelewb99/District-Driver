@@ -36,45 +36,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     tap('[data-tab=map]')
     page.wait_for_selector('[data-world-event="d0-0"]')
     snap("map")
+    tap('[data-gangs]')
+    assert page.locator(".gang-list .gang-card").count() == 3
+    assert "Kling" in page.locator(".gangs").inner_text()
+    tap('[data-gang="ferry"] .gang-view')
+    tap('.gang-cta')
+    assert state()['city']['gangs']['active']=='ferry'
+    tap('[data-ct=back]')
     tap('[data-world-event="d0-0"]')
+    assert "Night Ferry" in page.locator(".sw-event").inner_text()
     snap("preview")
     tap('[data-world-start]')
-    page.wait_for_selector('[data-md=start]:enabled')
-    # Duplicate start and rejected navigation must leave the staged race
-    # intact. It should still pay out exactly once on the finish screen.
+    page.wait_for_selector('.md-scene canvas')
+    assert not page.locator('[data-md=start],[data-md=drive]').count()
+    # A duplicate entry or rejected navigation must not discard the race.
     page.evaluate("()=>{ddCity.go('run');ddCity.go('auction')}")
     assert page.evaluate("ddCity.route === 'run' && ddCity.ctx.city.runs === 1")
     assert not page.locator("#city-toast").count()
-    snap("staged")
-    opening=state()
-    tap('[data-md=start]')
-    page.wait_for_selector(".md-scene .launchLights[data-light=red]")
-    assert not page.locator("[data-md=charge]").count()
-    tap('[data-md=drive]')
-    page.wait_for_selector('.md-scene .launchLights[data-light=false]')
-    snap("early")
-    held=state()
-    assert held["cash"] == opening["cash"]-50
-    for k in ["wins","losses","runs","xp"]:
-        assert held["city"].get(k)==opening["city"].get(k)
-    assert '£50' in page.locator('[data-read=prompt]').inner_text()
-    assert not page.locator('[data-md=drive]').count()
-    tap('[data-md=start]')
-    assert state()["cash"] == held["cash"]
-    page.wait_for_selector(".md-scene .launchLights[data-light=amber]")
-    snap("amber")
-    page.evaluate("""()=>{
-       function input(){
-           const btn=document.querySelector('[data-md=drive]');
-           if(!btn)return;
-           const gauge=document.querySelector('.md-gauge b');
-           const signal=document.querySelector('.md-scene .launchLights')?.dataset.light;
-           if(btn.textContent==='LAUNCH' && signal==='green')btn.click();
-           else if(btn.textContent==='SHIFT' && parseFloat(gauge.style.left)>=90)btn.click();
-           requestAnimationFrame(input);
-       }
-       input()
-    }""")
+    tap('[data-md=safe]')
+    tap('[data-md=full]')
+    tap('[data-md=pause]')
+    tap('[data-md=resume]')
+    snap("running")
+    page.wait_for_selector('dialog[open] [data-choice=push]')
+    snap("decision")
+    tap('dialog[open] [data-choice=push]')
     page.wait_for_selector('.ct-results', timeout=75000)
     receipt=state()
     snap('payout')
@@ -83,15 +69,37 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     assert receipt['city']['fleet']['350z']['condition']['tyres']<100
     assert receipt['invite']==0
     print("First race, payout, invite and component wear verified",flush=True)
-    tap('[data-next=engineering]')
-    tap('[data-eng=power]')
-    tap('[data-buy="stage-1"]')
-    tap('[data-order="stage-1"]')
-    assert state()['city']['fleet']['350z']['powerStage']==1
+    assert receipt["city"]["gangs"]["ferry"]["wins"] == ["d0-0"]
+    tap('[data-next=story]')
+    assert "1 / 8" in page.locator('.gang-progress').inner_text()
+    tap('[data-ct=back]')
+    tap('[data-next=service]')
+    snap("service")
+    tap('[data-maintain=service]')
+    serviced=state()
+    assert serviced["cash"] < receipt["cash"]
+    assert all(v==100 for v in serviced["city"]["fleet"]["350z"]["condition"].values())
+    tap('[data-return]')
+    tap('[data-next=event]')
+    tap('[data-world-start]')
+    tap('[data-md=retire]')
+    tap('[data-md=confirm]')
+    page.wait_for_selector('.ct-results')
+    assert 'Did not finish' in page.locator('.ct-results h1').text_content()
+    assert state()['city']['losses']==1 and state()['city']['wins']==1
+    assert state()['city']['records']['d0-0']['best']==receipt['city']['records']['d0-0']['best']
     page.reload()
     garage()
     assert state()['city']['xp']==receipt['city']['xp']
-    assert page.evaluate("ddCity.ctx.stats().hp")>300
+    assert state()['city']['gangs']['active']=='ferry'
+    # A penniless driver with a broken shaft must still have a recovery route.
+    page.evaluate("""()=>{const c=ddCity.ctx;c.S.cash=0;c.city.fleet['350z'].condition.shafts=0;c.save();c.firstRace()}""")
+    assert page.locator('[data-world-start]').is_disabled()
+    tap('[data-advice]')
+    tap('[data-maintain=recovery]')
+    assert state()['cash']==0 and state()['city']['fleet']['350z']['condition']['shafts']==25
+    tap('[data-return]')
+    assert page.locator('[data-world-start]').is_enabled()
     # Create a post-boss fixture. One car must never be at risk. With two
     # vehicles the game must honour both a cancelled and a confirmed entry.
     page.evaluate("()=>{ddCity.ctx.city.bosses[0]=true;ddCity.ctx.city.business.property=2;ddCity.ctx.save()}")
@@ -113,8 +121,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     assert lost['carId']=='mini' and '350z' not in lost['builds'] and 'stake' not in lost['city']
     page.reload()
     garage()
-    assert state()['city']['losses']==1 and state()['carId']=='mini'
+    assert state()['city']['losses']==2 and state()['carId']=='mini'
     assert not errors,errors
-    print("Reload retained engineering. Last car protected. Confirmed pink transfer settled exactly once.")
+    print("Reload retained gang, service and wear. Last car protected. Confirmed pink transfer settled exactly once.")
     browser.close()
     srv.shutdown()

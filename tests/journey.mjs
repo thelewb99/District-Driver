@@ -8,7 +8,12 @@ import { stats, wear, workOrder } from "../engineering.js";
 import { eventsFor, settle, districts } from "../world.js";
 import { simulation, forecast } from "../modes.js";
 import { benefits } from "../business.js";
-import { tuneRecipe } from "../dyno.js";
+import { readFileSync } from "node:fs";
+import { newParts } from "../custom.js";
+const html = readFileSync(new URL("../index.html",import.meta.url), "utf8");
+const prices = Object.fromEntries([...html.matchAll(/"([a-zA-Z]+)",\s*"[^"]+",\s*"performance",\s*"[^"]+",\s*"([\d,]+)"/g)]
+  .map(([,key,costs]) => [key, costs.split(",").map(Number)]));
+for (const [key, , , , costs] of newParts("350z")) prices[key] = costs;
 const garage = [
   ["350z", "Japan", "Nissan 350Z", "2003–2005 Z33", 276, 8500, 0],
   [
@@ -64,7 +69,7 @@ function journey(row) {
     vehicles: [row],
     getCar: () => row,
     newBuild: () => structuredClone(build),
-    build: () => S.builds[id],
+    build: () => S,
     stats: (id, weather) => stats(ctx, id, weather),
     base: () => drivetrain(id, row[4], S.parts),
     benefits: () => benefits(ctx),
@@ -77,40 +82,14 @@ function journey(row) {
   };
   let seed = 123;
   const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  function drive(s, e) {
-    const { r, tick, action } = simulation(s, e, rng);
-    for (let i = 0; !r.result && i < 80000; i++) {
-      const d = r.d;
-      if (r.decision) action("resolve", 0);
-      if (r.phase === "grid") {
-        if (e.mode === "roll")
-          while (
-            d.gear < s.ratios.length &&
-            (d.v * 9.55 * s.ratios[d.gear - 1] * s.finalDrive) / s.radius >
-              0.9 * s.redline
-          )
-            action("gear", 1);
-        if (e.mode === "bracket") action("dial", -0.7);
-        action("start");
-      } else if (r.phase === "run") {
-        if ((r.reaction === null && r.elapsed > 0.16) || d.rev > 0.933)
-          action("drive");
-        if (e.mode === "drift") {
-          const err = 0.62 * Math.sin((r.elapsed + 0.12) * 1.15) - r.drift;
-          action("lean", Math.abs(err) < 0.025 ? 0 : Math.sign(err));
-        }
-        if (r.turn) action("brake", r.turn.brake);
-        if (["circuit", "endurance"].includes(e.mode)) {
-          action("pace", d.heat > 109 ? 0 : 2);
-          if ((r.tyres < 10 || r.fuel < 9) && !r.pit) action("pit");
-          if (r.position > 1 && r.elapsed > r.actionUntil && d.heat < 106)
-            action("pass");
-        }
-      }
-      tick(1 / 60);
+  function drive(s, e, choice) {
+    const sim = simulation(s, e, rng);
+    for (let n = 0; n < 8000 && !sim.result; n++) {
+      if (sim.issue) sim.act(choice);
+      sim.step(.25);
     }
-    assert(r.result, e.name + " did not finish");
-    return r.result;
+    assert(sim.result, e.name + " did not finish");
+    return sim.result;
   }
   let seq = 0,
     spent = 0;
@@ -120,7 +99,7 @@ function journey(row) {
     if (ok) spent += cash - S.cash;
     return ok;
   }
-  function race(e) {
+  function race(e, choice = "push") {
     const s = ctx.stats(id, e.weather);
     if (
       e.locked ||
@@ -128,12 +107,12 @@ function journey(row) {
       (e.cap && s.hp > e.cap) ||
       (e.minimum && s.hp < e.minimum) ||
       (e.noNitrous && s.nitrous > 0) ||
-      (e.mode === "roll" && s.topSpeed < e.to)
+      Object.values(s.condition).some(n => n <= 0)
     )
       return;
     S.cash -= e.fee;
     e.ticket = "journey-" + ++seq;
-    const r = drive(s, e);
+    const r = drive(s, e, choice);
     if (seq === 1)
       assert(
         r.win,
@@ -161,12 +140,40 @@ function journey(row) {
   assert.equal(ctx.stats().hp, row[4]);
   assert(!buy("swap-k20"));
   assert.equal(S.cash, 1800);
-  const keys = () => Object.keys(ctx.stats().condition);
-  function support() {
-    for (let i = 0; i < 3; i++) {
-      let s = ctx.stats();
-      for (const k of s.faults)
-        buy("support-" + k + "-" + ((city.fleet[id].support?.[k] || 0) + 1));
+  function fit(key, tier, reserve) {
+    if (tier === S.parts[key]) return;
+    const options = (S.owned[key] ??= [0]);
+    const price = options.includes(tier) ? 0 : prices[key][tier];
+    assert(Number.isFinite(price), key + " " + tier);
+    if (S.cash < price + reserve) return;
+    if (price) options.push(tier);
+    S.cash -= price;
+    spent += price;
+    S.parts[key] = tier;
+  }
+  function prepare(d, e) {
+    const n = d.i, cash = d.fee + 250;
+    const health = Math.min(...Object.values(ctx.stats().condition));
+    if (health < 76 || e.boss) buy("service");
+    if (legacy && n >= 2 && S.cash > cash + 16000 && !city.fleet[id].swap) buy("swap-k20");
+    fit("engine", [3, 5, 6, 7, 7, 8, 8, 8][n], cash);
+    fit("tyres", ["rain","snow","heavy"].includes(e.weather) ? 2 : n ? 5 : 2, cash);
+    fit("gearbox", n ? 6 : 2, cash);
+    fit("turbo", n ? 6 : 2, cash);
+    fit("brakes", n ? 7 : 3, cash);
+    fit("differential", n ? 3 : 1, cash);
+    fit("clutch", n ? 3 : 1, cash);
+    if (n) {
+      fit("suspension", 6, cash);
+      fit("launch", 2, cash);
+      fit("weight", 3, cash);
+      fit("manifold", 3, cash);
+      fit("fuel", 3, cash);
+      if (n >= 3 && !e.noNitrous) fit("nitrous", 3, cash);
+      if (e.noNitrous) fit("nitrous", 0, cash);
+      fit("ecu", 3, cash);
+      fit("intercooler", 3, cash);
+      fit("compressor", 1, cash);
     }
   }
   for (const d of districts) {
@@ -175,34 +182,13 @@ function journey(row) {
     assert.equal(city.unlocked, n);
     for (let cycle = 0; cycle < 7 && !city.bosses[n]; cycle++) {
       for (let j = 0; j < 12; j++) {
-        const e = events()[j],
-          f = city.fleet[id];
+        const e = events()[j];
+
         if (e.locked) continue;
-        if (seq > 0) {
-          if (
-            ctx.stats().condition.tyres < 77 ||
-            ctx.stats().condition.oil < 70
-          )
-            buy("service");
-          const aim = [1, 2, 3, 3, 4, 5, 5, 6][n];
-          if ((f.powerStage || 0) < aim && S.cash > d.fee + 1800)
-            buy("stage-" + ((f.powerStage || 0) + 1));
-          if (legacy && n >= 2 && S.cash > 17000 && !f.swap) buy("swap-k20");
-          if (n >= 2 && S.cash > 11000 && !f.sixSpeed) buy("box");
-          if (n >= 2 && S.cash > 25000 && !f.awd) buy("awd");
-          if (n >= 1 && S.cash > 3500 && f.compound !== "slick")
-            buy("rubber-slick");
-          if (["rain", "heavy"].includes(e.weather)) buy("rubber-wet");
-          if (e.weather === "snow") buy("rubber-winter");
-          support();
-        }
+        if (seq > 0) prepare(d, e);
         if (!e.repeated || cycle > 0) race(e);
       }
-      if (S.cash > d.fee + 1000) {
-        buy("service");
-        buy("rubber-slick");
-        support();
-      }
+      prepare(d, events()[13]);
       for (let k = 0; k < 3 && !city.bosses[n]; k++) {
         const boss = events()[13];
         if (boss.locked || S.cash < boss.fee) break;
@@ -223,8 +209,11 @@ function journey(row) {
   assert.equal(Object.keys(city.bosses).length, 8);
   if (legacy) assert(city.fleet[id].swap === "k20");
   assert(ctx.stats().hp >= 1500);
-  assert.equal(race(eventsFor(ctx, 0)[0]), true);
-  assert(spent > 300000);
+  buy("service");
+  let replayed = false;
+  for (let n=0; n<3 && !replayed; n++) { buy("service"); replayed = race(eventsFor(ctx, 0)[0], "ease"); }
+  assert(replayed);
+  assert(spent >= 85000);
   console.log(
     "Completed all eight championships, repeated an early race and spent £" +
       spent +
@@ -241,24 +230,9 @@ function journey(row) {
       assert.equal(e.tour, season);
       assert(!e.locked);
       buy("service");
-      buy(
-        e.weather === "rain"
-          ? "rubber-wet"
-          : e.weather === "cold"
-            ? "rubber-winter"
-            : "rubber-slick",
-      );
-      support();
-      // Follow the same gearing advice the driver sees.
-      const fleet = city.fleet[id], priorTune = fleet.tune;
-      if (["mile", "roll", "sprint"].includes(e.mode)) {
-        const { target, estimate } = ctx.forecast(e);
-        if (target - estimate < 0.75)
-          fleet.tune = tuneRecipe(e.mode === "mile" ? 2 : 0, ctx.stats().ratios.length);
-      }
+      prepare(districts[7], e);
       let won = false;
-      for (let attempt = 0; attempt < 3 && !won; attempt++) won = race(e);
-      fleet.tune = priorTune;
+      for (let attempt = 0; attempt < 5 && !won; attempt++) { buy("service"); won = race(e); }
       assert(won, "Stalled in season " + season + " at " + e.name);
     }
     assert.equal(city.defence.season, season + 1);

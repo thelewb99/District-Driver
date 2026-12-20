@@ -56,13 +56,6 @@ function state(ctx) {
   }
   return p;
 }
-const decals = [
-  "",
-  "Roundel 07",
-  "Roundel 23",
-  "Revline white",
-  "Revline black",
-];
 // Lifetime signing, challenge and prize schemes. Contracts may be renewed for race pay.
 export const sponsors = [
   [
@@ -70,7 +63,6 @@ export const sponsors = [
     "Vector 07",
     "Tyres",
     "tyres",
-    1,
     0,
     80,
     115,
@@ -83,7 +75,6 @@ export const sponsors = [
     "Apex Film",
     "Engine oil",
     "engine",
-    2,
     250,
     150,
     175,
@@ -96,7 +87,6 @@ export const sponsors = [
     "Halo Works",
     "Wheels",
     "wheels",
-    3,
     550,
     180,
     230,
@@ -109,7 +99,6 @@ export const sponsors = [
     "Rebound 23",
     "Suspension",
     "suspension",
-    2,
     1000,
     210,
     325,
@@ -122,7 +111,6 @@ export const sponsors = [
     "Tunnel Tone",
     "Exhaust systems",
     "system",
-    4,
     1800,
     300,
     440,
@@ -135,7 +123,6 @@ export const sponsors = [
     "Late Cut",
     "Automotive clothing",
     "weight",
-    3,
     2800,
     400,
     560,
@@ -148,7 +135,6 @@ export const sponsors = [
     "Spark 07",
     "Energy drinks",
     "nitrous",
-    1,
     4200,
     500,
     725,
@@ -159,9 +145,8 @@ export const sponsors = [
   [
     "impeller",
     "Impeller",
-    "Turbochargers",
+    "Airflow upgrades",
     "turbo",
-    4,
     6000,
     630,
     1050,
@@ -172,9 +157,8 @@ export const sponsors = [
   [
     "arc",
     "Arc Lab",
-    "Performance engineering",
+    "Engine management",
     "ecu",
-    2,
     8500,
     950,
     1500,
@@ -183,12 +167,11 @@ export const sponsors = [
     "#ceab59",
   ],
 ].map(
-  ([id, name, category, part, decal, xp, sign, pay, rounds, body, rim]) => ({
+  ([id, name, category, part, xp, sign, pay, rounds, body, rim]) => ({
     id,
     name,
     category,
     part,
-    decal,
     xp,
     sign,
     pay,
@@ -224,22 +207,8 @@ export function signDeal(ctx, id) {
       o.rounds +
       " races." +
       (bonus ? " " + ctx.money(bonus) + " paid." : "") +
-      " Fit " +
-      decals[o.decal] +
-      " on your doors.",
+      " Keep the required part fitted to earn race fees.",
   );
-  ctx.save();
-  return true;
-}
-export function fitDecal(ctx) {
-  const deal = state(ctx).contract;
-  if (!deal) return false;
-  const o = byId(deal.id),
-    s = ctx.S;
-  if (!Array.isArray(s.owned.decal)) s.owned.decal = [0];
-  if (!s.owned.decal.includes(o.decal)) s.owned.decal.push(o.decal);
-  s.parts.decal = o.decal;
-  ctx.log(o.name + " · " + decals[o.decal] + " fitted to " + title(ctx) + ".");
   ctx.save();
   return true;
 }
@@ -267,7 +236,7 @@ export function sponsorPay(ctx, e, result) {
   );
   if (!deal) return 0;
   const o = byId(deal.id);
-  const valid = hasPart(ctx, o) && ctx.S.parts.decal === o.decal;
+  const valid = hasPart(ctx, o);
   let bonus = 0;
   if (result.win && valid) {
     bonus = Math.round(o.pay * replayMultiplier(e));
@@ -290,7 +259,7 @@ export function sponsorPay(ctx, e, result) {
     p.sponsorIncome += bonus;
     ctx.log(o.name + " · " + ctx.money(bonus) + " for " + e.name + ".");
   } else if (!valid)
-    ctx.log(o.name + " · No race fee. Check your fitted part and door decal.");
+    ctx.log(o.name + " · No race fee. Check your fitted part.");
   deal.left = num(deal.left) - 1;
   if (deal.left <= 0) {
     ctx.log(
@@ -326,9 +295,9 @@ export const shows = [
 }));
 const rubric = [
   ["Paint finish", "Respray the body, change the finish or match more panels."],
-  ["Wheel fitment", "Pair wheels with offset, profile and rim size."],
+  ["Wheel fitment", "Combine wheels, tyres, brakes and rim size."],
   ["Bodywork", "Fit aero and body panels."],
-  ["Stance", "Match ride height, camber and wheel offset."],
+  ["Stance", "Match suspension, arches and skirts."],
   ["Interior", "Lighten the cabin and tint the glass."],
   ["Engine bay", "Add intake, cooling, engine and manifold upgrades."],
   ["Rarity", "Higher-tier cars and restored finds stand out."],
@@ -380,8 +349,7 @@ export function judge(ctx, id) {
     "spoiler",
   );
   const f = c.fleet[s.carId] || {};
-  const hardware = Number(!!f.swap) + Number(f.powerStage > 0) +
-    ["turbo", "engine", "intercooler", "fuel", "radiator"].filter(k => f.support?.[k] > 0).length;
+  const hardware = Number(!!f.swap);
   const engine = hardware + flags(
     "engine",
     "intake",
@@ -392,7 +360,7 @@ export function judge(ctx, id) {
     "fuel",
     "ecu",
   );
-  const loud = bodywork + flags("underglow", "livery", "decal");
+  const loud = bodywork + flags("underglow");
   const restored = !!c.fleet[s.carId]?.used?.restored;
   const cost = spend(ctx),
     year = parseInt(v[3], 10);
@@ -402,7 +370,7 @@ export function judge(ctx, id) {
     usa: [v[1] === "USA", "American car"],
     sleeper: [
       engine >= 2 && loud <= 1,
-      "Two engine bay upgrades and at most one aero, graphics or underglow change",
+      "Two engine bay upgrades and at most one aero or underglow change",
     ],
     restored: [restored, "Completed restoration"],
     wide: [!!parts.fenders, "Widebody or replacement fenders"],
@@ -410,7 +378,7 @@ export function judge(ctx, id) {
     engine: [engine >= 3, "Three engine bay upgrades"],
     budget: [
       cost <= 1800,
-      "Installed garage and engineering parts up to £1,800, including £75 per custom finish. Paint colours are excluded",
+      "Installed parts and engine swaps up to £1,800, including £75 per custom finish. Paint colours are excluded",
     ],
     overall: [true, "Open class"],
   };
@@ -418,18 +386,18 @@ export function judge(ctx, id) {
   const matched = paint.length - new Set(paint.map((k) => s.paint[k])).size;
   const breakdown = [
     3 + Math.min(3, paint.length) + Math.min(4, finishes * 3),
-    2 + flags("wheels") * 3 + flags("fitment", "profile", "rimSize") * 2,
+    2 + flags("wheels") * 3 + flags("tyres", "brakes", "rimSize") * 2,
     2 + bodywork * 2,
-    2 + flags("suspension") * 4 + flags("camber", "fitment") * 2,
+    2 + flags("suspension") * 4 + flags("fenders", "skirts") * 2,
     3 + flags("weight") * 4 + flags("tint") * 3,
     2 + engine * 2,
     2 + num(v[6]) + Number(restored) * 5,
     1 +
-      flags("headlights", "system", "exhaust", "brakes", "mirrors", "decal") * 2 +
+      flags("headlights", "system", "exhaust", "brakes", "mirrors") * 2 +
       (paint.includes("caliper") ? 2 : 0),
     2 +
       Math.min(matched, 2) * 2 +
-      flags("livery") * 2 +
+      Number(finishes > 1) * 2 +
       (bodywork >= 3 ? 3 : 0) +
       (loud <= 1 && engine >= 2 ? 5 : 0),
   ].map(score);
@@ -516,7 +484,7 @@ const external = new Set([
   "auction",
   "audio",
   "map",
-  "engineering",
+  "swaps",
   "garage",
   "dyno",
 ]);
@@ -935,7 +903,7 @@ function bank(ctx) {
         .join("") +
         line("Total", ctx.money(garage.total)) +
         sub(
-          "List price plus fitted garage and engineering parts. Sale offers depend on condition.",
+          "List price plus fitted parts and engine swaps. Sale offers depend on condition.",
         ),
     ) +
     block(
@@ -1036,20 +1004,14 @@ function offers(ctx) {
             partName(active),
             hasPart(ctx, active) ? "Fitted" : "Upgrade required",
           ) +
-          line(
-            decals[active.decal],
-            ctx.S.parts.decal === active.decal ? "On car" : "Required",
-          ) +
           sub(
-            "Every city race counts towards the term. Win with both items fitted to earn a fee. Replay rates also apply to sponsor fees.",
+            "Every city race counts towards the term. Win with the required part fitted to earn a fee. Replay rates also apply to sponsor fees.",
           ) +
           '<div class="ph-actions">' +
           (!hasPart(ctx, active)
             ? btn("part:" + active.part, "Find part")
             : "") +
-          (ctx.S.parts.decal === active.decal
-            ? btn("map", "Choose race", "primary")
-            : btn("decal", "Fit free decal", "primary")) +
+          (hasPart(ctx, active) ? btn("map", "Choose race", "primary") : "") +
           btn("end", "End deal") +
           "</div>",
       )
@@ -1080,9 +1042,7 @@ function offers(ctx) {
           sub(
             "Upgraded " +
               partName(o).toLowerCase() +
-              " + " +
-              decals[o.decal] +
-              ". Free door decal included.",
+              " required.",
           ) +
           sub(
             (p.completed[o.id] ? "Colours earned" : "Team colours available") +
@@ -1319,8 +1279,6 @@ function hubScreen(host, ctx, app, region = ctx.city.unlocked) {
         ctx.notify("Contract signed");
         updates(ctx);
       }
-    } else if (k === "decal") {
-      if (fitDecal(ctx)) ctx.notify("Door decal fitted");
     } else if (k === "end") ending = true;
     else if (k === "keep") ending = false;
     else if (k === "confirm" && ending) {

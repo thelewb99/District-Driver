@@ -64,9 +64,7 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     # No offer, a successful handover and a stolen upgrade
     # must lead back to the garage, with the same single battle payout.
     outcome = '.handover[data-shot=received]:visible, .handover[data-shot=stolen]:visible'
-    page.wait_for_selector(f'#skipGift:visible, #carview canvas, {outcome}')
-    if page.locator('#skipGift').is_visible():
-        page.locator('#skipGift').click()
+    page.wait_for_selector(f'#carview canvas, {outcome}')
     if page.locator(outcome).count():
         page.locator('#leave').click()
     page.wait_for_selector('#carview canvas')

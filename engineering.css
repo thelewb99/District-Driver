@@ -1,180 +1,110 @@
-.eng {
+.swaps {
+  max-width: 770px;
+  margin-inline: auto;
   font-variant-numeric: tabular-nums;
 }
-.eng h2 {
-  font-size: clamp(17px, 5vw, 24px);
-  line-height: 1.15;
-  margin: 4px 0 11px;
-  letter-spacing: -0.02em;
-}
-.eng h3 {
-  font-size: 18px;
-  margin: 6px 0 8px;
-}
-.eng p {
-  font-size: 14px;
+.swaps .swap-car { margin-bottom: 14px; }
+.swaps h2 { font-size: clamp(23px, 6.6vw, 32px); margin: 0; }
+.swaps h3 { font-size: 17px; margin: 0; }
+.swaps p, .swaps .swap-choice small, .swaps .swap-current span {
+  display: block;
+  color: var(--muted);
   line-height: 1.45;
-  margin: 8px 0;
-}
-.eng small,
-.eng .ct-muted {
   font-size: 13px;
+  margin: 5px 0 0;
 }
-.eng .eng-risk {
-  color: #ffbd83;
+.swaps p { margin: 8px 0 14px; }
+.swaps .swap-current {
+  margin: 0 0 21px;
+  padding: 16px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(135deg, #ffffff03 0 1px, transparent 1px 7px),
+    radial-gradient(ellipse at 100% 0%, #6e2334, transparent 70%),
+    #1f1e25;
+  border: 1px solid #69303c;
 }
-.eng .eng-dash {
-  background: linear-gradient(120deg, #1b2e40, #131e29);
-  margin-bottom: 3px;
+.swaps .swap-current h3 {
+  font: italic 700 32px/1 var(--display);
+  text-transform: uppercase;
+  margin-top: 4px;
 }
-.eng .eng-dash small {
-  display: block;
-  color: #bacddb;
-  margin-bottom: 3px;
-}
-.eng .eng-dash strong {
-  display: block;
-  font-size: clamp(14px, 4.2vw, 19px);
-  white-space: nowrap;
-}
-.eng .eng-advice {
-  border-top: 1px solid #aa988b44;
-  margin-top: 10px;
-  padding-top: 8px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.eng .eng-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  margin: 0 -3px 8px;
-  padding: 6px 0;
-  background: #0e1722;
-}
-.eng .eng-tabs button {
-  background: #1b2936;
-  color: #cedeeb;
-  padding: 4px 0;
-  min-width: 0;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  font-size: clamp(11px, 3.2vw, 14px);
-  box-shadow: none;
-}
-.eng .eng-tabs [aria-pressed="true"],
-.eng .eng-active {
-  background: #331921;
-  border-color: #ec5867;
-  color: var(--lime, #ff6976);
-}
-.eng .eng-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
-  gap: 10px;
-}
-.eng .eng-grid .ct-card {
-  margin-bottom: 0;
-}
-.eng .eng-track {
-  margin: 7px 0 9px;
-  background: #293747;
-  border-radius: 5px;
-  height: 5px;
-  overflow: hidden;
-}
-.eng .eng-track i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #70c2a4, #ff6976);
-}
-.eng .eng-order {
+.swaps .swap-banks { width: 25%; max-width: 98px; color: #ffa1a9; }
+.swaps .swap-output {
+  border-top: 1px solid #ffffff26;
+  padding-top: 12px;
+  margin-top: 14px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+  font-size: 17px;
+}
+.swaps .swap-output small { color: #c5c5cf; font-size: 12px; }
+.swaps .swap-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 10px;
+}
+.swaps .swap-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   text-align: left;
-  min-height: 46px;
-  width: 100%;
-  padding: 9px 11px;
-  margin-top: 10px;
-  font-size: 14px;
+  gap: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 15px;
+  box-shadow: none;
+  line-height: 1.25;
 }
-.eng .eng-order.secondary b {
-  color: var(--lime, #ff6976);
+.swaps .swap-choice:active { border-color: var(--lime); }
+.swaps .swap-choice b { font-size: 17px; }
+.swaps .swap-price { color: #ff818d; text-align: right; font-weight: 700; }
+.swaps .swap-price i { font: 700 20px/1 var(--dd-font); }
+.swaps .swap-change, .swaps .swap-rpm { font-size: 13px; align-self: end; }
+.swaps .swap-rpm { text-align: right; color: #ceccd6; }
+.swaps .swap-change em {
+  font-style: normal;
+  margin-left: 6px;
+  font-weight: 700;
 }
-.eng .eng-order b {
-  flex-shrink: 0;
-}
-.eng button[data-route] {
-  font-size: 14px;
-  flex-shrink: 0;
-  padding: 10px 12px;
-}
-.eng .eng-line {
-  padding: 7px 0;
-  border-bottom: 1px solid #53677755;
-  font-size: 14px;
-}
-.eng .eng-line b {
-  text-align: right;
-}
-.eng summary {
-  min-height: 44px;
-  cursor: pointer;
-}
-.eng select {
-  padding: 0 10px;
-}
-.eng .eng-footer {
-  margin-top: 20px;
-}
-.eng dialog {
+.swaps .loss { color: #ff9c7f; }
+.swaps .gain { color: #67dfb1; }
+.swaps dialog {
   position: fixed;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   inset: 0;
   margin: auto;
-  padding: 18px 16px 0;
-  max-height: min(88dvh, 730px);
-  width: min(92vw, 430px);
-  border: 1px solid #557087;
+  padding: 20px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  width: min(94vw, 408px);
+  border: 1px solid #5e5b65;
   border-radius: 20px;
-  background: #131e2b;
-  color: #f1f6fc;
+  background: var(--panel);
+  color: var(--ink);
   box-shadow: 0 10px 60px #0009;
 }
-.eng dialog::backdrop {
-  background: #01060cc7;
+.swaps dialog::backdrop { background: #050407c7; }
+.swaps dialog h2 { font-size: 32px; margin: 7px 0; }
+.swaps table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: clamp(12px, 3.6vw, 14px);
 }
-.eng .eng-confirm {
-  position: sticky;
-  bottom: 0;
-  gap: 10px;
-  padding: 14px 0 18px;
-  background: #131e2b;
+.swaps td, .swaps th { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.swaps th:first-child { text-align: left; }
+.swaps th, .swaps td:first-of-type { color: #c6c6d1; font-weight: 400; }
+.swaps td:last-child { font-weight: 700; }
+.swaps .swap-actions {
+  display: grid;
+  grid-template-columns: minmax(85px, 1fr) 2fr;
+  gap: 8px;
+  margin-top: 16px;
 }
-.eng .eng-confirm .primary {
-  flex: 1;
-  font-size: 15px;
-}
-.eng dialog .eng-line:last-of-type {
-  margin-bottom: 8px;
-}
-.eng dialog > .ct-row:not(.eng-line) {
-  margin-top: 12px;
-}
-@media (max-width: 350px) {
-  .eng .ct-card {
-    padding: 11px;
-  }
-  .eng .ct-tag {
-    font-size: 10px;
-  }
-  .eng .eng-line {
-    font-size: 13px;
-  }
-}
+.swaps .swap-actions button { font-size: 14px; padding: 10px 5px; }

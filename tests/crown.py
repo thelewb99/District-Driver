@@ -40,8 +40,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
           for(let j=0;j<12;j++) c.records['d'+i+'-'+j]={attempts:1,wins:1};
        }
        c.defence={season:1,mask:253,starts:7};
-       const support = Object.fromEntries(Object.keys(ctx.stats().condition).map(k=>[k,3]));
-       Object.assign(c.fleet["350z"],{support, powerStage:6, sixSpeed:true, awd:true, compound:"slick"});
+       Object.assign(ctx.S.parts,{engine:8,gearbox:6,differential:3,clutch:3,launch:2,weight:3,suspension:6,brakes:6,turbo:6,intercooler:3,ecu:3,fuel:3,manifold:3,tyres:5});
        ctx.S.cash=185000;
        ctx.save();
        ddCity.go("map");
@@ -57,20 +56,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.wait_for_selector('[data-world-start]:enabled')
     assert "pressworks" in page.locator(".sw-event").inner_text().lower()
     snap("challenge")
+    # Fixed random draw for the title fixture, including mechanical stress.
+    page.evaluate("Math.random=()=>.73")
     page.locator("[data-world-start]").tap()
-    page.locator("[data-md=start]").tap()
-    page.evaluate("""()=>{
-       function input(){
-          const btn=document.querySelector('[data-md=drive]');
-          if(!btn)return;
-          const gauge=document.querySelector('.md-gauge b');
-          const signal=document.querySelector('.md-scene .launchLights')?.dataset.light;
-          if(btn.textContent==='LAUNCH' && signal==='green')btn.click();
-          else if(btn.textContent==='SHIFT' && parseFloat(gauge.style.left)>=90)btn.click();
-          requestAnimationFrame(input);
-       }
-       input();
-    }""")
+    page.wait_for_selector("dialog[open] [data-choice=push]")
+    page.locator("dialog[open] [data-choice=push]").tap()
     page.wait_for_selector('.ct-results', timeout=75000)
     snap("win")
     assert page.locator(".ct-results h1").inner_text().lower() == "title defended", page.locator(".ct-results").inner_text()

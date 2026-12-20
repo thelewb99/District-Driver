@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { fittedValue } from "../engineering.js";
-import { phoneScreen, judge, signDeal, fitDecal, sponsorPay } from "../phone.js";
+import { phoneScreen, judge, signDeal, sponsorPay } from "../phone.js";
 
 // Repriced hardware must reflect the current build, even when a more
 // expensive stage or engine was previously fitted and has been removed.
@@ -47,7 +47,7 @@ assert(!city.inbox.some(({text})=>text.startsWith("Studio")));
 assert(!judge(ctx,"budget").eligible);
 
 ctx.S.parts.tyres = 1;
-assert(signDeal(ctx,"vector") && fitDecal(ctx));
+assert(signDeal(ctx,"vector"));
 for (const [priorWins, pay] of [115,63,46,29].entries()) {
   const event = {id:"d0-0", name:"Race", repeated:priorWins>0, priorWins};
   city.records[event.id] = {attempts:priorWins+1};

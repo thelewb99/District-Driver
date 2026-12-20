@@ -10,9 +10,9 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-sizes = [(375, 667), (390, 844), (393, 852), (430, 932), (844, 390)]
+sizes = [(320, 568), (375, 667), (390, 844), (393, 852), (430, 932), (844, 390)]
 screens = ['map', 'phone', 'sponsors', 'shows', 'auction', 'market', 'guide', 'collection',
-           'workshop', 'engineering', 'dyno', 'audio', 'event', 'run']
+           'workshop', 'story', 'service', 'swaps', 'dyno', 'audio', 'event', 'run']
 with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
     engine = os.getenv('ENGINE', 'webkit')
@@ -35,7 +35,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
             page.locator('[data-world-event="d0-0"]').first.tap()
         elif screen == 'run':
             page.locator('[data-world-start]').tap()
-            page.wait_for_selector('[data-md=start]:enabled')
+            page.wait_for_selector('.md-scene canvas')
         elif screen != 'map':
             page.evaluate('(s) => ddCity.go(s)', screen)
         page.wait_for_selector(f'body[data-city="{screen}"] .city-host')

@@ -28,7 +28,7 @@ function make(chance = 0.6) {
     },
     money: (n) => "£" + n,
     getCar: (id) => [id, 0, id],
-    stats: () => ({ hp: 180 }),
+    stats: () => ({ hp: 180, weight: 1200, drive: "FWD", topSpeed: 130 }),
     forecast: () => ({ chance }),
     log: () => {},
   };
@@ -174,13 +174,15 @@ const preview = (district, index) => {
 };
 const defaultForecast = ctx.forecast;
 ctx.forecast = () => ({ chance: 0.3, unit: "s", target: 22.5, estimate: 22.75 });
-assert.match(preview(0, 14), /Presets → Drag strip/);
-assert.match(preview(2, 14), /Presets → Drag strip/);
-assert.match(preview(6, 14), /Presets → Top speed/);
+for (const i of [0,2,6]) {
+  assert.match(preview(i, 14), /Car condition/);
+  assert.match(mock.innerHTML, /Simulate race/);
+  assert.doesNotMatch(mock.innerHTML, /Presets|Engineering|NaN/);
+}
 ctx.go = (tab) => tab;
 assert.equal(eventNode.onclick({ target: { closest: () => ({
   hasAttribute: (key) => key === "data-advice",
-}) } }), "dyno");
+}) } }), "service");
 ctx.forecast = defaultForecast;
 assert.match(preview(7, 13), /series requires 1,200 hp/);
 ctx.S.builds = { celica: {} };

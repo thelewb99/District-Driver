@@ -18,7 +18,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Revline · Street Racing</title>
-    <meta name="revline-release" content="23.5" />
+    <meta name="revline-release" content="24" />
     <style>
       * {
         box-sizing: border-box;
@@ -1609,10 +1609,10 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=226">
-<link rel="stylesheet" href="./settings.css?dd=226">
-<link rel="stylesheet" href="./theme.css?dd=226">
-<link rel="stylesheet" href="./friends.css?dd=226">
+<link rel="stylesheet" href="./menu.css?dd=240">
+<link rel="stylesheet" href="./settings.css?dd=240">
+<link rel="stylesheet" href="./theme.css?dd=240">
+<link rel="stylesheet" href="./friends.css?dd=240">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1633,56 +1633,57 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=226",
-    "./listen.js": "./listen.js?dd=235",
-    "./exhaust.js": "./exhaust.js?dd=235",
-    "./staging.js": "./staging.js?dd=226",
-    "./start.js": "./start.js?dd=226",
-    "./recorded.js": "./recorded.js?dd=226",
-    "./audio/engines.js": "./audio/engines.js?dd=226",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=226",
-    "./engine.js": "./engine.js?dd=235",
-    "./vq35-dsp.js": "./vq35-dsp.js?dd=235",
-    "./fleet-dsp.js": "./fleet-dsp.js?dd=235",
-    "./fleet-profiles.js": "./fleet-profiles.js?dd=233",
-    "./eu-profiles.js": "./eu-profiles.js?dd=233",
-    "./jp-profiles.js": "./jp-profiles.js?dd=233",
-    "./us-profiles.js": "./us-profiles.js?dd=233",
-    "./carlisten.js": "./carlisten.js?dd=235",
-    "./soundtrack.js": "./soundtrack.js?dd=226",
-    "./sponsor.js": "./sponsor.js?dd=226",
-    "./battle.js": "./battle.js?dd=235",
-    "./friends.js": "./friends.js?dd=226",
-    "./meet.js": "./meet.js?dd=226",
-    "./carpark.js": "./carpark.js?dd=226",
-    "./crowd.js": "./crowd.js?dd=226",
-    "./inspection.js": "./inspection.js?dd=226",
-    "./software.js": "./software.js?dd=226",
-    "./aero.js": "./aero.js?dd=226",
-    "./studio.js": "./studio.js?dd=226",
-    "./vantage.js": "./vantage.js?dd=226",
-    "./three.js": "./three.js?dd=226",
-    "./models.js": "./models.js?dd=226",
-    "./career.js": "./career.js?dd=226",
-    "./showroom.js": "./showroom.js?dd=226",
-    "./physics.js": "./physics.js?dd=235",
-    "./settings.js": "./settings.js?dd=235",
-    "./custom.js": "./custom.js?dd=226",
-    "./menu.js": "./menu.js?dd=226",
-    "./coachwork.js": "./coachwork.js?dd=226",
-    "./british.js": "./british.js?dd=226",
-    "./sport.js": "./sport.js?dd=226",
-    "./sculpt.js": "./sculpt.js?dd=226"
+    "./roster.js": "./roster.js?dd=240",
+    "./listen.js": "./listen.js?dd=240",
+    "./exhaust.js": "./exhaust.js?dd=240",
+    "./staging.js": "./staging.js?dd=240",
+    "./start.js": "./start.js?dd=240",
+    "./recorded.js": "./recorded.js?dd=240",
+    "./audio/engines.js": "./audio/engines.js?dd=240",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=240",
+    "./engine.js": "./engine.js?dd=240",
+    "./vq35-dsp.js": "./vq35-dsp.js?dd=240",
+    "./fleet-dsp.js": "./fleet-dsp.js?dd=240",
+    "./fleet-profiles.js": "./fleet-profiles.js?dd=240",
+    "./eu-profiles.js": "./eu-profiles.js?dd=240",
+    "./jp-profiles.js": "./jp-profiles.js?dd=240",
+    "./us-profiles.js": "./us-profiles.js?dd=240",
+    "./carlisten.js": "./carlisten.js?dd=240",
+    "./soundtrack.js": "./soundtrack.js?dd=240",
+    "./crew_story.js": "./crew_story.js?dd=240",
+    "./battle.js": "./battle.js?dd=240",
+    "./friends.js": "./friends.js?dd=240",
+    "./meet.js": "./meet.js?dd=240",
+    "./carpark.js": "./carpark.js?dd=240",
+    "./crowd.js": "./crowd.js?dd=240",
+    "./inspection.js": "./inspection.js?dd=240",
+    "./software.js": "./software.js?dd=240",
+    "./aero.js": "./aero.js?dd=240",
+    "./studio.js": "./studio.js?dd=240",
+    "./vantage.js": "./vantage.js?dd=240",
+    "./three.js": "./three.js?dd=240",
+    "./models.js": "./models.js?dd=240",
+    "./career.js": "./career.js?dd=240",
+    "./showroom.js": "./showroom.js?dd=240",
+    "./physics.js": "./physics.js?dd=240",
+    "./settings.js": "./settings.js?dd=240",
+    "./custom.js": "./custom.js?dd=240",
+    "./menu.js": "./menu.js?dd=240",
+    "./coachwork.js": "./coachwork.js?dd=240",
+    "./british.js": "./british.js?dd=240",
+    "./sport.js": "./sport.js?dd=240",
+    "./sculpt.js": "./sculpt.js?dd=240"
   }
 }
     </script>
     <script type="module">
       import { exhaustPart } from "./exhaust.js";
-      import { newParts, addJaguarKit } from "./custom.js";
+      import { newParts, addJaguarKit, flowOptions, compatibleParts, migrateParts } from "./custom.js";
+      import { crewPartPrice, crewTerms } from "./crew_story.js";
       import { bindCarSounds } from "./carlisten.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint } from "./career.js";
-      import { retired } from "./roster.js?dd=226";
+      import { retired } from "./roster.js?dd=240";
       import { polish } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
       import { advance, distanceFor, drivetrain, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
@@ -1703,15 +1704,15 @@
             "engine",
             "Engine",
             "performance",
-            "RB26-inspired stock|ECU remap|Stage 1 forged|Stage 2 forged|2.8 stroker|Single turbo build|Fully built race RB",
-            "0,350,650,1100,1800,2700,4200",
+            "Factory internals|Street rebuild|Sport rebuild|Forged pistons|Forged bottom end|Stroker build|Competition build|Pro modified|Unlimited",
+            "0,350,650,1100,1800,2700,4200,24000,85000",
             0.15,
           ],
           [
             "turbo",
-            "Turbo",
+            "Cylinder head",
             "performance",
-            "Factory twin turbo|N1-style twins|Hybrid twins|High-flow twins|Single conversion|Big single|Drag turbo",
+            "Factory ports|Polished ports|Street porting|Sport porting|High-flow head|Race head|Competition head",
             "0,300,650,1050,1650,2500,3800",
             0.12,
           ],
@@ -1719,7 +1720,7 @@
             "gearbox",
             "Transmission",
             "performance",
-            "Factory 5-speed|Short shifter|Close ratio|Reinforced 6-speed|Dog box|Sequential|Drag transmission",
+            "Factory gearbox|Short shifter|Close ratio|Reinforced gears|Dog box|Sequential|Drag transmission",
             "0,250,550,900,1400,2100,3200",
             0.08,
           ],
@@ -1733,19 +1734,11 @@
           ],
           [
             "brakes",
-            "Brakes",
+            "Brake kits",
             "performance",
             "Factory discs|Drilled rotors|Slotted rotors|Brembo-style 4 pot|AP Racing-style 6 pot|Big brake kit|Two-piece floating|Carbon ceramic",
             "0,100,160,230,350,500,700,1000",
             0.015,
-          ],
-          [
-            "pads",
-            "Brake pads",
-            "performance",
-            "Stock street|Low dust ceramic|Fast road|Ferodo-style sport|Track compound|Endurance compound|Race compound|Carbon race",
-            "0,70,110,160,220,320,450,650",
-            0.012,
           ],
           [
             "suspension",
@@ -2061,7 +2054,13 @@
           ],
         ];
         function kitMods(i) {
-          return { ...kits[i][2] };
+          const changes = { ...kits[i][2] };
+          if (changes.compressor) {
+            for (const key of ["manifold", "intake"]) {
+              if (S.parts[key] > changes[key]) delete changes[key];
+            }
+          }
+          return changes;
         }
         const skylineParts = parts,
           skylineKits = kits,
@@ -2532,7 +2531,7 @@
           ],
         ];
         // Keep the catalogue indices stable for parts bought in older versions.
-        const tuningOrder = {system:0, manifold:1};
+        const tuningOrder = {system:0, compressor:1, turbo:2, engine:3, manifold:4, intake:5, ecu:6, gearbox:7, clutch:8, tyres:9, brakes:10, suspension:11, wheels:12, rimSize:13};
         const studioParts = {
           front: ["Street bumper", "Circuit bumper"],
           rear: ["Street valance", "Circuit valance"],
@@ -2550,10 +2549,21 @@
           vehicles.find((v) => v[0] === id) ||
           vehicles.find((v) => v[0] === "r33");
         let activeBody = skylineBody;
-        function vehicleCatalog(id) {
+        function vehicleCatalog(id, mods = {}) {
+          // Parts bought by grade carry over to the corresponding hardware
+          // after an induction change. Never expose a second conversion slot.
+          const [flowTitle, flowLabels] = flowOptions(id, mods);
+          const tuning = skylineParts.filter(p => p[2] === "performance").map(p => {
+            const [key, title, group, options, ...rest] = p;
+            if (key === "turbo") return [key, flowTitle, group, flowLabels, ...rest];
+            if (key === "wheels" && id !== "r33")
+              return [key, title, group, ["Factory wheels", ...options.slice(1)], ...rest];
+            return p;
+          });
+          const upgrades = [...newParts(id, mods), exhaustPart(id, mods)];
           if (id === "r33")
             return {
-              parts: [...skylineParts, ...newParts(id), exhaustPart(id)],
+              parts: [...tuning, ...skylineParts.filter(p => p[2] === "body"), ...upgrades],
               kits: skylineKits,
               body: skylineBody,
             };
@@ -2625,46 +2635,7 @@
           );
           ks.push(["Revline Street", "Custom road trim", pack(["front","rear","skirts","splitter","mirrors","spoiler","exhaust"],false), null],
             ["Revline Circuit", "Wide arches and track aero", pack(["front","rear","hood","roof","skirts","splitter","diffuser","mirrors","fenders","spoiler","exhaust"],true), null]);
-          if (id === "xk8") addJaguarKit(body, ks);
-          const performance = skylineParts
-            .filter((p) => p[2] === "performance")
-            .map((p) => [
-              p[0],
-              p[0] === "turbo" ? "Induction & fuel" : p[1],
-              p[2],
-              p[3].map((name, i) =>
-                i === 0
-                  ? ({brakes:"Factory discs", intake:"Standard airbox", tyres:"Road tyres", pads:"Stock street", suspension:"Factory height", wheels:"Factory wheels"})[p[0]] || "Factory"
-                  : p[0] === "engine"
-                    ? [
-                        "Factory",
-                        "ECU tune",
-                        "Street tune",
-                        "Sport tune",
-                        "Built engine",
-                        "Race engine",
-                        "Competition engine",
-                      ][i]
-                    : p[0] === "turbo"
-                      ? [
-                          "Factory",
-                          "Airflow tune",
-                          "Exhaust tune",
-                          "Fuel system",
-                          ["mustang", "350z", "e46", "corvette", "m3"].includes(
-                            id,
-                          )
-                            ? "Supercharger conversion"
-                            : "Induction upgrade",
-                          "High-flow build",
-                          "Competition build",
-                        ][i]
-                      : name,
-              ),
-              p[4],
-              p[5],
-            ]);
-          // Non-Skyline tuning names are generic fictional performance tiers, never claimed as exact fitment.
+          if (id === "xk8") addJaguarKit(body, ks, mods);
           const bp = skylineParts
             .filter((p) => p[2] === "body")
             .map((p) => {
@@ -2678,10 +2649,10 @@
                 q.map((x, i) => i * 0.003),
               ];
             });
-          return { parts: [...performance, ...bp, ...newParts(id), exhaustPart(id)], kits: ks, body };
+          return { parts: [...tuning, ...bp, ...upgrades], kits: ks, body };
         }
-        function activateCatalog(id) {
-          let a = vehicleCatalog(id);
+        function activateCatalog(id, mods) {
+          const a = vehicleCatalog(id, mods);
           parts = a.parts;
           kits = a.kits;
           activeBody = a.body;
@@ -2699,7 +2670,6 @@
           ["splitter", "Splitter"],
           ["diffuser", "Diffuser"],
           ["mirror", "Wing mirrors"],
-          ["glass", "Window tint"],
           ["fenders", "Fender flares"],
         ];
         const palette = [
@@ -2918,6 +2888,7 @@
                 p[0] === "spoiler" ? [...new Set([0, stock])] : [0],
               ]),
             ),
+            inductionVersion: 1,
             paint: { ...basePaint, body: v[9] },
             paintOwned: [],
             finish: {},
@@ -2925,7 +2896,7 @@
           };
         }
         function snapshot() {
-          return Object.fromEntries(
+          return { inductionVersion: S.inductionVersion || 0, ...Object.fromEntries(
             [
               "parts",
               "owned",
@@ -2934,7 +2905,7 @@
               "finish",
               "finishOwned",
             ].map((k) => [k, JSON.parse(JSON.stringify(S[k]))]),
-          );
+          ) };
         }
         function stash() {
           if (S.carId && S.builds) S.builds[S.carId] = snapshot();
@@ -2962,15 +2933,17 @@
           }
         }
         // Migrate each car independently, including partial saves without finishes.
-        for (const [id, savedBuild] of Object.entries(S.builds || {})) {
-          if (!vehicles.some(v=>v[0]===id)) continue;
+        function repairBuild(id,savedBuild,fleet){
           const stock = newBuild(id);
-          const build = S.builds[id] = {...stock};
+          const build = {...stock};
           for (const key of Object.keys(stock)) {
             if (savedBuild?.[key] != null) build[key] = savedBuild[key];
           }
           build.paint = { ...stock.paint, ...build.paint };
+          const prior = savedBuild?.parts;
           build.parts = { ...stock.parts, ...build.parts };
+          // Pre-Revline saves bought performance and outlets in a single slot.
+          if(prior?.exhaust && prior.system === undefined)build.parts.legacyPipe=prior.exhaust;
           build.owned = { ...stock.owned, ...build.owned };
           repairPaint(build,stock);
           for (const [key,,,options] of vehicleCatalog(id).parts) {
@@ -2978,6 +2951,12 @@
             if (!valid(build.parts[key])) build.parts[key] = stock.parts[key];
             build.owned[key]=[...new Set([...stock.owned[key],...(Array.isArray(build.owned[key])?build.owned[key].filter(valid):[]),build.parts[key]])];
           }
+          build.inductionVersion = savedBuild?.inductionVersion === 1 ? 1 : 0;
+          return migrateParts(id, build, fleet);
+        }
+        for (const [id, savedBuild] of Object.entries(S.builds || {})) {
+          if (vehicles.some(v=>v[0]===id)) S.builds[id]=repairBuild(id,savedBuild,S.city?.fleet?.[id]);
+          else delete S.builds[id];
         }
         if (!S.builds[S.carId] || !vehicles.some(v=>v[0]===S.carId))
           S.carId=vehicles.find(v=>S.builds[v[0]])?.[0] || null;
@@ -3004,10 +2983,8 @@
             }
           }
         };
-        const power = () =>
-          parts
-            .filter((p) => p[2] === "performance" || p[0] === "exhaust")
-            .reduce((sum, p) => sum + (p[5][S.parts[p[0]] || 0] || 0), 0);
+        const gameMods = () => S.parts;
+        const partCost = (row, n) => row[4][n];
         function horsepower(mods = S.parts) {
           return ratedPower(S.carId, getCar(S.carId)[4], mods);
         }
@@ -3674,7 +3651,7 @@
             dealerPage,
             Math.max(0, Math.ceil(list.length / 5) - 1),
           );
-          return `<div class="panel section dealership"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Car collection" : "Test drives"}</h2><p>${S.carId ? "Your upgrades stay with each car." : "Try any car with £75,000 in test credit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow origins">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}" aria-pressed="${dealerCountry===c}"><span>${countryFlags[c] || "🌐"}</span>${c}</button>`).join("")}</div><div class="vehiclegrid">${list
+          return `<div class="panel section dealership"><div class="kicker">DEALERSHIP · COLLECTION</div><h2>${S.carId ? "Car collection" : "Test drives"}</h2><p>${S.carId ? "Your upgrades stay with each car." : "Try any car with £150,000 in test credit."}</p>${S.carId ? demoButton : '<button class="secondary" data-browse="start">← Back to starters</button>'}<div class="countryrow origins">${["All", ...Object.keys(countryFlags)].map((c) => `<button class="secondary ${dealerCountry === c ? "active" : ""}" data-dealercountry="${c}" aria-pressed="${dealerCountry===c}"><span>${countryFlags[c] || "🌐"}</span>${c}</button>`).join("")}</div><div class="vehiclegrid">${list
             .slice(dealerPage * 5, dealerPage * 5 + 5)
             .map((v) => carCard(v))
             .join(
@@ -3711,7 +3688,7 @@
               ? "Fitted"
               : S.owned[k].includes(i)
                 ? "Owned"
-                : money(p[4][i]) + " preview";
+                : money(partCost(p, i)) + " preview";
           const arrows = !paint && p[3].length > 1;
           return `<div class="inspectbar">
           ${arrows ? '<button data-cycle="-1" aria-label="Previous part">‹</button>' : ""}
@@ -3720,15 +3697,18 @@
           <button data-inspect="toggle">${inspect ? "Full car" : "Close-up"}</button></div>`;
         }
         function previewConfig() {
-          let mods = { ...S.parts },
+          let mods = { ...gameMods() },
             colors = { ...S.paint },
             fin = { ...S.finish };
-          if (preview?.type === "part") mods[preview.key] = preview.value;
+          if (preview?.type === "part") {
+            mods[preview.key] = preview.value;
+            if (preview.key === "system") delete mods.legacyPipe;
+          }
           if (preview?.type === "paint") colors[preview.key] = preview.value;
           if (preview?.type === "finish") fin[preview.key] = preview.value;
           if (preview?.type === "kit")
             Object.assign(mods, kitMods(preview.value));
-          return { mods, colors, fin };
+          return { mods: compatibleParts(S.carId, mods), colors, fin };
         }
         function paintCost(value) {
           const k = paintSelected;
@@ -3741,7 +3721,7 @@
               sum +
               (S.owned[k].includes(n)
                 ? 0
-                : parts.find((p) => p[0] === k)[4][n]),
+                : partCost(parts.find((p) => p[0] === k), n)),
             0,
           );
         }
@@ -3869,13 +3849,13 @@
           })
         }
         function garage() {
+          activateCatalog(S.carId, gameMods());
           const stockParts = newBuild(S.carId).parts;
           const fitted = parts.filter(
             (p) => S.parts[p[0]] !== stockParts[p[0]],
           );
           const p = parts.find((x) => x[0] === selected) || parts[0],
-            { mods, colors, fin } = previewConfig(),
-            pow = power();
+            { mods, colors, fin } = previewConfig();
           return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">Reference photo →</a></small></div><div id="carview" role="region" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
             ["front", "Front ¾"],
             ["side", "Side"],
@@ -3897,12 +3877,12 @@
             )
             .join("")}</div>${
             sub === "kits"
-              ? `<p>Tap a kit to preview. Only the listed parts change. Revline designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.entries(kitMods(kitSelected)).map(([k,n])=>{const p=parts.find(p=>p[0]===k);return kitMods(kitSelected).compressor ? p[3][n] : p[1]}).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
+              ? `<p>Tap a kit to preview. Only the listed parts change. Revline designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.entries(kitMods(kitSelected)).map(([k,n])=>{const p=parts.find(p=>p[0]===k);return kitMods(kitSelected).compressor ? (k === "manifold" ? "Stainless headers" : p[3][n]) : p[1]}).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
               : sub === "paint"
                 ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" && preview.value !== S.paint[paintSelected] ? "" : "disabled"}>${preview?.type === "paint" && !paintCost(preview.value) ? (preview.value === S.paint[paintSelected] ? "Fitted" : "Equip") : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
                 : `<div class="category">${parts
                     .filter((x) => x[2] === sub)
-                    .sort((a,b) => (tuningOrder[a[0]] ?? 2) - (tuningOrder[b[0]] ?? 2))
+                    .sort((a,b) => (tuningOrder[a[0]] ?? 20) - (tuningOrder[b[0]] ?? 20))
                     .map(
                       (x) =>
                         `<button class="part ${x[0] === selected ? "active" : ""}" data-part="${x[0]}"><b>${x[1]}</b><small>${x[3][S.parts[x[0]]]}</small></button>`,
@@ -3913,7 +3893,7 @@
                     .map((label, i) => {
                       const owned = S.owned[p[0]].includes(i),
                         equipped = S.parts[p[0]] === i;
-                      return `<div class="option ${preview?.type === "part" && preview.key === p[0] && preview.value === i ? "previewing" : ""}"><div><b>${label}</b><small>${i === stockParts[p[0]] ? "Factory fitment" : p[2] === "body" && p[0] !== "exhaust" ? "Visual approximation" : `+${(p[5][i] * 100).toFixed(1)} performance points`}</small></div><div style="display:flex;gap:5px;align-items:center">${equipped ? "" : `<button class="secondary" style="padding:10px;font-size:11px" data-preview="${p[0]}:${i}">View</button>`}<button class="buy ${equipped ? "equipped" : owned ? "owned" : ""}" data-buy="${p[0]}:${i}" ${equipped ? "disabled" : ""}>${equipped ? "Fitted" : owned ? "Equip" : money(p[4][i])}</button></div></div>`;
+                      return `<div class="option ${preview?.type === "part" && preview.key === p[0] && preview.value === i ? "previewing" : ""}"><div><b>${label}</b><small>${i === stockParts[p[0]] ? "Factory fitment" : p[2] === "body" && p[0] !== "exhaust" ? "Visual approximation" : `+${(p[5][i] * 100).toFixed(1)} performance points`}</small></div><div style="display:flex;gap:5px;align-items:center">${equipped ? "" : `<button class="secondary" style="padding:10px;font-size:11px" data-preview="${p[0]}:${i}">View</button>`}<button class="buy ${equipped ? "equipped" : owned ? "owned" : ""}" data-buy="${p[0]}:${i}" ${equipped ? "disabled" : ""}>${equipped ? "Fitted" : owned ? "Equip" : money(partCost(p, i))}</button></div></div>`;
                     })
                     .join("")}</div>`
           }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">${S.tier>=12?"LADDER COMPLETE":"NEXT RIVAL "+(S.tier+1)+"/12"}</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}${S.meetBoost?" · +5% crowd boost":""}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
@@ -3955,7 +3935,7 @@
             });
           }
           if (tab === "race") updateRaceUI();
-          polish({tab,S,sub,selected,activeMods:tab==="garage" ? S.parts : null,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
+          polish({tab,S,sub,selected,activeMods:tab==="garage" ? S.parts : null,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,partCost,materials,matCost,stockPaint:tab==="garage"?newBuild(S.carId).paint:null,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
           const ready = updateModel();
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
@@ -4336,7 +4316,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=22" : "./?career=22");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=24" : "./?career=24");
             return;
           }
           if (d.browse) {
@@ -4353,7 +4333,7 @@
             activateCatalog(testId);
             S = {
               ...fresh(),
-              cash: 75000,
+              cash: 150000,
               tier: 0,
               carId: null,
               builds: { [testId]: newBuild(testId) },
@@ -4465,6 +4445,7 @@
               S.parts[k] = n;
               if (!S.owned[k].includes(n)) S.owned[k].push(n);
             }
+            S.parts = compatibleParts(S.carId, S.parts);
             preview = null;
             save();
             showNotice(kits[i][0] + " aero package fitted.");
@@ -4526,15 +4507,17 @@
             const [key, v] = d.buy.split(":"),
               i = +v,
               p = parts.find((x) => x[0] === key);
+            if (!p || !Number.isInteger(i) || i < 0 || i >= p[3].length) return;
             if (!S.owned[key].includes(i)) {
-              if (S.cash < p[4][i])
+              const cost = partCost(p, i);
+              if (S.cash < cost)
                 return showNotice(
                   "Not enough cash. Win a race to afford this part.",
                 );
-              S.cash -= p[4][i];
+              S.cash -= cost;
               S.owned[key].push(i);
             }
-            S.parts[key] = i;
+            S.parts = compatibleParts(S.carId, { ...S.parts, [key]: i });
             if (key==="system") delete S.parts.legacyPipe;
             preview = null;
             save();
@@ -4671,7 +4654,7 @@
         });
         const trialParams = new URLSearchParams(location.search);
         const offerMode = trialParams.get("sponsor");
-        const demoOffer = ["17","18","19","20","21","22","theft"].includes(offerMode) && offerMode;
+        const demoOffer = ["17","18","19","20","21","22","23","24","theft"].includes(offerMode) && offerMode;
         const soundCheck = trialParams.has("sound");
         const bodyCheck = trialParams.get("panel");
         const testValue = Number(trialParams.get("option") || 1);
@@ -4687,7 +4670,7 @@
           const requested = new URLSearchParams(location.search).get("car");
           const testId = vehicles.some(v => v[0] === requested) ? requested : "r33";
           activateCatalog(testId);
-          S={...fresh(),cash:75000,tier:0,carId:null,builds:{[testId]:newBuild(testId)}};
+          S={...fresh(),cash:150000,tier:0,carId:null,builds:{[testId]:newBuild(testId)}};
           equipCar(testId);
           S.invite = soundCheck || trialParams.has("review") ? null : 0;
           if (soundCheck) {
@@ -4718,7 +4701,7 @@
             }
           }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=22");
+          location.replace("../?career=24");
           return;
         }
         if (demo && trialParams.get("friends")==="1") {

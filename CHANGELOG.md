@@ -1,3 +1,11 @@
+## Revline 24 — Underground gangs
+
+- All 12 Career disciplines run automatically in a top-down view. Watch the gap, protect worn parts, stop for a repair or retire. A broken driveshaft or warped clutch ends the race. Drag keeps its manual launch and shifts.
+- Follow Kling’s double-dealing through text messages. Compare Switchyard, Night Ferry and Kingsgate, or race independently. Story replies, prize money, discounts and the R33 reward persist with the career.
+- Car condition and servicing are on the Career map. Engine swaps have a dedicated menu under Garage → Tuning. The dyno measures the fitted build. The engineering controls, decals and overlapping fine adjustments have been removed.
+- Forced induction uses a single conversion slot. Parts, power previews and audio follow the installed engine. Existing builds retain compatible upgrades. Test-drive credit increases to £150,000.
+- Car meets start immediately. Gifts and thefts appear in the results without cutscenes.
+
 ## Revline 23.5 — Audible shifts and clearer exhaust comparisons
 - Manual upshifts have a short linkage click and a different intake cue for naturally aspirated, turbocharged and supercharged engines. The engine stays audible through the clutch cut and resumes under load.
 - Combustion texture and fixed-frequency intake/exhaust resonances replace the smoothest artificial tones, without changing firing order, rev limits or gearbox ratios.

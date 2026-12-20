@@ -3221,18 +3221,6 @@ function build(config, base) {
       id, n:m.spoiler, W, L, flare, shell:rearShell, sweepPart, blade,
       frame:focus==="spoiler" ? frame : null, drop:-body.position.y,
     });
-    // Reuse the fitted geometry at miniature scale for the sponsor scene.
-    // Move only newly generated meshes to the tray. The build stays untouched.
-    if (config.role === "meet") tools.aeroGift = (model,key,value) => {
-      const start = body.children.length;
-      if (key === "splitter") fitSplitter(value);
-      if (key === "spoiler") fitSpoiler({
-        id,n:value,W,L,flare,shell:rearShell.length ? rearShell : hull,sweepPart,blade,
-      });
-      const pieces = body.children.slice(start);
-      for (const piece of pieces) model.add(piece);
-      return !!pieces.length;
-    };
     applyCustom({
       T,
       config,
@@ -3746,7 +3734,7 @@ export async function friendStage(canvas, builds, carpark) {
   };
 }
 // Use the garage's renderer and exact fitted meshes, with independent scene ownership.
-export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene, policeBuild, reduced) {
+export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, reduced) {
   await mount([]);
   setup();
   const [driver, ...parked] = await Promise.all(
@@ -3771,7 +3759,6 @@ export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene,
     vehicleSource(policeBuild.id).then(result => { shell = result; }).catch(()=>{});
   };
   const update = addCrowd(park);
-  const cinematic = makeCutscene?.(park, builds[0], driver.tools, addCrowd);
   parked.forEach((model, i) => {
     const root = new T.Group();
     for (const child of [...model.scene.children])
@@ -3796,24 +3783,22 @@ export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene,
   const glows = parked.map(car => car.body.children.filter(
     o => o.material?.map === flareMap && flareMap && o.position.z > 0));
   let last = -1,
-    lastCut = false,
     lastRear = false,
     lastFlash = 0;
   return {
     prepare,
-    draw(t, count, rev, flash = 0, rear = false, leftRev = 0, rightRev = 0, playerRev = 0, cut = -1, raid = -1) {
+    draw(t, count, rev, flash = 0, rear = false, leftRev = 0, rightRev = 0, playerRev = 0, raid = -1) {
       if (raid>=0 && !response) {
         const model=build({...policeBuild,night:true,colors:{...policeBuild.colors,body:"#f4f7ff"}},shell);
         response=patrol(park,model,reduced);
         last=-1;
       }
       if (
-        lastCut === (cut >= 0) && rear === lastRear &&
+        rear === lastRear &&
         flash <= lastFlash &&
         t - last < (renderer.software ? 0.105 : 0.96 / graphics.fps)
       )
         return;
-      lastCut = cut >= 0;
       lastRear = rear;
       lastFlash = flash;
       last = t;
@@ -3845,13 +3830,12 @@ export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene,
         parked[i].body.rotation.z = pull * (0.005 * Math.sin((54 + i * 8) * t) - 0.007);
         for (const lamp of glows[i]) lamp.material.opacity = 0.4 + pull * 0.4;
       }
-      update(t, lastCut ? 0 : raid < 0 ? count : Math.max(0,count-Math.ceil(raid*12)), rev);
+      update(t, raid < 0 ? count : Math.max(0,count-Math.ceil(raid*12)), rev);
       cam.aspect = w / h;
       cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
       cam.position.set(-0.94 * left, 1.24 + 0.26 * left, 9.65 + 3.3 * left);
       cam.lookAt(rig.position.x * 0.8, 1.42 - 0.25 * left, rig.position.z);
       exhaust(t, flash, rear, cam);
-      cinematic?.(cut, cam);
       response?.move(raid,cam);
       cam.updateProjectionMatrix();
       sizeRenderer(w, h);
@@ -3861,7 +3845,7 @@ export async function meetStage(canvas, builds, carpark, addCrowd, makeCutscene,
       // Mini level displays sit above the matching bays and follow the
       // engine speed through the lift, even when the sound is muted.
       if (response) response.glow(c,w,h,cam);
-      else if (!rear && !lastCut && t >= 3.6) {
+      else if (!rear && t >= 3.6) {
         const unit = w / 390;
         for (const [i, level] of [leftRev, playerRev, rightRev].entries()) {
           if (level < 0.12) continue;

@@ -5,152 +5,9 @@ import {
   setVolume,
   mixerPreview,
 } from "./engine.js";
-import { stats, powerAt } from "./engineering.js";
+import { powerAt } from "./engineering.js";
 import { settings } from "./settings.js";
 
-// Multipliers and ranges are shared with the race and engineering models.
-const defaults = {
-  boost: 1,
-  finalDrive: 1,
-  limiter: 1,
-  launch: 1,
-  nitrous: 1,
-  pressure: 32,
-  suspension: 0,
-  differential: 0.45,
-  bias: 0.6,
-  aero: 0,
-};
-const controls = [
-  [
-    "boost",
-    "Boost pressure",
-    0.8,
-    1.2,
-    0.01,
-    "A higher target adds power and heat.",
-  ],
-  [
-    "limiter",
-    "Rev limiter",
-    0.9,
-    1.1,
-    0.01,
-    "More RPM extends each gear but puts more stress on the engine.",
-  ],
-  [
-    "launch",
-    "Launch RPM",
-    0.8,
-    1.2,
-    0.01,
-    "Raise it for a strong start. Lower it if the driven wheels spin.",
-  ],
-  [
-    "nitrous",
-    "Nitrous delivery",
-    0.8,
-    1.2,
-    0.01,
-    "A stronger shot uses the bottle faster.",
-  ],
-  [
-    "finalDrive",
-    "Final drive",
-    0.8,
-    1.2,
-    0.01,
-    "Higher gearing numbers increase wheel torque but shorten every gear.",
-  ],
-  [
-    "pressure",
-    "Tyre pressure",
-    20,
-    44,
-    1,
-    "Softer tyres flex for traction. Change pressures to suit track conditions.",
-  ],
-  [
-    "suspension",
-    "Suspension",
-    -1,
-    1,
-    0.05,
-    "Use a softer setup on rough streets and a firmer one for a smooth circuit.",
-  ],
-  [
-    "differential",
-    "Differential lock",
-    0.1,
-    0.9,
-    0.01,
-    "Increase lock to help both driven wheels push together. Reduce it for easier turn-in.",
-  ],
-  [
-    "bias",
-    "Front brake bias",
-    0.1,
-    0.9,
-    0.01,
-    "Move braking forward for stability. Extreme bias wastes grip.",
-  ],
-  [
-    "aero",
-    "Downforce",
-    -1,
-    1,
-    0.05,
-    "Extra wing angle trades straight-line speed for grip through corners.",
-  ],
-];
-const recipes = [
-  [
-    "Drag strip",
-    {
-      finalDrive: 1.07,
-      launch: 1.1,
-      boost: 1.08,
-      differential: 0.76,
-      pressure: 26,
-    },
-  ],
-  [
-    "Circuit",
-    {
-      finalDrive: 1.05,
-      suspension: 0.35,
-      bias: 0.62,
-      differential: 0.54,
-      aero: 0.6,
-    },
-  ],
-  ["Top speed", { finalDrive: 0.89, limiter: 1.04, boost: 1.08, aero: -0.7 }],
-  [
-    "Wet road",
-    {
-      pressure: 29,
-      boost: 0.85,
-      launch: 0.8,
-      differential: 0.37,
-      suspension: -0.3,
-      bias: 0.63,
-    },
-  ],
-  [
-    "Daily",
-    { boost: 0.83, limiter: 0.93, launch: 0.89, nitrous: 0.83, pressure: 32 },
-  ],
-  [
-    "Max power",
-    {
-      boost: 1.2,
-      limiter: 1.08,
-      nitrous: 1.2,
-      launch: 1.08,
-      differential: 0.65,
-    },
-  ],
-];
 const bound = (value, min, max, otherwise = 0) =>
   Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : otherwise;
 const esc = (s) =>
@@ -162,18 +19,6 @@ const round = (value, digits = 0) =>
   });
 const delta = (value, digits = 0) =>
   (value > 0 ? "+" : "") + round(value, digits);
-export function tuneValues(input, n = 6) {
-  const out = { ...defaults };
-  for (const [key, , min, max] of controls)
-    out[key] = bound(input?.[key], min, max, defaults[key]);
-  out.gears = Array.from({ length: n }, (_, i) =>
-    bound(input?.gears?.[i], 0.8, 1.2, 1),
-  );
-  return out;
-}
-export function tuneRecipe(i, n) {
-  return tuneValues(recipes[i]?.[1], n);
-}
 export function sweep(car) {
   // Uniform RPM intervals make two pulls comparable even on a phone dropping frames.
   const low = Math.round(Math.max(0, car.idle ?? 700)),
@@ -296,20 +141,14 @@ function chart(container, active, previous) {
   };
 }
 
-export function dynoScreen(host, ctx, param) {
+export function dynoScreen(host, ctx) {
   const id = ctx.S.carId,
     car = ctx.stats(id),
     fleet = (ctx.city.fleet[id] ??= {});
   const n = car.ratios.length;
-  const current = tuneValues({ ...fleet.tune, pressure: car.pressure }, n);
-  let draft = tuneValues(current, n);
   let latest = validRun(fleet.pulls?.[0]) ? fleet.pulls[0] : null;
   let prior = validRun(fleet.pulls?.[1]) ? fleet.pulls[1] : null;
-  const saved = Array.from({ length: recipes.length }, (_, i) =>
-    fleet.tunes?.[i] ? tuneValues(fleet.tunes[i], n) : null,
-  );
-  let view = param === "tune" ? "tune" : "run",
-    running = false,
+  let running = false,
     closed = false,
     loaded = false;
   let timer,
@@ -321,20 +160,13 @@ export function dynoScreen(host, ctx, param) {
     previousFrame = -1;
   let gear = Math.min(n, 4),
     rollerDistance = 0;
-  const prefs = settings(),
-    mods = {
-      ...ctx.S.parts,
-      swap: car.swap,
-      tune: current,
-      powerStage: fleet.powerStage,
-    };
+  const prefs = settings(), mods = car.mods;
   const spec = engineSpec({ id, mods });
   spec.limit = car.redline;
   spec.idle = car.idle ?? spec.idle;
   const result = sweep(car);
-  const changed = () => JSON.stringify(current) !== JSON.stringify(draft);
   host.innerHTML = `<main class="ct-page ddDyno">
- <div class="ct-row dyTitle"><div><span class="ct-tag">Rolling road</span><h2>${esc(ctx.getCar(id)[2])}</h2></div><button class="secondary" data-dyshop="engineering">Engine</button></div>
+ <div class="ct-row dyTitle"><div><span class="ct-tag">Rolling road</span><h2>${esc(ctx.getCar(id)[2])}</h2></div><button class="secondary" data-dyshop="swaps">Engine swaps</button></div>
  <div class="dyDeck">
   <section class="dyRoom" aria-label="Rolling road with your fitted vehicle">
    <div class="dyPlate"><strong>${esc(car.engine || spec.label)}</strong><span>${esc(car.drive)} · ${round(car.weight)} kg</span></div>
@@ -353,7 +185,6 @@ export function dynoScreen(host, ctx, param) {
      .join("")}</div>
   </section>
   <div class="dyPanel">
-   <nav class="dyTabs" aria-label="Dyno tools"><button data-dytab="run">Dyno</button><button data-dytab="tune">Tune</button><button data-dytab="presets">Presets</button></nav>
    <section class="dySheet"></section>
   </div>
  </div>
@@ -373,8 +204,6 @@ export function dynoScreen(host, ctx, param) {
     const el = $(".dyStatus");
     if (el) el.textContent = message;
   };
-  const sliderKey = (key) =>
-    key.startsWith("gear-") ? draft.gears[Number(key.slice(5))] : draft[key];
   const ambient = 82;
   let heat = ambient;
   function readout(rpm, hp, torque, boost, temp) {
@@ -411,7 +240,7 @@ export function dynoScreen(host, ctx, param) {
    <select aria-label="Dyno test gear" data-dygear>${car.ratios.map((r, i) => '<option value="' + (i + 1) + '" ' + (i + 1 === gear ? "selected" : "") + ">Gear " + (i + 1) + "</option>").join("")}</select>
    <button class="primary" data-pull ${loaded ? "" : "disabled"}>Run dyno</button>
   </div>
-  <div class="dyStatus" role="status">${changed() ? "Unapplied changes. The dyno uses your fitted setup." : loaded ? "Full throttle from idle to the limiter." : "Loading your car…"}</div>
+  <div class="dyStatus" role="status">${loaded ? "Full throttle from idle to the limiter." : "Loading your car…"}</div>
   <div class="dyPlot">
    <div class="ct-row"><span class="ct-tag dyLegend">${latest ? "Last pull" : "Predicted"}</span><small class="ct-muted dyCaption">${prior ? "Dashed · previous pull" : "Engine output by RPM"}</small></div>
    <div class="dyChart"></div><div class="dyPeaks">${peaks(line, prior)}</div>
@@ -427,7 +256,7 @@ export function dynoScreen(host, ctx, param) {
     resetRollers();
     showRun();
     status(text);
-    for (const b of root.querySelectorAll("[data-dytab],[data-dyshop]"))
+    for (const b of root.querySelectorAll("[data-dyshop]"))
       b.disabled = false;
   }
   const livePeaks = [0, 0];
@@ -492,7 +321,7 @@ export function dynoScreen(host, ctx, param) {
     if (!loaded || running) return;
     running = true;
     for (const b of root.querySelectorAll(
-      "[data-dytab],[data-dyshop],[data-dygear]",
+      "[data-dyshop],[data-dygear]",
     ))
       b.disabled = true;
     if (prefs.sound) {
@@ -522,109 +351,6 @@ export function dynoScreen(host, ctx, param) {
     timer = requestAnimationFrame(frame);
   }
 
-  function slider([key, label, min, max, step, help]) {
-    return `<label class="dyAdjustment"><span>${label}<output data-value="${key}"></output></span><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" value="${sliderKey(key)}" data-tuning="${key}"><small>${help}</small></label>`;
-  }
-  function previewStats() {
-    const next = stats(ctx, id, "dry", draft);
-    for (const el of root.querySelectorAll("[data-value]")) {
-      const key = el.dataset.value,
-        v = sliderKey(key);
-      const format = {
-        boost: round(next.boost, 2) + " bar",
-        limiter: round(next.redline) + " rpm",
-        launch: round(v * 100) + "%",
-        nitrous: round(v * 100) + "% · " + round(next.nitrous, 1) + " s",
-        finalDrive: round(next.finalDrive, 2),
-        pressure: round(v) + " psi",
-        suspension:
-          v === 0
-            ? "Neutral"
-            : round(Math.abs(v * 100)) + "% " + (v < 0 ? "soft" : "firm"),
-        differential: round(100 * v) + "%",
-        bias: round(v * 100) + "%",
-        aero: v === 0 ? "Neutral" : delta(v * 100) + "%",
-      };
-      el.textContent =
-        format[key] ?? round(next.ratios[Number(key.slice(5))], 2) + ":1";
-    }
-    $(".dyComparison").textContent =
-      round(next.hp) +
-      " hp (" +
-      delta(next.hp - car.hp) +
-      ") · " +
-      round(next.topSpeed) +
-      " mph · " +
-      round(next.risk * 100) +
-      "% risk";
-    $(".dyWarning").textContent = next.gearError
-      ? "Each gear ratio must be lower than the one before."
-      : next.warnings[0] || "No mechanical warnings";
-    $("[data-applytune]").disabled = next.gearError || !changed();
-  }
-  function showTune() {
-    const sliders = controls.filter(
-      ([key]) =>
-        (key !== "boost" || car.boost > 0) &&
-        (key !== "nitrous" || car.nitrous > 0),
-    );
-    const section = (title, rows, open = false) =>
-      `<details ${open ? "open" : ""}><summary>${title}</summary>${rows.map(slider).join("")}</details>`;
-    const gears = car.ratios.map((_, i) => [
-      "gear-" + i,
-      "Gear " + (i + 1),
-      0.8,
-      1.2,
-      0.01,
-      i === 0
-        ? "A shorter first gear can cause wheelspin."
-        : "A smaller ratio stretches this gear.",
-    ]);
-    panel.innerHTML = `<div class="dyApply"><b class="dyComparison"></b><small class="dyWarning"></small>
-  <div class="dyControls"><button class="secondary" data-neutral>Reset</button><button class="primary" data-applytune>Apply tune</button></div></div>
-  <div class="dyTuner">
-  ${section(
-    "Engine & launch",
-    sliders.filter(([k]) =>
-      ["boost", "limiter", "launch", "nitrous"].includes(k),
-    ),
-    true,
-  )}
-  ${section("Gearbox", [controls[4], ...gears])}
-  ${section("Chassis & grip", controls.slice(5))}
-  ${!car.boost || !car.nitrous ? '<p class="ct-muted">Fit the relevant hardware to unlock ' + [!car.boost ? "boost" : "", !car.nitrous ? "nitrous" : ""].filter(Boolean).join(" and ") + " controls.</p>" : ""}
-  <button class="secondary" data-dytab="presets">Save as preset</button>
-  </div>`;
-    previewStats();
-  }
-  function showPresets() {
-    panel.innerHTML = `<p class="dyIntro">Load a starting setup or save your current adjustments here. Review and apply in Tune.</p>
-  <div class="dyPresets">${recipes
-    .map(
-      ([name], i) => `<div>
-   <div><b>${name}</b><small>${saved[i] ? "Saved setup" : "Suggested setup"}</small></div>
-   <button class="secondary" data-loadtune="${i}">Load</button>
-   <button class="secondary" data-savetune="${i}">${saved[i] ? "Replace" : "Save"}</button>
-   </div>`,
-    )
-    .join("")}</div>`;
-  }
-  function show(v) {
-    view = v;
-    for (const button of root.querySelectorAll(".dyTabs button"))
-      button.setAttribute("aria-pressed", String(button.dataset.dytab === v));
-    if (v === "tune") showTune();
-    else if (v === "presets") showPresets();
-    else showRun();
-  }
-  root.oninput = (e) => {
-    const key = e.target.dataset.tuning;
-    if (!key) return;
-    if (key.startsWith("gear-"))
-      draft.gears[Number(key.slice(5))] = Number(e.target.value);
-    else draft[key] = Number(e.target.value);
-    previewStats();
-  };
   root.onchange = (e) => {
     if (e.target.hasAttribute("data-dygear")) gear = Number(e.target.value);
   };
@@ -639,37 +365,6 @@ export function dynoScreen(host, ctx, param) {
     }
     if (running) return;
     if (d.dyshop) ctx.go(d.dyshop);
-    if (d.dytab) show(d.dytab);
-    if (d.neutral != null) {
-      draft = tuneValues({ pressure: stats(ctx, id, "dry", {}).pressure }, n);
-      showTune();
-    }
-    if (d.applytune != null) {
-      if (stats(ctx, id, "dry", draft).gearError) return;
-      fleet.tune = tuneValues(draft, n);
-      ctx.save();
-      ctx.go("dyno");
-      ctx.notify("Tune fitted. Run the dyno to compare.");
-    }
-    if (d.loadtune != null) {
-      const i = Number(d.loadtune);
-      draft = saved[i] ? tuneValues(saved[i], n) : tuneRecipe(i, n);
-      show("tune");
-    }
-    if (d.savetune != null) {
-      if (stats(ctx, id, "dry", draft).gearError)
-        return ctx.notify("Correct overlapping gear ratios first.");
-      const i = Number(d.savetune);
-      if (saved[i] && b.textContent === "Replace") {
-        b.textContent = "Confirm";
-        return;
-      }
-      saved[i] = tuneValues(draft, n);
-      fleet.tunes = saved;
-      ctx.save();
-      showPresets();
-      ctx.notify(recipes[i][0] + " setup saved.");
-    }
   };
   function hide(e) {
     if ((e.type === "pagehide" || document.hidden) && running)
@@ -677,7 +372,7 @@ export function dynoScreen(host, ctx, param) {
   }
   window.addEventListener("pagehide", hide);
   document.addEventListener("visibilitychange", hide);
-  show(view);
+  showRun();
   readout(spec.idle, 0, 0, 0, heat);
   Promise.resolve(ctx.mount(rig, "garage"))
     .then((ok) => {
@@ -685,7 +380,7 @@ export function dynoScreen(host, ctx, param) {
       if (ok === false) throw Error("Vehicle view unavailable");
       ctx.side?.();
       loaded = true;
-      if (view === "run") showRun();
+      showRun();
     })
     .catch(() => {
       if (!closed) {
@@ -751,12 +446,7 @@ export function audioScreen(host, ctx) {
     const car = ctx.stats(),
       spec = engineSpec({
         id: car.id,
-        mods: {
-          ...ctx.S.parts,
-          powerStage: ctx.city.fleet[car.id]?.powerStage,
-          tune: ctx.city.fleet[car.id]?.tune,
-          swap: car.swap,
-        },
+        mods: car.mods,
       });
     voice = meetAudio(spec, { track: true, weather: "rain" });
     voice.resume();

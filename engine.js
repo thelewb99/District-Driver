@@ -4,7 +4,7 @@ import { originalVq35Motor } from "./vq35-dsp.js";
 import { fleetMotor } from "./fleet-dsp.js";
 import { FLEET } from "./fleet-profiles.js";
 import { installScore, updateMusic, spectators, siren, takeFocus } from "./soundtrack.js";
-import { systemFor } from "./exhaust.js";
+import { inductionFor, systemFor } from "./exhaust.js";
 // Driving parameters and acoustic calibration for the recorded engines.
 // Layout, displacement, idle, limiter, unloaded spin-up time, exhaust resonance, induction.
 const voices = {
@@ -247,20 +247,13 @@ export function engineSpec({
   const electric = layout === "EV",
     engine = mods.engine || 0,
     fuel = mods.turbo || 0,
-    tune = clamp(engine / 6),
-    stage = Number.isFinite(mods.powerStage) ? clamp(mods.powerStage / 6) : 0;
-  const blower =
-    !electric &&
-    (mods.compressor === 2 ||
-      (!mods.compressor &&
-        !donor &&
-        fuel === 4 &&
-        ["mustang", "350z", "e46", "corvette", "m3"].includes(id)));
-  const turbo =
-    !electric &&
-    !blower &&
-    (stage > 0 || mods.compressor === 1 || induction === "turbo");
-  const system = systemFor(id, mods.system);
+    tune = clamp(engine / 6);
+  const installed = { ...mods, swap };
+  const resolved = inductionFor(id, installed);
+  const blower = !electric && resolved.blower;
+  const turbo = !electric && !blower &&
+    (resolved.turbo || (!donor && Object.hasOwn(audioFamilies, id) && induction === "turbo"));
+  const system = systemFor(id, mods.system, installed);
   const original =
     mods.system === undefined || mods.legacyPipe === mods.exhaust;
   const pipe =
@@ -273,7 +266,6 @@ export function engineSpec({
   const antiLag = turbo && ecu === 1;
   const enrichment =
     0.78 * tune +
-    0.54 * stage +
     0.24 * ecu +
     0.18 * fueling +
     (fuel === 2 ? 0.22 : fuel >= 3 ? 0.16 : 0) +
@@ -298,7 +290,7 @@ export function engineSpec({
     tone: tone * system.pitch * (1 + 0.08 * manifold),
     staging: stagingFor(donor ? swap : id, mods, turbo),
     turbine: turbo && system.name === "Turbo-back" ? 1.44 : 1,
-    turboSize: turbo ? clamp(Math.max(stage, fuel >= 4 ? (fuel - 2)/4 : 0,
+    turboSize: turbo ? clamp(Math.max(fuel >= 4 ? (fuel - 2)/4 : 0,
         mods.compressor === 1 ? .45 : 0, donor ? .35 : 0)) : 0,
     airflow: clamp(Math.max((mods.intake || 0)/2, fuel >= 4 && !blower ? .62 : fuel === 1 ? .22 : 0)),
     turbo,
@@ -310,7 +302,6 @@ export function engineSpec({
     boost: turbo
       ? Math.max(
           0.5 + (0.5 * fuel) / 6,
-          0.46 + stage * 0.54,
           donor ? 0.81 : 0,
         ) * boostMult
       : 0,
@@ -1186,7 +1177,12 @@ export function createVoice(
     // boost release itself comes separately from lift(), on turbo cars only.
     // A high-flow intake uncovers the turbo's transient that the factory
     // airbox muffles; keep the stock gulp and boost the fitted part only.
-    const openIntake = (spec.turbo ? (.61+.17*size)*size : .35*size) + (fleetProfile && blip ? (spec.litres>=6 && !spec.turbo && !spec.blower ? .60 : .24)*size : 0);
+    // A larger naturally aspirated V8 needs a stronger transient for the
+    // open filter to come through the exhaust on a downshift.
+    const blipAir = !spec.turbo && !spec.blower && spec.litres >= 6
+      ? .60 + .30 * clamp(spec.litres - 6) : .24;
+    const openIntake = (spec.turbo ? (.61+.17*size)*size : .35*size) +
+      (fleetProfile && blip ? blipAir*size : 0);
     const loudness = (spec.blower ? .21 : spec.turbo ? .19 : .24) + openIntake;
     const gain = loudness*airSpeed*(gulp ? 1 : blip ? .89 : .66)*(distant ? .62 : 1);
     const raceInlet = track && spec.voiceId!=="350z";

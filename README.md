@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 22.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 24.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Use **Before** to switch between the preview and the fitted part. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,25 +10,41 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=22) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=22) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=24&release=24&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=24) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
 ## Your first race
 
 Swipe the car, tap a thumbnail or use the arrow keys to compare power, race weight, drive, gearbox, power per tonne and redline. [Browse the starter showroom](https://district-driver.onrender.com/?showroom=16) with an existing save.
 
-Pick one of nine free starters and keep **£1,800** for upgrades. You can test-drive each car first with £75,000 of temporary credit. **Exit test** returns you to the game without spending your career cash.
+Pick one of nine free starters and keep **£1,800** for upgrades. You can test-drive each car first with £150,000 of temporary credit. **Exit test** returns you to the game without spending your career cash.
 
-Tap **Career → The Backstreets → Orchard Row** or use **Guide → Start with Orchard Row**. Read the launch instructions on the grid. Win different events to challenge each district champion. After all eight championships, the **Crown Tour** lets you defend your title in any order. Beat all eight challengers to collect £100,000 and start the next season. You also earn a woven carbon finish while eligible panels remain.
+Tap **Career → The Backstreets → Orchard Row** or use **Guide → Start with Orchard Row**. Check the entry fee, your car’s condition and the race forecast. The car launches and shifts automatically. Win different events to challenge each district champion. After all eight championships, the **Crown Tour** lets you defend your title in any order. Beat all eight challengers to collect £100,000 and start the next season. You also earn a woven carbon finish while eligible panels remain.
 
 | Menu | What to do |
 | --- | --- |
-| Garage | Preview kits, body parts, tuning and paint. Open **Tuning → Engineering** for repairs, tyres and swaps. |
-| Career | Explore the map, choose a race and see the requirements for your next championship. |
+| Garage | Preview kits, body parts, tuning and paint. Open **Tuning → Engine swaps** to choose a compatible donor. |
+| Career | Compare gang offers, check your car, enter events and challenge the district champion. |
 | Drag | Race the original 12 rivals and improve your quarter-mile and half-mile times. |
 | Cars | Visit the dealership, switch cars in **My builds** or use **Workshop** to earn cash and add parking. |
 | Driver | Check records and open **Driver hub** for messages, rewards and competitions. |
 
 **Guide** shows your next unlock and lets you turn tips off or replay them. New careers unlock **Used cars** at 15 XP, **Dyno** at 30 XP, **Car shows** at 60 XP, **Sponsors** at 75 XP and **Auctions** at 120 XP. Existing careers retain access to their tools.
+
+## Underground gangs
+
+Kling sold the same place on the grid three times. **Career → Compare offers** opens the three gangs’ messages. Join one or race independently. After three races you can change gang or leave. Win different events for your gang to unlock messages. Your reply after the third distinct win changes the story.
+
+| Gang | Benefit | Cost |
+| --- | --- | --- |
+| Switchyard | 25% off brakes, tyres, suspension and gearboxes | 10% less base race money |
+| Night Ferry | Collect a Skyline GT-R R33 after eight distinct wins, once per career | 15% less base race money |
+| Kingsgate | 15% more base race money | 25% extra for the same four parts categories |
+
+## Race decisions
+
+Watch the gap and component condition from above. Keep pushing, back off or retire. The reduced-power option turns down boost on forced-induction builds. A minor fault can be worth a stop if you have time in hand. A broken driveshaft or warped clutch ends your run. Check **Career → Car condition** for a service quote between races.
+
+In **Garage → Tuning**, one induction choice controls which turbo, supercharger, manifold and exhaust parts you can fit. For high-speed runs, pair a Pro modified or Unlimited engine with a sequential or drag gearbox to get overdrive.
 
 ## Cars and saves
 
@@ -52,16 +68,16 @@ For an existing Jaguar, choose **XK8 → Kits → XKR-style conversion**. The pr
 - A front splitter replaces the bumper lip. A rear diffuser replaces the lower trim. Fitting a new bumper keeps your chosen splitter or diffuser. Removing the trim restores the bumper underneath.
 - [Compare the Mustang splitter on a Circuit bumper](https://district-driver.onrender.com/meet/?car=mustang&panel=splitter&bumper=2&option=2&review=22) or [try the Classic ducktail](https://district-driver.onrender.com/meet/?car=mustang&panel=spoiler&option=1&review=22). The test garage uses temporary credit.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
-- Watch the lights on the strip. Press **Launch** once as the bottom two pairs light up (Space on desktop). A reaction within 0.15 seconds adds up to 5% drive force for the first second. Up to 0.40 seconds still earns a clean start. A late start bogs the engine. After two seconds the car pulls away slowly on its own.
+- In **Drag**, watch the lights on the strip. Press **Launch** once as the bottom two pairs light up (Space on desktop). A reaction within 0.15 seconds adds up to 5% drive force for the first second. Up to 0.40 seconds still earns a clean start. A late start bogs the engine. After two seconds the car pulls away slowly on its own.
 - Jumping the lights costs £50 or your remaining balance if lower. **Retry** restarts the attempt without repeating the entry fee or recording a defeat. In Drag, shift in the blue band and beat all 12 rivals to complete the ladder.
 - Open **Garage → Tuning → Exhaust systems**. Tap an option to hear it before fitting. **Reference** opens the product source for a named system. Depending on the engine, you can choose a cat-back, turbo-back, sports cat or straight pipe. Headers and turbo manifolds have their own category. **Body → Tailpipes** changes the outlets separately. Prices and power gains are simulated.
 - Saves use the existing key `dragDistrictV2` in local storage. Each site, device and browser profile has a separate career. Clearing site data removes progress.
 
 ## Sound check
 
-[Open the exhaust menu with test credit](https://district-driver.onrender.com/meet/?car=mustang&sound=22). Select an exhaust to hear it at idle. **Blip** gives a short burst. **Hold** keeps a steady note for comparison. Tap **Fitted** and **Preview** to switch at the same RPM without restarting the engine. **Lift** releases the throttle. **Sweep** takes it to the limiter and back. Tap the RPM counter to stop. Only fitting a part changes what you hear on track.
+[Open the exhaust menu with test credit](https://district-driver.onrender.com/meet/?car=mustang&sound=22). Select an exhaust to hear a sweep under load. **Blip** gives a short burst. **Hold** keeps a steady note for comparison. Tap **Fitted** and **Preview** to switch at the same RPM without restarting the engine. **Lift** releases the throttle. **Sweep** takes it to the limiter and back. Tap the RPM counter to stop. Only fitting a part changes what you hear on track.
 
-You can also hear a car in the starter picker, dealership or My Builds. Three real engine takes blend as the revs and load change. Some recordings come from donor cars or modified vehicles. The game models each exhaust’s resonance, rasp, pressure response and muffling in Web Audio. The starter, turbo, limiter and lift-off effects are also modelled. See [Engine recordings](recordings.html) for the source vehicles, edits, credits and licences.
+You can also hear a car in the starter picker, dealership or My Builds. Three engine layers blend under load. The current fleet uses synthesised exhaust pulses and intake noise. The game models each exhaust’s resonance, rasp, pressure response and muffling in Web Audio. The starter, turbo, limiter and lift-off effects are also modelled. See [Engine recordings](recordings.html) for the source vehicles, edits, credits and licences.
 
 Listen for a held throttle on the Mustang and a softer electronic limit on the Corvette. A race ECU adds a more pronounced cut. A supercharger whines with engine speed. A bigger turbo whistles as boost builds and spins down between shifts. A panel filter or cold air intake adds a brief rush with each gear change. Launch targets in [the reference list](tools/launch-references.json) are game settings.
 
@@ -79,9 +95,9 @@ Two rivals rev alongside you under the neon lights. Each car has its own sound, 
 
 Watch **Noise complaints** above the throttle. Your first second on the limiter raises it to 60%. Two seconds puts it at 80% and three at 100%. Lifting off or dropping below the redline lets it cool by 12 percentage points per second. A quick lift between bursts leaves most of the risk in place. Only your car counts. At 100% the police shut down C2, cancel this visit’s rewards and deduct £250 or your remaining balance if lower.
 
-Tap **Leave meet** to bank your tips and finish the battle. A sponsor may stop you on your way out. Each visit has a 35% chance for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in that price range, there’s no gift. Each offered part has a 10% chance of being stolen. Your result is saved when you finish. Skipping the scene keeps the same outcome. Choose **View gift** and **Fit free** to install a new part.
+Tap **Leave meet** to bank your tips and finish the battle. The results show any sponsor gifts or thefts. Each visit has a 35% chance for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in that price range, there’s no gift. Each offered part has a 10% chance of being stolen. Your result is saved when you finish. Choose **View gift** and **Fit free** to install a new part.
 
-[Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=22) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, wait for the rev battle to start, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=24) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
@@ -95,11 +111,11 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=22). Use `/meet-test.html?car=mustang&sponsor=22` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=24&release=24&fresh=1). Use `/meet-test.html?car=mustang&sponsor=24` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
-- `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
-- `engineering.js` and `dyno.js` handle service history, wear, swap compatibility and tuning. `business.js` and `phone.js` manage trading, workshop operations, messages, shows and sponsors.
+- `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `race-view.js` draws the overhead race and `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
+- `engineering.js` and `dyno.js` handle servicing, wear, swap compatibility and rolling road measurements. `business.js` and `phone.js` manage trading, workshop operations, messages, shows and sponsors.
 - `studio.js`, `software.js` and `inspection.js` handle rendering. `showroom.js` defers Three.js until a car needs it.
 - `physics.js`, `custom.js` and `engine.js` contain vehicle and upgrade simulation. `career.js` manages storage. `menu.js` and `settings.js` run the touch menus and preferences.
 - `node bake.mjs` rebuilds the remaining hand-shaped shells. The new imports use the following commands from the repository root with NumPy, SciPy and Pillow installed.
@@ -124,7 +140,7 @@ Run `python tests/body_fit.py` to compare each body option, full kit and bumper 
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 
-Run `node tests/battle.mjs` for the gift odds, rev scoring and complaint timing. Run `python tests/race_controls.py` for race inputs and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and simultaneous race voices are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
+Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for the gift odds, rev scoring and complaint timing. Run `python tests/race_controls.py` for race inputs and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and simultaneous race voices are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
 
 Run `node tests/journey.mjs` for the nine starters and legacy C2 and XK8 builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 

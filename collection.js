@@ -44,8 +44,8 @@ export function attachCollection(ctx) {
       !record(row.build)
     )
       return false;
-    if (ctx.repairBuild) row.build = ctx.repairBuild(row.id, row.build);
     if (!record(row.fleet)) row.fleet = {};
+    if (ctx.repairBuild) row.build = ctx.repairBuild(row.id, row.build, row.fleet);
     row.best = repairStripBests(row.best);
     register(row.fleet);
     return true;
@@ -186,9 +186,8 @@ export function collectionScreen(host, ctx) {
           const { id, serial, car, hp, fleet, best } = row;
           const repairing =
             city.business.orders?.[id] && city.fleet[id].serial !== serial;
-          const level = fleet.powerStage ?? 0;
           const engine =
-            { k20: "K20 turbo", jz: "2JZ", ls: "LS3", s85: "S85" }[
+            { k20: "K20", jz: "2JZ", ls: "LS3", s85: "S85" }[
               fleet.swap
             ] || "Original engine";
           const isHere = active(row);
@@ -200,9 +199,9 @@ export function collectionScreen(host, ctx) {
           <div class="coll-name"><i style="background:${paint(row)}"></i><div><b>${label(row)}</b>
           <small>${num(serial)} · ${fleet.nickname ? esc(car[2]) + " · " : ""}${hp} hp${isHere ? " · Driving" : ""}</small></div>
           <button class="secondary coll-edit" data-col="name">Rename</button></div>
-          <div class="coll-sound"><p>${fleet.used?.barn && !fleet.used.restored ? "Barn project · " : ""}${engine} · ${level ? "Stage " + Number(level) : "Base tune"}${Number.isFinite(best?.quarter) ? " · ¼ mile " + best.quarter.toFixed(3) + " s" : ""}</p>
+          <div class="coll-sound"><p>${fleet.used?.barn && !fleet.used.restored ? "Barn project · " : ""}${engine}${Number.isFinite(best?.quarter) ? " · ¼ mile " + best.quarter.toFixed(3) + " s" : ""}</p>
           </div>
-          <div class="ct-grid"><button class="secondary" data-col="engine" ${repairing ? "disabled" : ""}>Engineering</button>
+          <div class="ct-grid"><button class="secondary" data-col="engine" ${repairing ? "disabled" : ""}>Engine swaps</button>
             <button class="primary" data-col="drive" ${repairing ? "disabled" : ""}>${isHere ? "Customise" : "Drive"}</button></div>
           ${repairing ? "<p>Finish the repair on the other car before switching.</p>" : ""}
           ${
@@ -221,7 +220,7 @@ export function collectionScreen(host, ctx) {
       const {id, car, build, fleet, serial} =
         bySerial.get(Number(card.dataset.chassis));
       card.querySelector(".coll-sound").append(carButton(id, car[2] + " " + num(serial), {
-        ...build.parts, swap:fleet.swap, tune:fleet.tune, powerStage:fleet.powerStage,
+        ...ctx.buildStats(id, build, fleet).mods,
       }));
     }
   }
@@ -286,7 +285,7 @@ export function collectionScreen(host, ctx) {
     if (!ctx.selectBuild(serial))
       return ctx.notify("Finish repairs before switching builds.");
     ctx.save();
-    ctx.go(action === "engine" ? "engineering" : "garage");
+    ctx.go(action === "engine" ? "swaps" : "garage");
   };
   host.addEventListener("click", click);
   return () => host.removeEventListener("click", click);

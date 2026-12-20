@@ -35,7 +35,6 @@ export function startMeet({
   const gift = pickGift(catalogue, inventory, sponsorDemo ? 0 : Math.random());
   const {stolen, reward} = sponsorOutcome(gift, sponsorDemo);
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  const showScene = gift && !reduced;
   const spec = engineSpec(builds[0]),
     drive = motor(spec),
     options = settings(),
@@ -65,13 +64,10 @@ export function startMeet({
     raf,
     last,
     lastDrive,
-    film,
-    cut = -1,
     raid = -1,
     noise = 0,
     ending = false,
     penalty,
-    line = -1,
     settled = false;
   const rpmFormat = new Intl.NumberFormat("en-GB");
   const potentialFine = Math.min(policeFine, Math.max(0,inventory.cash));
@@ -91,9 +87,8 @@ export function startMeet({
  <div class="meetView"><canvas aria-label="Three cars in the underground car park"></canvas><div id="arrival">Opening the shutters…</div></div>
  <div class="meetBody">
  <section class="handover" hidden>
-   <div class="handoverHead"><span>C2 Performance</span><button class="secondary" id="skipGift" type="button">Skip scene »</button></div>
+   <div class="handoverHead"><span>C2 Performance</span></div>
    <div role="status" aria-live="polite" aria-atomic="true"><b id="sceneLine"></b><p id="sceneSub"></p></div>
-   <div class="sceneProgress"><i></i></div>
  </section>
  <div class="hypeTitle"><b>Crowd hype</b><span id="hypeLead" role="status"></span></div>
  <div class="board" aria-label="Crowd hype by car">${lanes}</div>
@@ -204,7 +199,7 @@ export function startMeet({
     updateBoard();
   }
   score();
-  const panel = $(".basement"), story = $(".handover"), skip = $("#skipGift");
+  const panel = $(".basement"), story = $(".handover");
   function startBattle(now) {
     ready = true;
     lastDrive = now;
@@ -213,7 +208,7 @@ export function startMeet({
   }
 
   // Results are saved exactly once when the driver ends the battle.
-  // The handover is a skippable outro, never another round of judging.
+  // Gift and theft notices are text receipts. No second round of judging.
   function endMeet() {
     if (closed || ending) return;
     if (!ready || raid >= 0) return exit(false);
@@ -227,9 +222,7 @@ export function startMeet({
     btn.disabled = cam.disabled = true;
     cam.setAttribute("aria-pressed", "false");
     cam.style.color = "";
-    $("canvas").setAttribute("aria-label", "Sponsor handover in the underground car park");
     panel.classList.add("showingGift");
-    panel.querySelector("h2").textContent = "Sponsor visit";
     story.hidden = false;
     back.hidden = true;
     flashes.length = 0;
@@ -238,17 +231,8 @@ export function startMeet({
       if (!muted) sound.rival(i, rival.drive, false, 0);
     }
     last = performance.now();
-    if (!film) return showResult();
-    cut = 0;
-    sceneFrame(0);
-    skip.focus({preventScroll:true});
-  }
-  function showResult() {
-    const refocus = document.activeElement === skip || back.hidden;
-    cut = -1;
+    if (!muted) sound.reward(stolen);
     story.dataset.shot = stolen ? "stolen" : "received";
-    skip.hidden = true;
-    $(".sceneProgress").hidden = true;
     panel.querySelector("h2").textContent = "Meet complete";
     $(".handoverHead span").textContent = (leader(scores()) === 1 ? "You won · +5% boost" : "C2 results") + " · £" + cash + " tips";
     $("#sceneLine").textContent = stolen ? "Sponsor gift stolen" : gift.name;
@@ -259,27 +243,7 @@ export function startMeet({
     back.textContent = "Back to garage";
     view.hidden = stolen;
     if (!stolen) view.setAttribute("aria-label", "Preview " + gift.name + " for free");
-    if (refocus) (stolen ? back : view).focus({preventScroll:true});
-  }
-  skip.onclick = () => { if (cut >= 0) showResult(); };
-  function sceneFrame(dt) {
-    cut += dt;
-    if (cut >= film.duration) return showResult();
-    const next = cut < 1.55 ? 0 : cut < 3.24 ? 1 : cut < film.handoff ? 2 : 3;
-    $(".sceneProgress i").style.transform = "scaleX(" + cut / film.duration + ")";
-    if (next === line) return;
-    line = next;
-    const [message, detail] = [
-      ["“Got a minute?”", "C2 Performance has something for you."],
-      ["“We’ve seen you race.”", "“Here, this one’s on us.”"],
-      [gift.name, gift.category + " · Worth £" + rpmFormat.format(gift.cost)],
-      stolen ? ["“Oi! That’s yours!”", "Someone’s grabbed the case."] :
-        [gift.name, "Added to your garage · Free to fit"],
-    ][line];
-    story.dataset.shot = ["approach","offer","part",stolen ? "stolen" : "received"][line];
-    $("#sceneLine").textContent = message;
-    $("#sceneSub").textContent = detail;
-    if (line === 3 && !muted) sound.reward(stolen);
+    (stolen ? back : view).focus({preventScroll:true});
   }
   function showRPM() {
     if (lastRPM === drive.rpm) return;
@@ -299,7 +263,7 @@ export function startMeet({
     btn.textContent = "HOLD TO REV";
     cam.setAttribute("aria-pressed", "false");
     cam.style.color = "";
-    $("canvas").setAttribute("aria-label", "Police arriving at the underground car park");
+    $("canvas").setAttribute("aria-label", "Meet shut down by police");
     rear = false;
     drive.reset();
     showRPM();
@@ -307,7 +271,6 @@ export function startMeet({
     panel.classList.add("showingGift","busted");
     panel.querySelector("h2").textContent="Meet shut down";
     story.hidden=false;
-    skip.hidden=true;
     story.querySelector(".handoverHead span").textContent="Police · Noise complaint";
     $("#sceneLine").textContent="£"+penalty+" fine";
     $("#sceneSub").textContent="No tips, boost or sponsor part. Balance £"+rpmFormat.format(inventory.cash)+".";
@@ -387,11 +350,6 @@ export function startMeet({
     );
   }
   function down(e) {
-    if (cut >= 0 && e.code === "Escape") {
-      e.preventDefault();
-      showResult();
-      return;
-    }
     if (ending || raid >= 0) return;
     if (
       (e.code !== "Space" && !(e.key === "Enter" && e.target === btn)) ||
@@ -486,11 +444,11 @@ export function startMeet({
     leave(ending ? reward : null, viewGift && ending, ending && stolen ? gift : null, penalty);
   }
   back.onclick = () => ending ? exit(false) : endMeet();
-  view.onclick = () => { if (ending && cut < 0 && reward) exit(true); };
+  view.onclick = () => { if (ending && reward) exit(true); };
   function frame(now) {
     if (closed || paused) return;
     // Keep the parked cars and lights alive at a lower cost behind results.
-    if (((ending && cut < 0) || raid > 5) && now - last < 100) {
+    if ((ending || raid >= 0) && now - last < 100) {
       raf = requestAnimationFrame(frame);
       return;
     }
@@ -498,25 +456,14 @@ export function startMeet({
     last = now;
     if (!paused && !document.hidden) {
       elapsed += dt;
-      if (!ready && elapsed >= 3.6) startBattle(now);
       if (raid>=0) {
         raid+=dt;
-        $(".sceneProgress i").style.transform="scaleX("+Math.min(1,raid/5)+")";
       } else if (ending) {
-        if (cut >= 0) sceneFrame(dt);
         drive.advance(dt, false);
         sound.update(drive.rpm, drive.rev, false, false, muted);
       } else if (ready) tick(now);
       if (!muted && raid < 0) sound.audience(fans, attention/ceiling, drive.rev, !ready || ending);
-      const rev = ready ? drive.rev : 0.17 * Math.max(0, 1 - elapsed / 3.6);
-      if (!ready)
-        sound.update(
-          spec.idle + (spec.limit - spec.idle) * rev,
-          rev,
-          false,
-          false,
-          muted,
-        );
+      const rev = drive.rev;
       // Each visual pulse follows its scheduled Web Audio transient. Use
       // an envelope instead of timers so exiting C2 cannot leave a pending flash.
       let flash = 0;
@@ -533,19 +480,16 @@ export function startMeet({
         Math.max(rev, Math.min(0.28, style / 350)),
         flash,
         rear,
-        rivals[0].drive.rev, rivals[1].drive.rev, drive.rev, cut, raid,
+        rivals[0].drive.rev, rivals[1].drive.rev, drive.rev, raid,
       );
     }
     raf = requestAnimationFrame(frame);
   }
   // Resume audio synchronously on the user gesture, then load the scene.
-  Promise.all([import("./studio.js"), import("./carpark.js"), import("./crowd.js"),
-    showScene ? import("./sponsor.js") : null])
-    .then(([{meetStage},{carpark},{addCrowd}, scene]) => {
+  Promise.all([import("./studio.js"), import("./carpark.js"), import("./crowd.js")])
+    .then(([{meetStage},{carpark},{addCrowd}]) => {
       if (closed) return null;
-      film = scene;
-      return meetStage($("canvas"),builds,carpark,addCrowd,film &&
-        ((park,build,tools,crowd) => film.handover(park,gift,build,tools,crowd,stolen)),policeBuild,reduced);
+      return meetStage($("canvas"),builds,carpark,addCrowd,policeBuild,reduced);
     })
     .then((result) => {
       if (closed) {
@@ -553,11 +497,12 @@ export function startMeet({
         return;
       }
       stage = result;
-      stage.draw(0, 0, 0);
+      elapsed = 3.6;
+      stage.draw(elapsed, fans, 0);
       // Consume only after the scene loads. Reload cannot reroll the invite.
       onReady();
-      $("#arrival").textContent = "Reversing into C2";
       last = performance.now();
+      startBattle(last);
       if (!paused) raf = requestAnimationFrame(frame);
     })
     .catch((err) => {

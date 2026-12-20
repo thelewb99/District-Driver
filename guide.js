@@ -5,13 +5,13 @@ export const paths = [
     "map",
     0,
     "Career",
-    "Pick a district and win races for XP. Beat its champion to open the next district.",
+    "Your car races automatically. Watch from above and choose when to push, protect the car or retire. Beat the district champion to move on.",
   ],
   [
     "garage",
     0,
     "Garage",
-    "Preview kits, paint and parts. Tap Fit to buy. Open Tuning for the engine and brakes.",
+    "Preview parts and paint. Tap Fit to buy. For high-speed events, pair a Pro modified or Unlimited engine with a sequential or drag gearbox to unlock overdrive.",
   ],
   [
     "opponents",
@@ -38,10 +38,22 @@ export const paths = [
     "Name each build and switch between them. Buy another to start with a stock car.",
   ],
   [
-    "engineering",
+    "story",
     0,
-    "Engineering",
-    "Check wear before racing. Repair weak parts, fit tyres or swap an engine.",
+    "Underground gangs",
+    "Read offers from three rival crews. Compare parts prices, prize money and loyalty rewards before signing up.",
+  ],
+  [
+    "swaps",
+    0,
+    "Engine swaps",
+    "Choose a different engine for this car. Find the same menu under Garage → Tuning.",
+  ],
+  [
+    "service",
+    0,
+    "Car condition",
+    "Wear stays with each build. Service it between races. A broken driveshaft or warped clutch can end a run.",
   ],
   [
     "workshop",
@@ -59,7 +71,7 @@ export const paths = [
     "dyno",
     30,
     "Dyno",
-    "Run a baseline, change one setting under Tune and run again. Save your setup in Presets.",
+    "Measure the power of your current build and compare your runs after fitting parts.",
   ],
   [
     "shows",
@@ -71,7 +83,7 @@ export const paths = [
     "sponsors",
     75,
     "Sponsors",
-    "Pick one contract. Check the required parts and colours before racing for bonuses.",
+    "Pick a contract and win with its required part fitted. Win different events for a bonus.",
   ],
   [
     "auction",
@@ -93,7 +105,7 @@ const tutorial = {
     "event",
     0,
     "Before you race",
-    "Compare your chances, the entry cost and the weather. On the grid, follow the instructions for that event.",
+    "The car drives itself. A stop costs time. Easing off protects worn parts. Stay flat out and you could break down.",
   ],
   audio: [
     "audio",
@@ -124,7 +136,7 @@ export function initGuide(ctx, existing) {
     hint.className = "first-tip";
     hint.dataset.tutorial = key;
     const beginner = key === "map" && !c.wins;
-    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Win your first race for cash and XP. Upgrade your car in Garage." : body}</p>
+    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Compare the gangs or race solo. Your car drives itself. You decide how hard to push." : body}</p>
     ${beginner ? '<button class="first-race">Open first race →</button>' : ""}</div><button class="tip-done" aria-label="Dismiss ${name} tip">Got it</button>`;
     host.prepend(hint);
     hint.querySelector(".tip-done").onclick = () => {

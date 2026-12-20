@@ -182,7 +182,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     start('PERFECT')
     finish(True)
     saved=state()
-    assert saved['cash']==1700+285 and saved['wins']==2 and saved['tier']==1
+    assert saved['cash']==1700 + 425 // 10 and saved['wins']==2 and saved['tier']==1
     assert not saved['meetBoost'] and 'Replay won' in page.locator('.result').inner_text()
     quarter=saved['stripBests']['celica']['quarter']
     assert 12<quarter<18

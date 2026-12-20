@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   sponsors,
   signDeal,
-  fitDecal,
   sponsorPay,
   shows,
   judge,
@@ -14,7 +13,7 @@ import {
 } from "../phone.js";
 
 const upgrades =
-  "tyres wheels engine intake turbo manifold fuel ecu nitrous fitment profile rimSize suspension camber weight tint front rear hood skirts fenders headlights exhaust system brakes mirrors livery decal".split(
+  "tyres wheels engine intake turbo manifold fuel ecu nitrous rimSize suspension weight tint front rear hood skirts fenders headlights exhaust system brakes mirrors".split(
     " ",
   );
 const make = (origin = "Japan") => {
@@ -72,7 +71,7 @@ assert.equal(sponsors.length, 9);
 {
   const ctx = make(), offer = sponsors[0];
   ctx.S.parts[offer.part] = 1;
-  assert(signDeal(ctx, offer.id) && fitDecal(ctx));
+  assert(signDeal(ctx, offer.id));
   assert.equal(attempt(ctx, "race-a", win), offer.pay);
   const deal = ctx.city.phone.contract;
   deal.unique.push("race-a", null);
@@ -104,10 +103,8 @@ for (const o of sponsors) {
   assert(!signDeal(ctx, o.id));
   assert(!useColours(ctx, o.id));
   assert.equal(sponsorPay(ctx, event("previous"), win), 0);
-  assert.equal(attempt(ctx, "no-decal", win), 0);
-  assert(fitDecal(ctx));
-  assert(fitDecal(ctx));
-  assert.deepEqual(S.owned.decal, [0, o.decal]);
+  assert.equal(attempt(ctx, "no-decal", loss), 0);
+  assert.equal(S.parts.decal, undefined);
   S.parts[o.part] = 0;
   assert.equal(attempt(ctx, "no-part", win), 0);
   S.parts[o.part] = 1;
@@ -138,7 +135,7 @@ for (const o of sponsors) {
 {
   const ctx = make();
   ctx.S.parts.tyres = 1;
-  assert(signDeal(ctx, "vector") && fitDecal(ctx));
+  assert(signDeal(ctx, "vector"));
   assert.equal(sponsorPay(ctx, event("bad"), win), 0);
   assert.equal(attempt(ctx, "bad", {}), 0);
   for (let i = 0; i < 4; i++)
@@ -165,8 +162,6 @@ for (const show of shows) {
       "rear",
       "skirts",
       "fenders",
-      "decal",
-      "livery",
     ])
       delete S.parts[key];
   city.fleet.car.used = { restored: true };

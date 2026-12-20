@@ -43,7 +43,6 @@
 .ddDyno .dyLive small,
 .ddDyno .dyStatus,
 .ddDyno .dyAdjustment small,
-.ddDyno .dyPresets small,
 .ddDyno .dyIntro {
   color: #b6c7d6;
 }
@@ -186,27 +185,6 @@
 .ddDyno .dyPanel {
   min-width: 0;
 }
-.ddDyno .dyTabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: #182635;
-  border-radius: 12px;
-  padding: 3px;
-  margin-bottom: 10px;
-}
-.ddDyno .dyTabs button {
-  font: inherit;
-  font-weight: 700;
-  color: #c5d0df;
-  background: transparent;
-  border: 0;
-  border-radius: 9px;
-}
-.ddDyno .dyTabs button[aria-pressed="true"] {
-  color: #f5fbff;
-  background: #304357;
-  box-shadow: inset 0 0 0 1px #496379;
-}
 .ddDyno .dyControls {
   display: grid;
   grid-template-columns: minmax(94px, 32%) minmax(0, 1fr);
@@ -239,9 +217,7 @@
   font-size: 13px;
   line-height: 1.35;
 }
-.ddDyno .dyPlot,
-.ddDyno .dyPresets,
-.ddDyno .dyTuner details {
+.ddDyno .dyPlot {
   padding: 12px;
   background: #121e29;
   border: 1px solid #29394a;
@@ -286,37 +262,6 @@
   margin-top: 10px;
   width: 100%;
 }
-.ddDyno .dyApply {
-  position: sticky;
-  z-index: 3;
-  top: 0;
-  background: #101a25;
-  padding: 10px 10px 13px;
-  border: 1px solid var(--dy-line);
-  border-radius: 12px;
-}
-.ddDyno .dyApply b {
-  font-size: 14px;
-  display: block;
-}
-.ddDyno .dyWarning {
-  display: block;
-  color: #ccdae6;
-  font-size: 12px;
-  line-height: 1.3;
-  margin: 5px 0 10px;
-}
-.ddDyno .dyTuner details {
-  margin: 8px 0;
-  padding: 0 12px;
-}
-.ddDyno .dyTuner summary {
-  cursor: pointer;
-  padding: 14px 0;
-  font-weight: 700;
-  font-size: 15px;
-  min-height: 44px;
-}
 .ddDyno .dyAdjustment {
   display: block;
   padding: 12px 0;
@@ -351,32 +296,6 @@
   display: block;
   font-size: 13px;
   line-height: 1.4;
-}
-.ddDyno .dyPresets {
-  padding: 0 6px;
-}
-.ddDyno .dyPresets > div {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  padding: 8px 2px;
-}
-.ddDyno .dyPresets > div + div {
-  border-top: 1px solid var(--dy-line);
-}
-.ddDyno .dyPresets div div {
-  flex: 1;
-}
-.ddDyno .dyPresets b,
-.ddDyno .dyPresets small {
-  display: block;
-}
-.ddDyno .dyPresets small {
-  font-size: 11px;
-}
-.ddDyno .dyPresets .secondary {
-  padding: 7px 9px;
-  font-size: 13px;
 }
 .ddDyno .dyMixer {
   max-width: 620px;

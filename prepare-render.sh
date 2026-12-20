@@ -1,5 +1,5 @@
 #!/bin/sh
-# Render adds index, icons, manifest and the root service worker from Git.
+# Keep the checked-in site identical to the files published by Render.
 set -eu
 cd "$(dirname "$0")"
 for dest in dist dist/meet; do
@@ -8,13 +8,14 @@ for dest in dist dist/meet; do
   cp audio/*.mp3 audio/*.js "$dest/audio/"
   cp fonts/* "$dest/fonts/"
   cp friends.js friends.css theme.css "$dest/"
-  cp exhaust.js listen.js roster.js vantage.js showroom.js engine.js vq35-dsp.js fleet-dsp.js fleet-profiles.js eu-profiles.js jp-profiles.js us-profiles.js start.js staging.js recorded.js recordings.html carlisten.js soundtrack.js battle.js sponsor.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
+  cp exhaust.js listen.js roster.js vantage.js showroom.js engine.js vq35-dsp.js fleet-dsp.js fleet-profiles.js eu-profiles.js jp-profiles.js us-profiles.js start.js staging.js recorded.js recordings.html carlisten.js soundtrack.js battle.js crew_story.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
     models.js software.js sculpt.js aero.js studio.js three.js THREE-LICENSE.txt r33-district.glb \
     custom.js physics.js career.js settings.js settings.css menu.js menu.css "$dest/"
   cp models/*.glb "$dest/models/"
   cp models/cards/*.webp "$dest/models/cards/"
 done
-cp roster.js guide.js collection.js city.js city.css crew_story.js crew_story.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js modes.css world.js world.css dist/
+cp roster.js guide.js collection.js city.js city.css crew_story.js crew_story.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js race-view.js modes.css world.js world.css dist/
+cp index.html sw.js dist/
 cp icon-192.png icon.svg manifest.webmanifest dist/meet/
 cp meet-test.html dist/meet/index.html
 cp review/comparison.jpg dist/meet/comparison.jpg

@@ -1,10 +1,10 @@
 import { initGuide, guideScreen } from "./guide.js";
-// The existing garage owns the active build. Only the engineering history and
+// The existing garage owns the active build. Only per-car condition and
 // the city's ledger live alongside it. Changing vehicles always uses equipCar.
 import { mapScreen, eventScreen, eventsFor, settle, rank } from "./world.js";
 
 import { raceScreen, forecast } from "./modes.js";
-import { engineeringScreen, stats, wear } from "./engineering.js";
+import { swapsScreen, stats, wear, serviceQuote, workOrder } from "./engineering.js";
 import {
   marketScreen,
   workshopScreen,
@@ -24,7 +24,7 @@ import { drivetrain } from "./physics.js";
 import { mount, roll, preset } from "./showroom.js";
 import { collectionScreen, attachCollection } from "./collection.js";
 import { settings } from "./settings.js";
-import { availableCrewChapter, crewStoryScreen } from "./crew_story.js";
+import { availableCrewChapter, crewStoryScreen, crewTerms } from "./crew_story.js";
 
 const screens = {
   guide: guideScreen,
@@ -32,7 +32,8 @@ const screens = {
   map: mapScreen,
   event: eventScreen,
   run: raceScreen,
-  engineering: engineeringScreen,
+  swaps: swapsScreen,
+  service: serviceScreen,
   market: marketScreen,
   workshop: workshopScreen,
   auction: auctionScreen,
@@ -52,14 +53,15 @@ const titles = {
   collection: "My builds",
   map: "City map",
   event: "Event",
-  engineering: "Engineering",
+  swaps: "Engine swaps",
+  service: "Car condition",
   market: "Used cars",
   workshop: "Workshop",
   auction: "Auctions",
   phone: "Driver hub",
   sponsors: "Sponsors",
   shows: "Show ground",
-  story: "Switchyard crew",
+  story: "Underground gangs",
   dyno: "Rolling road",
   audio: "Audio",
   slip: "Race report",
@@ -169,16 +171,11 @@ export function startCity(api) {
   const build = (id) =>
     id === S.carId ? api.snapshot() : S.builds[id] || newBuild(id);
   function mods(id) {
-    const f = city.fleet[id] || {};
-    return {
-      ...build(id).parts,
-      swap: f.swap,
-      tune: f.tune,
-      powerStage: f.powerStage,
-    };
+    return stats(ctx, id).mods;
   }
   const ctx = {
     ...api,
+    back,
     city,
     log,
     notify,
@@ -206,6 +203,7 @@ export function startCity(api) {
         id,
       );
     },
+    serviceQuote: () => serviceQuote(ctx),
     benefits: () => benefits(ctx),
     space: () => space(ctx),
     forecast(e) {
@@ -239,16 +237,6 @@ export function startCity(api) {
       spinTime = t;
       roll(t, angle / 29, angle / 29);
     },
-    raceView(a, b, id) {
-      if (!valid(id)) id = "350z";
-      const other = newBuild(id);
-      other.paint.body = "#769aff";
-      other.parts.wheels = 2;
-      return mount([
-        api.config(a, "player", S.carId, S),
-        api.config(b, "rival", id, other),
-      ]);
-    },
     get sound() {
       return settings().sound;
     },
@@ -273,7 +261,7 @@ export function startCity(api) {
   if (!city.welcomed) {
     city.welcomed = true;
     log(
-      "Your first invite is waiting in the Backstreets. Open Career to choose an event. The original ladder is in Drag.",
+      "Three gangs want a driver. Compare their offers in Career, or enter the Backstreets on your own. Manual races are in Drag.",
     );
   }
   const summary = offline(ctx);
@@ -318,13 +306,8 @@ export function startCity(api) {
     // current race or turn a pink slip into an unintended forfeit.
     if (!routes.includes(to) && to !== "meet" && !screens[to] && to !== "slip")
       return;
-    if (route === "run" && run) {
-      if (run.e.mode === "pink") {
-        finish({ win: false, reason: "Forfeited", details: [], stress: 0 });
-        return;
-      }
-      run = null;
-    }
+    // Only the race controller may retire a car, so wear and stakes settle together.
+    if (route === "run" && run) return;
     if (routes.includes(to) || to === "meet") {
       release();
       route = "";
@@ -344,7 +327,8 @@ export function startCity(api) {
       route &&
       (route !== to || (to === "phone" && arg && arg !== param)) &&
       route !== "run" &&
-      route !== "slip"
+      (route !== "slip" || to === "service") &&
+      to !== "story"
     ) {
       if (to === "map") parents = [];
       else parents = [...parents.slice(-5), [route, param]];
@@ -396,17 +380,23 @@ export function startCity(api) {
     if (own === epoch) {
       dispose = stop;
       if (to === "map") {
-        const crew = document.createElement("button");
-        crew.type = "button";
-        crew.className = "new-menu";
         const next = availableCrewChapter(city);
-        crew.textContent = next ? "Switchyard · " + next.title + " →" : "Switchyard · Crew files →";
-        crew.addEventListener("click", () => go("story", {
-          id: next?.id,
-          returnTo: "map",
-          returnArg: arg,
-        }));
-        page.prepend(crew);
+        const terms = crewTerms(city);
+        const health = serviceQuote(ctx);
+        const tools = document.createElement("div");
+        tools.className = "ct-pit";
+        const affiliated = terms.name !== "Independent";
+        tools.innerHTML = `<button data-gangs>
+          <span><small>${affiliated ? escape(terms.name) + " · Gang" : "Underground gangs"}</small>
+          <b>${!affiliated ? "Compare offers" : next ? escape(next.title) : "Gang messages"}</b></span>
+          ${next ? '<i aria-label="Unread message"></i>' : ""}<strong>›</strong></button>
+          <button data-health class="${health.lowest < 40 ? "critical" : ""}">
+          <span><small>Car condition</small><b>${health.broken ? "Repair needed" : Math.max(1, Math.round(health.lowest)) + "% · Check"}</b></span><strong>›</strong></button>`;
+        tools.querySelector("[data-gangs]").onclick = () => go("story", {
+          id: next?.id, returnTo: "map", returnArg: arg
+        });
+        tools.querySelector("[data-health]").onclick = () => go("service");
+        page.prepend(tools);
       }
       if (to !== "phone" || !arg || arg === "home") ctx.openTip(page, to);
     } else if (typeof stop === "function") stop();
@@ -414,6 +404,10 @@ export function startCity(api) {
   function begin(e) {
     if (run || route !== "event" || !e || e.id !== param?.id || e.locked)
       return;
+    if (serviceQuote(ctx).broken) {
+      notify("Repair the car before starting another race.");
+      return;
+    }
     if (S.cash < e.fee) {
       notify("Entry fee exceeds your balance.");
       return;
@@ -512,16 +506,16 @@ export function startCity(api) {
         )
         .join("");
     el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${escape(e.name)} · ${escape(getCar(car)[2])}</div>
-   <h1>${escape(earned.headline || (r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
+   <h1>${escape(earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
    <div class="ct-card"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>
-   ${nextCrew ? '<button class="new-menu" data-next="story">Switchyard · ' + escape(nextCrew.title) + ' →</button>' : ""}
+   ${nextCrew ? '<button class="new-menu" data-next="story">Gangs · ' + escape(nextCrew.title) + ' →</button>' : ""}
    ${opened.map(([key, , name]) => `<button class="new-menu" data-next="${key}">Unlocked · ${name} →</button>`).join("")}
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
    <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${(e.tour || e.mode === "pink") && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
    <section class="ct-card"><h3>Race analysis</h3>${list(r.details || [])}</section>
-   <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}<button class="secondary" data-next="engineering">Inspect components</button></section></div>`;
+   <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}${e.mode === "pink" && !r.win ? "" : '<button class="secondary" data-next="service">Check condition & repairs</button>'}</section></div>`;
     el.onclick = (ev) => {
       const key = ev.target.closest("button")?.dataset.next;
       if (key === "story" && nextCrew) {
@@ -554,4 +548,47 @@ export function startCity(api) {
       if (el) el.textContent = money(S.cash);
     },
   };
+}
+
+// A single service order covers the selected chassis. The race preview
+// refreshes on return, including any restrictions that the repair cleared.
+function serviceScreen(host, ctx) {
+  const { S, money, getCar } = ctx;
+  function render(receipt = "") {
+    const q = serviceQuote(ctx);
+    const short = S.cash < q.price;
+    const emergency = short && q.broken;
+    const ordered = !!ctx.city.business?.orders?.[S.carId];
+    const hint = ordered ? "A workshop order is already under way."
+      : emergency ? "Short on cash? A free patch gets broken parts back to 25%. They’ll still be fragile."
+      : short ? "Earn the difference in Drag or take a job at the workshop."
+      : q.broken ? "A broken part keeps this car out of Career until it’s repaired."
+      : q.price ? "A full service restores all five parts. Running at reduced power slows wear."
+      : "All five parts are ready to race.";
+    host.innerHTML = `<section class="ct-page ct-service">
+      <div class="ct-tag">Service bay · ${q.broken ? 0 : Math.max(1, Math.round(q.lowest))}% minimum</div>
+      <h2>${escape(getCar(S.carId)[2])}</h2>
+      <div class="ct-card">${q.parts.map(p => `<div class="ct-health">
+        <div class="ct-row"><b>${escape(p.label)}</b><strong>${p.condition ? Math.max(1, Math.round(p.condition))+"%" : "Broken"}</strong></div>
+        <div><i style="width:${p.condition}%;background:${p.condition<40?"#ff576c":p.condition<70?"#ffc16a":"#62dfb5"}"></i></div>
+      </div>`).join("")}</div>
+      ${receipt ? '<p class="ct-tag" role="status">'+escape(receipt)+'</p>' : ""}
+      <p>${hint}</p>
+      ${q.price ? `<button class="primary" data-maintain="service" ${short || ordered ? "disabled" : ""}>Full service · ${money(q.price)}</button>` : ""}
+      ${emergency && !ordered ? '<button class="secondary" data-maintain="recovery">Emergency patch · Free</button>' : ""}
+      <button class="secondary" data-return>Go back</button>
+      ${short || ordered ? '<button class="secondary" data-workshop>Workshop →</button>' : ""}
+    </section>`;
+  }
+  host.onclick = (event) => {
+    const b = event.target.closest("button");
+    if (!b || !host.contains(b) || b.disabled) return;
+    if (b.hasAttribute("data-return")) return ctx.back();
+    if (b.hasAttribute("data-workshop")) return ctx.go("workshop");
+    const key = b.dataset.maintain;
+    if (!key) return;
+    if (workOrder(ctx, key)) render(key === "service" ? "Service complete" : "Emergency patch fitted");
+    else ctx.notify("Unable to complete the repair. Check your balance and workshop orders.");
+  };
+  render();
 }

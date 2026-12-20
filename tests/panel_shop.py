@@ -44,14 +44,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
 
     p.goto(base + 'spoiler&option=1&review=22')
     assert 'Classic ducktail' in p.locator('.inspectbar b').inner_text()
-    assert '75,000' in cash()
+    assert '150,000' in cash()
     after = render()
     tap('[data-compare]')
     assert render() != after and p.locator('.fitActions .buy').is_disabled()
     tap('[data-compare]')
     tap('[data-buy="spoiler:1"]')
     paid = cash()
-    assert '75,000' not in paid
+    assert '150,000' not in paid
     fit('spoiler', 0)
     fit('spoiler', 1)
     assert cash() == paid
@@ -71,7 +71,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert builds[0] == builds[1], (engine, main, 'installation order changed the price or the render')
         p.goto(base + trim + '&bumper=2&option=2&review=22')
-        assert '75,000' in cash()
+        assert '150,000' in cash()
         assert render() == builds[0][1], 'Demo differs from purchased parts'
         tap('[data-compare]')
         assert render() != builds[0][1]

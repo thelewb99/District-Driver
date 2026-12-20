@@ -1,9 +1,9 @@
-// Use the same drivetrain, power curve, tune and audio models as the UI.
+// Use the same drivetrain, power curve and audio models as the UI.
 import assert from "node:assert/strict";
-import { chassis, drivetrain } from "../physics.js";
+import { chassis, drivetrain, ratedPower } from "../physics.js";
 import { engineSpec, levels, setVolume } from "../engine.js";
 import { stats, powerAt } from "../engineering.js";
-import { sweep, tuneValues, tuneRecipe } from "../dyno.js";
+import { sweep } from "../dyno.js";
 
 function fixture(id, parts = {}, fleet = {}) {
   const hp = { "350z": 276, mustang: 225, camaro: 505, mini: 178, escort: 105, xk8: 290 }[id] ?? 215;
@@ -46,53 +46,40 @@ for (const id of Object.keys(chassis)) {
   );
 }
 
-const ctx = fixture("350z", { nitrous: 3, compressor: 1 });
-const standard = stats(ctx);
-const preview = (draft) => stats(ctx, "350z", "dry", tuneValues(draft));
-for (const [control, value, result] of [
-  ["boost", 1.18, "hp"],
-  ["limiter", 1.03, "redline"],
-  ["launch", 1.1, "launch"],
-  ["nitrous", 1.2, "nitrous"],
-  ["finalDrive", 0.94, "finalDrive"],
-  ["pressure", 27, "grip"],
-  ["suspension", 0.75, "handling"],
-  ["differential", 0.8, "differential"],
-  ["bias", 0.36, "braking"],
-  ["aero", 0.65, "downforce"],
-])
-  assert.notEqual(
-    preview({ [control]: value })[result],
-    standard[result],
-    control,
-  );
-
-for (let i = 0; i < standard.ratios.length; i++) {
-  const gears = standard.ratios.map((_, g) => (g === i ? 1.02 : 1));
-  const tuned = preview({ gears });
-  assert(!tuned.gearError);
-  assert.notEqual(tuned.ratios[i], standard.ratios[i]);
+// Cross-check the garage and dyno through every compatible engine,
+// induction choice and race box, including the long overdrive.
+let checked = 0;
+for (const id of Object.keys(chassis)) {
+  for (const swap of ["", "k20", "jz", "ls", "s85"]) {
+    for (const compressor of [0, 1, 2]) {
+      for (const engine of [0, 4, 7, 8]) {
+        const parts = { compressor, engine, gearbox: 6, turbo: 6, clutch: 3,
+          weight: 3, tyres: 4, intercooler: 3 };
+        const ctx = fixture(id, parts, { swap });
+        const installed = stats(ctx);
+        if (installed.swap !== swap) continue;
+        checked++;
+        assert(!(installed.turbo && installed.blower));
+        assert.equal(installed.hp, ratedPower(id, ctx.getCar(id)[4], { ...parts, swap }));
+        assert(Math.abs(sweep(installed).hp - installed.hp) <= 2);
+        assert(Number.isFinite(installed.topSpeed));
+        assert(installed.ratios.every((v, i, ratios) => i === 0 || v < ratios[i - 1]));
+      }
+    }
+  }
 }
-assert(preview({ gears: [1, 1, 1, 0.8, 1.2] }).gearError);
-assert.deepEqual(stats(ctx), standard, "preview must not equip");
-const presets = Array.from({ length: 6 }, (_, i) => tuneRecipe(i, 5));
-assert.equal(new Set(presets.map((p) => JSON.stringify(p))).size, 6);
-assert(presets.every((p) => p.gears.length === 5));
-const invalid = tuneValues(
-  {
-    boost: 400,
-    pressure: -1,
-    limiter: NaN,
-    bias: Infinity,
-    gears: [-1, 100, NaN],
-  },
-  3,
-);
-assert.equal(invalid.boost, 1.2);
-assert.equal(invalid.pressure, 20);
-assert.equal(invalid.limiter, 1);
-assert.equal(invalid.bias, 0.6);
-assert.deepEqual(invalid.gears, [0.8, 1.2, 1]);
+
+// Old presets are retained in saves but cannot silently retune a new build.
+const legacy = { tune: { boost: 1.2, limiter: 1.1, gears: [0.8, 1.2] }, powerStage: 4 };
+const originalCar = stats(fixture("350z"));
+assert.deepEqual(stats(fixture("350z", {}, legacy)), originalCar);
+assert.equal(originalCar.boost, 0);
+const turboKit = stats(fixture("350z", { compressor: 1, ecu: 3 }));
+const supercharger = stats(fixture("350z", { compressor: 2, ecu: 3 }));
+assert(turboKit.turbo && !turboKit.blower && turboKit.boost > 0);
+assert(supercharger.blower && !supercharger.turbo && supercharger.boost > 0);
+assert(turboKit.spec.antiLag && !supercharger.spec.antiLag);
+assert(sweep(supercharger).hp > sweep(originalCar).hp);
 
 for (const [swap, layout, turbo] of [
   ["k20", "I4", true],
@@ -100,11 +87,10 @@ for (const [swap, layout, turbo] of [
   ["ls", "V8", false],
   ["s85", "V10", false],
 ]) {
-  const tune = { limiter: 1.06 },
-    parts = { engine: 3, ecu: 3 },
+  const parts = { engine: 3, ecu: 3 },
     id = "mustang";
-  const installed = stats(fixture(id, parts, { swap, tune }));
-  const sound = engineSpec({ id, mods: { ...parts, swap, tune } });
+  const installed = stats(fixture(id, parts, { swap, ...legacy }));
+  const sound = engineSpec({ id, mods: { ...parts, swap } });
   assert.equal(sound.layout, layout);
   assert.equal(sound.turbo, turbo);
   assert.equal(sound.idle, installed.idle);
@@ -112,7 +98,7 @@ for (const [swap, layout, turbo] of [
   assert.equal(sound.antiLag, turbo);
 }
 const boostKit = engineSpec({ id: "350z", mods: { powerStage: 4, ecu: 3 } });
-assert(boostKit.turbo && boostKit.antiLag && boostKit.overrun > 0);
+assert(!boostKit.turbo && !boostKit.antiLag, "retired stage must not add a turbo");
 const original = levels();
 for (const key of ["engine", "effects", "ambience", "interface", "music", "crowd"]) {
   setVolume(key, 3);
@@ -127,5 +113,5 @@ assert.deepEqual(levels(), original);
 console.log(
   "Passed " +
     Object.keys(chassis).length +
-    " vehicle dyno curves, 11 tuning groups, 6 presets, 4 swap voices and 6 mix levels.",
+    " vehicle dyno curves, " + checked + " builds, retired presets, 4 swap voices and 6 mix levels.",
 );

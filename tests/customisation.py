@@ -27,7 +27,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       host.style='width:312px;height:187px';
       document.body.replaceChildren(host);
       const options=newParts(id), build=newBuild(id);
-      if(options.length!==18) throw Error('Expected all workshop categories');
+      if(options.length!==12) throw Error('Expected all workshop categories');
       async function capture(focus,role='garage'){
         const ok=await mount([{...config(host,role,id,build),focus}]);
         if(!ok) throw Error('Failed loading '+id+' '+focus);
@@ -50,7 +50,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         compare(first,await capture(key),key);
         build.parts[key]=0;
       }
-      const modified={profile:2,fitment:2,camber:2,tint:2,underglow:1,headlights:2,livery:3,decal:2};
+      const modified={tint:2,underglow:1,headlights:2};
       Object.assign(build.parts, modified);
       compare(before,await capture(null),'complete car');
       for(const role of ['player','meet']){
@@ -66,7 +66,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
     closeups = ["escort", "xk8", "mini", "mustang", "camaro", "rcz"]
     for car in closeups + ["crz","c2","laguna","406","350z","mgb","r33"]:
-        assert page.evaluate("a=>checkParts(...a)", [car, car in closeups]) == 18
+        assert page.evaluate("a=>checkParts(...a)", [car, car in closeups]) == 12
         print(car, "passed", flush=True)
     assert not errors, errors
     browser.close()

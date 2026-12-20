@@ -125,7 +125,7 @@ for (const id of Object.keys(chassis)) {
     assert.equal(spec.limit, stock.limit, label);
     assert.deepEqual(
       engineSpec({ id, mods: { system, swap: "jz" } }).sound,
-      row.sound,
+      systemFor(id, system, {swap: "jz"}).sound,
       label + " · engine swap",
     );
     assert.ok(spec.pipe > 0 && spec.pipe <= 1, label);

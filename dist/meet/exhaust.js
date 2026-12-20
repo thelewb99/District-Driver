@@ -84,6 +84,15 @@ export const stockTurbo = new Set([
   "laguna",
   "rcz",
 ]);
+// Conversions replace the engine's original induction system. This resolver
+// is shared by the parts catalogue, engine audio, power and cutaway view.
+export function inductionFor(id, mods = {}) {
+  const factoryTurbo = ["k20", "jz"].includes(mods.swap) ||
+    (!["ls", "s85"].includes(mods.swap) && stockTurbo.has(id));
+  const blower = mods.compressor === 2;
+  return { factoryTurbo, blower, turbo: !blower && (mods.compressor === 1 || factoryTurbo) };
+}
+
 // Synthetic voicings, independent of price, power and tip finish.
 // EQ trims are dB and the rasp peak is Hz (0 keeps the engine's own peak).
 // Pulse width, ringing and turbulent noise are ratios to the original motor.
@@ -734,11 +743,12 @@ const chassisMode = {
   laguna: 154, c2: 199, mgb: 169,
 };
 const catalogue = new Map();
-export function systems(id) {
-  if (!catalogue.has(id)) {
+export function systems(id, mods) {
+  const { turbo } = inductionFor(id, mods);
+  const cacheKey = id + (turbo ? ":turbo" : ":regular");
+  if (!catalogue.has(cacheKey)) {
     const mode = chassisMode[id] ?? 148,
-      turbo = stockTurbo.has(id),
-      classic = id === "mgb" || id === "mustang" || id === "escort";
+      classic = !turbo && ["mgb", "mustang", "escort"].includes(id);
     const rows = [
       [
         "Factory system",
@@ -878,15 +888,16 @@ export function systems(id) {
     ].map((row) => make(row));
     for (const [i, row] of (products[id] || []).entries())
       rows.push(make(row, references[id][i]));
-    catalogue.set(id, Object.freeze(rows));
+    catalogue.set(cacheKey, Object.freeze(rows));
   }
-  return catalogue.get(id);
+  return catalogue.get(cacheKey);
 }
-export function systemFor(id, index) {
-  return systems(id)[index] || systems(id)[0];
+export function systemFor(id, index, mods) {
+  const rows = systems(id, mods);
+  return rows[index] || rows[0];
 }
-export function exhaustPart(id) {
-  const rows = systems(id);
+export function exhaustPart(id, mods) {
+  const rows = systems(id, mods);
   return [
     "system",
     "Exhaust systems",

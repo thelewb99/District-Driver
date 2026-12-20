@@ -1,4 +1,4 @@
-"""Use touch to check driver hub history, workshop spend, dyno interruption and saved presets."""
+"""Use touch to check driver hub history, engine swaps, dyno interruption and saved pulls."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -85,23 +85,34 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     back()
     page.wait_for_selector('[data-guide-hub]')
 
-    page.evaluate("ddCity.go('phone');ddCity.go('engineering')")
-    tap('[data-eng=power]')
-    tap('[data-buy="stage-1"]')
-    tap('[data-order="stage-1"]')
-    assert state()['cash'] == 150
+    page.evaluate("ddCity.go('phone');ddCity.go('swaps')")
+    assert not page.locator('[data-eng]').count()
+    tap('[data-swap="swap-k20"]')
+    assert page.locator('[data-order="swap-k20"]').is_disabled()
+    tap('[data-swap-cancel]')
+    page.evaluate("ddCity.ctx.S.cash=12000;ddCity.ctx.save()")
+    tap('[data-swap="swap-k20"]')
+    assert "315 hp" in page.locator('dialog[open]').inner_text()
+    if os.getenv('SWAP_SHOT'):
+        page.screenshot(path=os.getenv('SWAP_SHOT'))
+    tap('[data-order="swap-k20"]')
+    assert state()['cash'] == 2410
+    assert state()['city']['fleet']['350z']['swap'] == 'k20'
+    assert 'swap' not in state()['parts']
+    assert 'K20' in page.locator('.swap-current').inner_text()
+    for key in ['stock', 'swap-k20']:
+        tap(f'[data-swap="{key}"]')
+        tap(f'[data-order="{key}"]')
+        assert state()['cash'] == 2410
+    assert page.evaluate("ddCity.ctx.stats().hp") == 315
     back()
     app('bank')
     bank = page.locator('.ph-wrap').inner_text()
-    assert '£10,150' in bank and 'Workshop · ' in bank and '£1,650' in bank
+    assert '£14,900' in bank and 'Workshop · K20' in bank and '£9,590' in bank, bank
     back()
     page.evaluate("ddCity.go('dyno')")
-    tap('[data-dytab=tune]')
-    page.locator('[data-tuning=limiter]').fill('1.03')
-    tap('[data-dytab=presets]')
-    tap('[data-savetune="0"]')
-    tap('[data-loadtune="0"]')
-    tap('[data-applytune]')
+    assert not page.locator('[data-dytab], [data-tuning], [data-savetune]').count()
+    assert 'K20' in page.locator('.dyPlate').inner_text()
     tap('[data-pull]:enabled')
     page.wait_for_function("document.querySelector('[data-pull]').textContent==='Stop run'")
     page.evaluate("window.dispatchEvent(new Event('pagehide'))")
@@ -113,9 +124,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     tap('[data-pull]:enabled')
     page.wait_for_function("document.querySelector('.dyStatus').innerText.includes('Pull saved')", timeout=30000)
     fleet = state()['city']['fleet']['350z']
-    assert fleet['tunes'][0]['limiter'] == fleet['tune']['limiter'] == 1.03
+    assert fleet['swap'] == 'k20' and not fleet.get('tune')
     assert len(fleet['pulls']) == 1 and fleet['pulls'][0]['hp'] > 300
     assert not errors, errors
     browser.close()
     server.shutdown()
-    print(engine, 'driver hub links, history, workshop value and interrupted and completed dyno pulls passed')
+    print(engine, 'driver hub links, history, engine swaps, free refits and interrupted and completed dyno pulls passed')

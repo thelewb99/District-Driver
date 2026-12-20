@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { chassis, drivetrain } from "../physics.js";
-import { stats, powerAt, incident, wear, workOrder } from "../engineering.js";
+import { stats, powerAt, wear, serviceQuote, workOrder } from "../engineering.js";
 const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 function fixture(id = "crz", cash = 1e6) {
   const row = source.match(
@@ -25,8 +25,8 @@ function mock(id, title, hp, cash) {
     f,
     car,
     getCar: () => car,
-    base: () => drivetrain(id, car[4], parts),
-    build: () => ({ parts }),
+    base() { return drivetrain(id, car[4], this.S.parts); },
+    build() { return { parts: this.S.parts }; },
     money: (v) => "£" + v,
     saves: 0,
     save() {
@@ -39,16 +39,12 @@ for (const id of Object.keys(chassis)) {
   const ctx = fixture(id);
   const s = stats(ctx);
   assert.equal(s.hp, ctx.car[4], id);
-  assert.equal(s.risk, 0, id + " factory reliability");
-  assert.equal(
-    incident(s, { style: "attack", duration: 300 }, () => 0),
-    null,
-  );
+  assert.equal(serviceQuote(ctx).price, 0);
+  assert.equal(Object.keys(s.condition).length, 5);
   assert.ok(
     s.ratios.every((v, i) => v > 0 && (!i || s.ratios[i - 1] > v)),
     id + " gearing",
   );
-  assert.equal(Object.keys(s.condition).length, 14);
   const measured = Math.max(
     ...Array.from(
       { length: 101 },
@@ -72,131 +68,98 @@ for (const id of Object.keys(chassis)) {
         assert.ok(Number.isFinite(value), id + " " + key + " " + weather);
     }
   }
-  for (let i = 1; i <= 6; i++) assert.equal(workOrder(ctx, "stage-" + i), true);
-  const boosted = stats(ctx);
-  assert.ok(
-    boosted.hp > 1800 && boosted.risk > 0.6 && boosted.faults.length > 3,
-  );
-  const problem = incident(
-    boosted,
-    { duration: 300, style: "attack" },
-    () => 0,
-  );
-  assert.ok(problem.name && problem.cause && problem.fix && problem.power < 1);
-  for (const key of Object.keys(boosted.condition))
-    for (let i = 1; i <= 3; i++)
-      assert.ok(workOrder(ctx, "support-" + key + "-" + i));
-  assert.equal(stats(ctx).risk, 0, id + " safely reaches endgame");
-  const paid = ctx.S.cash;
-  assert.ok(workOrder(ctx, "stage-0"));
-  assert.ok(workOrder(ctx, "stage-6"));
-  assert.equal(ctx.S.cash, paid);
-}
-{
-  for (const id of ["escort", "mini", "camaro", "mustang"]) {
-    const ctx = fixture(id);
-    const stock = stats(ctx);
-    assert.ok(workOrder(ctx, "swap-k20"));
-    assert.equal(stats(ctx).hp, 315);
-    assert.ok(workOrder(ctx, "stock"));
-    assert.equal(stats(ctx).hp, stock.hp);
-    assert.equal(stats(ctx).weight, stock.weight);
-    assert.equal(workOrder(ctx, "swap-ls"), stock.drive === "RWD");
-  }
-}
-{
-  const ctx = fixture("crz", 0);
-  assert.equal(workOrder(ctx, "stage-1"), false);
-  assert.equal(workOrder(ctx, "stage-6"), false);
-  assert.equal(workOrder(ctx, "swap-s85"), false);
-  assert.equal(workOrder(ctx, "repair-engine"), false);
+  ctx.S.parts.engine = 8;
+  assert.ok(stats(ctx).hp >= 1650, id + " can qualify for the final district");
+  ctx.S.parts.engine = 0;
+  const cash = ctx.S.cash;
+  for (const invalid of ["stage-1", "box", "awd", "rubber-drag", "support-engine-1", "repair-oil"])
+    assert.equal(workOrder(ctx, invalid), false);
+  assert.equal(ctx.S.cash, cash);
   assert.equal(ctx.saves, 0);
-  assert.deepEqual(ctx.f, {});
-  ctx.S.cash = 100000;
-  assert.equal(workOrder(ctx, "swap-s85"), false);
-  assert.ok(workOrder(ctx, "swap-k20"));
+  assert(workOrder(ctx, "swap-k20"));
   assert.equal(stats(ctx).hp, 315);
   assert.equal(stats(ctx).redline, 8400);
+  assert.equal(stats(ctx).turbo, true);
+  assert(!("swap" in ctx.S.parts));
   assert.equal(workOrder(ctx, "swap-k20"), false);
   const paid = ctx.S.cash;
-  assert.ok(workOrder(ctx, "stock"));
-  assert.equal(stats(ctx).hp, 130);
-  assert.ok(workOrder(ctx, "swap-k20"));
+  assert(workOrder(ctx, "stock"));
+  assert.equal(stats(ctx).hp, s.hp);
+  assert.equal(stats(ctx).weight, s.weight);
+  assert(workOrder(ctx, "swap-k20"));
   assert.equal(ctx.S.cash, paid);
-  const stock = stats(ctx);
-  const tuned = stats(ctx, "crz", "dry", {
-    boost: 1.2,
-    limiter: 1.1,
-    finalDrive: 0.9,
-    gears: [1, 1, 1, 0.8, 1.2],
-  });
-  assert.ok(
-    tuned.hp > stock.hp && tuned.boost > stock.boost && tuned.redline === 9240,
-  );
-  assert.ok(tuned.gearError);
-  assert.ok(tuned.ratios.every((v, i) => !i || tuned.ratios[i - 1] > v));
-  assert.deepEqual(stats(ctx), stock, "preview does not affect the save");
-  assert.ok(workOrder(ctx, "awd"));
-  assert.equal(stats(ctx).drive, "AWD");
-  assert.equal(stats(ctx).weight, stock.weight + 89);
-  assert.ok(workOrder(ctx, "box"));
-  assert.ok(stats(ctx).shiftDelay < stock.shiftDelay);
+}
+
+{
+  const ctx = fixture("crz", 0);
+  assert(!workOrder(ctx, "swap-k20"));
+  assert.deepEqual(ctx.f, {});
+  ctx.S.cash = 100000;
+  assert(!workOrder(ctx, "swap-s85"), "unsuitable chassis");
+  assert(!workOrder(ctx, "swap-k20", 1), "stale price");
+  assert.equal(ctx.S.cash, 100000);
+  assert.equal(ctx.saves, 0);
 }
 {
   const ctx = fixture("350z");
-  const s = stats(ctx),
-    rain = stats(ctx, "350z", "rain"),
-    snow = stats(ctx, "350z", "snow");
-  assert.ok(s.grip > rain.grip && rain.grip > snow.grip);
-  assert.ok(rain.braking < s.braking && snow.tyreTemp < rain.tyreTemp);
-  assert.ok(stats(ctx, "350z", "heat").cooling < s.cooling);
-  assert.ok(workOrder(ctx, "rubber-wet"));
-  assert.ok(stats(ctx, "350z", "rain").grip > rain.grip);
-  assert.ok(workOrder(ctx, "rubber-winter"));
-  assert.ok(stats(ctx, "350z", "snow").grip > snow.grip);
-  assert.ok(workOrder(ctx, "rubber-drag"));
-  assert.ok(stats(ctx).grip > s.grip && stats(ctx).handling < s.handling);
-  assert.ok(workOrder(ctx, "swap-jz"));
+  const stock = stats(ctx);
+  assert(stock.grip > stats(ctx, "350z", "rain").grip);
+  assert(stock.braking > stats(ctx, "350z", "heavy").braking);
+  assert(stats(ctx, "350z", "heat").cooling < stock.cooling);
+  assert(workOrder(ctx, "swap-jz"));
   assert.equal(stats(ctx).engine, "2JZ-GTE");
-  assert.ok(stats(ctx).weight > s.weight);
-  assert.ok(stats(ctx).front > s.front);
+  assert(stats(ctx).weight > stock.weight);
+  assert(stats(ctx).front > stock.front);
+  ctx.S.parts.compressor = 2;
+  assert(workOrder(ctx, "swap-k20"));
+  const converted = stats(ctx);
+  assert(converted.blower && !converted.turbo);
+  assert(!converted.engine.includes("Turbo"));
+  assert.equal(converted.hp, drivetrain("350z", 276, converted.mods).hp);
+  const paid = ctx.S.cash;
+  assert(workOrder(ctx, "swap-jz"));
+  assert.equal(ctx.S.cash, paid);
+  assert.equal(stats(ctx).spec.voiceId, "jz");
 }
 {
   const ctx = fixture();
-  const e = { name: "Track", mode: "circuit", weather: "heat" };
-  ctx.f.condition = { turbo: 0, intercooler: 0 };
-  assert.equal(stats(ctx).risk, 0, "unfitted forced induction cannot fail");
-  ctx.f.condition = { clutch: 42 };
-  const s = stats(ctx),
-    fault = incident(s, { style: "attack", duration: 180 }, () => 0);
-  assert.equal(fault.key, "clutch");
-  assert.match(fault.fix, /Service/);
-  assert.equal(
-    incident(s, { style: "conservative", duration: 10 }, () => 0.2),
-    null,
-  );
-  const report = wear(ctx, e, { time: 180, stress: 1.65, incident: fault });
-  assert.equal(ctx.saves, 0, "caller saves after settlement");
-  assert.equal(report.length, 3);
-  assert.ok(report[0].includes(fault.name));
-  assert.ok(ctx.f.condition.clutch < 40);
-  assert.ok(workOrder(ctx, "repair-clutch"));
-  assert.equal(ctx.f.condition.clutch, 100);
-  assert.equal(workOrder(ctx, "repair-clutch"), false);
-  assert.ok(workOrder(ctx, "repair-oil"));
-  assert.ok(workOrder(ctx, "service"));
-  assert.equal(workOrder(ctx, "service"), false);
-  assert.ok(Object.values(ctx.f.condition).every((v) => v === 100));
-  assert.equal(ctx.f.fatigue, 0);
-  for (let i = 0; i < 50; i++) wear(ctx, e, { time: 500, stress: 2 });
+  const event = { name: "Night run", weather: "heat" };
+  const condition = { engine: 89, radiator: 70, clutch: 80, shafts: 0, tyres: 93.5 };
+  ctx.f.condition = { clutch: 40 };
+  const report = wear(ctx, event, {
+    condition,
+    dnf: true,
+    incident: { key: "shafts", name: "Broken driveshaft", fix: "Service before next race" },
+  });
+  assert.deepEqual(ctx.f.condition, condition, "no duplicate wear after a pit repair");
+  assert.match(report[0], /Broken driveshaft/);
+  assert.equal(ctx.saves, 0, "race settlement owns the save");
+  const quote = serviceQuote(ctx);
+  assert(quote.broken && quote.lowest === 0 && quote.price > 0);
+  assert(!workOrder(ctx, "recovery"), "cash available for full service");
+  ctx.S.cash = 0;
+  assert(!workOrder(ctx, "service"));
+  assert(workOrder(ctx, "recovery"));
+  assert.equal(ctx.S.cash, 0);
+  assert.deepEqual(ctx.f.condition, { ...condition, shafts: 25 });
+  assert(!workOrder(ctx, "recovery"));
+  assert(!serviceQuote(ctx).broken);
+  const cost = serviceQuote(ctx).price;
+  ctx.benefits = () => ({ repair: 0.7 });
+  assert(serviceQuote(ctx).price < cost);
+  ctx.S.cash = serviceQuote(ctx).price;
+  ctx.city.business = { orders: { crz: {} } };
+  assert(!workOrder(ctx, "service"), "no simultaneous workshop jobs");
+  ctx.city.business.orders = {};
+  assert(workOrder(ctx, "service"));
+  assert.equal(ctx.S.cash, 0);
+  assert.equal(serviceQuote(ctx).price, 0);
+  assert(!workOrder(ctx, "service"));
+  assert(Object.values(ctx.f.condition).every(v => v === 100));
+  assert.equal(ctx.saves, 2);
+  for (let i = 0; i < 45; i++)
+    wear(ctx, event, { condition: { engine: -5, clutch: 120, radiator: NaN, invalid: 0 } });
   assert.equal(ctx.f.serviceLog.length, 30);
-  assert.ok(Object.values(ctx.f.condition).every((v) => v >= 0 && v <= 100));
-  assert.ok(stats(ctx).risk > s.risk);
-  assert.ok(workOrder(ctx, "service"));
-  assert.equal(stats(ctx).risk, 0);
+  assert.deepEqual(ctx.f.condition, { engine: 0, clutch: 100, radiator: 100, shafts: 100, tyres: 100 });
 }
-console.log(
-  "Engineering passed for " +
-    Object.keys(chassis).length +
-    " chassis, 8 surfaces, mechanical failures, swap fit, repairs, pricing, dyno, tuning, endgame and saving.",
-);
+console.log("Passed", Object.keys(chassis).length, "chassis, weather, swap compatibility, service and recovery.");

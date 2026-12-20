@@ -45,15 +45,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         assert not page.locator("#viewGift").is_visible()
         assert page.locator("#noiseMeter").get_attribute("aria-valuenow") == "0"
 
-    def end_with_gift(skip=False):
+    def end_with_gift():
         tap("#leave")
-        page.wait_for_selector("#skipGift")
-        assert page.locator("#rev").is_disabled()
-        assert not page.locator("#leave").is_visible()
-        assert not page.locator("#viewGift").is_visible()
-        if skip:
-            tap("#skipGift")
-        page.wait_for_selector("#leave:visible")
+        assert not page.locator("#skipGift").count()
+        assert page.locator(".handover").is_visible()
+        assert page.locator("#leave").is_visible()
         assert not page.locator("#rev").is_visible()
 
     page.goto(home)
@@ -71,7 +67,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.wait_for_selector(".hypeLane.leading")
     assert page.locator(".hypeRail[aria-valuenow]").count()==3
     assert page.locator("#points").inner_text()=="0 pts"
-    end_with_gift(True)
+    end_with_gift()
     assert int(page.locator("#sceneSub").inner_text().split("£")[1].split()[0].replace(",",""))>1000
     rewarded=save()
     tap("#viewGift")
@@ -98,7 +94,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert saved["meets"]==2 and saved["owned"]==after["owned"]
     draw,risk=.2,.099
     invite()
-    end_with_gift(True)
+    end_with_gift()
     assert page.locator(".handover[data-shot=stolen]").is_visible()
     assert not page.locator("#viewGift").is_visible()
     tap("#leave")
@@ -129,7 +125,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.reload()
     page.wait_for_selector("#carview canvas")
     assert save()["cash"]==saved["cash"]-250 and save()["invite"] is None
-    # Reduced motion skips the scene, but keeps the same random outcome.
+    # The immediate receipt is also used with reduced motion.
     page.emulate_media(reduced_motion="reduce")
     risk=.01
     invite()
@@ -145,7 +141,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.wait_for_selector("#rev:enabled")
     assert not page.locator(".handover").is_visible()
     tap("#leave")
-    page.wait_for_selector(".handover[data-shot=part]")
     page.wait_for_selector(".handover[data-shot=received]")
     page.wait_for_selector("#viewGift")
     tap("#viewGift")

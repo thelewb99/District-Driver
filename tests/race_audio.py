@@ -1,4 +1,4 @@
-"""Measure both live engine outputs at the grid and after launch. ENGINE=webkit for WebKit."""
+"""Measure both live engine outputs in manual Drag and simulated Career. ENGINE=webkit for WebKit."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -84,19 +84,19 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap('[data-tab=map]')
     tap('[data-world-event="d0-0"]')
     tap('[data-world-start]')
-    tap('[data-md=start]:enabled')
-    signal("career grid")
-    page.wait_for_function("document.querySelector('.md-scene .launchLights')?.dataset.light==='green'")
-    tap('[data-md=drive]')
-    # Use the event clock. The opening rival waits 1.7 s after green.
-    page.wait_for_function("parseFloat(document.querySelector('[data-read=time]').textContent) > 2.1")
+    page.wait_for_selector('.md-scene canvas')
+    signal("career start")
+    # The simulation launches automatically. Wait until both cars are moving.
+    page.wait_for_function("""() => ['progress', 'rival'].every(
+        key => parseInt(document.querySelector('[data-read='+key+']').textContent,10) > 0)""")
     signal("career launch")
     tap('[data-md=pause]')
     page.wait_for_function("voices.player.ctx.state === 'suspended'")
     tap('[data-md=resume]')
     signal("career resume")
     tap('[data-md=pause]')
-    tap('[data-md=quit]')
+    tap('dialog [data-md=retire]')
+    tap('dialog [data-md=confirm]')
     page.wait_for_function("voices.player.ctx.state === 'closed'")
     assert not errors, errors
     browser.close()

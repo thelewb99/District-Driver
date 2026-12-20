@@ -234,9 +234,7 @@ def trial(browser, engine, url, dimensions, output, entry, full):
             shot("redline")
             page.mouse.up()
             act('#leave')
-            page.wait_for_selector('#skipGift:visible, #carview canvas, .showingGift #leave:visible')
-            if page.locator('#skipGift').is_visible():
-                act('#skipGift')
+            page.wait_for_selector('#carview canvas, .showingGift #leave:visible')
             if page.locator('.showingGift #leave').is_visible():
                 act('#leave')
             page.wait_for_selector('#carview canvas')

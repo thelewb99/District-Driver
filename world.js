@@ -1,3 +1,4 @@
+import { crewPurse, crewTerms, recordCrewWin } from "./crew_story.js";
 // Career content stays independent from the renderer and race clock.
 const rows = [
   [
@@ -306,18 +307,18 @@ const conditions = {
   strip: "Prepared strip",
 };
 const descriptions = {
-  drag: "Launch from a standstill and shift through the gears.",
-  sprint: "Watch the lights. A clean reaction can decide the sprint.",
-  roll: "Pick the right gear for the rolling start.",
-  trap: "Cross the checkpoint faster than your rival.",
-  mile: "Keep accelerating through a full standing mile.",
-  time: "Chase the clock and improve your class record.",
-  endurance: "Manage heat, tyre wear and pit stops over six laps.",
-  drift: "Link drifts and protect your multiplier.",
-  hill: "Carry speed up the pass without losing traction.",
-  circuit: "Balance pace and grip across three laps.",
-  bracket: "Get close to your dial-in without going quicker.",
-  pink: "The winner takes the other driver's car.",
+  drag: "A straight fight to the line. Launch and shifts are automatic.",
+  sprint: "A short dash between junctions. Any time spent stopped is tough to recover.",
+  roll: "Both cars start at speed. Watch your gap before easing off.",
+  trap: "Highest speed at the finish wins. Save enough power for the last stretch.",
+  mile: "One mile from a standing start. Keep an eye on cooling at high speed.",
+  time: "Beat the rival’s time through six bends.",
+  endurance: "Six laps. A service stop could save the car, but it will cost you track position.",
+  drift: "Build the highest score through nine bends. Corner speed and grip count.",
+  hill: "Eight bends uphill. Keep your tyres alive on the climb.",
+  circuit: "First to finish three laps wins. Pace yourself through the bends.",
+  bracket: "Staggered starts give the slower car a head start. First across the line wins.",
+  pink: "Winner takes the other driver’s car. A breakdown or retirement counts as a loss.",
 };
 const classes = [
   "Local",
@@ -565,7 +566,7 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
     // the stake to 90% of the smallest purse so a win covers its entry.
     const replay = replayMultiplier({ repeated, priorWins, boss }),
       entry = d.low * (n > 8 ? 0.32 : 0.14),
-      maxEntry = reward * replay * 0.5 * 0.9;
+      maxEntry = reward * replay * 0.5 * 0.8;
     const w = boss
       ? ["dry", i === 4 ? "cold" : "strip", "dry"][round]
       : i === 4 && n === 8
@@ -686,7 +687,7 @@ function quote(ctx, e) {
     xpRate,
     forecast: f,
     replay,
-    cash: Math.round(e.reward * (e.boss ? 1 : cashRate) * replay),
+    cash: crewPurse(ctx.city, Math.round(e.reward * (e.boss ? 1 : cashRate) * replay)),
     xp: Math.round(e.xp * (e.boss ? 1 : xpRate) * replay),
   };
 }
@@ -747,7 +748,7 @@ export function settle(ctx, event, r) {
     mph = Number(r.speed) || 0,
     score = Number(r.score) || 0;
   const pb =
-    !r.incident &&
+    !r.dnf && !r.incident &&
     (e.mode === "trap"
       ? rec.trap > 0 && mph > rec.trap
       : e.mode === "drift"
@@ -762,7 +763,7 @@ export function settle(ctx, event, r) {
     rec.classes[cl] = Math.min(time, rec.classes[cl] || Infinity);
   }
   if (
-    r.medal &&
+    !r.dnf && r.medal &&
     ["", "bronze", "silver", "gold"].indexOf(r.medal) >
       ["", "bronze", "silver", "gold"].indexOf(rec.medal || "")
   )
@@ -816,6 +817,9 @@ export function settle(ctx, event, r) {
   if (!win || !complete) return { cash: 0, xp: 0, message: m, lines };
   first = !rec.wins;
   rec.wins++;
+  const progress = recordCrewWin(c, e);
+  if (progress) lines.push(progress);
+  if (q.cash && crewTerms(c).payout !== 1) lines.push(purseLabel(c));
   if (e.mode === "pink") {
     rec.carClaimed = true;
     lines.push("Win the championship again to unlock another pink slip.");
@@ -841,14 +845,13 @@ export function settle(ctx, event, r) {
   );
   if (!e.boss && e.mode !== "pink") {
     perk(first && !e.tour, "First victory", 15);
-    perk(r.perfectLaunch, "Perfect launch", 5);
-    perk(r.allPerfect, "Perfect shifts", 10);
+    perk(r.conserved, "Managed pace", 10);
+    perk(r.repaired, "Recovered after a stop", 5);
     perk(!r.usedNitrous, "No nitrous", 10);
     perk(!r.incident, "Clean run", 5);
     perk(pb, "Personal best", 10);
     perk(c.streak % 5 === 0, "Five-win streak", 20);
-    // In a bracket the target is the driver's own dial-in. A slower
-    // car has no handicap, so deliberately downgrading earns no bonus.
+    // A staggered bracket start already compensates for the weaker car.
     if (e.mode !== "bracket") {
       const hp = ctx.stats().hp;
       perk(hp < e.hp, "Underdog", 25);
@@ -935,7 +938,7 @@ export function settle(ctx, event, r) {
 
 const distance = (e) =>
   e.mode === "roll"
-    ? e.from + "–" + e.to + " mph"
+    ? e.from + " mph start · ½ mile"
     : e.mode === "mile"
       ? "1 mile"
       : e.mode === "drag" || e.mode === "bracket" || e.mode === "pink"
@@ -965,8 +968,15 @@ const record = (c, e) => {
     (r.medal ? " · " + esc(r.medal) : "")
   );
 };
+function purseLabel(city) {
+  const { name, payout } = crewTerms(city);
+  const pct = Math.round((payout - 1) * 100);
+  return name + " · " + (pct > 0 ? "+" : "−") + Math.abs(pct) + "% included in base prize";
+}
 function blocked(ctx, e, stats) {
   if (e.locked) return e.locked;
+  if (Object.values(stats.condition || {}).some(value => value <= 0))
+    return "Repair broken parts in Car condition before racing.";
   if (e.minimum && stats.hp < e.minimum)
     return (
       "This series requires " +
@@ -979,8 +989,6 @@ function blocked(ctx, e, stats) {
     return "Remove the nitrous kit in the garage first.";
   if (e.cap && stats.hp > e.cap)
     return "Choose a build below " + (e.cap + 1) + " hp.";
-  if (e.mode === "roll" && stats.topSpeed < e.to)
-    return "Raise your top speed to " + e.to + " mph before entering.";
   if (e.mode === "pink") {
     const pending = ctx.city.business?.orders;
     if (pending?.[ctx.S.carId] || pending?.[e.carId])
@@ -1071,30 +1079,11 @@ export function eventScreen(host, ctx, incoming) {
   const pink = e.mode === "pink",
     block = blocked(ctx, e, stats),
     price = ctx.money;
-  const hp = Math.round(stats.hp),
-    highRisk = stats.risk > 0.3,
-    lowGrip = stats.grip < 1,
-    pain = hp < e.hp;
-  const preset = e.tour && f.target - f.estimate < 0.75
-    ? { mile: "Top speed", sprint: "Drag strip", roll: "Drag strip" }[e.mode]
-    : null;
-  const advice = highRisk
-    ? ["service", "Inspect reliability before racing"]
-    : preset
-      ? ["dyno", "Try Dyno → Presets → " + preset]
-      : lowGrip ||
-          e.weather === "cold" ||
-          e.weather === "snow" ||
-          e.weather === "heavy"
-        ? [
-            "tyres",
-            e.weather === "cold"
-              ? "Try winter tyres for cold grip"
-              : "Check tyre compound and grip",
-          ]
-        : pain
-          ? ["power", "Improve power delivery"]
-          : ["service", "Check service condition"];
+  const hp = Math.round(stats.hp);
+  const service = ctx.serviceQuote?.();
+  const risk = clamp(f.risk || 0, 0, 1);
+  const condition = service?.broken ? "Repair needed"
+    : service?.price ? "Full service " + price(service.price) : "Ready to race";
   const prizeRule = pink
     ? "One prize car per championship win"
     : e.repeated
@@ -1113,6 +1102,7 @@ export function eventScreen(host, ctx, incoming) {
  ${e.boss || pink ? bossDetails(ctx, e, d) : ""}
  ${e.tour ? '<div class="sw-story"><b>Crown Tour · Season ' + e.tour + "</b><p>Defeat all eight champions in any order to earn " + price(tourPrize) + ". Your progress survives a loss. Win in the fewest starts you can.</p></div>" : ""}
  <div class="sw-prize"><div>Entry<strong>${e.fee ? price(e.fee) : "Free"}</strong></div><div>${e.boss ? "Series prize" : "Win"}<strong>${pink ? "Rival car" : price(q.cash)}</strong></div><div>Reputation<strong>+${fmt(q.xp)} XP</strong></div></div>
+ ${q.cash && crewTerms(c).payout !== 1 ? '<p class="sw-term">'+esc(purseLabel(c))+'</p>' : ""}
  <div class="sw-match">
   <div><small>Your build</small><strong>${esc(stats.name || lookup(ctx, ctx.S.carId))}</strong><span>${hp} hp · ${Math.round(stats.weight)} kg</span><span>${esc(stats.drive)} · ${Math.round(stats.topSpeed)} mph</span></div>
   <div><small>${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
@@ -1120,32 +1110,15 @@ export function eventScreen(host, ctx, incoming) {
  <div class="ct-row"><strong>Estimated win chance</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
  ${bar(q.chance, d.color)}
  <p>Forecast ${target(f.estimate, f.unit)} · Target ${target(f.target, f.unit)}</p>
- <div class="ct-row"><b>Mechanical risk</b><strong style="color:${highRisk ? "#ff947e" : "#e6eefb"}">${Math.round(stats.risk * 100)}%</strong></div>
- ${bar(stats.risk, highRisk ? "#ff806f" : "#82aacd")}
- <div class="sw-tags">${[
-   [!pain, "Power"],
-   [!lowGrip, "Grip"],
-   [stats.braking >= 1, "Braking"],
-   [stats.cooling >= 1, "Cooling"],
- ]
-   .map(
-     ([ok, label]) =>
-       '<span class="' +
-       (ok ? "good" : "warn") +
-       '">' +
-       (ok ? "✓ " : "! ") +
-       label +
-       "</span>",
-   )
-   .join("")}</div>
- ${(stats.warnings || []).map((w) => '<p class="sw-warn">' + esc(w) + "</p>").join("")}
- <button class="sw-service" data-advice>${advice[1]} <b>→</b></button>
- <div class="ct-row sw-links"><button data-garage>Garage</button><button data-workshop>Workshop</button><button data-dyno>Dyno</button></div>
+ <div class="ct-row"><b>Risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${Math.round(risk * 100)}%</strong></div>
+ ${bar(risk, risk > .3 ? "#ff806f" : "#82aacd")}
+ <button class="sw-service" data-advice>Car condition · ${condition} <b>→</b></button>
+ <div class="ct-row sw-links"><button data-garage>Garage</button><button data-swaps>Engine swaps</button><button data-dyno>Dyno</button></div>
  <p>${record(c, e)}${recent?.classes?.[tierFor(hp, c)] ? " · " + classes[tierFor(hp, c)] + " best " + recent.classes[tierFor(hp, c)].toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || "Open class"} · ${prizeRule} · ${q.xpRate}× XP</p>
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
- <button class="primary" data-world-start ${block ? "disabled" : ""}>${block ? "Entry locked" : pink ? "Review stakes" : e.boss ? "Start round " + (e.round + 1) + (e.fee ? " · " + price(e.fee) : "") : "Start race" + (e.fee ? " · " + price(e.fee) : "")}</button></div>
+ <button class="primary" data-world-start ${block ? "disabled" : ""}>${block ? "Entry locked" : pink ? "Review stakes" : e.boss ? "Start round " + (e.round + 1) + (e.fee ? " · " + price(e.fee) : "") : "Simulate race" + (e.fee ? " · " + price(e.fee) : "")}</button></div>
  </section>`;
   const root = host.querySelector(".sw-event");
   let running = false;
@@ -1153,9 +1126,9 @@ export function eventScreen(host, ctx, incoming) {
     const b = ev.target.closest("button");
     if (!b || running) return;
     if (b.hasAttribute("data-garage")) return ctx.go("garage");
-    if (b.hasAttribute("data-workshop")) return ctx.go("workshop");
+    if (b.hasAttribute("data-swaps")) return ctx.go("swaps");
     if (b.hasAttribute("data-dyno")) return ctx.go("dyno");
-    if (b.hasAttribute("data-advice")) return advice[0] === "dyno" ? ctx.go("dyno") : ctx.go("engineering", advice[0]);
+    if (b.hasAttribute("data-advice")) return ctx.go("service");
     if (b.hasAttribute("data-return")) return ctx.go("map", d.i);
     if (!b.hasAttribute("data-world-start")) return;
     const current = pick(ctx, e),

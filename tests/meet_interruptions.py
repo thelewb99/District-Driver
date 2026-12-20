@@ -93,7 +93,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert not page.locator(".busted").count()
     assert not page.locator("#viewGift").is_visible()
     page.locator("#leave").tap()
-    page.locator("#skipGift").tap()
+    assert not page.locator("#skipGift").count()
     page.wait_for_selector("#viewGift")
     page.locator("#leave").tap()
     page.wait_for_function("voices[0].state==='closed'")
@@ -104,9 +104,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert throttle.get_attribute("aria-pressed")=="false"
     assert meter.get_attribute("aria-valuenow")=="0"
     page.locator("#leave").tap()
-    page.wait_for_selector("#skipGift:visible, #viewGift:visible, #carview canvas")
-    if page.locator("#skipGift").is_visible():
-        page.locator("#skipGift").tap()
+    page.wait_for_selector("#viewGift:visible, #carview canvas")
     if page.locator("#leave").is_visible():
         page.locator("#leave").tap()
     page.wait_for_selector("#carview canvas")

@@ -1,4 +1,63 @@
-import { stockTurbo } from "./exhaust.js";
+import { inductionFor } from "./exhaust.js";
+
+// Keep the saved numeric slots for existing upgrades. The only place a
+// conversion can be fitted is compressor. The old turbo slot is a flow
+// grade, adapted to the currently installed engine at no extra cost.
+const retiredSlots = ["profile", "camber", "fitment", "finalDrive", "pads", "decal", "livery"];
+export function compatibleParts(id, mods = {}) {
+  const clean = { ...mods };
+  for (const key of retiredSlots) delete clean[key];
+  if (![0, 1, 2].includes(clean.compressor)) clean.compressor = 0;
+  delete clean.powerStage;
+  delete clean.tune;
+  return clean;
+}
+
+// Called after validating the saved options for each individual car. The
+// former implicit blower and paid engine packages become explicit, owned
+// parts once. Refitting the stock engine later must stay possible.
+export function migrateParts(id, build, fleet) {
+  const { parts: m, owned } = build;
+  const grant = (key, value) => {
+    if (!owned[key].includes(value)) owned[key].push(value);
+  };
+  if (!build.inductionVersion && !fleet?.swap && !m.compressor && m.turbo === 4 &&
+      ["mustang", "350z", "e46", "corvette", "m3"].includes(id)) {
+    m.compressor = 2;
+    grant("compressor", 2);
+  }
+  const stage = n => Number.isInteger(n) && n > 0 && n <= 6 ? 5 + Math.ceil(n / 2) : 0;
+  const active = stage(fleet?.powerStage);
+  const paid = Math.max(active, stage(fleet?.unlockedStage));
+  for (let i = 6; i <= paid; i++) grant("engine", i);
+  if (active) m.engine = Math.max(m.engine, active);
+  if (fleet && typeof fleet === "object") {
+    delete fleet.powerStage;
+    delete fleet.unlockedStage;
+  }
+  if (Number.isInteger(m.pads) && m.pads > m.brakes && m.pads <= 7) {
+    m.brakes = m.pads;
+    grant("brakes", m.brakes);
+  }
+  build.parts = compatibleParts(id, m);
+  build.inductionVersion = 1;
+  return build;
+}
+
+export function flowOptions(id, mods) {
+  const { turbo, blower } = inductionFor(id, mods);
+  if (blower) return ["Blower drive", ["Standard pulley", "Street pulley", "Sport pulley",
+    "Track pulley", "Race pulley", "High-flow rotors", "Competition rotors"]];
+  if (turbo) {
+    const twins = !mods?.swap && id === "r33" && !mods?.compressor;
+    return ["Turbo hardware", twins
+      ? ["Factory twins", "N1-style twins", "Hybrid twins", "High-flow twins", "Track twins", "Race twins", "Drag twins"]
+      : ["Standard core", "Street core", "Sport core", "Hybrid core", "High-flow core", "Big turbo", "Drag turbo"]];
+  }
+  return ["Cylinder head", ["Factory ports", "Polished ports", "Street porting", "Sport porting",
+    "High-flow head", "Race head", "Competition head"]];
+}
+
 // Maximum travel in millimetres, measured against each shell's arch and
 // sill clearance. The garage and all 3D views use these same settings.
 const travel = {
@@ -82,13 +141,6 @@ const hardware = [
     0.032,
   ],
   [
-    "finalDrive",
-    "Final drive",
-    ["Factory ratio", "Long · 0.94×", "Short · 1.06×", "Sprint · 1.12×"],
-    [0, 195, 290, 390],
-    0,
-  ],
-  [
     "launch",
     "Launch control",
     ["Manual launch", "Launch assist", "Race launch"],
@@ -97,31 +149,13 @@ const hardware = [
   ],
   [
     "compressor",
-    "Forced induction",
+    "Induction",
     ["Original setup", "Turbo conversion", "Supercharger conversion"],
     [0, 1820, 2040],
     0.076,
   ],
 ];
 const style = [
-  [
-    "profile",
-    "Tyre profile",
-    ["Factory sidewall", "Tall sidewall", "Low profile", "Ultra-low profile"],
-    [0, 95, 160, 235],
-  ],
-  [
-    "camber",
-    "Camber",
-    ["Upright", "Sport · −1°", "Circuit · −2.5°", "Show · −4°"],
-    [0, 85, 170, 250],
-  ],
-  [
-    "fitment",
-    "Wheel offset",
-    ["Original offset", "Out 8 mm", "Out 16 mm", "Out 24 mm"],
-    [0, 60, 130, 185],
-  ],
   [
     "tint",
     "Glass film",
@@ -140,51 +174,38 @@ const style = [
     ["Original lamps", "Ice blue", "Amber", "Lemon", "Violet", "Mint"],
     [0, 95, 95, 95, 95, 95],
   ],
-  [
-    "livery",
-    "Livery",
-    [
-      "Bare panels",
-      "Twin stripe · white",
-      "Twin stripe · black",
-      "Offset · sunset",
-      "Offset · aqua",
-      "Sprint · lime",
-      "Sprint · white",
-    ],
-    [0, 180, 180, 270, 270, 325, 325],
-  ],
-  [
-    "decal",
-    "Door decals",
-    [
-      "Bare doors",
-      "Racing roundel · 07",
-      "Racing roundel · 23",
-      "Revline · white",
-      "Revline · black",
-    ],
-    [0, 90, 90, 115, 115],
-  ],
 ];
 // Appended after the original X100 catalogue so prior kit and part indices
 // continue to refer to the items a player bought in earlier builds.
-export function addJaguarKit(body, kits) {
+export function addJaguarKit(body, kits, mods = {}) {
   const front = body.front.push(["XKR-style bright mesh grille", 275, 0, -1]) - 1;
   const hood = body.hood.push(["Twin louvred bonnet", 440, 0, -1]) - 1;
   const spoiler = body.spoiler.push(["X100 boot lip", 265, 0, -1]) - 1;
   kits.push([
     "XKR-style conversion",
-    "Supercharged V8 · mesh grille · twin bonnet vents",
+    mods.swap ? "Supercharger · mesh grille · twin bonnet vents" : "Supercharged V8 · mesh grille · twin bonnet vents",
     { front, hood, spoiler, compressor: 2, intake: 1, manifold: 1 },
     "https://parts.jaguarlandroverclassic.com/parts/index/part/id/277.940.1648.6159.25281/brand/jaguar/",
   ]);
 }
 
-export function newParts(id) {
+export function newParts(id, mods = {}) {
+  const { turbo, blower, factoryTurbo } = inductionFor(id, mods);
   return [...hardware, ...style].map(([key, name, options, costs, effect]) => {
+    if (key === "compressor") {
+      const twins = !mods.swap && id === "r33";
+      const stock = twins ? "Factory twin turbos" : factoryTurbo ? "Factory turbo" : "Naturally aspirated";
+      const replacement = twins ? "Single turbo conversion" : factoryTurbo ? "Upgraded turbo kit" : "Turbo conversion";
+      options = [stock, replacement, "Supercharger conversion"];
+    }
+    if (key === "intercooler" && !turbo && !blower) {
+      name = "Cooling";
+      options = ["Factory radiator", "Alloy radiator", "High-flow radiator", "Race radiator"];
+    }
+    if (key === "ecu" && !turbo) {
+      options = [...options.slice(0, 3), "Race map"];
+    }
     if (key === "manifold") {
-      const turbo = stockTurbo.has(id);
       name = turbo ? "Turbo manifold" : "Headers";
       options = turbo
         ? [
@@ -210,203 +231,7 @@ export function newParts(id) {
     ];
   });
 }
-// The collection of original masks is shared by every car, including rivals.
 const masks = new Map();
-function vinyl(T, kind, index) {
-  const key = kind + index;
-  if (masks.has(key)) return masks.get(key);
-  const c = document.createElement("canvas");
-  const decal = kind === "decal";
-  c.width = decal ? 512 : 1024;
-  c.height = decal ? 256 : index >= 5 ? 128 : 8;
-  const g = c.getContext("2d");
-  if (decal) {
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillStyle = "#fafafa";
-    if (index <= 2) {
-      g.beginPath();
-      g.arc(256, 128, 125, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "#0a111a";
-      g.lineWidth = 8;
-      g.beginPath();
-      g.arc(256, 128, 114, 0, Math.PI * 2);
-      g.stroke();
-      g.font = "italic 900 146px Arial,sans-serif";
-      g.fillStyle = "#0a111a";
-      g.fillText(index === 1 ? "07" : "23", 251, 137);
-    } else {
-      g.fillStyle = index === 3 ? "#fafafa" : "#101820";
-      g.font = "italic 900 90px Arial,sans-serif";
-      g.strokeStyle = index === 3 ? "#13191d" : "#f8f9ff";
-      g.lineWidth = 5;
-      const left = g.measureText("REV").width,
-        right = g.measureText("LINE").width;
-      const textWidth = left + right;
-      g.save();
-      g.translate(250, 122);
-      g.scale(Math.min(1, 460 / textWidth), 1);
-      g.textAlign = "left";
-      g.strokeText("REVLINE", -textWidth / 2, 0);
-      g.fillText("LINE", left - textWidth / 2, 0);
-      g.fillStyle = "#ff354b";
-      g.fillText("REV", -textWidth / 2, 0);
-      g.restore();
-      g.transform(1, 0, -0.38, 1, 75, 0);
-      g.fillRect(30, 173, 305, 12);
-      for (let j = 0; j < 4; j++) g.fillRect(360 + j * 30, 173, 15, 12);
-    }
-  } else if (index <= 2) {
-    g.fillStyle = index === 1 ? "#fafafa" : "#101318";
-    for (const x of [235, 539]) g.fillRect(x, 0, 250, 8);
-    for (const x of [197, 813]) g.fillRect(x, 0, 14, 8);
-  } else if (index <= 4) {
-    const colours =
-      index === 3
-        ? ["#ffb239", "#f45629", "#ae1028"]
-        : ["#9affed", "#00b5d3", "#144881"];
-    colours.forEach((colour, i) => {
-      g.fillStyle = colour;
-      g.fillRect(614 + i * 112, 0, 106, 8);
-    });
-  } else {
-    g.fillStyle = index === 5 ? "#baff45" : "#fafafa";
-    g.beginPath();
-    g.moveTo(120, 46);
-    g.lineTo(902, 72);
-    g.lineTo(867, 87);
-    g.lineTo(101, 85);
-    g.closePath();
-    g.fill();
-    g.fillRect(85, 94, 754, 6);
-    for (let j = 0; j < 4; j++) {
-      g.beginPath();
-      const x = 124 + j * 47;
-      g.moveTo(x, 39);
-      g.lineTo(x + 26, 39);
-      g.lineTo(x + 79, 5);
-      g.lineTo(x + 53, 5);
-      g.fill();
-    }
-  }
-  const map = new T.CanvasTexture(c);
-  map.userData.decal = true;
-  map.colorSpace = T.SRGBColorSpace;
-  map.flipY = false;
-  masks.set(key, map);
-  return map;
-}
-
-// Project onto the paintable panels after aero parts have deformed them.
-// Preserve original positions, normals and artist UVs even on atlas GLBs.
-function project({ T, body, cache, L, W, height, axles }, kind, index) {
-  const decal = kind === "decal",
-    side = decal || index >= 5;
-  const pos = [],
-    normals = [],
-    uv = [],
-    indices = [];
-  const painted = new Set(
-    [
-      "body",
-      "hood",
-      "roof",
-      "front",
-      "rear",
-      "skirts",
-      "fenders",
-      "trunk",
-      "doors",
-    ]
-      .map((k) => cache[k])
-      .filter(Boolean),
-  );
-  const centreZ = (axles[0] + axles[1]) / 2;
-  const width = decal ? 0.704 : side ? L * 1.94 : 1.02;
-  const centreY = decal ? height * 0.439 : height * 0.258;
-  const band = decal ? 0.352 : 0.402;
-  const point = new T.Vector3(),
-    normal = new T.Vector3();
-  for (const mesh of body.children) {
-    if (!mesh.isMesh || !painted.has(mesh.material)) continue;
-    const geo = mesh.geometry,
-      { position: p, normal: n } = geo.attributes;
-    if (!p || !n) continue;
-    mesh.updateMatrix();
-    const ixs = geo.index?.array;
-    const local = new Int32Array(p.count).fill(-1);
-    function vertex(v) {
-      if (local[v] !== -1) return local[v];
-      point.fromBufferAttribute(p, v).applyMatrix4(mesh.matrix);
-      normal.fromBufferAttribute(n, v).transformDirection(mesh.matrix);
-      const { x, y, z } = point;
-      const u = side
-        ? 0.5 - ((z - centreZ) * Math.sign(x)) / width
-        : 0.5 + x / width;
-      const t = side ? 0.5 - (y - centreY) / band : 0.5;
-      const out = pos.length / 3;
-      uv.push(u, t);
-      // Mirrored panels can have inward normals on one door. Double-sided
-      // shading handles winding, but the vinyl must always sit outside it.
-      const outward = side && normal.x * x < 0 ? -1 : 1;
-      point.addScaledVector(normal, outward * (decal ? 0.0028 : 0.0015));
-      pos.push(point.x, point.y, point.z);
-      normals.push(normal.x, normal.y, normal.z);
-      local[v] = out;
-      return out;
-    }
-    const limit = ixs ? ixs.length : p.count;
-    for (let t = 0; t < limit; t += 3) {
-      const a = ixs ? ixs[t] : t,
-        b = ixs ? ixs[t + 1] : t + 1,
-        c = ixs ? ixs[t + 2] : t + 2;
-      if (side) {
-        if (Math.abs(p.getX(a)) < W * 0.71 || Math.abs(n.getX(a)) < 0.31)
-          continue;
-        if (
-          Math.min(p.getY(a), p.getY(b), p.getY(c)) > centreY + band * 0.5 ||
-          Math.max(p.getY(a), p.getY(b), p.getY(c)) < centreY - band * 0.5
-        )
-          continue;
-        if (
-          decal &&
-          (Math.min(p.getZ(a), p.getZ(b), p.getZ(c)) > centreZ + width * 0.5 ||
-            Math.max(p.getZ(a), p.getZ(b), p.getZ(c)) < centreZ - width * 0.5)
-        )
-          continue;
-      } else {
-        if (p.getY(a) < 0.28 || n.getY(a) < -0.25) continue;
-        if (
-          Math.min(p.getX(a), p.getX(b), p.getX(c)) > width * 0.5 ||
-          Math.max(p.getX(a), p.getX(b), p.getX(c)) < -width * 0.5
-        )
-          continue;
-      }
-      indices.push(vertex(a), vertex(b), vertex(c));
-    }
-  }
-  if (!indices.length) return;
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
-  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  geo.setIndex(indices);
-  const mat = new T.MeshStandardMaterial({
-    map: vinyl(T, kind, index),
-    alphaTest: 0.4,
-    roughness: 0.33,
-    metalness: 0.09,
-    side: T.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-  const wrap = new T.Mesh(geo, mat);
-  wrap.name = "Revline " + kind;
-  body.add(wrap);
-}
-
 export const neon = [0, 0x19beff, 0xb5ff3f, 0xff176b, 0x8e41ff, 0xff9c16, 0xff2e20];
 export const lamps = [0, 0x55bbff, 0xff8c2d, 0xffef43, 0xb78bff, 0x33ffba];
 function glow({ T, scene, body, box, axles, L, W, config }, colour) {
@@ -535,7 +360,5 @@ export function applyCustom(context) {
       if (lamp === cache.lens) lamp.opacity = 0.61;
     }
   }
-  if (m.livery) project(context, "livery", m.livery);
-  if (m.decal) project(context, "decal", m.decal);
   if (m.underglow) glow(context, neon[m.underglow]);
 }

@@ -65,7 +65,8 @@ function effect(key, index, current, id) {
     return kg ? signed(kg) + " kg vs fitted" : "Same weight as fitted";
   }
   if (key === "gearbox" || key === "clutch")
-    return signed(-diff * (key === "gearbox" ? 30 : 18)) + " ms per shift";
+    return signed(-diff * (key === "gearbox" ? 30 : 18)) + " ms per shift" +
+      (key === "gearbox" && index >= 5 ? " · Pro overdrive" : "");
   if (key === "suspension")
     return Math.round(suspensionDrop(id, index)) + " mm below stock";
   if (key === "rimSize") return signed(diff * 3) + " kg vs fitted";
@@ -99,8 +100,6 @@ function effect(key, index, current, id) {
     skirts: "Side profile",
     profile: "Tyre sidewall",
     camber: "Wheel angle",
-    decal: "Side graphics",
-    livery: "Body graphics",
     underglow: "Underbody lights",
   }[key];
 }
@@ -121,6 +120,8 @@ export function polish({
   money,
   horsepower,
   kitPrice,
+  partCost,
+  crew,
   materials,
   matCost,
   projected,
@@ -372,13 +373,23 @@ export function polish({
   } else {
     list.querySelector("h3")?.remove();
     const p = parts.find((x) => x[0] === selected);
+    const deal = partCost(p, 1) !== p[4][1];
+    if (deal || selected === "compressor") {
+      const note = document.createElement("div");
+      note.className = "shopTerms";
+      note.textContent = deal
+        ? crew.name + " · " + Math.round(Math.abs(crew.parts - 1) * 100) +
+          (crew.parts < 1 ? "% off" : "% markup") + " included"
+        : "One setup at a time. Your tuning grades carry over to matching parts.";
+      list.prepend(note);
+    }
     for (const [i, el] of [...list.querySelectorAll(".option")].entries()) {
       const choice = document.createElement("button");
       choice.className = "choice";
       const worn = i === S.parts[selected];
       const change =
         sub === "performance" || selected === "exhaust"
-          ? Math.round(horsepower({ ...S.parts, [selected]: i })) - currentPower
+          ? Math.round(horsepower({ ...S.parts, [selected]: i, ...(selected === "system" ? {legacyPipe: undefined} : {}) })) - currentPower
           : 0;
       const info = el.querySelector("small");
       const fit = bodyFit(S.carId, selected, i, S.parts);
@@ -391,7 +402,7 @@ export function polish({
         info.textContent = "Return to stock";
       else info.textContent = impact || p[1];
       if (selected === "system") {
-        const part = systemFor(S.carId, i);
+        const part = systemFor(S.carId, i, activeMods);
         info.textContent =
           part.section +
           (worn
@@ -427,7 +438,7 @@ export function polish({
     const options = list.querySelector(".options");
     // Show model-specific options first without changing their stable save indices.
     const items = [...options.children];
-    const rows = systems(S.carId);
+    const rows = systems(S.carId, activeMods);
     for (const item of items.slice(1).filter((_, i) => !rows[i + 1].source))
       options.append(item);
     // The garage advances by catalogue index, but the visible rows put
@@ -457,7 +468,7 @@ export function polish({
       mods[selected] = preview.value;
       if (selected === "system") delete mods.legacyPipe;
     }
-    const part = systemFor(S.carId, mods.system);
+    const part = systemFor(S.carId, mods.system, mods);
     const box = document.createElement("div");
     box.className = "ex-strip";
     const desc = document.createElement("div");
@@ -466,9 +477,9 @@ export function polish({
     source.className = "ex-source";
     source.textContent = candidate ? "Preview" : "Fitted";
     source.setAttribute("role", "status");
-    title.append(source, selected === "system" ? part.note : "Headers & manifold");
+    title.append(source, selected === "system" ? part.note : parts.find(p => p[0] === selected)[1]);
     const detail = document.createElement("small");
-    if (selected === "system" && part.source) {
+    if (selected === "system" && part.source && !mods.swap) {
       const source = document.createElement("a");
       source.target = "_blank";
       source.rel = "noopener noreferrer";
@@ -536,7 +547,7 @@ export function polish({
     }
     requestAnimationFrame(count);
   }
-  // The career inserts the engineering shortcuts after polish(). Measure the
+  // The career inserts the swap and dyno shortcuts after polish(). Measure the
   // final layout before paint or the selected row can hide under the footer.
   queueMicrotask(() => {
     if (!list.isConnected) return;

@@ -43,25 +43,10 @@ const jobs = [
   ['ECU remap', 210, 420, 'ecu'],
   ['Full restoration', 1100, 2600, 'booth'],
 ];
-const conditions = [
-  'engine',
-  'turbo',
-  'gearbox',
-  'clutch',
-  'differential',
-  'shafts',
-  'suspension',
-  'brakes',
-  'tyres',
-  'radiator',
-  'oil',
-  'fuel',
-  'gasket',
-  'intercooler',
-];
+const conditions = ['engine', 'clutch', 'shafts', 'tyres', 'radiator'];
 const spares = [
-  ['Discontinued Sprint graphics', 'livery', 5, 325],
-  ['Heritage 07 roundels', 'decal', 1, 90],
+  ['Street wheel set', 'wheels', 1, 325],
+  ['Smoked glass', 'tint', 1, 90],
   ['Amber show kit', 'underglow', 5, 150],
 ];
 const colours = ['#cd8733', '#89a8c0', '#a7fb51', '#db5557', '#b0a0fa', '#5cc4d7'];
@@ -183,7 +168,7 @@ export function space(ctx) {
 }
 export function barnList(ctx) {
   const b = state(ctx);
-  // Completed discoveries keep their original car and heritage livery slot.
+  // Completed discoveries keep their original car and heritage paint scheme.
   // Only unclaimed leads switch to the current line-up.
   const classic = ctx.retired?.has('mgb') && !b.claimed.mgb ? 'celica' : 'mgb';
   const ford = ctx.retired?.has('xk8') && !b.claimed.xk8 ? 'escort' : 'xk8';
@@ -244,7 +229,7 @@ function order(ctx, t, kind, id) {
   const fault = project ? 'engine' : r(21, 3) === 0 ? conditions[r(22, conditions.length)] : null;
   const year = v[3].match(/\d{4}/g)?.map(Number) ?? [2000];
   const mods = auction
-    ? { livery: 1 + r(25, 6), wheels: 1 + r(39, 4), engine: 1 + r(29, 3) }
+    ? { wheels: 1 + r(39, 4), engine: 1 + r(29, 3) }
     : project
       ? {}
       : [{}, { wheels: 1 }, { tint: 2 }, { intake: 1 }][r(25, 4)];
@@ -259,7 +244,6 @@ function order(ctx, t, kind, id) {
   if (fault) condition[fault] = project ? 8 : 26;
   if (project) {
     condition.clutch = 0;
-    condition.brakes = 0;
     condition.tyres = 0;
   }
   const price = round(estimate * (auction ? 0.66 : project ? 0.25 : 0.76 + r(32, 20) / 100));
@@ -366,7 +350,8 @@ function acquire(ctx, o, paid) {
   }
   if (!space(ctx)) return false;
   const build = ctx.newBuild(o.id);
-  for (const [k, v] of Object.entries(o.mods)) install(build, k, v);
+  for (const [k, v] of Object.entries(o.mods))
+    if (Object.hasOwn(build.parts, k)) install(build, k, v);
   if (ctx.deliver) {
     const delivered = ctx.deliver(o.id,build,{used:{...o.used,paid},condition:{...o.condition}});
     return !!delivered;
@@ -435,9 +420,9 @@ function complete(ctx, b, id, stage) {
   const f = data(ctx, id);
   const keys =
     stage === 1
-      ? ['engine', 'turbo', 'radiator', 'gasket', 'fuel', 'oil', 'intercooler']
+      ? ['engine', 'radiator']
       : stage === 2
-        ? ['differential', 'shafts', 'gearbox', 'clutch', 'suspension', 'brakes', 'tyres']
+        ? ['shafts', 'clutch', 'tyres']
         : conditions;
   f.condition ??= {};
   for (const k of keys) f.condition[k] = 100;
@@ -448,12 +433,8 @@ function complete(ctx, b, id, stage) {
       const build = ctx.S.builds[id];
       const i = barnList(ctx).findIndex((x) => x.id === id);
       build.paint.body = ['#235844', '#6e163e', '#2440b4', '#769287'][i];
-      install(build, 'livery', i + 1);
-      install(build, 'decal', 2);
       if (id === ctx.S.carId) {
         ctx.S.paint.body = build.paint.body;
-        install(ctx.S, 'livery', i + 1);
-        install(ctx.S, 'decal', 2);
       }
     }
   }
@@ -868,7 +849,7 @@ function projects(ctx, b, t) {
           thumb(x.id) +
             title(x.name, 'District ' + (x.district + 1)) +
             muted(
-              'Unverified engine, missing clutch and brakes. Restore all three stages to unlock a heritage paint scheme and race roundels.',
+              'Unverified engine, missing clutch and tyres. Restore all three stages to unlock a heritage paint scheme.',
             ) +
             controls(
               !space(ctx)
@@ -947,7 +928,7 @@ function myCars(ctx, b, t, auction) {
               ),
             );
         body += controls(
-          button('Tune & service', 'service', id),
+          button('Car condition', 'service', id),
           button('Sell · ' + money(price), 'sell', id, false, locked),
         );
         return card(thumb(id) + body);
@@ -1230,7 +1211,7 @@ function screen(host, ctx, route, initial) {
     if (cmd === 'service') {
       if (ctx.equip(key)) {
         ctx.save();
-        ctx.go('engineering');
+        ctx.go('service');
       }
       return;
     }

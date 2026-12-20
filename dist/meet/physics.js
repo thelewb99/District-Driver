@@ -251,6 +251,9 @@ export const ladderShiftTuning = (tier) => {
     limiterGrace: 0.38 - advanced * 0.01,
   };
 };
+// These are stock donor ratings. A swap replaces the chassis engine before
+// upgrades or condition are applied, including during the garage preview.
+export const donorPower = Object.freeze({ k20: 315, jz: 385, ls: 472, s85: 525 });
 export function ratedPower(id, stockHp, mods = {}) {
   const {
     engine = 0,
@@ -265,18 +268,20 @@ export function ratedPower(id, stockHp, mods = {}) {
   } = mods;
   const spec = engineSpec({ id, mods });
   const gain =
-    0.077 * engine +
+    0.077 * Math.min(6, engine) +
     0.06 * turbo +
     0.035 * intake +
     // The rear trim used to be the only exhaust upgrade. Keep that
     // benefit on old builds without giving a second full exhaust bonus.
-    (systemFor(id,mods.system).gain || (mods.system === undefined || mods.legacyPipe === exhaust ? 0.012 * exhaust : 0)) +
+    (systemFor(id, mods.system, mods).gain || (mods.system === undefined || mods.legacyPipe === exhaust ? 0.012 * exhaust : 0)) +
     0.026 * ecu +
     0.021 * manifold +
     0.018 * fuel +
     (spec.turbo || spec.blower ? 0.023 : 0.006) * intercooler +
-    [0, 0.26, 0.22][compressor];
-  return Math.round(stockHp * (1 + gain));
+    ([0, 0.26, 0.22][compressor] || 0);
+  const base = Object.hasOwn(donorPower, mods.swap) ? donorPower[mods.swap] : stockHp;
+  const racing = engine === 8 ? 1600 : engine === 7 ? 500 : 0;
+  return Math.round(base * (1 + gain) + racing);
 }
 function torqueAt(curve, fraction) {
   const x = clamp(fraction, 0, 1) * 5,
@@ -289,6 +294,14 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
     hp = ratedPower(id, stockHp, mods);
   const ratio = [1, 0.94, 1.06, 1.12][mods.finalDrive || 0] * finalDrive;
   const box = mods.gearbox || 0;
+  const ratios = gears.map((g, i) => ratio * g * (1 + box * 0.004 * (i - 1)));
+  // The two race boxes include a long overdrive for Pro and Unlimited
+  // motors. Use road speed at the fitted limiter so low-revving swaps and
+  // old four-speeds can also finish the final mile events.
+  if (box >= 5 && mods.engine >= 7) {
+    const overdrive = spec.limit * 2 * Math.PI * radius / (60 * 250 / mph);
+    if (ratios.at(-1) > overdrive) ratios.push(overdrive);
+  }
   const mass =
     kg * (1 - [0, 0.025, 0.07, 0.13][mods.weight || 0]) +
     75 +
@@ -316,7 +329,7 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
       (1 +
         0.003 * (mods.rimSize || 0) +
         [0, 0.006, -0.006, -0.012][mods.profile || 0]),
-    ratios: gears.map((g, i) => ratio * g * (1 + box * 0.004 * (i - 1))),
+    ratios,
     efficiency: { FWD: 0.89, RWD: 0.86, AWD: 0.81 }[axle] + 0.003 * box,
     shiftDelay: 0.31 - 0.03 * box - 0.018 * (mods.clutch || 0),
     speed: 0,

@@ -166,7 +166,7 @@ const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
   act(c, 'rush', 'mgb');
   assert.equal(f.condition.clutch, 100);
   act(c, 'rush', 'mgb');
-  assert(f.used.restored && c.S.builds.mgb.parts.livery > 0);
+  assert(f.used.restored && !c.S.builds.mgb.parts.livery && !c.S.builds.mgb.parts.decal);
   const saved = c.S.cash;
   act(c, 'rush', 'mgb');
   assert.equal(c.S.cash, saved);
@@ -279,7 +279,7 @@ function useEscorts(c) {
   const legacy = useEscorts(reload(c));
   assert(barnList(legacy)[1].claimed);
   for (let n = 0; n < 3; n++) act(legacy, 'rush', 'xk8');
-  assert.equal(legacy.S.builds.xk8.parts.livery, 2);
+  assert(!legacy.S.builds.xk8.parts.livery);
   assert.equal(legacy.S.builds.xk8.paint.body, '#6e163e');
   act(legacy, 'parking');
   act(legacy, 'recover', 'escort');

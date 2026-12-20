@@ -391,3 +391,57 @@ body[data-screen="meet"] #city-toast {
     height: 290px;
   }
 }
+
+/* Keep the crew inbox and the active car one tap from the map. */
+.ct-pit {
+  margin: 10px auto 8px;
+  max-width: 1180px;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.ct-pit button {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  text-align: left;
+  border: 1px solid #3c3b43;
+  background: #212129;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.ct-pit [data-gangs] {
+  background: linear-gradient(110deg, #331c25, #231d27);
+  border-color: #6d303b;
+}
+.ct-pit span { min-width: 0; flex: 1; }
+.ct-pit b, .ct-pit small { display: block; }
+.ct-pit b { font-size: 14px; line-height: 1.25; }
+.ct-pit small {
+  text-transform: uppercase;
+  color: #bebfcd;
+  font-size: 10px;
+  letter-spacing: .06em;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.ct-pit .critical b, .ct-pit [data-gangs] small { color: #ff8192; }
+.ct-pit i { width: 7px; height: 7px; border-radius: 50%; background: #ff5065; }
+.ct-pit strong { font-size: 20px; }
+.ct-service { max-width: 580px; margin: 4px auto; }
+.ct-service h2 { margin: 6px 0 16px; }
+.ct-service .ct-card { background: #1b1b22; border-color: #383843; padding: 16px; }
+.ct-service button { width: 100%; margin: 6px 0; }
+.ct-service p { font-size: 14px; line-height: 1.55; }
+.ct-health + .ct-health { margin-top: 18px; }
+.ct-health strong { color: #dee1eb; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ct-health > div + div { background: #373743; border-radius: 8px; overflow: hidden; margin-top: 6px; }
+.ct-health i { display: block; height: 6px; }
+@media(max-width: 370px) {
+  .ct-pit button { padding: 9px 8px; }
+  .ct-pit small { font-size: 9px; }
+  .ct-pit b { font-size: 13px; }
+}

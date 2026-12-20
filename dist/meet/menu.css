@@ -1441,3 +1441,11 @@ body[data-screen="garage"] #app:has(.tabs) {
     height: clamp(50px, calc(100dvh - 435px), 95px);
   }
 }
+
+.garage .shopTerms {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+  padding: 5px 9px 9px;
+}
