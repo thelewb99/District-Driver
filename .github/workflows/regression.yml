@@ -21,12 +21,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify new driver experience in WebKit
+      - name: Verify Render release and run mobile browser flows in a new profile
         env:
           ENGINE: webkit
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps webkit
-          base64 -d icon-192.b64 >icon-192.png
+          python - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+          from time import sleep
+          home = "https://district-driver.onrender.com/"
+          for file in ("index.html", "sw.js", "guide.js", "tutorial.js", "tutorial.css", "notifications.js", "notifications.css", "city.js", "meet/index.html"):
+              expected = Path("dist", file).read_bytes()
+              for attempt in range(4):
+                  try:
+                      with urlopen(home+file+"?dd=340", timeout=25) as response:
+                          if response.read() == expected: break
+                  except Exception:
+                      if attempt == 3: raise
+                  sleep(5)
+              else: raise AssertionError(file)
+              print("Live match", file)
+          for filename in ("tests/tutorial.py", "tests/notifications.py"):
+              p = Path(filename)
+              p.write_text(p.read_text().replace("http://127.0.0.1:{server.server_port}/?dev=1",home+"?release=34&fresh=1&dev=1"))
+          PY
           python tests/tutorial.py
           python tests/notifications.py
