@@ -18,19 +18,22 @@ const donors = {
     name: "2JZ-GTE", kg: 264, price: 13200,
     curve: [0.42, 0.65, 0.94, 1, 0.94, 0.8],
     note: "Strong mid-range pull with extra weight over the nose.",
-    ids: ["350z", "e46", "clk", "mustang", "camaro", "challenger", "m3", "r33", "xk8", "vantage"],
+    ids: ["350z", "e46", "clk", "mustang", "camaro", "challenger", "m3", "r33", "xk8", "vantage",
+      "rs4", "m3touring", "lc500", "v12vantage"],
   },
   ls: {
     name: "LS3 V8", kg: 199, price: 15600,
     curve: [0.55, 0.81, 0.98, 1, 0.94, 0.79],
     note: "Early torque for hard launches and short straights.",
-    ids: ["350z", "e46", "clk", "mustang", "camaro", "challenger", "m3", "r33", "xk8", "mgb", "vantage", "corvette"],
+    ids: ["350z", "e46", "clk", "mustang", "camaro", "challenger", "m3", "r33", "xk8", "mgb", "vantage", "corvette",
+      "trx", "trackhawk", "m3touring", "lc500", "rs4", "v12vantage", "f12", "812"],
   },
   s85: {
     name: "S85 V10", kg: 241, price: 28300,
     curve: [0.33, 0.59, 0.79, 0.94, 1, 0.87],
     note: "A high rev limit and a strong top end for longer runs.",
-    ids: ["e46", "m3", "xk8", "clk", "vantage", "corvette", "mustang", "challenger"],
+    ids: ["e46", "m3", "xk8", "clk", "vantage", "corvette", "mustang", "challenger",
+      "m3touring", "lc500", "v12vantage", "f12", "812"],
   },
 };
 
@@ -118,7 +121,8 @@ function assess(ctx, id, weather, f) {
   const [dryGrip, wet, turn] = rubber[mods.tyres] || rubber[0];
   const wetGrip = ["rain", "heavy", "snow"].includes(weather) ? wet : 1;
   const weatherGrip = traction * wetGrip;
-  const originalKg = donor && ({ I4: 147, I6: 217, V6: 186, V8: 220 }[ctx.base(id).spec.layout] || 175);
+  const originalKg = donor && (["trx","trackhawk"].includes(id) ? 280 :
+    { I4: 147, I5: 175, I6: 217, F6: 202, V6: 186, V8: 220, V12: 275 }[ctx.base(id).spec.layout] || 175);
   const addedKg = donor ? donor.kg - originalKg + 21 : 0;
   const weight = round(d.mass + addedKg);
   const front = clamp((d.front * d.mass + addedKg * 0.77) / weight, 0.36, 0.69);
@@ -278,7 +282,7 @@ const description = s => s.spec.litres.toFixed(1) + " L · " + s.spec.layout + "
 
 // A miniature cylinder-bank diagram identifies the engine layout at a glance.
 function layout(spec) {
-  const banks = spec.layout.startsWith("V") ? 2 : 1;
+  const banks = /^[VF]/.test(spec.layout) ? 2 : 1;
   const count = parseInt(spec.layout.slice(1), 10) / banks;
   if (!(count >= 1)) return "";
   const w = 20 * count + 10, h = 28 * banks + 8;

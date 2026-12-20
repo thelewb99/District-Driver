@@ -28,14 +28,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
 
     click('[data-browse=dealer]')
     ids=[]
-    for n in range(3):
+    for n in range(6):
         page.wait_for_selector('[data-card] canvas')
         ids.extend(page.locator('[data-card]').evaluate_all('els=>els.map(el=>el.dataset.card)'))
-        if n!=2:click('[data-dealerpage="1"]')
+        if n!=5:click('[data-dealerpage="1"]')
     print(ids, flush=True)
-    assert len(ids)==len(set(ids))==14
+    assert len(ids)==len(set(ids))==26
     assert not {"c2","crz","406","laguna","mgb","rcz","clk","xk8"}.intersection(ids)
-    assert {"r33","alpine","m3","corvette","vantage"}.issubset(ids)
+    assert {"r33","alpine","m3","corvette","vantage","f12","812","v12vantage"}.issubset(ids)
     click('[data-dealercountry=UK]')
     assert "N400" in page.locator('[data-card=vantage]').get_attribute("aria-label")
     with page.expect_response(lambda r: "/models/vantage-source.glb" in r.url) as source:

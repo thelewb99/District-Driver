@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { recordingFor, recordedMotor } from '../recorded.js';
 import { engineSpec } from '../engine.js';
+import { FLEET } from '../fleet-profiles.js';
+import { fleetRows } from '../fleet.js';
 import { chassis } from '../physics.js';
 import { retired } from '../roster.js';
 import engines from '../audio/engines.js';
@@ -13,9 +15,22 @@ const {recordings, engines: manifest, shared, sha256} = JSON.parse(read('tools/e
 const refs = JSON.parse(read('tools/launch-references.json'));
 const credits = read('recordings.html');
 const banks = {...engines, m3:gt2};
-const live = Object.keys(chassis).filter(id => !retired.has(id));
+// New models have three original pressure layers and no legacy clip bank.
+const original = new Set(fleetRows.map(row => row[0]));
+for (const id of original) {
+  const spec = engineSpec({id});
+  assert(Object.hasOwn(chassis,id));
+  assert.equal(recordingFor(id), null);
+  assert.equal(spec.voiceId,id);
+  assert.equal(FLEET[id].inGameMaxRpm,spec.limit);
+  assert.equal(FLEET[id].idleRpm,spec.idle);
+  assert.equal(FLEET[id].bankSequence.length, Number(spec.layout.slice(1)));
+  assert(spec.staging.rpm>spec.idle && spec.staging.rpm<spec.limit);
+}
+const archived = Object.keys(chassis).filter(id => !original.has(id));
+const live = archived.filter(id => !retired.has(id));
 assert.equal(new Set(live.map(recordingFor)).size, live.length);
-const ids = [...Object.keys(chassis), 'ls','k20','s85','jz'];
+const ids = [...archived, 'ls','k20','s85','jz'];
 assert.deepEqual(new Set(ids.map(recordingFor)), new Set(Object.keys(banks)));
 assert.deepEqual(new Set(Object.keys(banks)), new Set(Object.keys(manifest)));
 const used = new Set();
@@ -85,4 +100,4 @@ for(const id of ids) {
   }
   sources.length=0;
 }
-console.log(live.length,'cars,',ids.length,'voices,',clips.size,'unique loops from',used.size,'recordings');
+console.log(original.size,'new profiles,',live.length,'active legacy cars,',ids.length,'archived voices,',clips.size,'unique loops from',used.size,'recordings');

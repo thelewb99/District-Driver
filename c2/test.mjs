@@ -40,8 +40,14 @@ try{
   b.close();
   assert.equal((await next(a)).type,"waiting");
   const d=await open(),again=Promise.all([next(d),next(a)]);
-  d.send(JSON.stringify({type:"join",code,build}));
-  await again;
+  d.send(JSON.stringify({type:"join",code,build:{
+    id:"812",mods:{seats:2,system:2},colors:{seat:"#cb0808",trim:"#eeaa11"}
+  }}));
+  const [,rejoined]=await again;
+  assert.equal(rejoined.build.id,"812");
+  assert.equal(rejoined.build.mods.seats,2);
+  assert.equal(rejoined.build.mods.system,2);
+  assert.deepEqual(rejoined.build.colors,{seat:"#cb0808",trim:"#eeaa11"});
   a.close();
   assert.equal((await next(d)).type,"ended");
   const e=await open();

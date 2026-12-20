@@ -59,7 +59,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         }
         return levels;
     }"""
-    cars = "c2 crz laguna rcz 406 mustang camaro challenger celica 350z e46 tt clk mini escort xk8 mgb corvette r33 m3 alpine vantage"
+    cars = page.evaluate("async () => Object.keys((await import('/physics.js')).chassis).join(' ')")
     # Verify the three live engine sources at the Web Audio boundary. Fitting a
     # different exhaust must leave the same three loops running.
     page.evaluate("""async cars => {

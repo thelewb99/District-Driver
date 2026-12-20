@@ -45,7 +45,7 @@ function course(e) {
 }
 
 const drivers = ["Skye", "Dee", "Taz", "Ash", "Mick", "Caro", "Otis", "Rowan", "Kit", "Ivy", "Vic", "Rafe"];
-const models = ["mustang", "tt", "e46", "mini", "r33", "camaro", "celica", "challenger", "escort", "m3", "corvette", "350z", "vantage", "alpine"];
+const models = ["mustang", "tt", "e46", "mini", "r33", "camaro", "celica", "challenger", "escort", "m3", "corvette", "350z", "vantage", "alpine", "golfr", "rs3", "rs4", "lc500", "m3touring", "trackhawk", "v12vantage", "trx", "gt3rs", "f12", "812", "temerario"];
 const colours = ["#ff385d", "#47a4ff", "#ffc13d", "#0ac9a8", "#b398ff", "#f4f7fc"];
 
 // Deterministic entrants let the preview and race share a line-up. The
@@ -54,7 +54,7 @@ export function gridRoster(event, playerId = "350z", playerColour = colours[0]) 
   const seed = [...(event.id || event.mode || "")].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
   const names = drivers.filter(name => name !== event.opponent);
   const main = event.carId || "celica";
-  const cars = models.filter(id => id !== playerId && id !== main);
+  const cars = (event.district === 0 ? models.slice(0, 14) : models).filter(id => id !== playerId && id !== main);
   return Array.from({length: 6}, (_, id) => ({
     id,
     name: id === 0 ? "You" : id === 1 ? event.opponent || "Nico" : names[(seed + id) % names.length],

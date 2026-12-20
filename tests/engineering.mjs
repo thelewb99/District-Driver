@@ -1,9 +1,12 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { chassis, drivetrain } from "../physics.js";
+import { fleetRows } from "../fleet.js";
 import { stats, powerAt, wear, serviceQuote, workOrder } from "../engineering.js";
 const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 function fixture(id = "crz", cash = 1e6) {
+  const addition = fleetRows.find(row => row[0] === id);
+  if (addition) return mock(id, addition[2], addition[4], cash);
   const row = source.match(
     new RegExp(
       '\\[\\s*"' +

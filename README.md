@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 27.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 28.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Use **Before** to switch between the preview and the fitted part. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,7 +10,17 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=27&release=27&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=27) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=28&release=28&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=28) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 28
+
+[Try the F12berlinetta](https://district-driver.onrender.com/meet/?car=f12&sound=28) · [812 Superfast](https://district-driver.onrender.com/meet/?car=812&sound=28) · [V12 Vantage](https://district-driver.onrender.com/meet/?car=v12vantage&sound=28)
+
+Pick a car from the test garage to hear its factory exhaust, then tap a branded system. Hold a note and alternate between **Fitted** and **Preview**. The [sound references](FLEET.md) cover all twelve new cars. The clips provide reference material only. The new profiles use original synthesis.
+
+Choose **Garage → Interior** to preview sports seats or fixed-back buckets and set independent seat and trim colours. The cutaway uses a shared console for comparison. Return to the full car to see the seats behind the glass.
+
+See [body kit references](KIT_SOURCES.md) for the selected parts from each design. Each location accepts one component. Fitting another kit replaces parts at shared locations and keeps the rest of your build.
 
 ## Your first race
 
@@ -56,9 +66,10 @@ In **Garage → Tuning**, one induction choice controls which turbo, supercharge
 | --- | --- |
 | Free starter or later purchase | Nissan 350Z, Toyota Celica T-Sport, 2014 Chevrolet Camaro Z/28, 1965 Ford Mustang Coupé, Dodge Challenger SE, BMW 330Ci E46, Audi TT 2.0 TFSI, Ford Escort XR3i, MINI Cooper S F56 |
 | Later purchase | Chevrolet Corvette C6, Nissan Skyline GT-R R33, BMW M3 E92, Alpine A110, Aston Martin V8 Vantage N400 |
+| Revline 28 additions | Volkswagen Golf R, Audi RS 3 Sedan Performance, Audi RS 4 Avant, Lexus LC 500, Aston Martin V12 Vantage, BMW M3 Competition Touring, Jeep Grand Cherokee Trackhawk, Ram 1500 TRX, Ferrari F12berlinetta, Porsche 911 GT3 RS, Ferrari 812 Superfast, Lamborghini Temerario |
 | Retired from new games and the dealership | Honda CR-Z, Mercedes-Benz CLK 320, Peugeot 406 Coupé V6, Renault Laguna Coupé 2.0T, Peugeot RCZ THP 200, Citroën C2 1.4i, MGB GT, Jaguar XK8 |
 
-Already own a retired car? You can still drive and modify it. The 14 current models appear under **View all 14 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
+Already own a retired car? You can still drive and modify it. The 26 current models appear under **View all 26 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
 
 Win a championship again to unlock another prize car after a successful pink slip. A confirmed pink slip risks your active vehicle. Losing, quitting or reloading forfeits that build. The game protects your last car. Your workshop earns for up to eight hours away. The market and auction opponents are simulated locally.
 
@@ -111,13 +122,13 @@ A police patrol can arrive at any point, even while everyone is parked. Only hol
 
 At full attention the sponsor chance is 41.25%. The draw includes 35% for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in the chosen price range there’s no gift. Each offered part has a 10% chance of being stolen. Choose **View gift** and **Fit free** to install a new part.
 
-[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=270) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=27) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=280) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=28) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
 ## Vehicle gallery
 
-[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=270) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
+[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=280) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
 
 The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
@@ -125,7 +136,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=27&release=27&fresh=1). Use `/meet-test.html?car=mustang&sponsor=27` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=28&release=28&fresh=1). Use `/meet-test.html?car=mustang&sponsor=28` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
@@ -198,6 +209,14 @@ The Honda and Mustang sources are marked [CC BY-NC 4.0](https://creativecommons.
 - [Honda CR-Z ZF2 by SIU Car Garage](https://sketchfab.com/3d-models/2012-honda-cr-z-zf2-1f2c19a623db47d1863c7992acdfaccb)
 
 The [2008 Aston Martin V8 Vantage N400 by Ddiaz Design](https://sketchfab.com/3d-models/2008-aston-martin-v8-vantage-n400-1a4f1d69b2a94c6783b40721a250d36b) and its adapted model and showroom render are under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The conversion centres the shell and separates paint, glass, mirror and lighting surfaces. The game fits its own wheels and exhaust tips. The original author and source are also recorded in the GLB.
+
+### Revline 28 model credits
+
+The [source register](fleet.js) links each original model. The game and adapted GLBs carry individual credits. The Jeep Grand Cherokee Trackhawk by David_Holiday and Ferrari F12berlinetta by Ddiaz Design use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The remaining ten new models by Ddiaz Design and their adaptations use [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+The importer scales and aligns the meshes, simplifies geometry, repacks textures and separates materials, wheels and seats. The supplied RS 4 and Trackhawk were missing portions of texture data. Neutral materials cover secondary RS 4 cabin details and the Trackhawk engine. The additional V12 uploads lacked some unused auxiliary maps. Stock cards use the game meshes with new wheels, paint and lighting.
+
+For the new cars, run `FLEET=1 python tests/render_cards.py` to rebuild just the stock cards. Run `python tests/fleet_shop.py`, `python tests/fleet_fit.py`, `python tests/wheel_fit.py` and `python tests/cabin_fit.py` from the repository root. Shape checks sample tyre, body, interior and ground clearances.
 
 ## Publishing to Render
 

@@ -1,3 +1,4 @@
+import { fleetSpecs } from "./fleet.js";
 import { fittedValue } from "./engineering.js";
 import { acquirePart, resaleValue } from "./career.js";
 // Workshop economics and time-based settlement use local career time. No network services.
@@ -156,6 +157,17 @@ function state(ctx) {
       delete b.lots[key];
       continue;
     }
+    // An open bid can leave the rotation when twelve new models arrive.
+    // Reconstruct the previous lot before releasing its escrow exactly once.
+    if (!o && !b.fleet28 && !l.done && l.held && l.held === l.bid) {
+      const vehicles = ctx.vehicles.filter(v => !fleetSpecs[v[0]]);
+      const old = listings({vehicles, getCar: ctx.getCar, retired: ctx.retired}, l.end - 1, 'auction')
+        .find(item => item.uid === key);
+      if (old && l.held <= buyout({o: old})) {
+        ctx.S.cash += l.held;
+        ctx.log('Bid refunded · car list updated');
+      }
+    }
     if (!o || l.held > buyoutPrice(o.estimate) || (l.held && l.held !== l.bid)) {
       delete b.lots[key];
       continue;
@@ -163,6 +175,7 @@ function state(ctx) {
     l.o = o;
   }
   if (ctx.retired?.has('xk8')) b.escortRoster = true;
+  if (ctx.vehicles.some(v => fleetSpecs[v[0]])) b.fleet28 = true;
   loaded.add(b);
   return b;
 }
@@ -291,7 +304,7 @@ function order(ctx, t, kind, id) {
 // when checking a bid carried by a pre-Escort save.
 const oldPrices = { mustang: 6500, camaro: 7200, mini: 4800, xk8: 7400 };
 function previousLot(ctx, key, time) {
-  const vehicles = ctx.vehicles.filter(v => v[0] !== 'escort' && !ctx.retired.has(v[0]));
+  const vehicles = ctx.vehicles.filter(v => v[0] !== 'escort' && !fleetSpecs[v[0]] && !ctx.retired.has(v[0]));
   vehicles.push(['xk8']);
   const getCar = id => {
     const row = ctx.getCar(id);

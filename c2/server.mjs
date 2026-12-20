@@ -33,7 +33,7 @@ function newCode(){
   while(rooms.has(code));
   return code;
 }
-const cars=new Set("mustang camaro challenger celica 350z crz e46 tt clk rcz 406 laguna c2 mini escort xk8 mgb corvette r33 m3 alpine vantage".split(" "));
+const cars=new Set("mustang camaro challenger celica 350z crz e46 tt clk rcz 406 laguna c2 mini escort xk8 mgb corvette r33 m3 alpine vantage golfr rs3 rs4 lc500 m3touring trackhawk trx gt3rs temerario v12vantage f12 812".split(" "));
 function build(b){
   if(!b || !cars.has(b.id))return;
   const pick=(map,valid)=>Object.fromEntries(Object.entries(map||{}).slice(0,90).filter(([key,v])=>

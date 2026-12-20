@@ -122,7 +122,7 @@ def main():
         page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
         builds = blades = seats = 0
         errors = []
-        for car in page.evaluate('Object.keys(window.catalogues)'):
+        for car in page.evaluate('window.legacyBodies'):
             result = page.evaluate(AUDIT, car)
             builds += result['builds']
             blades += result['blades']

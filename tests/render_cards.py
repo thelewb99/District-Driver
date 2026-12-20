@@ -25,7 +25,8 @@ def main():
         page.add_init_script("localStorage.dragDistrictDevice1=JSON.stringify({mode:'high'})")
         src = Path('index.html').read_text()
         pos = src.rindex("render();")
-        inject = """window.cars=vehicles.map(v=>v[0]);
+        inject = """window.fleetIds=fleetRows.map(v=>v[0]);
+        window.cars=vehicles.map(v=>v[0]);
         window.stockCard=async id=>{
           activateCatalog(id);
           const host=document.createElement("div");
@@ -43,7 +44,7 @@ def main():
         page.route("**/index.html",lambda r:r.fulfill(
             body=src[:pos]+inject+src[pos+9:],content_type="text/html"))
         page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
-        for car in page.evaluate("cars"):
+        for car in page.evaluate("fleetIds" if os.getenv("FLEET") else "cars"):
             if os.getenv("CARD") and car != os.getenv("CARD"): continue
             url = page.evaluate("id=>stockCard(id)", car)
             prefix, data = url.split(',', 1)

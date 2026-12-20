@@ -47,7 +47,7 @@ export function starterScreen({chosen, getCar, flags, drivetrain, icon, count, s
       <h1>${showroomOnly ? "Starter showroom" : "Choose your starter"}</h1>
       <span class="st-count"><b>${String(index+1).padStart(2,"0")}</b> / ${String(starters.length).padStart(2,"0")}</span>
     </div>
-    <p>${showroomOnly ? "Try any build with £75,000. Your save stays untouched." : "Your first car is free. Keep £1,800 for upgrades."}</p>
+    <p>${showroomOnly ? "Try any build with £150,000. Your save stays untouched." : "Your first car is free. Keep £1,800 for upgrades."}</p>
     <section class="st-main" aria-roledescription="slide" aria-label="${name}, ${index+1} of ${starters.length}">
       <div class="st-art">
         <span class="st-art-code" aria-hidden="true">${badges[id]}</span>

@@ -4,8 +4,10 @@ import { systems, systemFor, exhaustPart, stockTurbo } from "../exhaust.js";
 import { newParts } from "../custom.js";
 import { engineSpec } from "../engine.js";
 import { chassis, ratedPower, drivetrain } from "../physics.js";
+import { fleetRows } from "../fleet.js";
 
-const turboCars = new Set(["r33", "tt", "mini", "alpine", "laguna", "rcz"]);
+const turboCars = new Set(["r33", "tt", "mini", "alpine", "laguna", "rcz",
+  "rs4", "rs3", "m3touring", "temerario", "golfr"]);
 const sources = new Set();
 const namedSounds = new Set();
 const responseCurves = new Set();
@@ -24,7 +26,7 @@ function signature({ peak, rasp, pulse, ring, cutoff, grain, reflection, length,
 }
 let upgrades = 0;
 assert.deepEqual(stockTurbo, turboCars);
-assert.equal(Object.keys(chassis).length, 22);
+assert.equal(Object.keys(chassis).length, 34);
 
 for (const id of Object.keys(chassis)) {
   const turbo = turboCars.has(id),
@@ -156,7 +158,12 @@ for (const id of Object.keys(chassis)) {
   );
 }
 assert.equal(responseCurves.size, upgrades + Object.keys(chassis).length);
-assert.equal(sources.size, 30);
+assert.equal(sources.size, 54);
+for (const [id] of fleetRows) {
+  const products = systems(id).filter(row => row.source);
+  assert.equal(products.length, 2, id);
+  assert(products.every(row => row.mm === 0), id + " keeps the shell's own outlets");
+}
 assert.equal(namedSounds.size, sources.size);
 // Renderer inputs. A zero diameter keeps the factory outlets intact.
 assert.equal(systemFor("mini", 5).shape, "round");
@@ -170,5 +177,5 @@ assert.equal(systemFor("clk", 5).shape, "quad");
 assert.equal(systemFor("350z", 5).finish, "titanium");
 assert.equal(systemFor("vantage", 5).mm, 0);
 console.log(
-  `22 cars, ${upgrades} upgrades, ${sources.size} references, ${responseCurves.size} response curves, power and outlet profiles passed.`,
+  `${Object.keys(chassis).length} cars, ${upgrades} upgrades, ${sources.size} references, ${responseCurves.size} response curves, power and outlet profiles passed.`,
 );

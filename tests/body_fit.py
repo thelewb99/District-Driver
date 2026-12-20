@@ -24,6 +24,7 @@ class Local(SimpleHTTPRequestHandler):
 # Keep the real catalogue, stock indices, imports, renderer and save defaults.
 # Expose them only in the local browser's responses, never in a release.
 CATALOGUE = """
+window.legacyBodies = vehicles.map(([id]) => id).filter(id => !fleetSpecs[id]);
 window.catalogues = Object.fromEntries(vehicles.map(([id]) => [id,vehicleCatalog(id)]));
 window.stockConfig = (role,id) => config(null,role,id,newBuild(id));
 """
@@ -54,6 +55,7 @@ AUDIT = """async ([id,role,focus])=>{
   kits.forEach(([name,,mods])=>add('kit',name,mods));
   // Stock-on-stock and the two single changes were already covered above.
   for (const [panel,lip] of [['front','splitter'],['rear','diffuser']]) {
+    if (!choices[panel] || !choices[lip]) continue;
     choices[panel].forEach((name,i)=>choices[lip].forEach((trim,j)=>{
       if (i!==base.mods[panel] && j!==base.mods[lip])
         add(panel+'+'+lip,name+' + '+trim,{[panel]:i,[lip]:j});
@@ -164,7 +166,7 @@ AUDIT = """async ([id,role,focus])=>{
     // touch the shell at its posts but leave a gap through the middle.
     const primary=added.find(m=>m.node.userData.aero)?.node;
     const kind=primary?.userData.aero;
-    if (key==='spoiler') {
+    if (key==='spoiler' && !added.some(m=>m.node.userData.fleetPiece)) {
       const expected=/ducktail/i.test(label)?'ducktail':/boot lip/i.test(label)?'lip':
         /swan-neck/i.test(label)?'swan':/roof/i.test(label)?'roof':/GT wing/i.test(label)?'gt':null;
       if (expected && kind!==expected) problems.push([label,'unexpected spoiler shape',kind]);

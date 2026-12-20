@@ -1,3 +1,11 @@
+## Revline 28 — Twelve new cars
+
+- Find twelve more cars in the dealership and rotating markets. Test drives use £150,000 of temporary credit. Nine starters are still free.
+- Compare the stock sound with two researched exhaust options per new car. Use **Hold**, then **Fitted** and **Preview** to hear the difference at the same RPM. Career races stay silent.
+- Choose from 35 model-specific packages and 121 individual body parts. Each fits one slot on the supplied car.
+- Open **Garage → Interior** for factory, sports or bucket seats, seat colour and separate trim colour. These choices follow the build to car meets and street races.
+- An open auction bid displaced by the new selection is refunded once. Existing garages and part sale receipts carry over.
+
 ## Revline 27 — Sell parts
 
 - Open **Garage → Sell** to sell spare or fitted upgrades for 60% of what you paid. Check the payout and new balance before confirming. If you sell a fitted part, the factory part goes back on for free.

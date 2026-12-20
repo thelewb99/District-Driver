@@ -1,3 +1,6 @@
+import { applyCabin } from "./cabin.js";
+import { fleetSpecs } from "./fleet.js";
+import { addFittedAero, usesFittedCarbon } from "./fitted-aero.js";
 import { fitSpoiler, spoilerKind, separateMustang, wingFlap } from "./aero.js";
 import { exhaustFlash } from "./engine.js";
 import { systemFor } from "./exhaust.js";
@@ -176,8 +179,8 @@ function setup() {
 // triangle. Split those edges once on load so the liner can follow the
 // tyre. Limit the extra vertices to the affected slots on each shell.
 function refineArches(id, meshes) {
-  const slots = {
-    camaro: ["rubber"], celica: ["rubber"], clk: ["rubber"],
+  const slots = fleetSpecs[id] ? ["body", "original"] : {
+    mustang: ["rubber"], camaro: ["rubber"], celica: ["rubber"], clk: ["rubber"],
     e46: ["black", "front", "fenders"], challenger: ["black", "body", "fenders"],
     r33: ["black", "etkc"], laguna: ["original"],
     c2: ["black"], xk8: ["black"], m3: ["black"], mgb: ["black"],
@@ -380,93 +383,116 @@ async function vehicleSource(id) {
   if (id === "r33") return source();
   if (!fit[id]) return null;
   const replacement = replacements[id];
-  if (!shells.has(id))
-    shells.set(
-      id,
-      new T.GLTFLoader()
-        // Old garage and review pages can leave the previous shell in the
-        // browser HTTP cache, independently of the service worker cache.
-        .loadAsync(
-          replacement
-            ? "./models/" + id + "-source.glb?v=" + replacement.version
-            : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=15" : ""),
-        )
-        .then(({ scene }) => {
-          const meshes = [];
-          scene.updateMatrixWorld(true);
-          scene.traverse((o) => {
-            if (!o.isMesh) return;
-            // Imported files may instance a single mesh at multiple positions.
-            // Bake the world matrix once per instance, keeping the original UVs.
-            const slot = replacement
-              ? /^district_([a-z_]+)_\d+$/.exec(o.material.name)?.[1]
-              : null;
-            if (replacement && !slot) throw Error("Unmapped car material");
-            if (slot === "omit") return;
-            const geo = replacement ? o.geometry.clone() : o.geometry;
-            if (!geo.attributes.normal) geo.computeVertexNormals();
-            for (const attr of ["position", "normal"]) {
-              const a = geo.attributes[attr],
-                data = new Float32Array(a.count * 3);
-              for (let i = 0; i < a.count; i++) {
-                data[3 * i] = a.getX(i);
-                data[3 * i + 1] = a.getY(i);
-                data[3 * i + 2] = a.getZ(i);
-              }
-              geo.setAttribute(attr, new T.Float32BufferAttribute(data, 3));
-            }
-            geo.applyMatrix4(o.matrixWorld);
-            geo.computeBoundingSphere();
-            if (replacement) {
-              if (id === "mustang") separateMustang(geo, slot, meshes);
-              meshes.push({
-                geo,
-                key: slot,
-                name: slot,
-                original: ["original", "bulb", "tail"].includes(slot)
-                  ? o.material
-                  : undefined,
-              });
-              return;
-            }
-            if (id === "e46" && o.material.name === "glass") {
-              // Separate clear headlamp covers from the dark cabin glazing.
-              const light = [],
-                cabin = [],
-                ix = geo.index.array,
-                p = geo.attributes.position;
-              for (let i = 0; i < ix.length; i += 3) {
-                (p.getZ(ix[i]) > 1.7 ? light : cabin).push(
-                  ix[i],
-                  ix[i + 1],
-                  ix[i + 2],
-                );
-              }
-              meshes.push({
-                geo: geo.clone().setIndex(light),
-                key: "lens",
-                name: "cover",
-              });
-              geo.setIndex(cabin);
-            }
-            // The supplied Challenger has a hard normal seam across the
-            // roof. Smooth the highlight over the continuous roof skin.
-            if (id === "challenger" && o.material.name === "roof")
-              geo.computeVertexNormals();
-            const profile = panelSeams[id]?.[o.material.name];
-            if (profile) splitPanel(geo, profile, meshes);
-            meshes.push({ geo, key: o.material.name, name: o.material.name });
+  // Hold a full grid plus four recent cars. Long dealership visits should
+  // not pin the geometry and textures of the entire collection on a phone.
+  if (shells.has(id)) {
+    const cached = shells.get(id);
+    shells.delete(id);
+    shells.set(id, cached);
+    return cached;
+  }
+  if (shells.size >= 10) {
+    const oldest = shells.keys().next().value;
+    const previous = shells.get(oldest);
+    shells.delete(oldest);
+    previous.then(meshes => {
+      for (const { geo, original } of meshes || []) {
+        geo.dispose();
+        if (!original) continue;
+        for (const map of Object.values(original)) {
+          if (map?.isTexture) {
+            smallMaps.get(map)?.dispose();
+            map.dispose();
+          }
+        }
+        original.dispose();
+      }
+    }, () => {});
+  }
+  const pending = new T.GLTFLoader()
+    // Old garage and review pages can leave the previous shell in the
+    // browser HTTP cache, independently of the service worker cache.
+    .loadAsync(
+      replacement
+        ? "./models/" + id + "-source.glb?v=" + replacement.version
+        : "./models/" + id + ".glb" + (hasRebuiltShell(id) ? "?v=15" : ""),
+    )
+    .then(({ scene }) => {
+      const meshes = [];
+      scene.updateMatrixWorld(true);
+      scene.traverse((o) => {
+        if (!o.isMesh) return;
+        // Imported files may instance a single mesh at multiple positions.
+        // Bake the world matrix once per instance, keeping the original UVs.
+        const slot = replacement
+          ? /^district_([a-z_]+)_\d+$/.exec(o.material.name)?.[1]
+          : null;
+        if (replacement && !slot) throw Error("Unmapped car material");
+        if (slot === "omit") return;
+        const geo = replacement ? o.geometry.clone() : o.geometry;
+        if (!geo.attributes.normal) geo.computeVertexNormals();
+        for (const attr of ["position", "normal"]) {
+          const a = geo.attributes[attr],
+            data = new Float32Array(a.count * 3);
+          for (let i = 0; i < a.count; i++) {
+            data[3 * i] = a.getX(i);
+            data[3 * i + 1] = a.getY(i);
+            data[3 * i + 2] = a.getZ(i);
+          }
+          geo.setAttribute(attr, new T.Float32BufferAttribute(data, 3));
+        }
+        geo.applyMatrix4(o.matrixWorld);
+        geo.computeBoundingSphere();
+        if (replacement) {
+          if (id === "mustang") separateMustang(geo, slot, meshes);
+          meshes.push({
+            geo,
+            key: slot,
+            name: slot,
+            original: ["original", "bulb", "tail", "interior", "seat", "trim"].includes(slot)
+              ? o.material
+              : undefined,
           });
-          refineArches(id, meshes);
-          return meshes;
-        })
-        .catch((err) => {
-          shells.delete(id);
-          if (!replacement && districtFit[id]) return null;
-          throw err;
-        }),
-    );
-  return shells.get(id);
+          return;
+        }
+        if (id === "e46" && o.material.name === "glass") {
+          // Separate clear headlamp covers from the dark cabin glazing.
+          const light = [],
+            cabin = [],
+            ix = geo.index.array,
+            p = geo.attributes.position;
+          for (let i = 0; i < ix.length; i += 3) {
+            (p.getZ(ix[i]) > 1.7 ? light : cabin).push(
+              ix[i],
+              ix[i + 1],
+              ix[i + 2],
+            );
+          }
+          meshes.push({
+            geo: geo.clone().setIndex(light),
+            key: "lens",
+            name: "cover",
+          });
+          geo.setIndex(cabin);
+        }
+        // The supplied Challenger has a hard normal seam across the
+        // roof. Smooth the highlight over the continuous roof skin.
+        if (id === "challenger" && o.material.name === "roof")
+          geo.computeVertexNormals();
+        const profile = panelSeams[id]?.[o.material.name];
+        if (profile) splitPanel(geo, profile, meshes);
+        meshes.push({ geo, key: o.material.name, name: o.material.name });
+      });
+      refineArches(id, meshes);
+      return meshes;
+    })
+    .catch((err) => {
+      if (shells.get(id) === pending) shells.delete(id);
+      if (!replacement && districtFit[id]) return null;
+      throw err;
+    });
+  shells.set(id, pending);
+  return pending;
 }
 // Generate a smaller copy only for low-memory texture mode. Never mutate
 // source textures shared with a second view of the same car.
@@ -626,7 +652,12 @@ function withoutMirror(geo, [, x0, y0, y1, z0, z1]) {
 }
 
 function build(config, base) {
-  const { id, spec, mods: m, colors, fin, night } = config;
+  const { id, spec, colors, fin, night } = config;
+  const fittedBody = fleetSpecs[id];
+  // Preserve these bodies intact. The imported bumpers, outlets and
+  // wings take measured extensions in addFittedAero, never generic replacements.
+  const m = fittedBody ? { ...config.mods, front: 0, rear: 0, skirts: 0,
+    splitter: 0, spoiler: 0, hood: 0, diffuser: 0, fenders: 0 } : config.mods;
   const imported = !!replacements[id];
   const meshGrille = id === "xk8" && m.front === 3;
   // Change the fascia itself, including the wrap of the side intakes.
@@ -695,6 +726,19 @@ function build(config, base) {
       k = (!colors.roof && !fin.roof) || m.roof ? "porcelain" : "roof";
     if (id === "escort" && k === "mirror" && !m.mirrors && !colors.mirror && !fin.mirror) k = "black";
     if (cache[k]) return cache[k];
+    if (k.startsWith("kit_")) {
+      const slot = k.slice(4);
+      if (fin[slot] || (colors[slot] && colors[slot] !== "#191f29"))
+        return material(slot);
+      const weave = usesFittedCarbon(id, slot, config.mods);
+      if (slot === "fenders" && !weave) return material("body");
+      return (cache[k] = new T.MeshStandardMaterial({
+        color: weave ? 0xeaeaea : 0x191f29,
+        map: weave ? texture("Woven carbon") : null,
+        metalness: weave ? .42 : .2, roughness: weave ? .29 : .48,
+        side: T.DoubleSide,
+      }));
+    }
     const fixed = {
       stripe: [0xf3f5f6, 0.35, 0.19],
       tailRuby: [0x570510, 0.24, 0.16],
@@ -791,7 +835,8 @@ function build(config, base) {
           ? 0.645
           : 0.71
         : 0.8;
-      if (detailed) {
+      if (fittedBody) mat.opacity = colors.glass === "#293e53" ? .48 : .58;
+      if (detailed || fittedBody) {
         mat.forceSinglePass = true;
         mat.depthWrite = false;
         mat.metalness = 0.31;
@@ -1039,6 +1084,7 @@ function build(config, base) {
           ["red", "lamp", "black", "chrome", "rubber"].includes(k)
             ? material(k)
             : original;
+        if (original && ["seat", "trim", "interior"].includes(slot)) mat = original;
         if (stripe && !m.livery && !colors[k] && !fin[k] &&
             !(k === "hood" && m.hood) && !(k === "roof" && m.roof)) mat = material("stripe");
         if (stripe && k === "body" && !m.livery) mat = material("stripe");
@@ -1487,7 +1533,7 @@ function build(config, base) {
         top = height - (id === "xk8" ? 0.195 : 0.174);
       const leftDrive = id === "camaro" || id === "mustang",
         sx = leftDrive ? axleX : -axleX;
-      for (const s of sides) {
+      if (!(m.seats || colors.seat || colors.trim)) for (const s of sides) {
         const x = s * axleX;
         pad("rubber", x, top - 0.465, seat + 0.082, 0.222, 0.275, 0.097, 0.206);
         pad(
@@ -1939,7 +1985,7 @@ function build(config, base) {
       let dst;
       for (let i = 0; i < src.count; i++) {
         const x = Math.abs(src.getX(i)), y = src.getY(i);
-        if (x < W - .345 || y > hubHeight + R + .08) continue;
+        if (x < W - (fittedBody ? .435 : .345) || y > hubHeight + R + .08) continue;
         const z = src.getZ(i), a = z < 0 ? 1 : 0;
         const dz = z - axles[a], dy = y - hubHeight;
         if (Math.abs(dz) > R + .08) continue;
@@ -1960,7 +2006,7 @@ function build(config, base) {
           dst = part.geometry.attributes.position;
         }
         if (inset) dst.setX(i, Math.sign(src.getX(i))*(track-.232));
-        if (delta <= -.01 || r < .081 || (dy < 0 && (inset || x <= track-.232))) continue;
+        if (delta <= -.01 || r < .081 || (dy < 0 && (x <= track-.232 || (inset && ((id !== "lc500" && id !== "temerario") || Math.abs(dz) < .55*R))))) continue;
         const lift = .99 * (delta >= .01 ? delta : 25 * (delta + .01) ** 2);
         dst.setY(i, y + lift * dy / r);
         dst.setZ(i, z + lift * dz / r);
@@ -2497,7 +2543,7 @@ function build(config, base) {
           ["wheels", "profile", "rimSize", "rim", "tyres", "fenders"].includes(focus);
         const size = (m.rimSize || 0) + ([0, -0.6, 0.6, 1.1][m.profile] || 0),
           design = m.wheels || 0;
-        const factory =
+        const factory = fittedBody?.rim[a] ||
           {
             mgb: 14,
             c2: 15,
@@ -2524,7 +2570,7 @@ function build(config, base) {
           }[id] || 17;
         const rr = Math.min(R - 0.034, (factory + size) * 0.0127);
         const half =
-          ({
+          (fittedBody?.tyre[a] || {
             mgb: 0.086,
             c2: 0.095,
             mini: 0.102,
@@ -2715,6 +2761,18 @@ function build(config, base) {
           {
             escort: [7, 0.028, 0.02],
             vantage: [5, .036, 0],
+            v12vantage: [10, .017, .013],
+            f12: [5, .026, .015, .145],
+            "812": [5, .020, .074, .189],
+            rs4: [5, .022, .055, .172],
+            rs3: [5, .017, .039, .147],
+            golfr: [5, .026, .112, .188],
+            m3touring: [10, .011, .032, .154],
+            trackhawk: [5, .032, -.014, .175],
+            trx: [6, .032, .012, .13],
+            gt3rs: [10, .015, .015],
+            temerario: [5, .021, -.073, .155],
+            lc500: [5, .018, .083, .18],
             challenger: [5, 0.028, 0, 0.113],
             crz: [5, 0.018, 0.069, 0.167],
             celica: [6, 0.021, 0.032],
@@ -3004,7 +3062,7 @@ function build(config, base) {
     }
     // One valance carries the diffuser and outlets. Measure the lower edge
     // and its rearward depth on each shell rather than scaling a straight bar.
-    {
+    if (!fittedBody) {
       const b = m.rear || 0, d = m.diffuser || 0, n = m.exhaust || 0;
       const guards = skyline && b === 6;
       const apron = guards ? 0 : b;
@@ -3221,7 +3279,10 @@ function build(config, base) {
         frame[4] = left<0 ? 2.945 : 2.73;
       }
     }
-    fitSpoiler({
+    if (fittedBody) {
+      addFittedAero({config, L, W, height, body, axles, R, drop, frame, focus,
+        sweepPart, surface, add, material, T});
+    } else fitSpoiler({
       id, n:m.spoiler, W, L, flare, shell:rearShell, sweepPart, blade,
       frame:focus==="spoiler" ? frame : null, drop:-body.position.y,
     });
@@ -3246,6 +3307,7 @@ function build(config, base) {
       focus,
       panelHeight,
     });
+    applyCabin({config, body, add, box, W, L, height, axles, cache, coarse});
     if (night && graphics.bloom && !renderer.software) lampGlow(body, cache, L);
     if (graphics.shadows !== "off") {
       const shadow = add(

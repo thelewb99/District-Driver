@@ -145,6 +145,78 @@ function saleList(list, build, parts, stock, money, onSale) {
   }
 }
 
+const cabinColours = {
+  seat: [
+    ["Charcoal", "#35373e"], ["Ivory", "#efe1c4"], ["Saddle", "#ac6133"],
+    ["Bordeaux", "#742136"], ["Crimson", "#ca2437"], ["Onyx", "#16171b"],
+    ["Stone", "#a5a09a"], ["Midnight", "#254678"], ["Forest", "#215043"], ["Plum", "#69355c"],
+  ],
+  trim: [
+    ["Silver", "#a7afb9"], ["Graphite", "#545760"], ["Obsidian", "#1b1b20"],
+    ["Pearl", "#f3eee2"], ["Champagne", "#d7b98d"], ["Copper", "#b57246"],
+    ["Scarlet", "#dc2530"], ["Amber", "#f2ab32"], ["Azure", "#2e7ecb"], ["Mint", "#29bfb0"],
+  ],
+};
+
+// Seat profiles and the two upholstery colours use the same preview, checkout
+// and inventory handlers as the exterior shop. Never write the build here.
+function interiorShop({ shop, list, S, parts, selected, preview, compare, money, partCost }) {
+  const sections = { seats: "Seats", seat: "Seat colour", trim: "Trim colour" };
+  const active = Object.hasOwn(sections, selected) ? selected : "seats";
+  const picker = document.createElement("div");
+  picker.className = "cabinPicker";
+  picker.innerHTML = Object.entries(sections).map(([key, label]) =>
+    `<button data-part="${key}" aria-pressed="${key === active}">${label}</button>`,
+  ).join("");
+  shop.append(picker);
+  const action = document.createElement("div");
+  if (active === "seats") {
+    const row = parts.find(p => p[0] === "seats");
+    const notes = ["Original front seats", "Bolsters and contrast stitching", "Fixed shell with harness slots"];
+    const current = S.parts.seats;
+    list.innerHTML = row[3].map((label, i) => {
+      const fitted = i === current;
+      const choice = preview?.value === i;
+      const tag = fitted ? "Fitted" : S.owned.seats.includes(i) ? "Owned" : money(partCost(row, i));
+      return `<button class="choice${choice ? " selected" : ""}"
+        ${fitted ? "data-cancel" : 'data-preview="seats:' + i + '"'}
+        aria-pressed="${preview && !compare ? choice : fitted}">
+        <div><b>${label}</b><small>${notes[i]}</small></div>
+        <strong>${tag}</strong>${icon(fitted ? "check" : "next")}</button>`;
+    }).join("");
+    if (preview?.type !== "part" || preview.key !== "seats") return null;
+    const i = preview.value;
+    const cost = S.owned.seats.includes(i) ? 0 : partCost(row, i);
+    action.innerHTML = `<div><b>${row[3][i]}</b><small>Front seats</small></div>
+      <button class="buy" data-buy="seats:${i}" ${i === current ? "disabled" : ""}>
+        ${i === current ? "Fitted" : cost ? "Fit · " + money(cost) : "Fit free"}</button>`;
+    return action;
+  }
+  const palette = cabinColours[active];
+  const colour = preview?.value ?? S.paint[active];
+  const price = hex => S.paintOwned.includes(active + hex) || S.paint[active] === hex ? 0 : 60;
+  const name = palette.find(([, hex]) => hex === colour)?.[0] || colour || "Factory";
+  list.innerHTML = `<div class="cabinPalette">
+    <div class="cabinCaption"><b>${name}</b><small>${money(60)} per new colour</small></div>
+    <div class="swatches">${palette.map(([label, hex]) => {
+      const state = hex === S.paint[active] ? "Fitted" : price(hex) ? money(60) : "Owned";
+      return `<button data-color="${hex}" aria-label="${label} · ${state}" title="${label} · ${state}"
+        aria-pressed="${hex === colour}" class="swatch${hex === colour ? " active" : ""}"
+        style="background-color:${hex}">${price(hex) ? "" : icon("check")}</button>`;
+    }).join("")}</div>
+    <div class="cabinTools">
+      <label>Custom colour<input id="customcolor" type="color" value="${colour || palette[0][1]}"></label>
+      <button data-action="paintreset">Reset colour</button>
+    </div>
+  </div>`;
+  if (preview?.type !== "paint" || preview.key !== active) return null;
+  const fitted = S.paint[active] === colour;
+  action.innerHTML = `<div><b>${name}</b><small>${sections[active]}</small></div>
+    <button class="buy" data-action="paintbuy" ${fitted ? "disabled" : ""}>
+      ${fitted ? "Fitted" : price(colour) ? "Apply · " + money(price(colour)) : "Apply free"}</button>`;
+  return action;
+}
+
 export function polish({
   tab,
   S,
@@ -154,10 +226,12 @@ export function polish({
   paintSelected,
   preview,
   expanded,
+  inspect,
   compare,
   mode,
   prev,
   parts,
+  kits,
   money,
   horsepower,
   kitPrice,
@@ -271,10 +345,21 @@ export function polish({
     $(".views").append($("[data-inspect]"));
     $(".inspectbar").remove();
   }
+  if (sub === "interior") {
+    const views = $(".views");
+    if (inspect) {
+      views.classList.add("cabinView");
+      views.replaceChildren(light);
+      views.insertAdjacentHTML("afterbegin", "<span>Drag to rotate</span>");
+    }
+    views.insertAdjacentHTML("beforeend",
+      `<button data-inspect="toggle">${inspect ? "Full car" : "Interior"}</button>`);
+  }
   const cat = $(".category"),
     rail = $(".subtabs");
-  rail.querySelectorAll("button").forEach((b, i) => {
-    b.textContent = ["Kits", "Body", "Tuning", "Paint", "Sell"][i];
+  rail.querySelectorAll("button").forEach(b => {
+    b.textContent = { kits: "Kits", body: "Body", performance: "Tuning", interior: "Interior",
+      paint: "Paint", sell: "Sell" }[b.dataset.sub] || b.textContent;
     b.setAttribute("aria-pressed", b.classList.contains("active"));
   });
   const list = document.createElement("div");
@@ -322,6 +407,8 @@ export function polish({
   let action = null;
   if (sub === "sell") {
     saleList(list, S, parts, stockBuild, money, onSale);
+  } else if (sub === "interior") {
+    action = interiorShop({ shop, list, S, parts, selected, preview, compare, money, partCost });
   } else if (sub === "kits") {
     list.querySelector("p")?.remove();
     for (const b of list.querySelectorAll("[data-kit]")) {
@@ -333,8 +420,12 @@ export function polish({
       );
     }
     const option = list.querySelector(".option");
-    option.remove();
-    if (preview) {
+    option?.remove();
+    if (!list.querySelector("[data-kit]")) {
+      list.innerHTML = `<div class="saleEmpty"><b>No matching body kits</b>
+        <p>Choose Body to see the individual options for this car.</p></div>`;
+    }
+    if (preview && option) {
       action = option;
       const name = action
         .querySelector("b")
@@ -346,12 +437,18 @@ export function polish({
         .map((n) => n.trim())
         .filter(Boolean);
       const contents = names.map((n) => "<li>" + n + "</li>").join("");
+      const kit = kits?.[preview.value];
+      const description = kit?.[4] ? `<p class="kitSummary">${kit[1]}</p>` : "";
+      if (ref && description) {
+        ref.textContent = "View kit reference ↗";
+        ref.classList.add("kitSource");
+      }
       shop.insertAdjacentHTML(
         "beforeend",
         sheet(
           "packageList",
           name,
-          '<ul class="kitContents">' +
+          description + '<ul class="kitContents">' +
             contents +
             "</ul>" +
             (ref?.outerHTML || ""),
@@ -365,7 +462,7 @@ export function polish({
         name +
         "</b><small>" +
         names.length +
-        " parts · Details</small>";
+        (names.length === 1 ? " part · Details" : " parts · Details") + "</small>";
       action.firstElementChild.replaceWith(info);
     }
   } else if (sub === "paint") {
@@ -427,6 +524,7 @@ export function polish({
         : "One setup at a time. Your tuning grades carry over to matching parts.";
       list.prepend(note);
     }
+    const sourced = sub === "body" && kits?.some(kit => kit[4]);
     for (const [i, el] of [...list.querySelectorAll(".option")].entries()) {
       const choice = document.createElement("button");
       choice.className = "choice";
@@ -436,9 +534,13 @@ export function polish({
           ? Math.round(horsepower({ ...S.parts, [selected]: i, ...(selected === "system" ? {legacyPipe: undefined} : {}) })) - currentPower
           : 0;
       const info = el.querySelector("small");
-      const fit = bodyFit(S.carId, selected, i, S.parts);
+      const partKit = sourced && kits.find(kit => kit[2][selected] === i);
+      const fit = sourced ? null : bodyFit(S.carId, selected, i, S.parts);
       const impact = effect(selected, i, S.parts[selected], S.carId);
-      if (worn) info.textContent = "On your car";
+      if (partKit) {
+        el.querySelector("b").textContent = partKit[0];
+        info.textContent = p[1] + (worn ? " · On your car" : "");
+      } else if (worn) info.textContent = "On your car";
       else if (fit) info.textContent = fit;
       else if (change)
         info.textContent = (change > 0 ? "+" : "") + change + " hp vs fitted";

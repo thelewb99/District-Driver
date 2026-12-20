@@ -14,7 +14,8 @@ for (const id of Object.keys(chassis)) {
     assert.equal(ratedPower(id, 200, {swap}), base);
     for (const compressor of [0, 1, 2]) {
       const turbo = compressor === 1 || (!compressor && original);
-      const blower = compressor === 2;
+      const stockBlower = !swap && ["trx", "trackhawk"].includes(id);
+      const blower = compressor === 2 || (stockBlower && !compressor);
       for (let grade = 0; grade <= 6; grade++) {
         const raw = { swap, turbo: grade, compressor, ecu: 3, system: 4,
           decal: 1, livery: 3, powerStage: 4, tune: { boost: 1.1 } };
@@ -23,6 +24,13 @@ for (const id of Object.keys(chassis)) {
         for (const field of ["decal", "livery", "powerStage", "tune"])
           assert(!(field in mods));
         const parts = newParts(id, mods);
+        const compressorOptions = parts.find(p => p[0] === "compressor")[3];
+        if (stockBlower) assert.deepEqual(compressorOptions,
+          ["Factory supercharger", "Turbo conversion", "Upgraded supercharger"]);
+        if (!swap && ["rs4", "m3touring", "temerario"].includes(id)) {
+          assert.equal(compressorOptions[0], "Factory twin turbos");
+          assert.equal(engineSpec({id, mods}).twins, compressor === 0);
+        }
         const title = key => parts.find(p => p[0] === key)[1];
         assert.equal(title("manifold"), turbo ? "Turbo manifold" : "Headers");
         assert.equal(title("intercooler"), turbo || blower ? "Charge cooling" : "Cooling");

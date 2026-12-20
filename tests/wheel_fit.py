@@ -1,10 +1,11 @@
 """Check tyre, shell and brake clearances with the actual garage builds.
 
 Run python tests/wheel_fit.py [car ids ...] from the project root.
-This samples the tread envelope and shell vertices and long edges.
+This samples the tread envelope, shell vertices, triangle centres and long edges.
 """
 import os
 import sys
+from contextlib import contextmanager
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -22,7 +23,8 @@ AUDIT = """async id=>{
   const levels=Object.fromEntries(catalogues[id].parts.map(([k,,,options])=>[k,options.length]));
   const narrowest={tyre:Infinity,barrel:Infinity,spoke:Infinity,ground:Infinity};
   const point=new T.Vector3();
-  function check(model, edges) {
+  let contactSite='';
+  function check(model) {
     model.scene.updateMatrixWorld(true);
     if (model.rotors.length!==4) throw Error('Expected four wheels');
     const wheels=model.rotors.map(wheel=>{
@@ -46,7 +48,7 @@ AUDIT = """async id=>{
       });
       for(let i=0;i<spokes.count;i++)
         narrowest.spoke=Math.min(narrowest.spoke,side*spokes.getX(i)-caliper);
-      return {inverse,half:wheel.userData.halfWidth,x:wheel.position.x,z:wheel.position.z};
+      return {inverse,world:wheel.matrixWorld,half:wheel.userData.halfWidth,x:wheel.position.x,z:wheel.position.z};
     });
     const R=model.R;
     model.body.traverseVisible(o=>{
@@ -63,44 +65,59 @@ AUDIT = """async id=>{
         // The outer 21 mm of the tread is a rounded shoulder.
         const edge=Math.abs(point.x)-w.half;
         const roll=Math.min(.005,Math.max(0,edge+.021)*.56)+Math.max(0,edge+.012)*1.5;
-        narrowest.tyre=Math.min(narrowest.tyre,Math.max(edge,radius-R+roll));
+        const gap=Math.max(edge,radius-R+roll);
+        if(gap<narrowest.tyre) {
+          narrowest.tyre=gap;
+          contactSite=[o.userData.slot || o.userData.fleetPiece || o.name,
+            point.clone().applyMatrix4(w.world).toArray().map(v=>v.toFixed(3))].join(' ');
+        }
       }
       for(let i=0;i<p.count;i++){
         point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
         test();
       }
-      if(!edges) return;
       // Long liner triangles can cross the tread even with clear vertices.
-      const end=new T.Vector3(), ix=o.geometry.index?.array;
-      for(let i=0;i<(ix?.length??p.count);i++) {
-        const j=i%3===2?i-2:i+1;
-        point.fromBufferAttribute(p,ix?ix[i]:i);
-        end.fromBufferAttribute(p,ix?ix[j]:j);
-        if(point.distanceToSquared(end)<.004) continue;
-        point.lerp(end,.5).applyMatrix4(o.matrixWorld);
+      const tri=[new T.Vector3(),new T.Vector3(),new T.Vector3()], ix=o.geometry.index?.array;
+      for(let i=0;i<(ix?.length??p.count);i+=3) {
+        for(let j=0;j<3;j++)
+          tri[j].fromBufferAttribute(p,ix?ix[i+j]:i+j).applyMatrix4(o.matrixWorld);
+        if(tri.every(v=>v.y>2*R+.05)) continue;
+        point.addVectors(tri[0],tri[1]).add(tri[2]).multiplyScalar(1/3);
         test();
+        for(let j=0;j<3;j++) {
+          const start=tri[j],end=tri[(j+1)%3];
+          if(start.distanceToSquared(end)<.001) continue;
+          for(let n=1;n<=3;n++) {
+            point.lerpVectors(start,end,n*.25);
+            test();
+          }
+        }
       }
     });
     for(const [key,gap] of Object.entries(narrowest))
-      if(!Number.isFinite(gap)||gap<=0) throw Error(key+' clearance '+gap);
+      if(!Number.isFinite(gap)||gap<=0) throw Error(key+' clearance '+gap+(key==='tyre'?' at '+contactSite:''));
   }
-  // Cycle through every rim and suspension setting. Also check air ride at
-  // maximum offset with both the largest rims and a tall, upright tyre.
-  const keys=['wheels','tyres','pads','brakes','profile','camber','rimSize','fitment','suspension'];
-  const count=Math.max(...keys.map(k=>levels[k]));
+  // Cycle through the current shop, including the widest tyres at maximum
+  // lowering. Only some shells have optional bumper and arch panels.
+  const keys=['wheels','tyres','brakes','rimSize','suspension'];
+  const count=Math.max(...keys.map(k=>levels[k]||1));
   for(let i=0;i<count;i++) {
     const mods={...base.mods};
-    for(const key of keys) mods[key]=i%levels[key];
+    for(const key of keys) if(levels[key]) mods[key]=i%levels[key];
     const extreme=i>=count-4;
     const panel=extreme?Math.min(2,i-count+4):Math.floor(i/3);
-    for(const key of ['front','rear','skirts','fenders']) mods[key]=Math.min(panel,levels[key]-1);
+    for(const key of ['front','rear','skirts','fenders'])
+      if(levels[key]) mods[key]=Math.min(panel,levels[key]-1);
     if(extreme) {
-      const tall=i===count-2;
-      Object.assign(mods,{suspension:6,tyres:5,fitment:3,brakes:7,
-        profile:tall?1:3,camber:tall?0:3,rimSize:tall?0:3});
+      for(const key of ['suspension','tyres','brakes','rimSize']) {
+        if(!levels[key]) continue;
+        const last=levels[key]-1;
+        mods[key]=key==='suspension' ? Math.min(6,last) :
+          key==='rimSize' && i===count-2 ? 0 : last;
+      }
     }
     const model=build({...base,mods},source);
-    try {check(model,i===0 || extreme);}
+    try {check(model);}
     catch(error){throw Error(id+' wheel '+i+' '+error.message);}
     finally {model.dispose();}
   }
@@ -108,8 +125,10 @@ AUDIT = """async id=>{
 }"""
 
 
-def main():
-    totals, gaps, errors = 0, {}, []
+@contextmanager
+def garage():
+    """Use production car data and geometry, exposed only in local test responses."""
+    errors = []
     with ThreadingHTTPServer(('127.0.0.1', 0), Local) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--disable-webgl'])
@@ -122,6 +141,17 @@ def main():
         page.route('**/index.html', lambda r: r.fulfill(body=index, content_type='text/html'))
         page.route('**/studio.js*', lambda r: r.fulfill(body=studio, content_type='text/javascript'))
         page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
+        try:
+            yield page
+        finally:
+            browser.close()
+            server.shutdown()
+    assert not errors, errors
+
+
+def main():
+    totals, gaps = 0, {}
+    with garage() as page:
         cars = sys.argv[1:] or page.evaluate('Object.keys(window.catalogues)')
         for car in cars:
             result = page.evaluate(AUDIT, car)
@@ -129,9 +159,7 @@ def main():
             for part, gap in result['narrowest'].items():
                 gaps[part] = min(gaps.get(part, gap), gap)
             print(car, result['count'], 'setups', flush=True)
-        browser.close()
-        server.shutdown()
-    assert totals and not errors, errors
+    assert totals
     print(len(cars), 'cars,', totals, 'setups. Minimum sampled gaps (mm)',
           {name: round(gap * 1000, 1) for name, gap in gaps.items()})
 

@@ -81,6 +81,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       const {engineSpec,createVoice,setVolume}=await import('/engine.js');
       const {systems}=await import('/exhaust.js');
       const {chassis}=await import('/physics.js');
+      const {fleetRows}=await import('/fleet.js');
       setVolume('engine',1);
       setVolume('ambience',0);
       const sr=24000, distances=[], factory={};
@@ -143,8 +144,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       }
       if(!(peak<=.934))throw Error("Exhaust headroom "+peak);
       // Include engines sharing a layout and induction type.
-      for(const group of [['mini','alpine','tt'],['camaro','corvette','mustang','m3','vantage'],
-                          ['r33','e46'],['350z','challenger'],['celica','escort']]){
+      for(const group of [fleetRows.map(row=>row[0]),['mini','alpine','tt'],['camaro','corvette','mustang','m3','vantage'],
+                          ['r33','e46','m3touring'],['350z','challenger','rs4'],['celica','escort'],
+                          ['trx','trackhawk','temerario','lc500'],['812','f12','v12vantage'],
+                          ['golfr','tt','mini','alpine']]){
         for(const a of group)for(const b of group)if(a<b)
           if(!(distance(factory[a],factory[b])>.19)) throw Error("Similar engines "+[a,b]);
       }

@@ -23,10 +23,16 @@ PROBE = """
     const model = make(config, ...args);
     if (window.probe) {
       let vertices = 0;
-      model.scene.traverse(o => {
-        if (o.isMesh) vertices += o.geometry.attributes.position.count;
+      const pieces = new Set();
+      const surfaces = {};
+      model.scene.traverseVisible(o => {
+        if (!o.isMesh || !o.material.visible || !o.geometry.attributes.position.count) return;
+        vertices += o.geometry.attributes.position.count;
+        if (o.userData.fleetPiece) pieces.add(o.userData.fleetPiece);
+        const slot = o.userData.slot;
+        if (['seat','seat_leather','trim'].includes(slot)) surfaces[slot] = o.material.color.getHexString();
       });
-      probe.meshes.push({config:snapshot(config), vertices});
+      probe.meshes.push({config:snapshot(config), vertices, pieces:[...pieces].sort(), surfaces});
     }
     return model;
   };
@@ -82,15 +88,25 @@ PREPARE = """async ([id, block]) => {
   const c = ddCity.ctx;
   if (!c.equip(id)) throw Error('Could not equip ' + id);
   const {S} = c;
-  const fit = id === 'celica' ? {spoiler:2, wheels:2, tint:1, front:1} : {wheels:1, hood:1};
+  const fit = {
+    rs4: {splitter:2, front:1, diffuser:2, spoiler:2, seats:2, wheels:1},
+    celica: {spoiler:2, wheels:2, tint:1, front:1},
+    rcz: {wheels:1, hood:1},
+  }[id];
   for (const [slot, level] of Object.entries(fit)) {
     S.parts[slot] = level;
     if (!S.owned[slot].includes(level)) S.owned[slot].push(level);
   }
   S.paint.body = id === 'celica' ? '#ff4390' : '#29ca86';
   S.paint.rim = '#f7b629';
-  S.finish = id === 'celica' ? {body:'Metallic', roof:'Woven carbon'} : {hood:'Forged carbon'};
+  S.finish = id === 'rcz' ? {hood:'Forged carbon'} : {body:'Metallic'};
+  if (id === 'celica') S.finish.roof = 'Woven carbon';
   S.paintOwned = ['body'+S.paint.body, 'rim'+S.paint.rim];
+  if (id === 'rs4') {
+    S.paint.seat = '#be243c';
+    S.paint.trim = '#f4b848';
+    S.paintOwned.push('seat'+S.paint.seat, 'trim'+S.paint.trim);
+  }
   S.finishOwned = Object.entries(S.finish).map(([k,v]) => k+':'+v);
   c.save();
   const {eventsFor} = await import('./world.js');
@@ -122,7 +138,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.route("**/studio.js*", lambda r: r.fulfill(
         body=Path("studio.js").read_text() + PROBE, content_type="text/javascript"))
     page.add_init_script("""localStorage.dragDistrictV2 = JSON.stringify({
-      cash:18000, carId:'celica', builds:{celica:{}, rcz:{}}
+      cash:18000, carId:'celica', builds:{celica:{}, rcz:{}, rs4:{}}
     })""")
     page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1")
     page.wait_for_selector("#carview canvas")
@@ -133,7 +149,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         page.locator("dialog [data-md=confirm]").tap()
         page.wait_for_selector(".ct-results")
 
-    for car in ("celica", "rcz"):
+    for car in ("celica", "rcz", "rs4"):
         expected = page.evaluate(PREPARE, [car, False])
         assert expected[0]["id"] == car and expected[0]["fin"]
         assert expected[1]["id"] == "celica" and not expected[1]["fin"]
@@ -147,6 +163,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
             assert row["config"] == config, (index, row["config"], config)
             assert any(m["config"] == config and m["vertices"] > 1000 for m in meshes), index
             assert row["renders"] and row["pixels"] > 50, (index, row)
+        if car == "rs4":
+            # An installed ABT RS4-S package and the re-trimmed bucket seat
+            # pair must reach the race as visible meshes on the player car.
+            player = next(m for m in meshes if m["config"] == expected[0])
+            assert player["pieces"] == ["diffuser", "front", "splitter", "spoiler"], player
+            assert player["surfaces"] == {"seat_leather": "be243c", "trim": "f4b848"}, player
         if car == "celica":
             # The close camera needs the player's full-detail model again.
             camera = page.locator("[data-md=camera]")
@@ -166,7 +188,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     retire()
     page.evaluate("probe.release()")
     page.wait_for_function("probe.rows.every(row => row.disposed === 1)")
-    assert page.evaluate("ddCity.route === 'slip' && ddCity.ctx.city.losses === 3")
+    assert page.evaluate("ddCity.route === 'slip' && ddCity.ctx.city.losses === 4")
     assert not page.locator(".md-screen").count()
     print("Retirement during loading released late models without restarting or settling twice.")
 

@@ -1,5 +1,6 @@
 const p=(firingOrder,bankSequence,displacementL,induction,idleRpm,inGameMaxRpm,exhaustResonances,intakeResonances,pulseWidthMs,bankBlend,lowEnd,roughness,highCamRpm)=>({firingOrder,bankSequence,displacementL,induction,idleRpm,inGameMaxRpm,exhaustResonances,intakeResonances,pulseWidthMs,bankBlend,lowEnd,roughness,highCamRpm});
 export const JP_ORIGINAL_PROFILES={
+ lc500:p(null,'ABBABAAB',4.969,'natural',720,7300,[[125,1.13,.48],[261,1.21,.49],[632,1.1,.30]],[[290,1.1,.32],[640,1.3,.24],[1180,1,.11]],1.88,.34,.73,.1),
  '350z':p([1,2,3,4,5,6],'ABABAB',3.498,'natural',730,6650,[[235,1.4,.53],[420,1.2,.28],[1020,.9,.13]],[[315,1.2,.35],[820,1.3,.16]],1.8,.42,.67,.11),
  celica:p([1,3,4,2],'AAAA',1.796,'natural',860,8250,[[315,1.1,.41],[640,1.2,.24],[1600,1,.20]],[[450,1.2,.34],[1300,1.3,.19]],1.12,0,.38,.13,6200),
  r33:p([1,5,3,6,2,4],'ABABAB',2.568,'twin-turbo',855,8000,[[205,1.2,.52],[530,1.35,.24],[1380,1,.19]],[[390,1.2,.28],[1130,1.3,.16]],1.38,.22,.57,.07),

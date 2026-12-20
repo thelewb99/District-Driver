@@ -4,7 +4,7 @@
  * Resonance triples are [Hz, Q, linear relative gain] for weighted parallel
  * bands atop the pulse body. Tuned by design, not measured vehicle IRs.
  * Relabel gain as dB only after 20*log10(gain); see notes for provenance.
- * firingOrder=null uses the equally spaced I4 acoustic model, not a claim
+ * firingOrder=null uses the equally spaced acoustic model, not a claim
  * about the engine's workshop numbering. bankSequence is in firing order.
  */
 const profile = (id, label, layout, displacementL, idleRpm, inGameMaxRpm,
@@ -18,6 +18,46 @@ const profile = (id, label, layout, displacementL, idleRpm, inGameMaxRpm,
     pulseWidthMs,bankBlend,lowEnd,roughness,topEndHz,note });
 
 export const EU_ORIGINAL_PROFILES = Object.freeze({
+  f12: profile('f12','Ferrari F12berlinetta F140','V12',6.262,860,8700,'natural',
+    null,'ABABABABABAB',[[124,.91,.48],[298,1.19,.71],[611,1.22,.29]],[[262,.9,.17],[563,1.06,.29],[965,1.12,.16]],
+    1.57,.36,.63,.09,2570,
+    'Two groups of six with a full midrange and a rising sixth crank order.'),
+  '812': profile('812','Ferrari 812 Superfast F140','V12',6.496,890,8900,'natural',
+    null,'ABABABABABAB',[[165,.92,.42],[345,1.13,.59],[681,1.19,.48]],[[310,1.06,.25],[663,1.14,.33],[1235,1.13,.24]],
+    1.21,.24,.5,.069,3040,
+    'Fast pulse attack and prominent high harmonics as the inlet opens.'),
+  v12vantage: profile('v12vantage','Aston Martin V12 Vantage 5.9','V12',5.935,750,7050,'natural',
+    null,'ABABABABABAB',[[92,.87,.75],[209,1.12,.53],[438,1.18,.24]],[[178,.92,.17],[382,1.12,.2],[734,1.07,.1]],
+    2.43,.46,.89,.14,1960,
+    'Wider pulses and a resonant lower register in the six-speed Vantage.'),
+  rs4: profile('rs4','Audi RS 4 Avant EA839','V6',2.894,750,6800,'twin-turbo',
+    null,'ABABAB',[[118,.85,.63],[269,1.16,.57],[539,1.23,.31]],[[219,.95,.23],[481,1.14,.2],[846,.98,.11]],
+    1.77,.29,.66,.105,2240,
+    'Even-fire short runners and a broad low register under the two turbine paths.'),
+  rs3: profile('rs3','Audi RS 3 Performance EA855 evo','I5',2.48,825,7100,'turbo',
+    [1,2,4,5,3],'AAAAA',[[129,.9,.61],[265,1.13,.53],[524,1.14,.32]],[[235,1.1,.23],[489,1.12,.21],[854,1.09,.15]],
+    1.91,0,.68,.14,2260,
+    'Five pulses per two turns with an intake bark over the 2.5th crank order.'),
+  m3touring: profile('m3touring','BMW G81 S58','I6',2.993,770,7200,'twin-turbo',
+    [1,5,3,6,2,4],'ABABAB',[[106,.92,.61],[227,1.15,.63],[484,1.19,.27]],[[212,.99,.23],[471,1.13,.22],[844,1.11,.14]],
+    1.81,.26,.67,.09,2170,
+    'The collectors feed alternating turbines. Short exhaust pulse with a full midrange.'),
+  // Porsche's 992 GT3 RS pass favours a clear 305–340 Hz band and its
+  // second harmonic. Keep the lower bank resonance relatively quiet.
+  gt3rs: profile('gt3rs','Porsche 992 GT3 RS','F6',3.996,900,9000,'natural',
+    [1,6,2,4,3,5],'ABABAB',[[124,.92,.23],[328,1.19,.76],[650,1.18,.45]],[[260,1.07,.24],[610,1.18,.33],[1090,.95,.18]],
+    1.48,.31,.54,.10,2750,
+    'Alternating flat-six exhaust banks and a strong induction layer high in the rev range.'),
+  // Lamborghini's published sound pass has a 60–65 Hz idle order, a
+  // 110–115 Hz band and strong 255–315 / 455–510 Hz peaks under load.
+  temerario: profile('temerario','Lamborghini Temerario HPEV','V8',3.995,930,10000,'twin-turbo',
+    null,'ABABABAB',[[112,.92,.55],[286,1.19,.68],[481,1.15,.45]],[[315,1.09,.26],[510,1.14,.32],[1580,1.04,.21]],
+    1.32,.3,.61,.075,2910,
+    'Alternating flat-plane V8 with two short exhaust paths and bright intake harmonics.'),
+  golfr: profile('golfr','Volkswagen Golf R EA888','I4',1.984,805,6700,'turbo',
+    [1,3,4,2],'AAAA',[[103,.91,.73],[286,1.32,.53],[485,1.19,.31]],[[233,.96,.2],[460,1.13,.22],[795,1.06,.09]],
+    1.96,.50,.76,.081,2060,
+    'Firm midrange and a short airbox transient over a damped four-cylinder exhaust.'),
   e46: profile('e46','BMW E46 330Ci M54B30','I6',3,710,6500,'natural',
     [1,5,3,6,2,4],'ABABAB',[[110,.85,.65],[224,1.08,.58],[410,1.16,.19]],[[205,.96,.20],[425,1.12,.17],[722,1.04,.07]],
     2.30,.43,.72,.07,1940,

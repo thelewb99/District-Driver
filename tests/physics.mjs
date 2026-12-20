@@ -36,6 +36,8 @@ const stock = {
   m3: 414,
   alpine: 252,
   vantage: 380,
+  rs4: 444, trx: 702, rs3: 401, m3touring: 503, gt3rs: 518, temerario: 907,
+  lc500: 471, golfr: 328, trackhawk: 707, f12: 730, "812": 789, v12vantage: 510,
 };
 // Stock carousel, dyno and meet profiles must describe the same engine.
 for (const [id, mass, axle, gears, redline, engine] of [
@@ -43,6 +45,18 @@ for (const [id, mass, axle, gears, redline, engine] of [
   ["camaro", 1807, "RWD", 6, 7000, "7.0 L V8"],
   ["mini", 1280, "FWD", 6, 6750, "2.0 L I4 Turbo"],
   ["escort", 935, "FWD", 5, 6500, "1.6 L I4"],
+  ["rs4", 1820, "AWD", 8, 6800, "2.9 L V6 Twin Turbo"],
+  ["trx", 2955, "AWD", 8, 6200, "6.2 L V8 SC"],
+  ["rs3", 1645, "AWD", 7, 7100, "2.5 L I5 Turbo"],
+  ["m3touring", 1940, "AWD", 8, 7200, "3.0 L I6 Twin Turbo"],
+  ["gt3rs", 1525, "RWD", 7, 9000, "4.0 L F6"],
+  ["temerario", 1925, "AWD", 8, 10000, "4.0 L V8 Twin Turbo Hybrid"],
+  ["lc500", 2044, "RWD", 10, 7300, "5.0 L V8"],
+  ["golfr", 1548, "AWD", 7, 6700, "2.0 L I4 Turbo"],
+  ["trackhawk", 2508, "AWD", 8, 6200, "6.2 L V8 SC"],
+  ["f12", 1705, "RWD", 7, 8700, "6.3 L V12"],
+  ["812", 1705, "RWD", 7, 8900, "6.5 L V12"],
+  ["v12vantage", 1755, "RWD", 6, 7050, "6.0 L V12"],
 ]) {
   const d = drivetrain(id, stock[id]);
   assert.deepEqual(
@@ -51,6 +65,20 @@ for (const [id, mass, axle, gears, redline, engine] of [
   );
 }
 const built = { engine: 6, turbo: 6, gearbox: 6, intake: 2, tyres: 5 };
+for (const [id, torque, bar] of [
+  ["golfr", 420, 1.7], ["rs3", 500, 1.6], ["rs4", 600, 1.5],
+  ["lc500", 540, 0], ["m3touring", 650, 1.7], ["gt3rs", 465, 0],
+  ["trx", 881, 0.8], ["trackhawk", 875, 0.8], ["temerario", 788, 2.5],
+  ["v12vantage", 570, 0], ["f12", 690, 0], ["812", 718, 0],
+]) {
+  const stockCar = drivetrain(id, stock[id]);
+  assert.equal(Math.round(stockCar.torque), torque, id);
+  assert.equal(stockCar.peakBar, bar, id);
+  const swapped = drivetrain(id, stock[id], {swap:"jz"});
+  assert.equal(swapped.peakBar, .72);
+  assert(swapped.spec.twins && !swapped.spec.blower);
+  assert.equal(drivetrain(id, stock[id], {swap:"ls"}).peakBar, 0);
+}
 function timeTrial(id, mods = {}, crowd = false, miss = false) {
   const d = drivetrain(id, stock[id], mods, crowd);
   stage(d, miss ? 0 : 4);
@@ -119,5 +147,5 @@ for (const [tier, id] of bots.entries()) {
 assert(timeTrial("celica", built).half + 0.4 < king);
 assert(timeTrial("celica").half > king);
 console.log(
-  "Passed 22 drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
+  "Passed", Object.keys(stock).length, "drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
 );

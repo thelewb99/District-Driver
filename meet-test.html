@@ -18,7 +18,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Revline · Street Racing</title>
-    <meta name="revline-release" content="27" />
+    <meta name="revline-release" content="28" />
     <style>
       * {
         box-sizing: border-box;
@@ -1607,10 +1607,10 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=270">
-<link rel="stylesheet" href="./settings.css?dd=270">
-<link rel="stylesheet" href="./theme.css?dd=270">
-<link rel="stylesheet" href="./friends.css?dd=270">
+<link rel="stylesheet" href="./menu.css?dd=280">
+<link rel="stylesheet" href="./settings.css?dd=280">
+<link rel="stylesheet" href="./theme.css?dd=280">
+<link rel="stylesheet" href="./friends.css?dd=280">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1631,45 +1631,49 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=270",
-    "./listen.js": "./listen.js?dd=270",
-    "./exhaust.js": "./exhaust.js?dd=270",
-    "./staging.js": "./staging.js?dd=270",
-    "./start.js": "./start.js?dd=270",
-    "./recorded.js": "./recorded.js?dd=270",
-    "./audio/engines.js": "./audio/engines.js?dd=270",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=270",
-    "./engine.js": "./engine.js?dd=270",
-    "./vq35-dsp.js": "./vq35-dsp.js?dd=270",
-    "./fleet-dsp.js": "./fleet-dsp.js?dd=270",
-    "./fleet-profiles.js": "./fleet-profiles.js?dd=270",
-    "./eu-profiles.js": "./eu-profiles.js?dd=270",
-    "./jp-profiles.js": "./jp-profiles.js?dd=270",
-    "./us-profiles.js": "./us-profiles.js?dd=270",
-    "./carlisten.js": "./carlisten.js?dd=270",
-    "./soundtrack.js": "./soundtrack.js?dd=270",
-    "./crew_story.js": "./crew_story.js?dd=270",
-    "./battle.js": "./battle.js?dd=270",
-    "./friends.js": "./friends.js?dd=270",
-    "./meet.js": "./meet.js?dd=270",
-    "./carpark.js": "./carpark.js?dd=270",
-    "./crowd.js": "./crowd.js?dd=270",
-    "./inspection.js": "./inspection.js?dd=270",
-    "./software.js": "./software.js?dd=270",
-    "./aero.js": "./aero.js?dd=270",
-    "./studio.js": "./studio.js?dd=270",
-    "./three.js": "./three.js?dd=270",
-    "./models.js": "./models.js?dd=270",
-    "./career.js": "./career.js?dd=270",
-    "./showroom.js": "./showroom.js?dd=270",
-    "./physics.js": "./physics.js?dd=270",
-    "./settings.js": "./settings.js?dd=270",
-    "./custom.js": "./custom.js?dd=270",
-    "./menu.js": "./menu.js?dd=270",
-    "./coachwork.js": "./coachwork.js?dd=270",
-    "./british.js": "./british.js?dd=270",
-    "./sport.js": "./sport.js?dd=270",
-    "./sculpt.js": "./sculpt.js?dd=270"
+    "./roster.js": "./roster.js?dd=280",
+    "./listen.js": "./listen.js?dd=280",
+    "./exhaust.js": "./exhaust.js?dd=280",
+    "./staging.js": "./staging.js?dd=280",
+    "./start.js": "./start.js?dd=280",
+    "./recorded.js": "./recorded.js?dd=280",
+    "./audio/engines.js": "./audio/engines.js?dd=280",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=280",
+    "./engine.js": "./engine.js?dd=280",
+    "./vq35-dsp.js": "./vq35-dsp.js?dd=280",
+    "./fleet-dsp.js": "./fleet-dsp.js?dd=280",
+    "./fleet-profiles.js": "./fleet-profiles.js?dd=280",
+    "./eu-profiles.js": "./eu-profiles.js?dd=280",
+    "./jp-profiles.js": "./jp-profiles.js?dd=280",
+    "./us-profiles.js": "./us-profiles.js?dd=280",
+    "./carlisten.js": "./carlisten.js?dd=280",
+    "./soundtrack.js": "./soundtrack.js?dd=280",
+    "./crew_story.js": "./crew_story.js?dd=280",
+    "./battle.js": "./battle.js?dd=280",
+    "./friends.js": "./friends.js?dd=280",
+    "./meet.js": "./meet.js?dd=280",
+    "./carpark.js": "./carpark.js?dd=280",
+    "./crowd.js": "./crowd.js?dd=280",
+    "./inspection.js": "./inspection.js?dd=280",
+    "./software.js": "./software.js?dd=280",
+    "./aero.js": "./aero.js?dd=280",
+    "./studio.js": "./studio.js?dd=280",
+    "./three.js": "./three.js?dd=280",
+    "./fleet.js": "./fleet.js?dd=280",
+    "./real-kits.js": "./real-kits.js?dd=280",
+    "./fitted-aero.js": "./fitted-aero.js?dd=280",
+    "./cabin.js": "./cabin.js?dd=280",
+    "./models.js": "./models.js?dd=280",
+    "./career.js": "./career.js?dd=280",
+    "./showroom.js": "./showroom.js?dd=280",
+    "./physics.js": "./physics.js?dd=280",
+    "./settings.js": "./settings.js?dd=280",
+    "./custom.js": "./custom.js?dd=280",
+    "./menu.js": "./menu.js?dd=280",
+    "./coachwork.js": "./coachwork.js?dd=280",
+    "./british.js": "./british.js?dd=280",
+    "./sport.js": "./sport.js?dd=280",
+    "./sculpt.js": "./sculpt.js?dd=280"
   }
 }
     </script>
@@ -1680,7 +1684,7 @@
       import { bindCarSounds } from "./carlisten.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint, repairReceipts, acquirePart } from "./career.js";
-      import { retired } from "./roster.js?dd=270";
+      import { retired } from "./roster.js?dd=280";
       import { polish } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
       import { advance, distanceFor, drivetrain, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
@@ -1688,6 +1692,7 @@
       import { raceAudio, installMenuAudio } from "./engine.js";
       import { openFriends } from "./friends.js";
       import { startMeet, styleScore } from "./meet.js";
+      import { fleetRows, fleetSpecs, fleetBody, seatPart } from "./fleet.js";
       import { attribution } from "./models.js";
       import { labels, mount, preset, roll } from "./showroom.js";
 
@@ -1855,7 +1860,7 @@
             "weight",
             "Weight reduction",
             "performance",
-            "Standard|Lightweight seats|Interior strip|Competition shell",
+            "Standard|Lightweight battery|Sound deadening removal|Competition shell",
             "0,300,850,1600",
             0.048,
           ],
@@ -2526,6 +2531,7 @@
               ],
             ],
           ],
+          ...fleetRows,
         ];
         // Keep the catalogue indices stable for parts bought in older versions.
         const tuningOrder = {system:0, compressor:1, turbo:2, engine:3, manifold:4, intake:5, ecu:6, gearbox:7, clutch:8, tyres:9, brakes:10, suspension:11, wheels:12, rimSize:13};
@@ -2557,7 +2563,8 @@
               return [key, title, group, ["Factory wheels", ...options.slice(1)], ...rest];
             return p;
           });
-          const upgrades = [...newParts(id, mods), exhaustPart(id, mods)];
+          const upgrades = [...newParts(id, mods), exhaustPart(id, mods), seatPart];
+          if (fleetSpecs[id]) return fleetBody(id, tuning, upgrades);
           if (id === "r33")
             return {
               parts: [...tuning, ...skylineParts.filter(p => p[2] === "body"), ...upgrades],
@@ -2781,6 +2788,8 @@
           mirror: null,
           glass: "#293e53",
           fenders: null,
+          seat: null,
+          trim: null,
         };
         const racePay = index => Math.round(bots[index].reward*(index<S.tier?.67:1));
         const fresh = () => ({
@@ -2868,6 +2877,7 @@
           Germany: "🇩🇪",
           France: "🇫🇷",
           UK: "🇬🇧",
+          Italy: "🇮🇹",
         };
         let country = "Japan",
           dealerCountry = "All",
@@ -2917,6 +2927,7 @@
           Object.assign(S, JSON.parse(JSON.stringify(S.builds[id])));
           preview = null;
           selected = "front";
+          paintSelected = "body";
           kitSelected = 0;
           sub = "kits";
           tab = "garage";
@@ -3005,6 +3016,7 @@
         ];
         const matCost = [0, 70, 110, 70, 70, 190, 160, 150, 120, 200];
         const modelSpecs = {
+          ...fleetSpecs,
           406: {
             d: [4.615, 1.78, 1.354, 2.7, 0.985, 0.314],
             b: [
@@ -3731,7 +3743,7 @@
               {
                 ...config($("#carview"), "garage", S.carId, S),
                 ...(compareBuild && preview ? {} : previewConfig()),
-                focus: inspect ? (detailKey()==="system" ? "exhaust" : detailKey()) : null,
+                focus: inspect ? (sub==="interior" ? "interior" : detailKey()==="system" ? "exhaust" : detailKey()) : null,
               },
             ]);
           if (tab === "race") {
@@ -3822,12 +3834,16 @@
         function garage() {
           activateCatalog(S.carId, gameMods());
           const stockParts = newBuild(S.carId).parts;
+          // Original paint surfaces and only the extensions this car supports.
+          const panels = fleetSpecs[S.carId] ? paintParts.filter(([key]) =>
+            ["body","rim","caliper","roof","hood","front","rear","fenders","skirts","mirror"].includes(key) ||
+            parts.some(p => p[0] === key)) : paintParts;
           const fitted = parts.filter(
             (p) => S.parts[p[0]] !== stockParts[p[0]],
           );
           const p = parts.find((x) => x[0] === selected) || parts[0],
             { mods, colors, fin } = previewConfig();
-          return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">${S.carId === "vantage" ? "Model source" : "Reference photo"} →</a></small></div><div id="carview" role="region" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
+          return `${inviteCard()}<div class="garage"><div class="visual"><div class="panel"><div class="showcase ${nightStudio ? "afterhours" : ""} ${inspect && labels[detailKey()] ? "inspecting" : ""}"><div class="model"><div class="tag">${countryFlags[getCar(S.carId)[1]]} · ${getCar(S.carId)[1]}</div><h2>${getCar(S.carId)[2].toUpperCase()}</h2><small>${getCar(S.carId)[3]} · 3D garage · <a style="color:var(--lime)" href="${modelSpecs[S.carId].ref}" target="_blank" rel="noopener noreferrer">${fleetSpecs[S.carId] || S.carId === "vantage" ? "Model source" : "Reference photo"} →</a></small></div><div id="carview" role="region" tabindex="0" aria-label="Swipe to rotate the car"></div>${detailBar(p, mods)}<div class="orbitHint">Drag to rotate · Pinch or scroll to zoom</div><div class="credit">${S.carId === "r33" ? 'Mesh by <a href="https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96" target="_blank" rel="noopener">Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Adapted geometry and materials' : attribution(S.carId)} · Approximate parts</div><div class="views">${[
             ["front", "Front ¾"],
             ["side", "Side"],
             ["rear", "Rear ¾"],
@@ -3840,6 +3856,7 @@
             ["kits", "Full kits"],
             ["body", "Body parts"],
             ["performance", "Tuning"],
+            ["interior", "Interior"],
             ["paint", "Paint / finish"],
             ["sell", "Sell parts"],
           ]
@@ -3848,10 +3865,10 @@
                 `<button data-sub="${v}" class="${sub === v ? "active" : ""}">${l}</button>`,
             )
             .join("")}</div>${
-            sub === "sell" ? "" : sub === "kits"
+            sub === "sell" || sub === "interior" ? "" : sub === "kits"
               ? `<p>Tap a kit to preview. Only the listed parts change. Revline designs are made for the game.</p><div class="kitgrid">${kits.map(([name, desc], i) => `<button class="part ${kitSelected === i ? "active" : ""}" data-kit="${i}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div><div class="option"><div><b>${kits[kitSelected][0]} package</b><small>${Object.entries(kitMods(kitSelected)).map(([k,n])=>{const p=parts.find(p=>p[0]===k);return kitMods(kitSelected).compressor ? (k === "manifold" ? "Stainless headers" : p[3][n]) : p[1]}).join(" · ")}${kits[kitSelected][3] ? ` · <a href="${kits[kitSelected][3]}" target="_blank" rel="noopener noreferrer">Reference →</a>` : ""}</small></div><button class="buy" data-buykit="${kitSelected}">${kitPrice(kitSelected) ? "Fit · "+money(kitPrice(kitSelected)) : "Fit kit"}</button></div>`
               : sub === "paint"
-                ? `<div class="category">${paintParts.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" && preview.value !== S.paint[paintSelected] ? "" : "disabled"}>${preview?.type === "paint" && !paintCost(preview.value) ? (preview.value === S.paint[paintSelected] ? "Fitted" : "Equip") : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
+                ? `<div class="category">${panels.map(([k, l]) => `<button class="part ${paintSelected === k ? "active" : ""}" data-paintpart="${k}"><b>${l}</b><small>${fin[k] || (!colors[k] && fin.body) || "Gloss"} · ${colors[k] ? "Custom" : "Body match"}</small></button>`).join("")}</div><h3 style="margin-top:14px">Colour</h3><div class="swatches">${palette.map((c) => `<button aria-label="Paint ${c}" class="swatch ${colors[paintSelected] === c ? "active" : ""}" style="background:${c}" data-color="${c}"></button>`).join("")}</div><div class="paintrow"><input type="color" id="customcolor" aria-label="Custom colour" value="${hex(colors[paintSelected] || colors.body)}"><small>Pick any colour with the colour wheel · £60 per new colour/part.</small></div><div class="option"><div><b>Apply selected colour</b><small>${preview?.type === "paint" ? preview.value : "Choose a colour above"}</small></div><button class="buy" data-action="paintbuy" ${preview?.type === "paint" && preview.value !== S.paint[paintSelected] ? "" : "disabled"}>${preview?.type === "paint" && !paintCost(preview.value) ? (preview.value === S.paint[paintSelected] ? "Fitted" : "Equip") : money(60)}</button></div><h3 style="margin-top:16px">Material & finish</h3><div class="finishgrid">${materials.map((m, i) => `<button class="part ${fin[paintSelected] === m || (!fin[paintSelected] && i === 0) ? "active" : ""}" data-finish="${i}"><b>${m}</b><small>${S.finishOwned.includes(paintSelected+":"+m) ? "Owned" : matCost[i] ? money(matCost[i]) : "Free"}</small></button>`).join("")}</div><div class="option"><div><b>${preview?.type === "finish" ? preview.value : "Preview a finish"}</b><small>Independent material for each panel</small></div><button class="buy" data-action="finishbuy" ${preview?.type === "finish" ? "" : "disabled"}>Apply</button></div><button class="secondary" data-action="paintreset" style="width:100%;margin-top:8px">Factory colour · free</button>`
                 : `<div class="category">${parts
                     .filter((x) => x[2] === sub)
                     .sort((a,b) => (tuningOrder[a[0]] ?? 20) - (tuningOrder[b[0]] ?? 20))
@@ -3907,7 +3924,7 @@
             });
           }
           if (tab === "race") updateRaceUI();
-          polish({tab,S,sub,selected,activeMods:tab==="garage" ? S.parts : null,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,partCost,materials,matCost,stockBuild:tab==="garage"?newBuild(S.carId):null,onSale,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
+          polish({tab,S,sub,selected,kits,inspect,activeMods:tab==="garage" ? S.parts : null,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,partCost,materials,matCost,stockBuild:tab==="garage"?newBuild(S.carId):null,onSale,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
           const ready = updateModel();
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
@@ -4293,7 +4310,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=27" : "./?career=27");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=28" : "./?career=28");
             return;
           }
           if (d.browse) {
@@ -4450,6 +4467,7 @@
             paintMode="colour";
             inspect = true;
             sub = d.sub;
+            if (sub === "paint" && ["seat","trim"].includes(paintSelected)) paintSelected = "body";
             selected = sub === "performance" ? "system" : parts.find((p) => p[2] === sub)?.[0] || selected;
             preview = null;
             notice = "";
@@ -4459,6 +4477,7 @@
           if (d.part) {
             inspect = true;
             selected = d.part;
+            if (sub === "interior" && ["seat","trim"].includes(selected)) paintSelected = selected;
             preview = null;
             notice = "";
             render();
@@ -4502,6 +4521,7 @@
             return;
           }
           if (d.color) {
+            if (sub === "interior") inspect = true;
             preview = { type: "paint", key: paintSelected, value: d.color };
             notice = "Paint preview only.";
             render();
@@ -4590,6 +4610,7 @@
         $("#app").addEventListener("input", (e) => {
           if (e.target.id === "customcolor") {
             compareBuild=false;
+            if (sub === "interior") inspect = true;
             preview = {
               type: "paint",
               key: paintSelected,
@@ -4631,7 +4652,7 @@
         });
         const trialParams = new URLSearchParams(location.search);
         const offerMode = trialParams.get("sponsor");
-        const demoOffer = ["17","18","19","20","21","22","23","24","24.1","25","26","27","theft"].includes(offerMode) && offerMode;
+        const demoOffer = ["17","18","19","20","21","22","23","24","24.1","25","26","27","28","theft"].includes(offerMode) && offerMode;
         const soundCheck = trialParams.has("sound");
         const bodyCheck = trialParams.get("panel");
         const testValue = Number(trialParams.get("option") || 1);
@@ -4678,7 +4699,7 @@
             }
           }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=27");
+          location.replace("../?career=28");
           return;
         }
         if (demo && trialParams.get("friends")==="1") {

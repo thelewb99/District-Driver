@@ -1,3 +1,4 @@
+import {fleetRows} from "../fleet.js";
 import assert from 'node:assert/strict';
 import { trade, offline, appraisal, barnList, space, benefits, listings } from '../business.js';
 import { acquirePart, partOffers, repairReceipts, sellPart } from '../career.js';
@@ -397,3 +398,29 @@ function useEscorts(c) {
 console.log(
   'Workshop, payroll, parking, equipment, recovery, deals, barn finds, auction escrow, reload and offline cap passed.',
 );
+
+// An auction displaced by the larger roster must not consume a pending bid.
+{
+  const c = fresh();
+  act(c, 'parking');
+  const cash = c.S.cash;
+  const next = fresh();
+  next.vehicles.push(...fleetRows);
+  let item, t = 0;
+  for (; t < 50 * minute; t += 5 * minute) {
+    const offers = listings(next, start + t, 'auction');
+    item = listings(c, start + t, 'auction').find(x => x.id && x.id !== 'celica' &&
+      !offers.some(y => y.uid === x.uid));
+    if (item) break;
+  }
+  assert(item);
+  act(c, 'bid', item.uid, t);
+  assert.equal(c.S.cash, cash - item.price);
+  for (let game = c, i = 0; i < 2; i++) {
+    game = reload(game);
+    game.vehicles.push(...fleetRows);
+    offline(game, start + t);
+    assert.equal(game.S.cash, cash);
+    assert(!game.city.business.lots[item.uid]);
+  }
+}

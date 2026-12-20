@@ -396,6 +396,8 @@ const grid = [
   "r33",
   "alpine",
   "vantage",
+  "golfr", "rs3", "rs4", "lc500", "m3touring", "trackhawk",
+  "v12vantage", "trx", "gt3rs", "f12", "812", "temerario",
 ];
 const runs = [
   "First light",

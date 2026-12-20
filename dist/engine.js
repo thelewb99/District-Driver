@@ -30,6 +30,18 @@ const voices = {
   m3: ["V8", 4, 840, 8400, 0.85, 146],
   alpine: ["I4", 1.8, 810, 6800, 0.89, 199, "turbo"],
   vantage: ["V8", 4.3, 790, 7350, 0.94, 128],
+  rs4: ["V6", 2.9, 750, 6800, 0.93, 136, "turbo"],
+  trx: ["V8", 6.2, 680, 6200, 1.18, 88, "supercharged"],
+  rs3: ["I5", 2.5, 825, 7100, 0.86, 181, "turbo"],
+  m3touring: ["I6", 3, 770, 7200, 0.85, 156, "turbo"],
+  gt3rs: ["F6", 4, 900, 9000, 0.75, 201],
+  temerario: ["V8", 4, 930, 10000, 0.75, 215, "turbo"],
+  lc500: ["V8", 5, 720, 7300, 0.98, 125],
+  golfr: ["I4", 2, 805, 6700, 0.87, 183, "turbo"],
+  trackhawk: ["V8", 6.2, 715, 6200, 1.04, 99, "supercharged"],
+  f12: ["V12", 6.3, 860, 8700, 0.84, 174],
+  "812": ["V12", 6.5, 890, 8900, 0.77, 198],
+  v12vantage: ["V12", 6, 750, 7050, 1.01, 132],
 };
 const clamp = (x) => Math.min(1, Math.max(0, x));
 
@@ -295,6 +307,8 @@ export function engineSpec({
     airflow: clamp(Math.max((mods.intake || 0)/2, fuel >= 4 && !blower ? .62 : fuel === 1 ? .22 : 0)),
     turbo,
     blower,
+    factoryBlower: resolved.factoryBlower,
+    twins: resolved.twins,
     pipe,
     tune,
     overrun,
@@ -310,7 +324,8 @@ export function engineSpec({
       : litres.toFixed(1) +
         " L " +
         layout +
-        (blower ? " SC" : turbo ? " Turbo" : ""),
+        (blower ? " SC" : resolved.twins ? " Twin Turbo" : turbo ? " Turbo" : "") +
+        (id === "temerario" && !donor ? " Hybrid" : ""),
   };
 }
 
@@ -378,6 +393,18 @@ export function motor(spec) {
 // Intake resonance (Hz), exhaust pulse width as a fraction of a firing interval,
 // relative level of the far bank, idle variation and high-lift transition (RPM).
 const acoustics = {
+  rs4: [718, 0.13, 0.65, 0.78],
+  trx: [510, 0.19, 0.42, 1.38],
+  rs3: [830, 0.117, 1, 1.08],
+  m3touring: [905, 0.103, 1, 0.85],
+  gt3rs: [1080, 0.102, 0.68, 0.9],
+  temerario: [1180, 0.095, 0.84, 0.78],
+  lc500: [738, 0.13, 0.64, 0.86],
+  golfr: [742, 0.119, 1, 0.77],
+  trackhawk: [570, 0.172, 0.47, 1.23],
+  f12: [1035, 0.11, 0.78, 0.79],
+  "812": [1150, 0.098, 0.81, 0.73],
+  v12vantage: [681, 0.143, 0.55, 0.93],
   mustang: [595, 0.176, 0.43, 1.44],
   camaro: [510, 0.19, 0.32, 1.23],
   corvette: [575, 0.18, 0.49, 1.18],
@@ -421,6 +448,18 @@ const lsBanks = [0, 1, 0, 1, 1, 0, 1, 0];
 // resonance gain (dB), variation in cylinder filling. Retain the donor's
 // character on swaps, even with the recipient's exhaust installed.
 const heads = {
+  rs4: [0.102, 804, 5.1, 0.095],
+  trx: [0.178, 474, 5.8, 0.141],
+  rs3: [0.082, 1080, 6.5, 0.081],
+  m3touring: [0.061, 1230, 6.1, 0.069],
+  gt3rs: [0.065, 1610, 6.7, 0.055],
+  temerario: [0.051, 1580, 6.9, 0.048],
+  lc500: [0.113, 1070, 5.8, 0.075],
+  golfr: [0.053, 669, 5.6, 0.091],
+  trackhawk: [0.14, 577, 5.1, 0.122],
+  f12: [0.084, 1460, 6.3, 0.061],
+  "812": [0.058, 1710, 6.8, 0.048],
+  v12vantage: [0.124, 846, 5.5, 0.08],
   mustang: [0.19, 365, 5.4, 0.16],
   camaro: [0.154, 480, 6.2, 0.125],
   corvette: [0.094, 790, 4.7, 0.078],
@@ -978,6 +1017,10 @@ export function createVoice(
           "corvette/Sports cat": [475, 5.1, 220, -4.2],
           "corvette/Borla ATAK": [690, 4.6, 365, -2.8],
           "vantage/Sports cat": [540, 4.1, 296, -4.6],
+          "m3touring/AC Schnitzer": [340, 5.9, 690, -4.3],
+          "f12/Fabspeed Sport": [855, 6.6, 408, -4.7],
+          "f12/Novitec Inconel": [892, 6.6, 590, -8.9],
+          "gt3rs/Fabspeed Nordschleife": [450, 6.3, 232, -5.8],
         };
         const [hz, gain, notch, depth] = curves[spec.id + "/" + spec.exhaustName] || (spec.id === "corvette" && spec.pipe === 0 ? [470, 6.7, 302, -5.4] : [320, 0, 180, 0]);
         set(outletBody.frequency,hz);
@@ -1220,10 +1263,10 @@ export function createVoice(
     // boost release itself comes separately from lift(), on turbo cars only.
     // A high-flow intake uncovers the turbo's transient that the factory
     // airbox muffles; keep the stock gulp and boost the fitted part only.
-    // A larger naturally aspirated V8 needs a stronger transient for the
+    // A larger naturally aspirated engine needs a stronger transient for the
     // open filter to come through the exhaust on a downshift.
-    const blipAir = !spec.turbo && !spec.blower && spec.litres >= 6
-      ? .60 + .30 * clamp(spec.litres - 6) : .24;
+    const blipAir = !spec.turbo && !spec.blower && spec.litres >= 5
+      ? .45 + .15 * clamp(spec.litres - 5) + .30 * clamp(spec.litres - 6) : .24;
     const openIntake = (spec.turbo ? (.61+.17*size)*size : .35*size) +
       (fleetProfile && blip ? blipAir*size : 0);
     const loudness = (spec.blower ? .21 : spec.turbo ? .19 : .24) + openIntake;

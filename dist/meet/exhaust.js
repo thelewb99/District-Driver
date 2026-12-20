@@ -2,6 +2,54 @@
 // controls and power deltas are game design values, not manufacturer's claims.
 // Never reorder rows: indices are saved in the "system" part of each build.
 const references = {
+  f12: [
+    "https://www.fabspeed.com/ferrari-f12-berlinetta-sport-exhaust-system/",
+    "https://www.novitecgroup.com/en/brands/ferrari/f12/f12-berlinetta/",
+  ],
+  "812": [
+    "https://novitecgroup.com/en/brands/ferrari/812/812-superfast/",
+    "https://www.fabspeed.com/fabspeed-ferrari-812-superfast-gts-x-pipe-2018/",
+  ],
+  v12vantage: [
+    "https://quicksilverexhausts.store/collections/aston-martin/products/v12-vantage-rear-section-all-models",
+    "https://www.fabspeed.com/aston-martin-v12-vantage-secondary-cat-bypass-x-pipe/",
+  ],
+  rs4: [
+    "https://www.millteksport.com/Audi_RS4_B9_Avant_Resonated_Quieter_CatBack_Exhaust_System_with_Polished_Oval_Trims--product--5183.html",
+    "https://www.millteksport.com/Audi_RS4_B9_AvantSportback_NonResonated_Louder_CatBack_Exhaust_System_with_Cerakote_Black_Oval_Trims--product--5192.html",
+  ],
+  trx: [
+    "https://www.borla.com/products/ram-1500-trx-mid-section-exhaust-system-60717",
+    "https://www.corsaperformance.com/products/catback-21189-xtreme-ram-trx",
+  ],
+  rs3: [
+    "https://www.millteksport.com/80mm_Race_Non_Resonated_Loudest_OPFGPF_Back_System_For_Audi_RS3_8Y_SaloonSedan--product--5915.html",
+    "https://www.millteksport.com/80mm_Resonated_Quieter_OPFGPF_Back_System_For_Audi_RS3_8Y_SaloonSedan--product--5791.html",
+  ],
+  m3touring: [
+    "https://ac-schnitzer.co.uk/products/ac-schnitzer-silencer-for-bmw-m3-g81-touring-1812381510",
+    "https://www.millteksport.com/Milltek_Sport_adds_even_more_excitement_to_the_new_BMW_M3_Touring--post--45.html",
+  ],
+  gt3rs: [
+    "https://www.fabspeed.com/fabspeed-porsche-992-gt3-gt3-rs-titanium-valved-cat-back-exhaust-system-2022/",
+    "https://www.fabspeed.com/fabspeed-porsche-992-gt3-gt3-rs-speedster-valved-nordschleife-cat-back-exhaust-system-2022/",
+  ],
+  temerario: [
+    "https://www.lamborghini.com/en-en/newsroom/news/169",
+    "https://capristoexhaust.com/products/lamborghini-temerario-valved-exhaust",
+  ],
+  lc500: [
+    "https://www.armytrix.com/product/lexus-lc500-titanium",
+    "https://www.fi-exhaust.com/web/products/product-detail.jsp?lang=en&pd_no=PD1633503402480",
+  ],
+  golfr: [
+    "https://www.millteksport.com/VW_Golf_R_MK8MK85_80MM_Resonated_Quieter_OPF_Back_Exhaust_System_with_Polished_GT115_Trims--product--5634.html",
+    "https://www.millteksport.com/VW_Golf_R_MK8MK85_80mm_System_with_Polished_Trims_Race_System_Loudest--product--5953.html",
+  ],
+  trackhawk: [
+    "https://www.borla.com/products/jeep-grand-cherokee-trackhawk-cat-back-exhaust-system-140755",
+    "https://www.borla.com/products/jeep-grand-cherokee-trackhawk-cat-back-exhaust-system-140756",
+  ],
   406: [
     "https://www.inoxcar.it/en/catalogo/brands/peugeot-en/406-en/peugeot-406-3-0-v6-coupe-en/pe406-06-80",
   ],
@@ -83,14 +131,23 @@ export const stockTurbo = new Set([
   "alpine",
   "laguna",
   "rcz",
+  "rs4",
+  "rs3",
+  "m3touring",
+  "temerario",
+  "golfr",
 ]);
+const factoryTwins = new Set(["r33", "rs4", "m3touring", "temerario"]);
+const supercharged = new Set(["trx", "trackhawk"]);
 // Conversions replace the engine's original induction system. This resolver
 // is shared by the parts catalogue, engine audio, power and cutaway view.
 export function inductionFor(id, mods = {}) {
   const factoryTurbo = ["k20", "jz"].includes(mods.swap) ||
     (!["ls", "s85"].includes(mods.swap) && stockTurbo.has(id));
-  const blower = mods.compressor === 2;
-  return { factoryTurbo, blower, turbo: !blower && (mods.compressor === 1 || factoryTurbo) };
+  const factoryBlower = !mods.swap && supercharged.has(id);
+  const blower = mods.compressor === 2 || (factoryBlower && !mods.compressor);
+  const twins = !mods.compressor && (mods.swap === "jz" || (!mods.swap && factoryTwins.has(id)));
+  return { factoryTurbo, factoryBlower, twins, blower, turbo: !blower && (mods.compressor === 1 || factoryTurbo) };
 }
 
 // Synthetic voicings, independent of price, power and tip finish.
@@ -121,6 +178,115 @@ function sound(
 // resonance, outlet diameter (mm), shape/layout, optional material.
 // Zero retains OE tips. Keep every voicing beside its saved product row.
 const products = {
+  // The scanned tips and bumper surrounds stay in place on these shells.
+  f12: [[
+    "Fabspeed Sport", "Sport cats and X-pipe · F12", "Smoother banks, open upper register",
+    sound([2, 7, 1570], [.75, 1.71, 1.52], [.39, .76, .64], 1.48, 1.47, [193, 2.17, 3.44, 1.27, .35]),
+    2410, .038, .83, 1.06, 0,
+  ], [
+    "Novitec Inconel", "Valved system · F12", "Strong midrange, crisp lift",
+    sound([5, 6, 1170], [.94, 1.53, 2.05], [-.33, 1.07, 1.28], 1.54, 1.56, [158, 2.8, 3.91, 1.38, .44]),
+    3160, .042, .91, 1.02, 0,
+  ]],
+  "812": [[
+    "Novitec", "Valved system · Superfast", "High V12 howl, hard-edged at speed",
+    sound([1, 8, 1840], [.59, 1.96, 1.81], [.47, .62, .73], 1.69, 1.53, [217, 2.37, 3.78, 1.39, .39]),
+    3270, .042, .91, 1.14, 0,
+  ], [
+    "Fabspeed X-Pipe", "Centre section · FS.FER.812.X", "Silky low note, bright at speed",
+    sound([3, 4, 1420], [.91, .77, .71], [-.39, .84, .33], 1.29, 1.2, [188, 1.32, 2.53, 1.13, .21]),
+    1680, .021, .58, 1.04, 0,
+  ]],
+  v12vantage: [[
+    "QuickSilver Sport", "Rear section · AS095S", "Full low notes and a sharper upper midrange",
+    sound([7, 5, 810], [1.21, 1.61, 1.78], [.36, .93, 1.23], 1.31, 1.36, [122, 2.34, 2.81, 1.19, .32]),
+    1870, .031, .69, .95, 0,
+  ], [
+    "Fabspeed Competition", "Secondary bypass X-pipe", "Clear V12 with a hard top end",
+    sound([2, 7, 1390], [.77, 1.79, 1.95], [-.24, 1.19, .47], 1.61, 1.43, [166, 1.85, 3.33, 1.29, .37]),
+    1490, .038, .86, 1.09, 0,
+  ]],
+  rs4: [[
+    "Milltek resonated", "Cat-back · SSXAU821", "Deep pulse, muted at cruise",
+    sound([5, -1, 525], [1.31, .66, .79], [.33, .83, .53], .77, .94, [143, 1.43, 1.57, .96, .16]),
+    1250, .031, .48, .93, 0,
+  ], [
+    "Milltek non-resonated", "Cat-back · SSXAU830", "Dry V6 bark, sharper lift",
+    sound([3, 6, 1080], [.85, 1.56, 1.91], [-.29, 1.24, 1.16], 1.52, 1.47, [151, 2.12, 3.25, 1.26, .36]),
+    1410, .039, .81, 1.08, 0,
+  ]],
+  trx: [[
+    "Borla ATAK", "Mid-section · 60717", "Heavy bark over the blower",
+    sound([5, 6, 770], [1.03, 1.74, 2.12], [.47, .86, 1.31], 1.56, 1.46, [121, 2.48, 3.15, 1.28, .42]),
+    890, .027, .84, .98, 0,
+  ], [
+    "CORSA Xtreme", "Cat-back · 21189", "Crossed pipes, sharp-edged growl",
+    sound([3, 7, 1100], [.76, 2.02, 2.26], [-.26, 1.15, .51], 1.65, 1.5, [138, 1.21, 4.06, 1.37, .4]),
+    1910, .043, .91, 1.07, 0,
+  ]],
+  rs3: [[
+    "Milltek 80 mm Race", "OPF-back · SSXAU974", "Five-cylinder howl",
+    sound([3, 7, 1310], [.74, 1.94, 1.92], [.38, 1.17, .67], 1.45, 1.5, [155, 2.33, 3.68, 1.31, .38]),
+    1200, .038, .88, 1.12, 0,
+  ], [
+    "Milltek 80 mm resonated", "OPF-back · SSXAU966", "Round five-cylinder pulse",
+    sound([6, 1, 590], [1.22, .7, .88], [-.31, .92, .52], .86, .97, [129, 1.22, 1.58, .94, .17]),
+    1120, .027, .46, .95, 0,
+  ]],
+  m3touring: [[
+    "AC Schnitzer", "Rear silencer · G81", "Broad six-cylinder growl",
+    sound([6, 3, 710], [1.32, 1.46, 1.61], [.38, .78, 1.27], 1.15, 1.28, [125, 1.69, 2.23, 1.11, .29]),
+    1690, .028, .68, .94, 0,
+  ], [
+    "Milltek Sport", "Valved OPF-back · G81", "Short, bright turbo-six rasp",
+    sound([3, 7, 1470], [.82, 1.84, 2.23], [-.21, 1.27, .6], 1.58, 1.44, [161, 2.2, 3.62, 1.32, .36]),
+    1820, .038, .84, 1.09, 0,
+  ]],
+  gt3rs: [[
+    "Fabspeed Valvetronic", "Titanium cat-back · 992", "Sharp boxer crescendo",
+    sound([2, 8, 1750], [.62, 1.78, 1.67], [.45, .66, .71], 1.63, 1.43, [198, 1.97, 3.88, 1.36, .34]),
+    2350, .036, .86, 1.13, 0,
+  ], [
+    "Fabspeed Nordschleife", "Valved cat-back · 992", "Fuller midrange, distinct bank pulses",
+    sound([6, 4, 810], [1.17, 1.16, 1.61], [-.34, .93, 1.34], 1.31, 1.24, [146, 2.57, 2.9, 1.11, .25]),
+    2040, .032, .72, .96, 0,
+  ]],
+  temerario: [[
+    "Akrapovič titanium", "Lamborghini · HPEV", "High, clean flat-plane note",
+    sound([1, 8, 1820], [.66, 1.48, .88], [.37, .67, .68], 1.58, 1.32, [212, 1.59, 3.27, 1.33, .23]),
+    3200, .024, .8, 1.1, 0,
+  ], [
+    "Capristo", "Valved exhaust · 02LA14303007", "Firm midrange, metallic open valves",
+    sound([6, 5, 1010], [1.06, 1.95, 1.96], [-.27, .9, 1.26], 1.41, 1.53, [163, 2.41, 3.6, 1.17, .41]),
+    3120, .032, .83, .99, 0,
+  ]],
+  lc500: [[
+    "ARMYTRIX titanium", "Valvetronic · LC 500", "Low V8 rumble, bright at speed",
+    sound([5, 5, 950], [1.2, 1.66, 1.82], [.26, .89, 1.29], 1.26, 1.38, [118, 2.17, 2.93, 1.17, .33]),
+    1880, .033, .74, .96, 0,
+  ], [
+    "Fi Exhaust", "T304 valved system · LC 500", "Clean low notes with a clear V8 howl",
+    sound([3, 7, 1330], [.79, 1.81, 1.4], [-.39, 1.14, .64], 1.49, 1.28, [164, 1.85, 3.09, 1.23, .27]),
+    1650, .035, .81, 1.08, 0,
+  ]],
+  golfr: [[
+    "Milltek 80 mm resonated", "OPF-back · SSXVW630", "Soft-edged four-cylinder rumble",
+    sound([6, -2, 570], [1.35, .58, .74], [.26, 1.08, .52], .76, .91, [172, 1.39, 1.53, .98, .19]),
+    1050, .029, .46, .91, 0,
+  ], [
+    "Milltek 80 mm Race", "Race system · SSXVW667", "Sharp attack with a short rasp",
+    sound([2, 7, 1450], [.73, 1.86, 2.32], [-.34, .75, 1.22], 1.53, 1.55, [188, 2.41, 3.95, 1.37, .43]),
+    1360, .043, .9, 1.13, 0,
+  ]],
+  trackhawk: [[
+    "Borla S-Type", "Cat-back · 140755", "Thick idle, hard midrange",
+    sound([7, 3, 670], [1.34, 1.37, 1.56], [.34, .81, 1.28], 1.17, 1.3, [107, 1.97, 2.69, 1.12, .3]),
+    1550, .03, .65, .89, 0,
+  ], [
+    "Borla ATAK", "Cat-back · 140756", "Open V8 roar above the belt whine",
+    sound([4, 8, 1160], [.81, 2.21, 2.29], [-.33, 1.11, .85], 1.64, 1.59, [139, 2.73, 4.1, 1.4, .44]),
+    1830, .042, .93, 1.05, 0,
+  ]],
   mustang: [
     [
       "MagnaFlow Street 2.5″",
@@ -736,6 +902,9 @@ function make(
 // chassis a distinct base mode for those sections. These are mix tunings,
 // independent of engine swaps, cosmetic tips, cost and power gains.
 const chassisMode = {
+  f12: 182, "812": 211, v12vantage: 127,
+  rs4: 131, trx: 105, rs3: 159, m3touring: 124, gt3rs: 192,
+  temerario: 206, lc500: 115, golfr: 171, trackhawk: 110,
   mustang: 112, camaro: 108, challenger: 128, corvette: 116,
   r33: 137, "350z": 148, celica: 179, e46: 142, tt: 157,
   m3: 153, mini: 166, escort: 174, xk8: 119, vantage: 135,

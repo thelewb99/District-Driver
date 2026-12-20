@@ -1,6 +1,8 @@
+import { fleetFit, fleetModels } from "./fleet.js";
 // Optional, reviewed artist files. Keep them separate from baked shells.
 // Add a prepare-shell.py entry only after inspecting the stock car and kits.
 export const replacements = {
+  ...fleetModels,
   "mustang": {
     "author": "Pooya_dh",
     "source": "https://sketchfab.com/3d-models/ford-mustang-1965-5f4e3965f79540a9888b5d05acea5943",
@@ -104,6 +106,7 @@ export const districtFit = {
   laguna: [1.3215, -1.3685, 0.7725, 0.335],
 };
 export const fit = {
+  ...fleetFit,
   ...districtFit,
   vantage: [1.33025, -1.29215, 0.7825, 0.335],
   escort: [1.2607, -1.1393, 0.7435, 0.2946],

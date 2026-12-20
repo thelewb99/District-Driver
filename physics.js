@@ -218,7 +218,74 @@ export const chassis = {
     [3.15, 1.95, 1.44, 1.15, 0.94, 0.77],
     [0.35, 0.66, 0.85, 0.94, 1, 0.89],
   ],
+  // The newer cars use effective single-final-drive ratios where the
+  // production gearbox has multiple output shafts. See FLEET.md.
+  rs4: [
+    1745, "AWD", 0.57, 0.76, 0.334, 3.204,
+    [5, 3.2, 2.143, 1.72, 1.313, 1, 0.823, 0.64],
+    [0.46, 0.8, 1, 1, 0.953, 0.769],
+  ],
+  trx: [
+    2880, "AWD", 0.57, 1.55, 0.434, 3.55,
+    [4.71, 3.14, 2.11, 1.67, 1.29, 1, 0.84, 0.67],
+    [0.54, 0.78, 0.9, 0.96, 1, 0.915],
+  ],
+  rs3: [
+    1570, "AWD", 0.59, 0.71, 0.319, 4.059,
+    [3.56, 2.32, 1.65, 1.23, 0.96, 0.79, 0.63],
+    [0.41, 0.71, 1, 1, 0.985, 0.8],
+  ],
+  m3touring: [
+    1865, "AWD", 0.53, 0.842, 0.342, 3.15,
+    [5, 3.2, 2.143, 1.72, 1.313, 1, 0.823, 0.64],
+    [0.4, 0.69, 1, 1, 0.94, 0.76],
+  ],
+  gt3rs: [
+    1450, "RWD", 0.39, 0.78, 0.353, 4.27,
+    [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84],
+    [0.36, 0.66, 0.79, 0.92, 1, 0.881],
+  ],
+  // The combined HPEV acceleration is represented by one torque curve.
+  temerario: [
+    1850, "AWD", 0.43, 0.77, 0.351, 4.11,
+    [4.2, 2.88, 2.13, 1.68, 1.38, 1.14, 0.93, 0.74],
+    [0.72, 0.91, 1, 0.99, 0.92, 0.82],
+  ],
+  lc500: [
+    1969, "RWD", 0.52, 0.65, 0.35, 2.94,
+    [4.923, 3.153, 2.349, 1.879, 1.462, 1.193, 1, 0.792, 0.64, 0.598],
+    [0.42, 0.69, 0.88, 0.98, 1, 0.851],
+  ],
+  golfr: [
+    1473, "AWD", 0.59, 0.71, 0.317, 4.167,
+    [3.19, 2.19, 1.55, 1.15, 0.92, 0.73, 0.58],
+    [0.37, 0.73, 1, 1, 0.985, 0.83],
+  ],
+  trackhawk: [
+    2433, "AWD", 0.55, 1.06, 0.372, 3.7,
+    [4.71, 3.14, 2.11, 1.67, 1.29, 1, 0.84, 0.67],
+    [0.54, 0.78, 0.91, 0.97, 1, 0.928],
+  ],
+  f12: [
+    1630, "RWD", 0.46, 0.66, 0.344, 4.38,
+    [3.08, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69],
+    [0.42, 0.73, 0.88, 0.99, 1, 0.866],
+  ],
+  // The 812's shorter gearing is approximated by a 6% final-drive change.
+  "812": [
+    1630, "RWD", 0.47, 0.68, 0.344, 4.645,
+    [3.08, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69],
+    [0.4, 0.69, 0.84, 0.95, 1, 0.879],
+  ],
+  v12vantage: [
+    1680, "RWD", 0.51, 0.72, 0.334, 3.71,
+    [3.15, 1.95, 1.44, 1.15, 0.94, 0.77],
+    [0.45, 0.72, 0.89, 0.985, 1, 0.904],
+  ],
 };
+// Peak gauge pressures in bar for the factory turbo installations. The
+// shaft-speed fraction used for audio and torque stays in the 0–1 range.
+const turboPressure = Object.freeze({ golfr: 1.7, rs3: 1.6, rs4: 1.5, m3touring: 1.7, temerario: 2.5 });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const launchControl = Object.freeze({
   red: 1.3, amber: 1.1, green: .4, perfect: .15, timeout: 2, fine: 50,
@@ -339,9 +406,9 @@ export function drivetrain(id, stockHp, mods = {}) {
     spin: 0,
     boost: 0,
     peakBar: spec.turbo
-      ? 0.72 + 0.11 * (mods.turbo || 0) + 0.08 * (mods.ecu || 0)
+      ? (mods.swap ? 0.72 : turboPressure[id] ?? 0.72) + 0.11 * (mods.turbo || 0) + 0.08 * (mods.ecu || 0)
       : spec.blower
-        ? 0.48 + 0.06 * (mods.turbo || 0)
+        ? (spec.factoryBlower ? 0.8 : 0.48) + 0.06 * (mods.turbo || 0)
         : 0,
     pressure: 0,
     cut: false,

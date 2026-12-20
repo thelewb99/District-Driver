@@ -45,13 +45,12 @@ export function migrateParts(id, build, fleet) {
 }
 
 export function flowOptions(id, mods) {
-  const { turbo, blower } = inductionFor(id, mods);
+  const { turbo, blower, twins } = inductionFor(id, mods);
   if (blower) return ["Blower drive", ["Standard pulley", "Street pulley", "Sport pulley",
     "Track pulley", "Race pulley", "High-flow rotors", "Competition rotors"]];
   if (turbo) {
-    const twins = !mods?.swap && id === "r33" && !mods?.compressor;
     return ["Turbo hardware", twins
-      ? ["Factory twins", "N1-style twins", "Hybrid twins", "High-flow twins", "Track twins", "Race twins", "Drag twins"]
+      ? ["Factory twins", id === "r33" && !mods?.swap ? "N1-style twins" : "Street twins", "Hybrid twins", "High-flow twins", "Track twins", "Race twins", "Drag twins"]
       : ["Standard core", "Street core", "Sport core", "Hybrid core", "High-flow core", "Big turbo", "Drag turbo"]];
   }
   return ["Cylinder head", ["Factory ports", "Polished ports", "Street porting", "Sport porting",
@@ -61,6 +60,8 @@ export function flowOptions(id, mods) {
 // Maximum travel in millimetres, measured against each shell's arch and
 // sill clearance. The garage and all 3D views use these same settings.
 const travel = {
+  rs4: 28, trx: 62, rs3: 26, m3touring: 28, gt3rs: 12, temerario: 12,
+  lc500: 24, golfr: 30, trackhawk: 44, v12vantage: 9, f12: 5, "812": 23,
   mustang: 35, camaro: 48, challenger: 73, celica: 61, "350z": 67,
   e46: 41, tt: 46, mini: 55, escort: 50, corvette: 36, r33: 43,
   m3: 44, alpine: 48, vantage: 54, c2: 47, crz: 51, clk: 48,
@@ -190,13 +191,13 @@ export function addJaguarKit(body, kits, mods = {}) {
 }
 
 export function newParts(id, mods = {}) {
-  const { turbo, blower, factoryTurbo } = inductionFor(id, mods);
+  const { turbo, blower, factoryTurbo, factoryBlower } = inductionFor(id, mods);
   return [...hardware, ...style].map(([key, name, options, costs, effect]) => {
     if (key === "compressor") {
-      const twins = !mods.swap && id === "r33";
-      const stock = twins ? "Factory twin turbos" : factoryTurbo ? "Factory turbo" : "Naturally aspirated";
+      const { twins } = inductionFor(id, { swap: mods.swap });
+      const stock = factoryBlower ? "Factory supercharger" : twins ? "Factory twin turbos" : factoryTurbo ? "Factory turbo" : "Naturally aspirated";
       const replacement = twins ? "Single turbo conversion" : factoryTurbo ? "Upgraded turbo kit" : "Turbo conversion";
-      options = [stock, replacement, "Supercharger conversion"];
+      options = [stock, replacement, factoryBlower ? "Upgraded supercharger" : "Supercharger conversion"];
     }
     if (key === "intercooler" && !turbo && !blower) {
       name = "Cooling";

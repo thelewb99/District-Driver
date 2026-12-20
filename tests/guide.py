@@ -11,7 +11,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 starters = {"camaro", "mustang", "challenger", "350z", "celica", "tt", "e46", "escort", "mini"}
-later = {"corvette", "r33", "m3", "alpine", "vantage"}
+later = {"corvette", "r33", "m3", "alpine", "vantage", "golfr", "rs3", "rs4", "lc500", "m3touring", "trackhawk", "trx", "gt3rs", "temerario", "f12", "812", "v12vantage"}
 retired = {"crz", "clk", "406", "laguna", "rcz", "c2", "mgb", "xk8"}
 gates = {"market": 15, "dyno": 30, "shows": 60, "sponsors": 75, "auction": 120}
 
@@ -95,12 +95,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     tap("[data-tab=dealer]")
     tap("[data-dealercountry=All]")
     ids = []
-    for i in range(3):
+    for i in range(6):
         page.wait_for_selector("[data-card]")
         ids.extend(page.locator("[data-card]").evaluate_all("els=>els.map(el=>el.dataset.card)"))
-        if i < 2:
+        if i < 5:
             tap('[data-dealerpage="1"]')
-    assert len(ids) == 14 and set(ids) == starters | later, ids
+    assert len(ids) == 26 and set(ids) == starters | later, ids
     assert not errors, errors
-    print(engine, "passed all nine starter choices, five XP unlocks, tip persistence and eight legacy cars with 14 in the dealer.")
+    print(engine, "passed all nine starter choices, five XP unlocks, tip persistence and eight legacy cars with 26 in the dealer.")
     browser.close()

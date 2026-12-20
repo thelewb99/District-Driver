@@ -72,7 +72,7 @@ for (const d of districts) {
 }
 assert.deepEqual(
   field,
-  new Set([...starters, "r33", "m3", "corvette", "alpine", "vantage"]),
+  new Set([...starters, "r33", "m3", "corvette", "alpine", "vantage", "golfr", "rs3", "rs4", "lc500", "m3touring", "trackhawk", "v12vantage", "trx", "gt3rs", "f12", "812", "temerario"]),
 );
 const ctx = make();
 assert.equal(rank(0).level, 1);
