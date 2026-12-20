@@ -429,7 +429,7 @@ export function startCity(api) {
     const stop = screens[to](page, screen, arg);
     if (own === epoch) {
       dispose = stop;
-      if (to === "event" && page.querySelector("[data-world-start]:enabled")) {
+      if (!api.touring && to === "event" && page.querySelector("[data-world-start]:enabled")) {
         import("./studio.js").then(({ warmStreetModels }) => {
           if (own !== epoch) return;
           const racers = gridRoster(arg, S.carId, S.paint?.body);

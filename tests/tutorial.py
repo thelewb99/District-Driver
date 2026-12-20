@@ -105,7 +105,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
                 page.set_viewport_size(dict(width=width,height=height))
                 page.evaluate("""() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))""")
                 b = layout()
-                if not b['ok']: print("Rotation", b, flush=True)
+                assert b["ok"], b
             assert page.evaluate("localStorage.getItem('dragDistrictV2')") is None
             move()
             if not tour.count():

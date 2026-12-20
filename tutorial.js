@@ -1,7 +1,7 @@
 // Each stop anchors to a control on the real screen in a disposable career.
 const stops = [
-  ["Start", "start", ".st-heading", "Welcome to Revline", "Take a practice run through the menus. Tap each red outline to learn what it does, then tap Next. Your cars and cash are safe."],
-  ["Start", "start", ".st-line", "Pick a starter", "Swipe through nine cars. Compare power, weight and driven wheels above the thumbnails before choosing."],
+  ["Start", "start", ".st-art", "Welcome to Revline", "Take a practice run through the menus. Tap each red outline to learn what it does, then tap Next. Your cars and cash are safe."],
+  ["Start", "start", ".st-line", "Pick a starter", "Swipe through nine cars. Compare power, weight and driven wheels. The sound button lets you hear each engine."],
   ["Start", "start", "[data-demo]", "Try before you buy", "Test drive gives you £150,000 in practice credit for parts and drag races. Exit test takes you back without saving changes."],
   ["Start", "start", "[data-starter]", "Keep your first car", "Choose free starts your career with £1,800 left for upgrades. We’ll borrow a 350Z for this tour. You can pick yours afterwards."],
 
@@ -39,11 +39,11 @@ const stops = [
 
   ["Driver", "phone", ".tabs [data-tab=profile]", "Your Driver hub", "Tap Driver to open this hub. Check Messages for deliveries and Rivals for conversations with district bosses."],
   ["Driver", "phone", "[data-pulse=messages]", "Read your messages", "New messages count towards the number on Driver. Opening Messages marks them as read."],
-  ["Driver", "phone", "[data-pulse=invites]", "Check the weather", "Race invites lists available events. Check the conditions first so you can set the car up for rain or heat."],
+  ["Driver", "phone", "[data-pulse=invites]", "Check the weather", "Open Race invites to see available events. Check the conditions first so you can set the car up for rain or heat."],
   ["Driver", "phone", "[data-pulse=meet]", "Join a C2 meet", "Use an invite before your next race. Rev for notoriety and sponsor attention. Police can shut the meet down at any time."],
   ["Driver", "phone", "[data-pulse=sponsors]", "Land a sponsor", "At 75 XP, pick a contract. Fit the required part and win before the deal expires. Every Career race counts."],
   ["Driver", "phone", "[data-pulse=shows]", "Enter a car show", "Shows open at 60 XP. Pick a class that suits your build. Collect trophies and cash, then visit Rewards for exclusive colours."],
-  ["Driver", "phone", "[data-pulse=profile]", "Check your records", "Driver stats tracks Drag and C2. Look in Career stats for street results, or Badges for your next milestone."],
+  ["Driver", "phone", "[data-pulse=profile]", "Check your records", "Open Driver stats for Drag and C2 records. Check Career stats for street results or Badges for your next milestone."],
   ["Driver", "phone", "[data-pulse=bank]", "Follow the money", "Bank shows your balance, earnings from sponsors and shows, and how much each of your builds is worth."],
   ["Driver", "phone", "[data-pulse=audio]", "Balance the sound", "Adjust the engine, road and crowd volume. Play a preview to hear the mix before your next race."],
   ["Guide", "phone", ".city-top [data-cityto=guide]", "Ready to drive", "Guide shows your XP, unlocks and menu shortcuts. You can replay this tour there at any time."],
@@ -178,7 +178,7 @@ export function startTour({ show, restore, replay }) {
       find(".tour-progress i").style.width = (index + 1) * 100 / stops.length + "%";
       find("#tour-title").textContent = heading;
       back.disabled = index === 0;
-      back.style.visibility = index === 0 ? "hidden" : "";
+      back.hidden = index === 0;
       centre();
       explain(index === 0);
       observer.observe(target);
