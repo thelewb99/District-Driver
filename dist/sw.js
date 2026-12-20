@@ -1,8 +1,12 @@
-const version = "revline-33-driver";
-const release = "33";
+const version = "revline-34-tour";
+const release = "34";
 const shell = [
   "./",
   "./index.html",
+  "./tutorial.js",
+  "./tutorial.css",
+  "./notifications.js",
+  "./notifications.css",
   "./city.js",
   "./race-fit.js",
   "./drag.js",
@@ -137,7 +141,7 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
-  if (path.search === "?dd=330" && /\.(js|css)$/.test(path.pathname)) path.search = "";
+  if (path.search === "?dd=340" && /\.(js|css)$/.test(path.pathname)) path.search = "";
   // The career bookmark uses the same HTML as the home screen. Keep
   // the real navigation URL intact so the app can still select the map.
   // New-release links carry a cache marker. Only the matching worker can

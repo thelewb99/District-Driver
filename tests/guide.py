@@ -31,6 +31,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     def save():
         return page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
 
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{srv.server_port}/?dev=1&career=16")
     page.wait_for_selector("[data-choice]")
     assert page.title().startswith("Revline")

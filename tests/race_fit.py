@@ -32,6 +32,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.route("**/race-view.js?dd=*", lambda r: r.fulfill(
         content_type="text/javascript",
         body=source.replace(marker, "window.gridStats = {stats, event: e.id}; " + marker)))
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1")
 
     def tap(selector):

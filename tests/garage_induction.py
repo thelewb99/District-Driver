@@ -23,6 +23,7 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     assert src.count(marker) == 1
     page.route("**/index.html?dev=1", lambda r: r.fulfill(content_type="text/html",
                body=src.replace(marker, "window.manualCar = () => race.player;\n" + marker)))
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/index.html?dev=1")
     def tap(selector):
         page.locator(selector).first.tap()

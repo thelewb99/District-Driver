@@ -29,6 +29,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
             path = Path(os.environ["CAPTURE"]) / ("tour-" + name + ".jpg")
             page.screenshot(path=str(path), quality=93)
 
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1&career=14")
     page.locator('[data-starter="350z"]').tap()
     page.wait_for_selector(".sw-map")

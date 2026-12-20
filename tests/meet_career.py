@@ -27,6 +27,7 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
         route.fulfill(response=response, body=source.replace("const patrol = policePatrol();", "const patrol = policePatrol(1);"))
     page.route("**/meet.js?dd=*", no_patrol)
     page.set_default_timeout(45000)
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     # Load an existing CRZ career. This model is no longer a free starter.
     page.evaluate('''localStorage.dragDistrictV2=JSON.stringify({

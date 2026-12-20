@@ -1,0 +1,66 @@
+/* Anchor counts to the icon without shifting the tab label or its hit area. */
+#app .tabs .rl-nav-count {
+  position: absolute;
+  top: 5px;
+  left: min(calc(50% + 6px), calc(100% - 24px));
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px #16161c;
+  background: #d51a36;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+@media (max-height: 615px) and (orientation: portrait) {
+  #app .tabs .rl-nav-count {
+    top: 2px;
+    left: min(calc(50% + 8px), calc(100% - 21px));
+    height: 15px;
+    min-width: 15px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+}
+/* Landscape tabs lay out the icon and label side by side. */
+@media (max-height: 560px) and (orientation: landscape) {
+  #app .tabs .rl-nav-count {
+    top: 3px;
+    left: max(0px, calc(50% - 50px));
+    height: 15px;
+    min-width: 15px;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+}
+#app .howto .guide-tour {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 13px 16px;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(110deg, #342129, var(--panel));
+  border: 1px solid #68404a;
+  border-radius: 14px;
+  font-size: 15px;
+}
+#app .guide-tour svg {
+  color: #ff7984;
+}
+#app .guide-tour small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #d6cdd1;
+  font-weight: 400;
+}

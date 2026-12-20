@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 33.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 34.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,7 +10,13 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=33&release=33&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=34&release=34&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 34 · First drive and notifications
+
+New careers start with a guided tour. Tap the outlined control for an explanation, then **Next**. Use **Back** to review a step, or **Skip tour** to choose your starter straight away. The practice 350Z runs in memory. It can’t spend your cash, wear out your car or enter a real race. Existing drivers can use **Guide → Replay tutorial**.
+
+The **Driver** tab opens the hub. Choose **Driver stats** inside it for your records. Numbers on the bottom tabs flag new menus, cars, race opportunities and rewards. Visit a tab to acknowledge its new unlocks. Open **Driver → Messages** to read the inbox, and check gang messages in **Career**.
 
 ## Revline 32 · Drag ladder and race entry
 
@@ -32,11 +38,11 @@ Select a race in **Career** and open **Service** before entering. The quote foll
 
 ## Revline 30 · Recorded previews
 
-Tap **Hear car** in Cars or **Hear build** in My builds. [Listen to the original takes and see the credits](https://district-driver.onrender.com/recordings.html?release=33). Some recordings feature a modified car, another generation or a donor engine.
+Tap **Hear car** in Cars or **Hear build** in My builds. [Listen to the original takes and see the credits](https://district-driver.onrender.com/recordings.html?release=34). Some recordings feature a modified car, another generation or a donor engine.
 
 ## Revline 29 · Headers
 
-[Compare LC 500 headers](https://district-driver.onrender.com/meet/?car=lc500&sound=headers&v=330) · [Try the GT3 RS](https://district-driver.onrender.com/meet/?car=gt3rs&sound=headers&v=330) · [Header sound and hardware references](HEADERS.md)
+[Compare LC 500 headers](https://district-driver.onrender.com/meet/?car=lc500&sound=headers&v=340) · [Try the GT3 RS](https://district-driver.onrender.com/meet/?car=gt3rs&sound=headers&v=340) · [Header sound and hardware references](HEADERS.md)
 
 Open **Garage → Tuning → Headers** or **Turbo manifold**. Pick an option, tap **Hold** and switch between **Fitted** and **Preview**. The rear exhaust stays in place. Named products link to their references. **Custom** identifies workshop designs and porting choices.
 
@@ -150,13 +156,13 @@ A police patrol can arrive at any point, even while everyone is parked. Only hol
 
 At full attention the sponsor chance is 41.25%. The draw includes 35% for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in the chosen price range there’s no gift. Each offered part has a 10% chance of being stolen. Choose **View gift** and **Fit free** to install a new part.
 
-[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=330) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=340) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 10% of that amount, rounded down to whole pounds. Test drives keep all progress temporary.
 
 ## Vehicle gallery
 
-[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=330) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
+[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=340) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
 
 The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
@@ -164,7 +170,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=33&release=33&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=34&release=34&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.

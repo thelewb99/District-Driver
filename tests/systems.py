@@ -20,6 +20,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     base = f"http://127.0.0.1:{srv.server_port}"
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(base + "/?dev=1")
 
     def tap(selector):

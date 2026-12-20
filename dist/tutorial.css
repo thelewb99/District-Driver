@@ -1,0 +1,169 @@
+/* The mask sits in the top layer, aligned to a live control by the tour. */
+#rl-tour {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: var(--ink);
+  font: 14px/1.35 var(--dd-font);
+}
+#rl-tour::backdrop {
+  background: transparent;
+}
+#rl-tour button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+#rl-tour .tour-focus {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 200vmax rgb(5 5 11 / 82%);
+  outline: 2px solid #ff6676;
+  outline-offset: 0;
+  touch-action: none;
+  opacity: 1;
+}
+#rl-tour .tour-focus span {
+  position: absolute;
+  inset: -5px;
+  border-radius: 16px;
+  border: 2px solid #ff7883;
+  pointer-events: none;
+}
+#rl-tour[data-open="true"] .tour-focus {
+  outline-color: white;
+}
+#rl-tour[data-open="true"] .tour-focus span {
+  display: none;
+}
+#rl-tour .tour-panel {
+  position: absolute;
+  margin: 0;
+  padding: 0 14px 12px;
+  border: 1px solid #51515c;
+  border-radius: 17px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: linear-gradient(145deg, #272730, #17171d 65%);
+  box-shadow: 0 10px 30px #0007;
+}
+#rl-tour header,
+#rl-tour footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#rl-tour .tour-chapter {
+  min-width: 0;
+  color: #ff828d;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  font: 700 11px/1.15 var(--dd-font);
+}
+#rl-tour .tour-chapter::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 10px;
+  transform: skew(-17deg);
+  margin: 0 8px 0 4px;
+  background: #f9384c;
+  box-shadow: -3px 0 0 -1px #fff;
+}
+#rl-tour .tour-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #c4c4d0;
+  white-space: nowrap;
+}
+#rl-tour .tour-panel button {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#rl-tour [data-tour-skip] {
+  margin-left: auto;
+  color: #d5d5df;
+  font-size: 12px;
+  min-width: 60px;
+}
+#rl-tour .tour-progress {
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #44444e;
+}
+#rl-tour .tour-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ec2442, #ff8088);
+}
+#rl-tour h2 {
+  margin: 8px 0 4px;
+  font: italic 700 clamp(24px, 7vw, 30px)/1.04 var(--display);
+  text-transform: uppercase;
+}
+#rl-tour p {
+  color: #dedee7;
+  margin: 0 0 10px;
+}
+#rl-tour [data-tour-back] {
+  flex: 1;
+  border: 1px solid #494954;
+  background: #292932;
+}
+#rl-tour [data-tour-next] {
+  flex: 2;
+  background: linear-gradient(#e3263e, #c6162f);
+  box-shadow: inset 0 1px #ff7582;
+  color: #fff;
+}
+#rl-tour button:focus-visible {
+  outline: 3px solid #89eaff;
+  outline-offset: -3px;
+}
+#rl-tour .tour-panel button:active {
+  filter: brightness(1.18);
+}
+@media (max-height: 480px) {
+  #rl-tour .tour-panel {
+    padding: 0 12px 5px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  #rl-tour h2 {
+    font-size: 21px;
+    margin: 3px 0 2px;
+  }
+  #rl-tour p {
+    margin-bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rl-tour[data-open="false"] .tour-focus span {
+    animation: revline-tour-pulse 1.55s ease-in-out infinite;
+  }
+  #rl-tour .tour-progress i {
+    transition: width 180ms ease-out;
+  }
+}
+@keyframes revline-tour-pulse {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.95; }
+}

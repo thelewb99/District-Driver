@@ -169,6 +169,12 @@ export function guideScreen(host, ctx) {
     <b>${next ? `Next · ${next[2]} at ${next[1]} XP` : "All menus open"}</b></div>
     ${next ? `<progress max="${next[1]}" value="${c.xp}"></progress>` : ""}
     <button class="primary" data-next-race>${c.wins ? "Go to career" : "Start with Orchard Row"} →</button>
+    <button class="guide-tour" data-replay-tour>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>
+      </svg>
+      <span><b>Replay tutorial</b><small>Explore the menus without changing your save.</small></span>
+    </button>
     <div class="ct-row"><h3>Main menus</h3><button class="guide-tips" aria-pressed="${g.tips}" data-guide-tips>Tips ${g.tips ? "on" : "off"}</button></div>
     <div class="guide-group">${paths.slice(0, 5).map(row).join("")}</div>
     <h3>Tools & events</h3><div class="guide-group">${unlocked.slice(5).map(row).join("")}</div>
@@ -187,6 +193,7 @@ export function guideScreen(host, ctx) {
   function act(e) {
     const el = e.target.closest("button");
     if (!el) return;
+    if (el.hasAttribute("data-replay-tour")) return ctx.replayTour();
     if (el.hasAttribute("data-next-race"))
       return c.wins ? ctx.go("map") : ctx.firstRace();
     if (el.dataset.guide) return ctx.go(el.dataset.guide);
