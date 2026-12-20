@@ -69,8 +69,8 @@ const trim = {
   splitter: ["Front lip", 260], front: ["Front blades", 210],
   skirts: ["Side skirts", 290], rear: ["Rear spats", 195],
   diffuser: ["Rear diffuser", 410], spoiler: ["Spoiler extension", 335],
-  hood: ["Bonnet vents", 350], fenders: ["Arch flares", 850],
-  roof: ["Roof fins", 155], exhaust: ["Tailpipe sleeves", 125],
+  hood: ["Bonnet", 350], fenders: ["Arch flares", 850],
+  roof: ["Roof", 155], exhaust: ["Tailpipe sleeves", 125],
 };
 const names = {
   lc500: {front:"Canards", spoiler:"Boot lip"}, temerario: {spoiler:"Ducktail"},
@@ -81,10 +81,10 @@ const names = {
   trackhawk: {spoiler:"Roof spoiler cap"}, v12vantage: {spoiler:"Boot lip"},
 };
 const detail = {
-  street:  {hood:"3-slat vents", roof:"Twin fins", exhaust:"Rolled tips"},
-  sport:   {hood:"4-slat vents", roof:"4 fins", exhaust:"Slash-cut tips"},
-  circuit: {hood:"5-slat vents", roof:"6 fins", exhaust:"Flared tips"},
-  attack:  {hood:"6-slat vents", roof:"8 fins", exhaust:"Stepped tips"},
+  street:  {hood:"Twin louvres", roof:"Twin fins", exhaust:"Rolled tips"},
+  sport:   {hood:"Power bulge", roof:"Swept roof lip", exhaust:"Slash-cut tips"},
+  circuit: {hood:"Carbon twin intakes", roof:"Carbon air scoops", exhaust:"Flared tips"},
+  attack:  {hood:"Carbon ram scoop", roof:"Carbon vortex fins", exhaust:"Stepped tips"},
 };
 
 // Packages reuse individual Revline pieces, so a part bought separately
@@ -92,22 +92,22 @@ const detail = {
 const packages = [
   ["Street", "street", "Low front blades and rolled tips",
     ["front", "splitter", "skirts", "rear", "spoiler", "exhaust"]],
-  ["Sport", "sport", "Four-slat vents and slash-cut tips",
+  ["Sport", "sport", "Raised bonnet and slash-cut tips",
     ["front", "splitter", "skirts", "rear", "diffuser", "spoiler", "hood", "exhaust"]],
-  ["Circuit", "circuit", "Five-slat vents and six roof fins",
+  ["Circuit", "circuit", "Carbon intakes and roof scoops",
     ["front", "splitter", "skirts", "rear", "diffuser", "spoiler", "hood", "roof"]],
   ["Attack", "attack", "Wide arches and stepped tips", Object.keys(trim)],
   ["Touring", "street", "Twin roof fins and rolled tips",
     ["skirts", "rear", "spoiler", "roof", "exhaust"]],
   ["Drift", "attack", "Wide arches and rear spats",
     ["front", "skirts", "rear", "fenders", "spoiler", "exhaust"]],
-  ["Sprint", "sport", "Vented bonnet and front blades",
+  ["Sprint", "sport", "Raised bonnet and front blades",
     ["front", "splitter", "hood", "fenders", "roof"]],
-  ["Rally", "sport", "Flared arches and four roof fins",
+  ["Rally", "sport", "Flared arches and a swept roof lip",
     ["hood", "fenders", "roof", "exhaust", "skirts"]],
-  ["Heritage", "street", "Three-slat vents and rolled tips",
+  ["Heritage", "street", "Twin louvres and rolled tips",
     ["hood", "exhaust", "front", "spoiler", "rear"]],
-  ["Clubsport", "circuit", "Five-slat vents and flared tips",
+  ["Clubsport", "circuit", "Carbon twin intakes and flared tips",
     ["front", "rear", "diffuser", "spoiler", "splitter", "hood", "exhaust"]],
 ];
 const preferred = {

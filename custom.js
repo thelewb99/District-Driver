@@ -243,6 +243,12 @@ export function extendBody(id, body) {
   if (body.hood.length === 2)
     body.hood.push([id === "crz" ? "Raised intake" : "Woven carbon bonnet", 440, 2, -1],
                    ["Louvred bonnet", 525, 3, -1]);
+  if (id === "vantage") {
+    body.hood[1][0] = "Ram-air bonnet";
+    body.hood[2][0] = "Carbon power bulge";
+    body.hood[3][0] = "Twin louvred bonnet";
+    body.roof[1][0] = "Carbon roof with twin fins";
+  }
 }
 
 export function studioKits(id, body, existing) {

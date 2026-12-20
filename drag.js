@@ -48,10 +48,10 @@ export function recordDragWin(state, index, level) {
 
 // Race the same fixed builds and launch clocks that set the targets.
 const targets = new Map();
-export function rivalTime(index, id, hp, level = "normal") {
-  const key = [index, id, hp, level].join("/");
+export function rivalTime(index, id, hp, level = "normal", playerId) {
+  const key = [index, id, hp, level, playerId].join("/");
   if (!targets.has(key)) {
-    const d = rivalBuild(index, id, hp, level);
+    const d = rivalBuild(index, id, hp, level, playerId);
     const split = index < 8 ? "quarter" : "half";
     while (!d.times[split] && d.clock < 60) rivalStep(d);
     targets.set(key, d.times[split] + Math.ceil(d.reaction / step) * step);
@@ -87,7 +87,7 @@ export function ladder(state, bots, ids, getCar, money, level = "normal") {
       <div class="num">${String(i + 1).padStart(2, "0")}</div>
       <div class="dragName"><h3>${rival.name}</h3><small>${rival.car}</small></div>
       <div class="reward">${money(payout)}${bonus ? '<small>Incl. bonus</small>' : ''}</div>
-      <small class="dragPace">${i < 8 ? "¼" : "½"} mi · ${rivalTime(i, id, getCar(id)[4], level).toFixed(3)} s</small>
+      <small class="dragPace">${i < 8 ? "¼" : "½"} mi · ${rivalTime(i, id, getCar(id)[4], level, state.carId).toFixed(3)} s</small>
       <small class="dragState">${status}</small>
       ${current ? `<img class="dragCar" src="${card(id)}" alt="" draggable="false">` : ""}${button}
     </div>`;
@@ -97,7 +97,7 @@ export function ladder(state, bots, ids, getCar, money, level = "normal") {
     <div class="kicker">${done ? "LADDER COMPLETE" : "QUARTER &amp; HALF MILE"}</div>
     <h2>Drag ladder</h2>
     <div class="dragSummary"><span><b>${state.tier} / ${bots.length}</b> Rivals beaten</span><span><b>${wins}</b> Career event${wins === 1 ? "" : "s"} won</span></div>
-    <p>Beat each rival on all three levels for a bonus worth half the Normal prize. Repeat wins pay 10%. Targets include reaction.</p>
+    <p>Beat each rival on all three levels for a bonus worth half the Normal prize. Repeat wins pay 10%. Targets include reaction. The first three rivals match your stock car, so upgrades give you an edge.</p>
     <div class="dragLevels" role="group" aria-label="Drag difficulty">${choices.map(([key, { label, percent }]) =>
       `<button data-drag-level="${key}" aria-pressed="${level === key}">${label}<small>${percent === 100 ? "Wider shifts" : "+" + (percent - 100) + "% prize"}</small></button>`).join("")}</div>
     <div class="oppgrid">${rows.join("")}</div></div>`;

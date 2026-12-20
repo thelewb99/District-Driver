@@ -118,3 +118,20 @@ for (let i=0; i<12; i++) {
   previous = visible;
 }
 console.log("Drag unlocks, legacy replays, 12 rival targets, matched builds and shift penalties passed.");
+
+// The factory bracket must allow a clean Normal run, require the player
+// to shift, and keep the next rival ahead on every difficulty.
+for (const [id,hp] of Object.entries({celica:189,mini:178,e46:231,mustang:225,
+  "350z":276,camaro:505,challenger:250,escort:105,tt:200})) {
+  const opening = rivalTime(0,"celica",189,"normal",id);
+  assert(playerTime(0,id,hp,{},"green",.125,"normal") < opening, id);
+  assert(playerTime(0,id,hp,{},"missed",.275,"normal") > opening, id);
+  for (const level of ["normal","hard","driver"]) {
+    let last = Infinity;
+    for (let i=0;i<4;i++) {
+      const time = rivalTime(i,rivals[i],stock[i],level,id);
+      assert(time < last, id + " " + level);
+      last = time;
+    }
+  }
+}

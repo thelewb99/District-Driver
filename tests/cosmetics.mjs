@@ -8,7 +8,7 @@ import { acquirePart, repairPaint, repairReceipts } from "../career.js";
 import { crewPartPrice } from "../crew_story.js";
 import { exhaustPart } from "../exhaust.js";
 import { realKits, fittedKits } from "../real-kits.js";
-import { addFittedAero } from "../fitted-aero.js";
+import { addFittedAero, usesFittedCarbon } from "../fitted-aero.js";
 
 function inventory(filename) {
   const html = readFileSync(new URL("../" + filename, import.meta.url), "utf8");
@@ -150,6 +150,15 @@ function fittedShape(id, key, grade) {
     assert.equal(mesh.userData.fleetPiece, key, label);
     if (mesh.material.startsWith("kit_")) assert.equal(mesh.material, "kit_" + key, label);
   }
+  if (key === "hood" || key === "roof") {
+    // A long central bulge, full-width lip and ram scoop cross the
+    // centreline. Paired ducts, fins and louvres must leave it clear.
+    const central = grade === 2 || (key === "hood" && grade === 4);
+    const intake = grade === 3 || (key === "hood" && grade === 4);
+    assert.equal(coords.some((x,i) => i%3 === 0 && Math.abs(x)<100), central, label);
+    assert.equal(meshes.some(m => m.material === "graphite"), intake, label);
+    assert.equal(usesFittedCarbon(id,key,{[key]:grade}), grade >= 3, label);
+  }
   return coords.join(",");
 }
 
@@ -215,5 +224,33 @@ for (const vehicle of game.vehicles) {
     count++;
   }
   checkPrices(id, rows, kits);
+}
+// Inspect the swept lip from the liner to the outside face. Its ends
+// must close against the bumper and sill even at full suspension drop.
+for (const [id, [front, rear, , R]] of Object.entries(fleet.fleetFit)) {
+  for (const fenders of [1, 2, 3, 4]) for (const drop of [0, .054]) {
+    let arches = 0;
+    addFittedAero({
+      config: { id, mods: { fenders } }, body: { userData: {} }, axles: [front, rear], R, drop,
+      sweepPart(material, count, section, point) {
+        assert.equal(material, "kit_fenders");
+        const edge = [];
+        for (let i = 0; i <= count; i++) {
+          const row = section.map(q => point(i / count, ...q));
+          const x = Math.max(...row.map(p => Math.abs(p[0])));
+          const width = x - Math.abs(row[0][0]);
+          assert(width <= (i === 0 || i === count ? .014 : .083), id + " protruding flare");
+          if (id === "v12vantage" && row[0][2] > 0)
+            assert(row.every(p => p[1] - drop < .740), "Flare reaches the V12 bonnet");
+          edge.push(x);
+        }
+        for (let i = 1; i < count; i++)
+          assert(Math.abs(edge[i-1] + edge[i+1] - 2*edge[i]) < .008, id + " uneven arch");
+        arches++;
+        return { userData: {} };
+      },
+    });
+    assert.equal(arches, 4, id + " missing arch");
+  }
 }
 console.log(game.vehicles.length + " cars, " + count + " kits and " + meshes + " individually fitted options passed.");

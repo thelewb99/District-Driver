@@ -1,4 +1,4 @@
-import { sponsors, sponsorRequirements } from "./phone.js";
+import { sponsors, sponsorRequirements, isUnread } from "./phone.js";
 import { availableCrewChapter } from "./crew_story.js";
 import { canRace } from "./drag.js";
 import { districts, eventsFor } from "./world.js";
@@ -16,12 +16,8 @@ function news(ctx, to, arg) {
   const rows = [];
   const add = (tab, id, path, read = app === id, extra = {}) =>
     rows.push({ tab, id, path, read, ...extra });
-  for (const [tab, id, path] of [
-    ["dealer", "market", ["market"]], ["dealer", "auction", ["auction"]],
-    ["profile", "shows", ["shows"]], ["profile", "sponsors", ["sponsors"]],
-    ["garage", "dyno", ["performance", "dyno"]]
-  ]) if (!ctx.locked(id)) add(tab, id, path);
-
+  // Guide and the race results already announce menu unlocks. Save tab
+  // counts for unread messages, new opportunities and outstanding rewards.
   for (const offer of sponsors)
     if (offer.xp && !sponsorRequirements(city, offer).length)
       add("profile", "offer:" + offer.id, ["sponsors", "offer:" + offer.id], app === "sponsors");
@@ -38,16 +34,10 @@ function news(ctx, to, arg) {
     }
   }
   if (canRace(S, S.tier)) add("opponents", S.tier, ["rival:" + S.tier], to === "opponents");
-  for (const car of [...Object.keys(S.builds).map(id => city.fleet[id]), ...city.parked.map(car => car.fleet)]) {
-    const serial = car?.serial;
-    if (serial) add("dealer", serial, ["collection", "car:" + serial], to === "collection");
-  }
   for (const [type, all] of [["trophy", phone.trophies], ["contract", phone.completed]]) {
     for (const id of Object.keys(all || {}))
       add("profile", type + ":" + id, ["rewards", "apply:" + id], app === "rewards");
   }
-  for (const name of Object.keys(phone.pins || {}))
-    add("badges", name, ["achievements", "badge:" + name], app === "achievements", { owner:"profile" });
 
   // Receipts are chassis-specific. Follow the real category and option
   // even when the player changes cars or opens a saved build.
@@ -65,7 +55,7 @@ function news(ctx, to, arg) {
   }
 
   const { jobs, orders, nextAt } = workshopNews(ctx);
-  for (const job of jobs)
+  for (const job of jobs) if (job.kind !== "featured")
     add("jobs", job.id, ["workshop", "jobs", "job:" + job.index],
       to === "workshop" && arg === "jobs", {owner:"dealer", job, key:"job:" + job.index});
   for (const order of orders)
@@ -88,7 +78,7 @@ function readState(ctx, rows) {
     seen.parts = seen.parts.filter(id => typeof id === "string" &&
       (!id.startsWith(here) || S.partReceipts?.[id.slice(here.length)]?.gift != null));
   let changed = false;
-  for (const group of [...Object.keys(names), "jobs", "orders", "badges", "parts"]) {
+  for (const group of [...Object.keys(names), "jobs", "orders", "parts"]) {
     const all = rows.filter(row => row.tab === group);
     // Baseline old saves without manufacturing dozens of old unlocks.
     // A job which finished offline is genuine news even on the first load.
@@ -109,8 +99,7 @@ function readState(ctx, rows) {
     changed = true;
   }
   seen.gifts = S.sponsorGifts;
-  const openedAt = Number.isFinite(city.phone?.opened) ? city.phone.opened : 0;
-  const unread = city.inbox.filter(m => Number.isFinite(m.at) && m.at > openedAt).length;
+  const unread = city.inbox.filter(m => isUnread(m, city.phone?.opened)).length;
   if (unread) pending.push({tab:"profile", path:["messages"], total:unread});
   // A live invitation can be joined or declined until the next race.
   if (Number.isInteger(S.invite)) pending.push({tab:"profile", path:["meet"]});
@@ -191,7 +180,6 @@ function decorate(app, counts, opened, money) {
   each("[data-gangs]", b => mark(b.querySelector("b"), "gangs"));
   each("[data-world-event]", b => mark(b.querySelector(".sw-body strong") || b, b.dataset.worldEvent));
   each("[data-rival]", b => mark(b.closest(".opp")?.querySelector("h3"), "rival:" + b.dataset.rival));
-  each("[data-chassis]", el => mark(el.querySelector(".coll-name b"), "car:" + el.dataset.chassis));
   each("[data-sub]", b => mark(b, b.dataset.sub));
   each("[data-mode=finish]", b => mark(b, "finish"));
   each("[data-finish]", b => mark(b.querySelector("b"), "paint:" + b.querySelector("b")?.textContent));
@@ -205,7 +193,6 @@ function decorate(app, counts, opened, money) {
     if (total) { counts.set("partGrid", total); mark(grid, "partGrid"); }
   }
   each("[data-preview]", b => mark(b.querySelector("b") || b, "option:" + b.dataset.preview));
-  each(".ph-card h3", h => mark(h, "badge:" + h.textContent));
   each("[data-offer]", card => mark(card.querySelector("h3"), "offer:" + card.dataset.offer));
   each(".bz-tabs button, [data-trade=go]", b => mark(b, b.dataset.key));
   each(".bz-courier h3", h => mark(h, "job:courier"));

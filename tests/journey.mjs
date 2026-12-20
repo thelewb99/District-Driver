@@ -165,11 +165,16 @@ function journey(row) {
     const n = d.i, cash = d.fee + 250;
     const health = Math.min(...Object.values(ctx.stats().condition));
     if (health < 76 || e.boss) buy("service");
-    if (legacy && n >= 2 && S.cash > cash + 16000 && !city.fleet[id].swap) buy("swap-k20");
+    if (legacy && n >= 2 && S.cash > cash + 10500 && !city.fleet[id].swap) buy("swap-k20");
     fit("engine", [3, 5, 6, 7, 7, 8, 8, 8][n], cash);
     fit("tyres", ["rain","snow","heavy"].includes(e.weather) ? 2 : n ? 5 : 2, cash);
     fit("gearbox", n ? 6 : 2, cash);
-    fit("turbo", n ? 6 : 2, cash);
+    fit("turbo", n ? 6 : 3, cash);
+    if (!n && e.boss) {
+      fit("intake", 2, cash);
+      fit("ecu", 2, cash);
+      fit("fuel", 2, cash);
+    }
     fit("brakes", n ? 7 : 3, cash);
     fit("differential", n ? 3 : 1, cash);
     fit("clutch", n ? 3 : 1, cash);
@@ -269,7 +274,7 @@ function journey(row) {
     assert(partLock(city, key, tier));
     assert(!S.owned[key].includes(tier));
     for (const level of [0, 1, 2]) {
-      const event = () => eventsFor(ctx, 0, level)[index];
+      const event = () => eventsFor(ctx, [0, 2, 5][index], level)[0];
       assert.equal(event().level, level);
       if (event().levels & (1 << level)) continue;
       let won = false;

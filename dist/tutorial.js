@@ -1,11 +1,19 @@
-// Each stop anchors to a control on the real screen in a disposable career.
-const stops = [
-  ["Start", "start", ".st-art", "Welcome to Revline", "Take a practice run through the menus. Tap each red outline to learn what it does, then tap Next. Your cars and cash are safe."],
+// First launch covers the first race and its upgrade loop. The complete
+// reference stays available on demand from Guide, using the same sandbox.
+const introduction = [
+  ["Start", "start", "[data-starter]", "Choose a free car", "Try any starter. After this preview, choose one to keep and spend your £1,800 on parts."],
+  ["Career", "map", '[data-world-event="d0-0"]', "Race Orchard Row", "Your first race is free. Replay it for cash or win different events to challenge the district boss."],
+  ["Career", "event", ".sw-levels", "Start on Normal", "Hard and Driver pay more. Win the same event on all three to unlock the carbon clutch."],
+  ["Career", "event", "[data-world-start]", "Manage the race", "Your car drives itself. Push to catch a rival or ease off to protect worn parts. For manual shifts, try Drag."],
+  ["Garage", "tuning", "[data-sub=performance]", "Build for the next race", "Short on horsepower? Tap the race’s HP target for a part suggestion. Preview it in Tuning, then tap Fit. Guide has the full tour."],
+];
+const reference = [
+  ["Start", "start", ".st-art", "Welcome to Revline", "Explore every menu in a practice career. Tap Next or the highlighted control to continue. Your cars and cash are safe."],
   ["Start", "start", ".st-line", "Pick a starter", "Swipe through nine cars. Compare power, weight and driven wheels. The sound button lets you hear each engine."],
   ["Start", "start", "[data-demo]", "Try before you buy", "Test drive gives you £150,000 in practice credit for parts and drag races. Exit test takes you back without saving changes."],
   ["Start", "start", "[data-starter]", "Keep your first car", "Choose free starts your career with £1,800 left for upgrades. We’ll borrow a 350Z for this tour. You can pick yours afterwards."],
 
-  ["Garage", "garage", ".tabs [data-tab=garage]", "Your garage", "Return here to build the car you’re driving. Numbers on the bottom tabs flag new unlocks and unread news."],
+  ["Garage", "garage", ".tabs [data-tab=garage]", "Your garage", "Return here to build the car you’re driving. Numbers on the bottom tabs flag messages and items to check."],
   ["Garage", "garage", "[data-sheet=specSheet]", "Know your build", "Open the car name for its specs and fitted parts. Drag the car to rotate it or tap the corners icon for full screen."],
   ["Garage", "garage", "[data-friends]", "Meet your mates", "Friends opens a private C2 meet. Share a room with friends to show off your cars. Race invites lead to the regular C2 meet."],
   ["Garage", "garage", "[data-sub=kits]", "Fit a kit", "Preview a package on your car. Only the listed panels change when you fit it. Use Body to choose individual parts."],
@@ -32,7 +40,7 @@ const stops = [
   ["Drag", "grid", "#tap", "Launch on green", "Tap Launch when the bottom lights turn green. Jumping the start costs £50. This practice grid is frozen, so take your time."],
   ["Drag", "shift", "#shiftUI", "Catch the blue band", "Tap Shift as the needle enters the blue band. Early or late shifts make the clutch slip. The needle moves faster against tougher rivals."],
 
-  ["Cars", "dealer", ".tabs [data-tab=dealer]", "Shop for cars", "Filter by country and test any model. Some cars unlock by beating Drag rivals. Check the price and your parking space."],
+  ["Cars", "dealer", ".tabs [data-tab=dealer]", "Shop for cars", "Filter by country and test any model. Check the Career and Drag goals on each card. Check the price and your parking space."],
   ["Cars", "dealer", "[data-cityto=collection]", "Keep several builds", "Open My builds to switch cars, sell a parked car or buy another copy. Check the car number before selling."],
   ["Cars", "dealer", "[data-cityto=workshop]", "Earn in the workshop", "The parts courier earns £15 an hour while you’re away. Check Jobs for payments. Property adds parking and Equipment unlocks bigger jobs."],
   ["Cars", "dealer", "[data-cityto=market]", "Hunt for a project", "Used cars open at 15 XP. Two Career wins unlock your first barn find. Use My cars to repair or sell a build."],
@@ -57,12 +65,13 @@ export function needsTour() {
 }
 
 export function startTour({ show, restore, replay }) {
+  const stops = replay ? reference : introduction;
   const dialog = document.createElement("dialog");
   dialog.id = "rl-tour";
   dialog.setAttribute("aria-labelledby", "tour-title");
   dialog.setAttribute("aria-describedby", "tour-copy");
   dialog.innerHTML = `
-    <button class="tour-focus" data-tour-focus><span aria-hidden="true"></span></button>
+    <button class="tour-focus" data-tour-focus></button>
     <article class="tour-panel">
       <header>
         <span class="tour-chapter"></span>
@@ -149,23 +158,12 @@ export function startTour({ show, restore, replay }) {
     try { localStorage.setItem(marker, "done"); } catch {}
     restore(complete);
   }
-  function explain(open) {
-    dialog.dataset.open = String(open);
-    const [, , , heading, copy] = stops[index];
-    find("#tour-copy").textContent = open ? copy : "Tap the highlighted area to see how it works.";
-    ring.setAttribute("aria-label", (open ? "Explained. " : "Explain. ") + heading);
-    next.textContent = !open ? "Show me" : index < stops.length - 1 ? "Next →" :
-      replay ? "Back to Guide" : "Choose my car";
-    panel.scrollTop = 0;
-    layout();
-    (open ? next : ring).focus({preventScroll:true});
-  }
   async function move(position) {
     if (busy || closed || position < 0) return;
     if (position === stops.length) return finish(true);
     busy = true;
     try {
-      const [chapter, scene, selector, heading] = stops[position];
+      const [chapter, scene, selector, heading, copy] = stops[position];
       const changed = show(scene);
       if (changed) await changed;
       if (closed) return;
@@ -180,8 +178,12 @@ export function startTour({ show, restore, replay }) {
       find("#tour-title").textContent = heading;
       back.disabled = index === 0;
       back.hidden = index === 0;
+      find("#tour-copy").textContent = copy;
+      next.textContent = index + 1 < stops.length ? "Next →" : replay ? "Back to Guide" : "Choose my car";
+      ring.setAttribute("aria-label", heading + ". " + next.textContent);
+      panel.scrollTop = 0;
       centre();
-      explain(index === 0);
+      next.focus({preventScroll:true});
       observer.observe(target);
       observer.observe(panel);
       schedule();
@@ -191,11 +193,7 @@ export function startTour({ show, restore, replay }) {
     } finally { busy = false; }
   }
   back.onclick = () => move(index - 1);
-  next.onclick = () => {
-    if (dialog.dataset.open === "true") move(index + 1);
-    else explain(true);
-  };
-  ring.onclick = () => { if (!busy) explain(true); };
+  next.onclick = ring.onclick = () => move(index + 1);
   find("[data-tour-skip]").onclick = () => finish();
   dialog.oncancel = event => { event.preventDefault(); finish(); };
   document.body.append(dialog);

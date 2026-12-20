@@ -645,16 +645,35 @@ const rivalTunes = [
   [6, 5, 6, 6, .130, 3, 3, 3, 2, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3 }], // Alpine
   [7, 5, 6, 6, .120, 2, 2, 3, 2, 3, 2, 1], // Vantage
 ];
-export function rivalBuild(tier, id, stockHp, level = "normal") {
+// Group opening rivals by the player's factory car, never by fitted parts.
+// Each bracket is a fixed rival build. Tuning your car keeps its full gain.
+const rookieClasses = {
+  escort: "street", challenger: "street",
+  celica: "sport", mini: "sport", tt: "sport", e46: "sport",
+  camaro: "muscle",
+};
+// Engine, tyres and airflow. Everyone meets the same field from Torque.
+const starterRivals = {
+  street: [[0,0,0],[0,3,0],[2,2,2]],
+  sport: [[2,1,0],[0,3,5],[3,3,2]],
+  muscle: [[5,5,4],[6,5,6],[6,4,5]],
+};
+export function rivalBuild(tier, id, stockHp, level = "normal", playerId) {
   const [engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous,
     launch, differential, intake, compressor, extras] = rivalTunes[tier];
-  const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo, clutch,
+  const group = rookieClasses[playerId];
+  const [motor, grip, flow] = starterRivals[group]?.[tier] || [engine, tyres, turbo];
+  const d = drivetrain(id, stockHp, { engine:motor, tyres:grip, gearbox, turbo:flow, clutch,
     weight, nitrous, launch, differential, intake, compressor, ...extras });
   stage(d, 4);
   // Keep each rival's physical build intact. Their launch and clutch
   // speed vary by difficulty in both the target calculation and live race.
   d.reaction = reaction + (level === "driver" ? 0 : level === "hard" ? .15 : .42);
   d.shiftDelay += level === "driver" ? 0 : level === "hard" ? .10 : .24;
+  if (tier === 0 && group === "street" && level !== "driver") {
+    d.reaction += level === "normal" ? .20 : .12;
+    d.shiftDelay += .10;
+  }
   d.grade = "green";
   d.perfectStart = launchGrade(d.reaction) === "Perfect";
   return d;

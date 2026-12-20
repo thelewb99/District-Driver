@@ -179,7 +179,7 @@ for (const { i } of districts) {
   ctx.stats = () => ({ hp: 75 });
   const pay = settle(ctx, regular, perfect);
   assert(!pay.lines.some((l) => /Underdog|Lower class/.test(l)));
-  const purse = Math.max(i === 0 ? 125 : 0, Math.round(regular.reward * 0.125));
+  const purse = Math.max([125,245,385,560,790,1100,1610,2360][i], Math.round(regular.reward * 0.125));
   assert.equal(pay.cash, Math.round(purse * 1.25));
 }
 console.log(replays + " replay purses cover entry with no bonuses.");
@@ -220,3 +220,30 @@ assert.equal(round(true).cash, 700);
 console.log(
   "Pink slip rematch, save reload, series loss and rematch cash passed.",
 );
+
+// One cheap tune cannot skip a district, and no amount of repeating
+// the first race alone unlocks a better engine or late mastery prizes.
+{
+  const ctx = garage("350z"), city = ctx.city;
+  const unlock = (id, levels = 1) => city.records[id] = { wins:5, attempts:5, levels };
+  const engine = grade => partLock(city, "engine", grade);
+  assert.equal(eventsFor(ctx)[13].minimum,424);
+  assert(engine(2) && engine(3) && partLock(city,"compressor",1));
+  unlock("d0-0",7);
+  assert(engine(2));
+  unlock("d0-1",7);
+  assert(!engine(2) && engine(3));
+  unlock("d0-2",7);
+  unlock("d0-3");
+  assert(!engine(3));
+  assert.match(partLock(city,"nitrous",3),/Docks/);
+  assert.match(partLock(city,"brakes",7),/Airfield/);
+  const copy = JSON.parse(JSON.stringify(ctx.S));
+  assert(partLock(migrateCity(copy),"nitrous",3), "Reload cannot skip milestone");
+  delete copy.city.priorMastery;
+  assert(!partLock(migrateCity(copy),"brakes",7), "Save from 37 keeps earned access");
+  unlock("d2-1",7);
+  assert(!partLock(city,"nitrous",3) && partLock(city,"brakes",7));
+  unlock("d5-1",7);
+  assert(!partLock(city,"brakes",7));
+}

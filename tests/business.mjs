@@ -114,6 +114,9 @@ const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
   assert.equal(c.S.cash, before);
   assert(!c.S.builds.temerario);
   c.city.records['d0-2'].levels = 7;
+  assert.match(act(c, 'out', lot.uid), /Airfield/);
+  assert.equal(c.S.cash, before);
+  c.city.records['d5-0'] = { wins:3, levels:7 };
   act(c, 'out', lot.uid);
   assert(c.S.builds.temerario && c.S.cash < before);
 }

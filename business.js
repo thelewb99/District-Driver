@@ -521,8 +521,6 @@ function settle(ctx, t) {
     cashIn(ctx, wages);
     notes.push('Workshop net ' + ctx.money(wages) + (now - last > 8 * hour ? ' · 8h cap' : ''));
   }
-  if (bucket(last) < bucket(now)) notes.push('Fresh vehicle listings');
-  if (Math.floor(last / hour) < Math.floor(now / hour)) notes.push('New featured contract');
   b.jobs = b.jobs.filter((j) => {
     if (j.due > now) return true;
     cashIn(ctx, j.reward);
@@ -557,6 +555,9 @@ function settle(ctx, t) {
       notes.push('Restoration complete · ' + ctx.getCar(id)[2]);
     }
   }
+  // Jobs and restoration orders already point to the right card in Cars.
+  // Keep their receipts in Messages without a second alert on Driver.
+  const receipts = notes.length;
   for (const [key, l] of Object.entries(b.lots)) {
     updateLot(ctx, l, now, notes);
     if (l.done && now - l.end > rotation) delete b.lots[key];
@@ -572,7 +573,7 @@ function settle(ctx, t) {
   for (const uid of Object.keys(b.seen)) {
     if (!uid.startsWith('barn-') && Number(uid.split('-')[1]) !== bucket(now)) delete b.seen[uid];
   }
-  for (const note of notes) ctx.log(note);
+  notes.forEach((note, i) => ctx.log(note, {quiet:i < receipts}));
   return notes.join(' · ');
 }
 export function offline(ctx, now = Date.now()) {
@@ -780,7 +781,7 @@ function execute(ctx, cmd, key, t) {
 export function trade(ctx, cmd, key, t = Date.now()) {
   settle(ctx, t);
   const msg = execute(ctx, cmd, key, state(ctx).last);
-  if (msg.startsWith('Delivered') || msg.startsWith('Sold') || msg.includes('listed')) ctx.log(msg);
+  if (msg.startsWith('Delivered') || msg.startsWith('Sold') || msg.includes('listed')) ctx.log(msg, {quiet:true});
   ctx.save();
   return msg;
 }

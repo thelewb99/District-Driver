@@ -1,4 +1,4 @@
-import { partLock, medals, levelIndex, levelNames } from "./progression.js";
+import { mastered, partLock, medals, levelIndex, levelNames } from "./progression.js";
 import { crewPartPrice } from "./crew_story.js";
 import { ratedPower } from "./physics.js";
 import { initBadges } from "./notifications.js";
@@ -125,6 +125,8 @@ export function migrateCity(S) {
       for (const [key, time] of Object.entries(rec.classes))
         if (!Number.isFinite(time) || time <= 0) delete rec.classes[key];
   }
+  // Count the old all-district rewards once, before applying new milestones.
+  if (city.priorMastery === undefined) city.priorMastery = Math.min(3, mastered(city));
   if (!obj(city.series)) city.series = {};
   for (const [district, s] of Object.entries(city.series))
     if (!obj(s) || ![0, 1].includes(s.wins) || ![0, 1].includes(s.losses))
@@ -141,6 +143,119 @@ export function migrateCity(S) {
   }
   return city;
 }
+export function powerAdvice(ctx, minimum, cap = 0, entry = 0) {
+  const { S, city, getCar, money } = ctx;
+  const id = S.carId, stock = getCar(id)[4], swap = ctx.stats().swap;
+  const currentPower = ctx.stats().hp, candidates = [];
+  // Use the same catalogue, receipts, engine swap and crew prices as
+  // the garage. Always prefer a free refit over spending the player's cash.
+  for (const [key, title, group, labels, prices] of ctx.catalog(id)) {
+    if (!["engine", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system"].includes(key)) continue;
+    for (let i = 1; i < labels.length; i++) {
+      if (S.parts[key] === i) continue;
+      const owned = S.owned?.[key]?.includes(i);
+      if (!owned && partLock(city, key, i)) continue;
+      const hp = ratedPower(id, stock, { ...S.parts, [key]:i, swap });
+      const cost = owned ? 0 : crewPartPrice(city, key, prices[i]);
+      if (hp <= currentPower || (cap && hp > cap) || !Number.isFinite(cost)) continue;
+      candidates.push({ part:key, level:i, cost, hp, label:labels[i] });
+    }
+  }
+  const reach = candidates.filter(p => p.hp >= minimum).sort((a,b) => a.cost-b.cost || b.hp-a.hp);
+  const tip = reach[0] || candidates.sort((a,b) => b.hp-a.hp || a.cost-b.cost)[0];
+  if (!tip) return null;
+  const short = tip.cost + entry - S.cash;
+  const extra = short > 0 ? " · Earn " + money(short) + " more" + (entry ? " including entry" : "") : "";
+  tip.text = (reach.length ? "" : "First step · ") + tip.label + " → " + tip.hp +
+    " hp · " + (tip.cost ? money(tip.cost) : "Free refit") + extra;
+  return tip;
+}
+
+const adviceSlots = {
+  tyres: "Grip", differential: "Grip", launch: "Grip",
+  suspension: "Handling", brakes: "Handling", weight: "Handling",
+  clutch: "Handling", gearbox: "Handling", intercooler: "Reliability",
+  engine: "Power", turbo: "Power", intake: "Power", ecu: "Power",
+};
+const percent = value => Math.round(value * 100) + "%";
+
+// Compare one change at a time with the real opponents, weather and wear.
+// Keep the fitted build, setup and purchase receipts completely untouched.
+export function raceAdvice(ctx, e) {
+  if (!e || e.locked) return [];
+  const { S, city } = ctx, id = S.carId;
+  const current = ctx.stats(id, e.weather), now = forecast(current, e);
+  const budget = S.cash - (e.fee || 0);
+  const service = serviceQuote(ctx);
+  const needsPower = current.hp < e.minimum;
+  if (!needsPower && !service.broken && now.chance >= .80 && now.risk < .12) return [];
+  const body = ctx.build(id), fleet = city.fleet[id] || {};
+  function preview(part, level) {
+    const candidate = { ...body, parts:{ ...body.parts, [part]:level } };
+    if (ctx.buildStats) return ctx.buildStats(id, candidate, fleet, e.weather);
+    return stats({ ...ctx, build:() => candidate,
+      base:() => drivetrain(id, ctx.getCar(id)[4], candidate.parts) }, id, e.weather);
+  }
+  const options = [];
+  function offer(item, after) {
+    const { chance, risk, estimate } = forecast(after, e);
+    const pace = (estimate - now.estimate) * (now.unit === "s" ? -1 : 1) /
+      Math.max(1, now.estimate);
+    const gain = chance - now.chance, safer = now.risk - risk;
+    const effect = gain + Math.min(.25, pace * 1.5) + safer;
+    if (!needsPower && !service.broken &&
+        (effect < .025 || (gain < .01 && pace < .01 && safer < .01))) return;
+    const text = item.text || (safer > .02
+      ? "Failure risk " + percent(now.risk) + " → " + percent(risk)
+      : percent(chance) !== percent(now.chance)
+        ? "Win chance " + percent(now.chance) + " → " + percent(chance)
+        : "Pace improves by " + percent(pace));
+    const score = effect / Math.sqrt(item.cost + 60);
+    options.push({ ...item, chance, risk, text, hp:after.hp, score });
+  }
+  if (service.price && !city.business?.orders?.[id]) {
+    const condition = Object.fromEntries(Object.keys(current.condition).map(key => [key, 100]));
+    offer({ part:"service", reason:"Service", label:"Full service", cost:service.price },
+      { ...current, condition, oil:100, filter:100, weakestTyre:100 });
+  }
+  if (service.broken) return options;
+  if (needsPower) {
+    options.length = 0;
+    const tip = powerAdvice(ctx, e.minimum, e.cap);
+    if (tip) offer({ ...tip, reason:"Power" }, preview(tip.part, tip.level));
+    return options;
+  }
+  if ((e.noNitrous && current.nitrous) || (e.cap && current.hp > e.cap)) return options;
+  for (const [part, , , labels, prices] of ctx.catalog(id)) {
+    const reason = adviceSlots[part];
+    if (!reason) continue;
+    for (let level = 0; level < labels.length; level++) {
+      if (level === (body.parts[part] || 0)) continue;
+      // A road compound can beat slicks in the rain. Never sell a lower
+      // power grade or suggest buying the same part twice.
+      if (part !== "tyres" && level < (body.parts[part] || 0)) continue;
+      const owned = body.owned?.[part]?.includes(level) || level === 0;
+      if (!owned && partLock(city, part, level)) continue;
+      const cost = owned ? 0 : crewPartPrice(city, part, prices[level]);
+      if (!Number.isFinite(cost)) continue;
+      const candidate = preview(part, level);
+      if (candidate.hp < e.minimum || (e.cap && candidate.hp > e.cap)) continue;
+      offer({ part, level, label:labels[level], reason, cost }, candidate);
+    }
+  }
+  // Keep the entry fee available. Prefer an owned refit or the cheapest
+  // change that gives a competitive forecast over small extra gains.
+  const rank = item => item.cost > budget ? 3 : item.cost === 0 ? 0 :
+    item.chance >= .72 ? 1 : 2;
+  options.sort((a,b) => rank(a)-rank(b) ||
+    (rank(a) === 1 ? a.cost-b.cost : 0) || b.score-a.score);
+  const first = options[0];
+  if (!first) return [];
+  const second = options.find(item => item.reason !== first.reason && item.cost <= budget &&
+    (item.cost < first.cost || item.chance > first.chance || item.risk < first.risk - .01));
+  return second ? [first, second] : [first];
+}
+
 export function startCity(api) {
   const { S, vehicles, newBuild, getCar, money, save } = api;
   const city = migrateCity(S);
@@ -154,12 +269,15 @@ export function startCity(api) {
     parents = [],
     run,
     eventFit,
+    garageRace,
     epoch = 0,
     toastTimer,
     spinTime = 0,
     angle = 0;
-  const log = (text) => {
-    city.inbox.unshift({ text: String(text), at: Date.now() });
+  // A receipt still belongs in History and Bank when the relevant action
+  // already has its own notification, such as a meet invitation.
+  const log = (text, {quiet = false} = {}) => {
+    city.inbox.unshift({ text: String(text), at: Date.now(), quiet });
     city.inbox.length = Math.min(40, city.inbox.length);
   };
   function notify(text) {
@@ -217,32 +335,12 @@ export function startCity(api) {
       return forecast(ctx.stats(S.carId, e.weather), e);
     },
     event: (e) => go("event", e),
-    toPart: (part, level) => go("garage", { part, level }),
-    powerTip(minimum, cap = 0) {
-      const id = S.carId, stock = getCar(id)[4], swap = ctx.stats().swap;
-      const currentPower = ctx.stats().hp, candidates = [];
-      // Use the same catalogue, receipts, engine swap and crew prices as
-      // the garage. Always prefer a free refit over spending the player's cash.
-      for (const [key, title, group, labels, prices] of ctx.catalog(id)) {
-        if (!["engine", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system"].includes(key)) continue;
-        for (let i = 1; i < labels.length; i++) {
-          if (S.parts[key] === i) continue;
-          const owned = S.owned?.[key]?.includes(i);
-          if (!owned && partLock(city, key, i)) continue;
-          const hp = ratedPower(id, stock, { ...S.parts, [key]:i, swap });
-          const cost = owned ? 0 : crewPartPrice(city, key, prices[i]);
-          if (hp <= currentPower || (cap && hp > cap) || !Number.isFinite(cost)) continue;
-          candidates.push({ part:key, level:i, cost, hp, label:labels[i] });
-        }
-      }
-      const reach = candidates.filter(p => p.hp >= minimum).sort((a,b) => a.cost-b.cost || b.hp-a.hp);
-      const tip = reach[0] || candidates.sort((a,b) => b.hp-a.hp || a.cost-b.cost)[0];
-      if (!tip) return null;
-      const extra = tip.cost > S.cash ? " · Earn " + money(tip.cost-S.cash) + " more" : "";
-      tip.text = (reach.length ? "" : "First step · ") + tip.label + " → " + tip.hp +
-        " hp · " + (tip.cost ? money(tip.cost) : "Free refit") + extra;
-      return tip;
+    toPart(part, level) {
+      const race = route === "event" ? param : route === "slip" ? param?.e : null;
+      go("garage", { part, level, race });
     },
+    powerTip: (minimum, cap) => powerAdvice(ctx, minimum, cap, route === "event" ? param.fee : 0),
+    raceAdvice: event => raceAdvice(ctx, event),
     equip(id) {
       if (!owned(id)) return false;
       api.equipCar(id);
@@ -334,8 +432,17 @@ export function startCity(api) {
   }
   function back() {
     const last = parents.pop();
-    if (last) go(last[0], last[1], true);
+    if (route === "service" && param?.id && last?.[0] === "slip") go("event", param, true);
+    else if (last) go(last[0], last[1], true);
     else go(origin);
+  }
+  function returnToRace(part, level) {
+    if (!garageRace || route || S.carId !== garageRace.car) return false;
+    if (part && (part !== garageRace.part || level !== garageRace.level)) return false;
+    const { race } = garageRace;
+    parents = [["map", race.district]];
+    go("event", race, true);
+    return true;
   }
   function go(to, arg, replace = false) {
     if (!route && routes.includes(api.current?.())) origin = api.current();
@@ -363,6 +470,7 @@ export function startCity(api) {
       return;
     // Only the race controller may retire a car, so wear and stakes settle together.
     if (route === "run" && run) return;
+    garageRace = to === "garage" && arg?.race ? { ...arg, car:S.carId } : null;
     // A quick refit follows just this entry, including a visit to Service.
     // The garage, receipts and autosave always retain the original parts.
     if (eventFit && (!(to === "event" || to === "service") ||
@@ -476,6 +584,11 @@ export function startCity(api) {
     const stop = screens[to](page, screen, arg);
     if (own === epoch) {
       dispose = stop;
+      if (to === "event" && !eventFit && !api.touring && !arg.locked) {
+        const anchor = page.querySelector(".sw-power") || page.querySelector(".sw-prize");
+        // Entry power already has its own recommendation and garage link.
+        if (!anchor?.classList.contains("short")) showAdvice(anchor, arg);
+      }
       if (!api.touring && to === "event" && page.querySelector("[data-world-start]:enabled")) {
         import("./studio.js").then(({ warmStreetModels }) => {
           if (own !== epoch) return;
@@ -612,7 +725,7 @@ export function startCity(api) {
       S.invite = Math.min(11, e.district);
       city.nextInvite = city.wins + 2 + Math.floor(Math.random() * 3);
       city.host = e.opponent;
-      log(e.opponent + " invited you to C2 before your next race. Hang out or rev for the sponsors.");
+      log(e.opponent + " invited you to C2 before your next race. Hang out or rev for the sponsors.", {quiet:true});
     }
     save();
     draw("slip", { e, r, earned, notes, bonus, car, opened });
@@ -634,6 +747,35 @@ export function startCity(api) {
       <h3>Race standings <span>${position}</span></h3>${rows}
     </section>`;
   }
+  function showAdvice(anchor, event) {
+    if (!anchor) return;
+    const items = raceAdvice(ctx, event);
+    if (!items.length) return;
+    const block = document.createElement("section");
+    block.className = "ct-advice";
+    block.innerHTML = '<h3>Mechanic’s advice</h3>' + items.map((item, i) => {
+      const service = item.part === "service";
+      const label = item.label + (item.part === "tyres" && !/tyres/i.test(item.label) ? " tyres" : "");
+      const title = service ? label : item.reason + " · " + label;
+      const short = item.cost + (event.fee || 0) - S.cash;
+      const cost = item.cost ? money(item.cost) : "Free refit";
+      const funding = service && serviceQuote(ctx).broken && S.cash < item.cost
+        ? "Free patch available in Service" : short > 0
+        ? "Earn " + money(short) + " more" + (event.fee ? " including entry" : "") : "";
+      return `<button data-race-tip="${i}" data-suggest="${item.part}" type="button">
+        <span><strong>${escape(title)}</strong>
+        <small>${escape(item.text)}</small>${funding ? "<small>" + escape(funding) + "</small>" : ""}</span>
+        <b>${escape(cost)} ›</b></button>`;
+    }).join("");
+    block.onclick = ev => {
+      const button = ev.target.closest("[data-race-tip]");
+      if (!button || !block.isConnected) return;
+      const item = items[button.dataset.raceTip];
+      if (item.part === "service") go("service", event);
+      else ctx.toPart(item.part, item.level);
+    };
+    anchor.after(block);
+  }
   function report(el, result) {
     const { e, r, earned, notes, bonus, car, opened } = result;
     const nextCrew = availableCrewChapter(city);
@@ -648,7 +790,7 @@ export function startCity(api) {
     el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${levelNames[e.level]} · ${escape(e.name)} · ${escape(getCar(car)[2])}</div>
    <h1>${escape(earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
    ${standings(r, car)}
-   <div class="ct-card"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
+   <div class="ct-card ct-payout"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>
    ${nextCrew ? '<button class="new-menu" data-next="story">Gangs · ' + escape(nextCrew.title) + ' →</button>' : ""}
@@ -657,6 +799,8 @@ export function startCity(api) {
    <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${(e.tour || e.mode === "pink") && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
    <section class="ct-card"><h3>Race analysis</h3>${list(r.details || [])}</section>
    <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}${e.mode === "pink" && !r.win ? "" : '<button class="secondary" data-next="service">Service & race setup</button>'}</section></div>`;
+    if (!r.win && e.mode !== "pink" && S.carId === car)
+      showAdvice(el.querySelector(".ct-payout"), eventsFor(ctx, e.district, e.level).find(row => row.id === e.id));
     el.onclick = (ev) => {
       const key = ev.target.closest("button")?.dataset.next;
       if (key === "story" && nextCrew) {
@@ -664,13 +808,27 @@ export function startCity(api) {
         return;
       }
       if (key)
-        go(key, key === "event" ? e : key === "map" ? e.district : undefined);
+        go(key, key === "event" || key === "service" ? e : key === "map" ? e.district : undefined);
     };
   }
   return {
     go,
     ctx,
     release,
+    returnToRace,
+    attachRaceReturn(list) {
+      if (!list || !garageRace || garageRace.car !== S.carId) {
+        garageRace = null;
+        return;
+      }
+      const { race } = garageRace;
+      const button = document.createElement("button");
+      button.className = "secondary ct-return-event";
+      button.dataset.returnEvent = "";
+      button.textContent = "‹ " + race.name + " · " + levelNames[race.level];
+      button.onclick = () => returnToRace();
+      list.prepend(button);
+    },
     resume() {
       const message = collectAway();
       if (page && (["market", "workshop", "auction", "service"].includes(route) ||

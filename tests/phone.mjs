@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  isUnread,
   sponsors,
   sponsorRequirements,
   signDeal,
@@ -55,8 +56,8 @@ const make = (origin = "Japan") => {
     save() {
       this.saved = JSON.stringify({ S: this.S, city: this.city });
     },
-    log(text) {
-      this.city.inbox.unshift({ at: Date.now(), text });
+    log(text, { quiet = false } = {}) {
+      this.city.inbox.unshift({ at: Date.now(), text, quiet });
     },
     catalog: () =>
       upgrades.map((k) => [k, k, null, ["Stock", "Upgrade"], [0, 50]]),
@@ -71,6 +72,22 @@ const attempt = (ctx, id, r) => {
   return sponsorPay(ctx, event(id), r);
 };
 assert.equal(sponsors.length, 9);
+{
+  const ctx = make();
+  assert(isUnread({at: 15}, 10), "Legacy messages remain readable");
+  assert(!isUnread({at: 9}, 10));
+  assert(!isUnread({at: 15, quiet: true}, 10));
+  assert.equal(attempt(ctx, "first", win), 0);
+  ctx.S.parts.tyres = 1;
+  assert(signDeal(ctx, "vector"));
+  assert.equal(attempt(ctx, "second", win), 115);
+  assert(ctx.city.inbox.every(row => !isUnread(row, 0)), "Routine receipts do not notify Driver");
+  assert(ctx.city.inbox.some(row => row.text.includes("£115")), "The fee still appears in Bank");
+  ctx.S.parts.tyres = 0;
+  assert.equal(attempt(ctx, "third", win), 0);
+  assert.equal(ctx.city.inbox.filter(row => isUnread(row, 0)).length, 1);
+  assert.match(ctx.city.inbox[0].text, /Check your fitted part/);
+}
 {
   const ctx = make(), offer = sponsors[0];
   ctx.S.parts[offer.part] = 1;

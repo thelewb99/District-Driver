@@ -195,9 +195,9 @@ const styles = {
 
 // Front and rear projection, then the depth of the return into the wing.
 const flareSizes = {
-  fiberwerx:[64,64,92], rw:[76,76,100], vision:[41,60,53], lbworks:[55,72,58],
-  rng:[34,37,69], nlargo:[55,86,65], zacoe:[53,70,57], acr:[48,61,56],
-  street:[18,22,36], sport:[31,38,47], circuit:[44,54,58], attack:[60,74,76],
+  fiberwerx:[54,54,78], rw:[64,64,86], vision:[35,49,47], lbworks:[44,58,51],
+  rng:[29,33,58], nlargo:[46,69,56], zacoe:[45,57,49], acr:[37,49,46],
+  street:[15,18,32], sport:[25,31,42], circuit:[36,44,49], attack:[47,59,63],
 };
 
 // Move the whole wheel with its arch. Keep the sidewall inside the lip,
@@ -276,6 +276,89 @@ function unwrap(geometry, steps, n) {
     uv.setXY(i,(position.getX(i)+.71*position.getZ(i))/tile,position.getY(i)/tile);
 }
 
+// Centreline bonnet patches, in mm. Unlike the side vents, the long
+// scoop bridges the crown. Its leading edge follows the local nose drop.
+const bonnetCentres = {
+  vantage: [265,1050,1740,[[873,873,873,873],[861,861,861,861],[848,848,848,845],[831,831,831,827],[812,812,812,807],[788,788,788,781],[758,758,758,751]]],
+  v12vantage: [216,1030,1490,[[884,883,881,879],[880,879,877,874],[875,874,872,868],[869,867,865,861],[859,858,856,852],[847,846,843,839],[834,832,829,825]]],
+  f12: [250,880,1610,[[860,860,859,858],[849,849,848,847],[838,837,836,835],[825,824,823,821],[811,810,809,807],[793,792,790,789],[768,767,765,770]]],
+  812: [248,1080,1780,[[877,876,875,874],[867,867,866,864],[856,855,854,852],[843,842,840,837],[828,826,824,821],[806,804,802,798],[781,779,776,771]]],
+  rs4: [260,1220,1840,[[1008,1007,1006,1003],[998,997,995,993],[987,985,983,981],[975,973,971,969],[961,959,957,955],[946,944,942,940],[926,925,923,919]]],
+  trx: [280,1870,2410,[[1525,1524,1524,1520],[1518,1518,1517,1513],[1512,1511,1509,1504],[1503,1502,1500,1495],[1494,1494,1490,1486],[1484,1482,1479,1475],[1473,1471,1469,1464]]],
+  rs3: [228,1220,1760,[[940,939,939,937],[926,926,925,924],[914,913,913,912],[901,900,900,899],[887,886,885,885],[870,869,868,868],[849,849,848,848]]],
+  m3touring: [244,1130,1720,[[975,974,973,972],[967,966,965,964],[959,958,957,956],[951,950,948,947],[942,940,939,937],[930,930,928,925],[916,916,913,910]]],
+  gt3rs: [195,1070,1450,[[897,896,895,892],[887,886,885,882],[876,876,875,872],[864,865,863,861],[852,851,849,847],[838,837,836,833],[824,822,823,815]]],
+  temerario: [194,1480,1880,[[790,789,789,788],[773,772,772,771],[754,754,753,751],[734,734,732,731],[713,713,711,709],[691,691,689,686],[667,667,665,662]]],
+  lc500: [259,1060,1740,[[932,932,931,931],[919,919,919,919],[906,906,906,906],[892,892,891,891],[875,875,874,874],[855,855,855,853],[832,832,832,830]]],
+  golfr: [242,1170,1720,[[989,988,987,985],[977,976,974,972],[963,961,959,958],[948,946,944,942],[932,930,928,925],[912,910,908,905],[887,885,883,880]]],
+  trackhawk: [264,1350,1910,[[1235,1234,1232,1228],[1226,1227,1223,1219],[1218,1219,1216,1209],[1207,1207,1205,1194],[1194,1194,1192,1179],[1181,1180,1177,1157],[1162,1162,1160,1133]]],
+};
+function centrePatch(id) {
+  const [width,rear,front,heights] = bonnetCentres[id];
+  return (s,v,h) => {
+    const y = at(at(heights,v).map(y=>[y]),Math.abs(s))[0];
+    return [s*width,y+h,rear+(front-rear)*v];
+  };
+}
+function powerBulge(id, part) {
+  const panel = centrePatch(id);
+  const section = Array.from({length:25}, (_,i) => {
+    const x = i/12-1;
+    return [x,(1-x*x)**1.55];
+  });
+  section.push([1,-.08],[-1,-.08]);
+  part("hood",28,section,(u,x,h) => {
+    const width = .98-.25*u-.09*Math.cos(2*Math.PI*u);
+    const rise = Math.sin(Math.PI*u)**1.48*(id==="trx"?82:66);
+    return panel(x*width,u,-5+h*(rise+2));
+  });
+}
+// A tapered duct with a rolled lip, dark recessed mouth and a central
+// metallic vane. All three surfaces use the same local mounting curve.
+function intake(part,key,patch,height) {
+  const shell = [[.01,-.09],[.01,.02],[.14,.10],[.29,.29],[.46,.59],
+    [.63,.84],[.80,.97],[.94,1],[.987,.98],[1,.90],[.986,.81],[.905,.77],
+    [.88,-.09]];
+  const pos = (x,v,h) => {
+    const crown = Math.sqrt(Math.max(0,1-x**6));
+    return patch(x*(.69+.30*v),.02+v*(.95-.04*x*x),h*height*crown-4);
+  };
+  part(key,24,shell,(u,v,h)=>pos(2*u-1,v,h));
+  part(key,24,bevel,(u,t,h)=>pos((2*u-1)*.99,.891+.025*t,.84*h),"black");
+  part(key,18,bevel,(u,t,h)=>pos((2*u-1)*.89,.911+.035*t,.365+.064*h),"graphite");
+}
+function roofFins(part, patch, count) {
+  for (const side of sides) for (let i=0;i<count;i++) {
+    const station = (i+.55)/count;
+    const peak = count===1 ? 34 : 53-i*4;
+    part("roof",14,bevel,(u,t,h) => {
+      const rise = ease(u)*ease(4.2*(1-u));
+      const offset = (t-.5)*(1-.69*h)*(.7+.3*rise);
+      const a = station+.065*u+offset*(count===1?.09:.061);
+      const b = (1-u)*.81+.048+.092*station+.035*rise*h;
+      return patch(side,a,b,-9+h*(13+peak*rise));
+    });
+  }
+}
+function panelBuilder(sweepPart, prefix = "kit_") {
+  return function part(key,count,section,point,material = prefix+key) {
+    const mesh = sweepPart(material,count,section,(u,t,h) => {
+      const [x,y,z] = point(u,t,h);
+      return [x*.001,y*.001,z*.001];
+    });
+    if (prefix) mesh.userData.fleetPiece = key;
+    if (mesh.material?.map) unwrap(mesh.geometry, count, section.length);
+  };
+}
+export function addVantagePanels(mods,sweepPart) {
+  const part = panelBuilder(sweepPart,"");
+  if (mods.hood===2) powerBulge("vantage",part);
+  if (mods.roof) {
+    const rows = [[1220,1216,1206,1194],[1231,1227,1218,1206],[1238,1235,1227,1216]];
+    roofFins(part,(s,u,v,h) => [s*(70+345*u),at(at(rows,v).map(y=>[y]),u)[0]+h,-880+170*v],1);
+  }
+}
+
 // One call is shared by inspection, showroom, C2 and the six-car race.
 export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, sweepPart}) {
   const {id, mods = {}} = config;
@@ -291,61 +374,53 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
   })));
   shots("exhaust",tx,ty,tz,.61,2.74,.13);
 
-  function part(key,count,section,point,material = "kit_"+key) {
-    const mesh = sweepPart(material,count,section,(u,t,h) => {
-      const [x,y,z] = point(u,t,h);
-      return [x*.001,y*.001,z*.001];
-    });
-    mesh.userData.fleetPiece = key;
-    if (mesh.material?.map) unwrap(mesh.geometry, count, section.length);
-  }
-
-  // Each mounting patch samples the actual panel crown across X and Z.
-  // Interpolate the land under every slat or fin so it follows the panel
-  // even when the two sides have different slopes in the same assembly.
+  const part = panelBuilder(sweepPart);
   for (const key of ["hood","roof"]) {
     const [inner,outer,rear,front,heights] = g[key];
     const roof = key==="roof";
     const patch = (side,u,v,lift) => {
       const y = at(at(heights,v).map(y=>[y]),u)[0];
-      return [side*(inner+(outer-inner)*u), y+lift, rear+(front-rear)*v];
+      return [side*(inner+(outer-inner)*u),y+lift,rear+(front-rear)*v];
     };
-    const [x,y,z] = patch(1,.5,.5,0);
-    shots(key,roof?0:x,y,z,roof?1.12:.78,roof?2.76:.46,.67);
+    const [,y,z] = patch(1,.5,.5,0);
+    shots(key,0,y+23,z,roof?1.14:1.17,roof?2.76:.46,.66);
     const grade = design[piece(key)];
     if (!grade) continue;
-    for (const side of sides) {
-      if (roof) {
-        // Vortex generators, with a rounded foot and a swept trailing edge.
-        for (let i=0;i<grade;i++) {
-          const station = (i+.55)/grade;
-          const width = 14+grade*2;
-          const peak = 18+grade*9;
-          part(key,14,bevel,(u,t,h) => {
-            const base = (1-u)*(.525+grade*.085);
-            const rise = ease(u)*ease(4.2*(1-u))*.98 + .02;
-            const offset = width*(t-.5)*(1-.69*h)*(.7+.3*rise);
-            const a = station+(.05*u+offset/(outer-inner));
-            const b = base+.045+.095*station+.035*rise*h;
-            return patch(side,a,b,-10+h*(14+peak*rise));
-          });
-        }
-      } else {
-        // Rounded recess and individually pitched vanes, paired either side
-        // of the bonnet's centreline. The recess stays dark under paint.
-        const outline = (v,t,lift) => {
-          const inset = .04*(4-grade)+.12*(1-v)+.11*ease((Math.abs(2*v-1)-.78)/.22);
-          return patch(side,inset+(1-2*inset)*t,v,lift);
-        };
-        part(key,24,bevel,(u,t,h) => outline(u,t,-8+h*12),"black");
-        const count = 2+grade;
-        for (let i=0;i<count;i++) {
-          part(key,10,aerofoil,(u,t,h) => {
-            const crown = .68+.32*Math.sin(Math.PI*u);
-            const v = .052+.895*(i+.74*t+.14*Math.abs(u-.5))/count;
-            return outline(v,.032+.936*u,1+h*(6+(1-t)*(8+grade*3)*crown));
-          });
-        }
+    if (roof) {
+      if (grade===2) {
+        // A low continuous trailing lip, turned down at both ends.
+        part(key,40,aerofoil,(u,t,h) => {
+          const x = 2*u-1, station = (Math.abs(x)*outer-inner)/(outer-inner);
+          const v = .14+.56*t+.18*x*x;
+          const p = patch(Math.sign(x),station,v,0);
+          p[1] += -9+h*(14+35*(1-t)*(1-x**6));
+          return p;
+        });
+      } else if (grade===3) {
+        for (const side of sides)
+          intake(part,key,(x,v,h)=>patch(side,.49+.303*x,v,h),43);
+      } else roofFins(part,patch,grade);
+    } else if (grade===2) {
+      powerBulge(id,part);
+    } else if (grade===4) {
+      intake(part,key,centrePatch(id),id==="trx"?97:81);
+    } else for (const side of sides) {
+      if (grade===3) {
+        intake(part,key,(x,v,h)=>patch(side,.5+.48*x,v,h),49);
+        continue;
+      }
+      // Recessed louvres with individually pitched, arched vanes.
+      const outline = (v,t,lift) => {
+        const inset = .04+.11*(1-v)+.11*ease((Math.abs(2*v-1)-.78)/.22);
+        return patch(side,inset+(1-2*inset)*t,v,lift);
+      };
+      part(key,24,bevel,(u,t,h) => outline(u,t,-8+h*12),"black");
+      for (let i=0;i<5;i++) {
+        part(key,10,aerofoil,(u,t,h) => {
+          const crown = .68+.32*Math.sin(Math.PI*u);
+          const v = .052+.895*(i+.56*t+.14*Math.abs(u-.5))/5;
+          return outline(v,.032+.936*u,1+h*(6+(1-t)*15*crown));
+        });
       }
     }
   }
@@ -591,31 +666,43 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
   if (flares && arches[id]) {
     const boxy = ["rw","nlargo","vision","attack"].includes(flares);
     const section = boxy ?
-      [[0,0],[0,.77],[.045,.96],[.13,1],[.44,.98],[.58,.88],[.87,.22],[1,0]] :
-      [[0,0],[0,.7],[.04,.92],[.12,1],[.25,.98],[.45,.83],[.71,.41],[.88,.09],[1,0]];
+      [[0,0],[0,.76],[.045,.94],[.13,1],[.38,.96],[.55,.79],[.84,.19],[1,0]] :
+      [[0,0],[0,.68],[.04,.90],[.12,1],[.25,.95],[.44,.77],[.68,.34],[.88,.08],[1,0]];
     const dimensions = flareSizes[flares];
     for (const [axle,[start,...rim]] of arches[id].entries()) {
       const coverage = (rim.length-1)*10;
       const [front,crown,rear] = shoulders[id][axle];
+      // Average adjacent samples before interpolation. Narrow bonnets need
+      // a shorter return over the top of the arch as the body is lowered.
+      const profile = rim.map(([r,x],i) => [r,x].map((v,j) =>
+        .5*v + .25*((rim[i-1]?.[j]??v) + (rim[i+1]?.[j]??v))));
+      const crownDepth = !axle && ({
+        v12vantage:40, gt3rs:40, lc500:44, rs3:46, temerario:48,
+      })[id];
       const lowering = drop*1000;
       const clearance = R*1000+18+.15*Math.max(0,lowering);
       for (const side of sides) {
         part("fenders",3*(rim.length-1),section,(u,t,h) => {
           const angle = (start+u*coverage)*Math.PI/180;
-          const [radius,skin] = at(rim,u);
-          const taper = ease(5.5*u)*ease(5.5*(1-u));
+          const [radius,skin] = at(profile,u);
+          // Give the extensions a longer run into the bumper, and finish
+          // underneath the sill return so no exposed end cap is painted.
+          const along = axle ? u : 1-u;
+          const taper = ease(4.2*along)*ease(3.7*(1-along));
           const width = dimensions[axle]*taper;
-          const depth = dimensions[2]*(.34+.66*taper);
           // The hubs stay fixed as suspension lowers the body. Roll the
           // inner edge up with the liner, smoothing the transition at the
           // sides so the wheel opening never forms a sharp step.
           const y = Math.sin(angle), z = Math.cos(angle);
           const gap = clearance+lowering*y-radius-4;
           const lift = .5*(gap+Math.hypot(gap,9));
+          const nominal = dimensions[2];
+          const top = crownDepth ? Math.min(nominal,Math.max(20,crownDepth-lift*.58)) : nominal;
+          const depth = (nominal+(top-nominal)*y**4)*(.40+.60*taper);
           const r = radius+4+lift+t*depth;
           const slope = (z>0?front:rear)*(1-y*y)+crown*y*y;
           const inset = slope*(lift+depth*t*t)/58;
-          const outside = skin+width*h-inset-11*(1-h)-12*t*t*t*t-7*(1-taper);
+          const outside = skin+width*h-inset-12*(1-h)-17*t**4-9*(1-taper);
           return [side*outside, R*1000+y*r,axles[axle]*1000+z*r];
         });
       }

@@ -1,6 +1,6 @@
 import { applyCabin } from "./cabin.js";
 import { fleetSpecs } from "./fleet.js";
-import { addFittedAero, fittedFlare, usesFittedCarbon } from "./fitted-aero.js";
+import { addFittedAero, addVantagePanels, fittedFlare, usesFittedCarbon } from "./fitted-aero.js";
 import { fitSpoiler, spoilerKind, separateMustang, wingFlap } from "./aero.js";
 import { exhaustFlash } from "./engine.js";
 import { systemFor } from "./exhaust.js";
@@ -70,7 +70,7 @@ function texture(kind) {
       let light = brush
         ? 70 + random() * 30
         : woven
-          ? ((x + y) % 4 < 2 ? 38 : 18) + random() * 6
+          ? ((x + y) % 4 < 2 ? 30 : 17) + random() * 5
           : 9 + random() * 38;
       c.fillStyle = "hsl(213,8%," + light + "%)";
       c.save();
@@ -91,7 +91,19 @@ function texture(kind) {
       c.restore();
     }
   }
-  const t = new T.CanvasTexture(canvas);
+  // The software renderer samples raw UVs without a texture matrix. Bake
+  // the finer weave into the tile itself to keep the same scale in both
+  // renderers. Each 625 mm body tile now has 256 tows instead of 64.
+  let tile = canvas;
+  if (kind.includes("carbon")) {
+    tile = document.createElement("canvas");
+    tile.width = tile.height = 512;
+    const ctx = tile.getContext("2d");
+    const size = kind === "Woven carbon" ? 128 : 256;
+    for (let x=0;x<512;x+=size) for (let y=0;y<512;y+=size)
+      ctx.drawImage(canvas,x,y,size,size);
+  }
+  const t = new T.CanvasTexture(tile);
   t.colorSpace = T.SRGBColorSpace;
   t.wrapS = t.wrapT = T.RepeatWrapping;
   return (textures[kind] = t);
@@ -502,6 +514,12 @@ async function vehicleSource(id) {
           if (slot === "rear" && (bumperHeight[id] || id === "trx")) key = "body";
           if (slot === "mirror" && panel?.[1] === "mirror") key = "body";
           if (slot === "roof" && (roofProfiles[id] || id === "m3touring")) key = "body";
+          // Both Ferrari exports store the outer bonnet with the shell.
+          // Their nominal hood label includes the nose and inner bracing.
+          if (id === "f12" || id === "812") {
+            if (slot === "hood") key = "body";
+            if (slot === "body") extractPanel(geo, "hood", [0, .575, .9, .5, 2.16], meshes);
+          }
           if (slot === "body" && roofProfiles[id]) {
             splitPanel(geo, roofProfiles[id], meshes, id === "rs3" ? 1.26 : 1.16);
             key = "roof";
@@ -868,6 +886,7 @@ function build(config, base) {
       amber: [0xff6611, 0.25, 0.3],
     };
     const carbon =
+      (fittedBody && (k === "hood" || k === "roof") && usesFittedCarbon(id, k, config.mods)) ||
       (k === "roof" && m.roof) ||
       (k === "mirror" && m.mirrors === 2) ||
       (k === "hood" &&
@@ -1028,18 +1047,11 @@ function build(config, base) {
     W = width / 2,
     axles = fit[id]?.slice(0, 2) || [L - over, L - over - wb],
     R = fit[id]?.[3] || radius;
-  const flare = (a) =>
-    skyline
-      ? [0, a ? 0.09 : 0.065, 0.125, 0.09][m.fenders] || 0
-      : m.fenders
-        ? m.fenders === 2
-          ? a
-            ? 0.115
-            : 0.091
-          : a
-            ? 0.072
-            : 0.052
-        : 0;
+  // Effective increase in track per side, shared by wheel, folded lip and sill.
+  const flare = (a) => skyline
+    ? [0, a ? .062 : .047, a ? .087 : .076, a ? .065 : .055][m.fenders] || 0
+    : m.fenders === 2 ? (a ? .077 : .061)
+    : m.fenders ? (a ? .049 : .037) : 0;
   // Only the player's Career grid configuration carries a service setup.
   // Keep the installed suspension as the datum and respect the clearance
   // limit of each shell. Moving the body leaves the tyres on the road.
@@ -1185,7 +1197,9 @@ function build(config, base) {
             g.setIndex(keep);
           }
         }
-        let mat = name === "paintable_trim" ? (customPaint(k) ? material(k) : original) :
+        const paintTrim = name === "paintable_trim" &&
+          (customPaint(k) || (k === "roof" && usesFittedCarbon(id, k, config.mods)));
+        let mat = name === "paintable_trim" ? (paintTrim ? material(k) : original) :
           !original ||
           k in colors ||
           ["red", "lamp", "black", "chrome", "rubber"].includes(k)
@@ -1209,7 +1223,7 @@ function build(config, base) {
             mat.map = map;
           }
         }
-        if (mat.map && (!imported || !original || (name === "paintable_trim" && customPaint(k)))) {
+        if (mat.map && (!imported || !original || paintTrim)) {
           if (g === geo) g = g.clone();
           const uv = [],
             p = g.attributes.position,
@@ -2310,6 +2324,7 @@ function build(config, base) {
     function isMirror(k) {
       return k === "mirror" || k === "mirrors";
     }
+    if (id === "vantage") addVantagePanels(m, sweepPart);
     if (louvres) {
       // Fit each louvre to a small height map of the actual production bonnet.
       // The boundary is rounded in plan. The lower side of each blade exposes
@@ -2379,6 +2394,7 @@ function build(config, base) {
         // Offset, centre, width, length, height, all in shell metres.
         const [offset,centre,span,len,rise] = {
           mustang: [0,1.515,.532,.592,.072],
+          vantage: [0,1.391,.513,.655,.078],
           crz: [0,1.41,.382,.312,.048],
           camaro: [.327,1.626,.228,.431,.052],
           challenger: [0,1.623,.454,.491,.064],
@@ -2432,7 +2448,7 @@ function build(config, base) {
             c2:[.251,1.257,.156,.313,4],
             alpine:[.26,1.367,.154,.316,4],
             corvette:[.353,1.316,.217,.427,5],
-            vantage:[.426,1.481,.161,.393,5],
+            vantage:[.417,1.524,.169,.426,6],
           })[id] || [.313,L*.684,.204,.391,4];
         for (const s of sides) {
           const deck=footprint(s*offset,centre,span,len);
@@ -2441,7 +2457,7 @@ function build(config, base) {
           surface("black",12,18,(u,v)=>point(u,v,
             .004-.010*Math.max(0,1-Math.min(u,1-u,v,1-v)*16)));
           for(let j=0;j<blades;j++) {
-            const blade=(u,v)=>point(.025+.95*u,.04+.92*(j+.84*v)/blades,
+            const blade=(u,v)=>point(.025+.95*u,.04+.92*(j+(id==="vantage"?.60:.84)*v)/blades,
               .002+.02*(1-v**1.7)*(1-(2*u-1)**6));
             surface("hood",12,4,blade);
             surface("rubber",12,1,(u,v)=>{
@@ -2635,8 +2651,10 @@ function build(config, base) {
           const bolted = skyline ? m.fenders === 1 : m.fenders === 2;
           // Fold low coupé arches under the bonnet. The C6 has only
           // 44 mm between the lowered wheel aperture and its front clamshell.
-          const crown = id === "corvette" && !a ? .765 :
-            skyline && !a ? .851 : id === "tt" && a ? .812 : Infinity;
+          const crown = a ? (id === "tt" ? .812 : Infinity) : ({
+            vantage:.733, corvette:.753, r33:.851, xk8:.767,
+            "350z":.767, m3:.781,
+          }[id] || Infinity);
           // Read the modified metal at the wheel opening. Imported shells
           // are asymmetric around both axles, especially at the bumper seam.
           const samples = new Float32Array(25);
@@ -2657,12 +2675,17 @@ function build(config, base) {
           const rim = Array.from(samples, (x,i) => {
             const left = samples[i-1] || x, right = samples[i+1] || x;
             const shell = Math.max(x, left-.014, right-.014);
-            return Math.max(shell + (bolted ? .023 : .015), lip);
+            return Math.max(shell + (bolted ? .015 : .010), lip);
           });
-          const edge = rim.map((x,i) =>
-            .50*x + .25*((rim[i-1] ?? x) + (rim[i+1] ?? x)));
-          const archWidth = skyline && m.fenders===2 ? .154 : bolted ? .116 : .106;
-          const top = clamp(crown - hubHeight - R - .017, .026, .093);
+          // Smooth isolated mesh peaks over the adjacent stations. A second
+          // pass leaves the shoulder tangent continuous across the panel gaps.
+          const smooth = (x,i,values) => .5*x+.25*((values[i-1]??x)+(values[i+1]??x));
+          const edge = rim.map(smooth).map(smooth);
+          const archWidth = skyline && m.fenders===2 ? .114 : bolted ? .095 : .086;
+          // Allow for the N400’s rolled liner when the bonnet sits low.
+          const lowNose = !a && id === "vantage";
+          const gap = .017 + (lowNose ? .004*clamp(drop/.054,0,1) : 0);
+          const top = clamp(crown - hubHeight - R - gap, .019, .075);
           // Interpolate the sampled shoulder with continuous tangents so
           // the highlights follow the curved panel across bumper joints.
           const shoulder = u => {
@@ -2674,22 +2697,37 @@ function build(config, base) {
           };
           const arc = (u, v) => {
             const t = (PI+.64)*u-.32;
-            // The bumper ends narrow into the metal. A constant depth
-            // here leaves a square tab hanging below the rear valance.
-            const along = a ? u : 1-u;
-            const taper = clamp((along-.89)/.11,0,1)**2;
-            const width = lerp(archWidth, Math.min(top,archWidth), Math.sin(t)**4);
-            const r = R+.017 + v*width*(1-.48*taper);
-            const fold = bolted ? .42 : .28;
+            // Ease both ends into their adjacent panels. The bumper rolls
+            // away faster than the sill, particularly on short overhangs.
+            const end = a ? u : 1-u;
+            const fadeEnd = q => q*q*(3-2*q);
+            const bumper = fadeEnd(clamp((end-.82)/.18,0,1));
+            const sill = fadeEnd(clamp((.15-end)/.15,0,1));
+            const crownBlend = lowNose ? Math.abs(Math.sin(t)) : Math.sin(t)**2;
+            const width = lerp(archWidth, Math.min(top,archWidth), crownBlend);
+            // At the bottom the factory aperture opens out into a sill
+            // or a bumper. Roll the inner edge outwards to meet the cut-out.
+            const r = R+gap + .045*bumper + .028*sill +
+              v*width*(1-.54*bumper-.36*sill);
+            const fold = lowNose ? .49 : bolted ? .36 : .24;
             const fade = clamp((v-fold)/(1-fold),0,1);
-            const x = shoulder(u) + .006*Math.sin(PI*v)
-              - fade*fade*(2-fade)*(.105+wide) - taper*.042;
+            // A low bonnet falls away from the wheel well before the
+            // centre of the tyre. Fold the return further beneath it.
+            const tuck = id === "vantage" && !a ? .045 : id === "escort" ? .024 : 0;
+            const x = shoulder(u) + .004*Math.sin(PI*v)
+              - fade*fade*(2-fade)*(.080+wide+tuck*crownBlend)
+              - (.045+wide*.29)*bumper - (.027+wide*.19)*sill;
             return [s*x, hubHeight+Math.sin(t)*r, z+Math.cos(t)*r];
           };
           // Turn both cut ends into the wing in the same mesh. The first
           // point of each end meets the inside of the rubber liner exactly.
-          const turn = (p,t,depth,rise=depth) =>
-            [p[0]-s*depth*.087, p[1]+Math.sin(t)*.026*rise, p[2]+Math.cos(t)*.026*rise];
+          const turn = (p,t,depth,rise=depth) => {
+            // Keep the rubber return behind the paint on low bonnets.
+            // A shallower fold at the tapered ends avoids twisting the cap.
+            const lower = clamp(-Math.sin(t)/.31,0,1);
+            const r = (.026-.016*lower*lower-Math.max(0,.032-top)*Math.sin(t)**4)*rise;
+            return [p[0]-s*depth*.087, p[1]+Math.sin(t)*r, p[2]+Math.cos(t)*r];
+          };
           surface("fenders", 50, 8, (u,v) => {
             const t = clamp((u*50-1)/48,0,1), p = arc(t,v);
             return u===0 || u===1 ? turn(p,(PI+.64)*t-.32,1,(1-v)**2) : p;

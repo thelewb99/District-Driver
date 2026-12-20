@@ -86,19 +86,60 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap("[data-upgrade-part]")
     assert page.locator(".fitActions .buy").get_attribute('data-buy') == f"{tip['part']}:{tip['level']}"
     assert inventory() == before
+    tap("[data-return-event]")
+    assert inventory() == before
+    tap('[data-difficulty="1"]')
+    event_name = page.locator(".sw-event h2").inner_text()
+    tap("[data-upgrade-part]")
+    part, grade = page.locator(".fitActions .buy").get_attribute("data-buy").split(":")
+    tap(".fitActions .buy")
+    assert page.locator(".sw-event h2").inner_text() == event_name
+    assert page.locator('[data-difficulty="1"]').get_attribute("aria-pressed") == "true"
+    purchase = inventory()
+    assert all(build["parts"][part] == int(grade) for build in purchase)
+    paid = purchase[0]["partReceipts"][part + ":" + grade]
+    assert paid > 0 and page.evaluate("ddCity.ctx.S.cash") == 1800 - paid
+    tap("[data-tab=garage]")
+    tap("[data-sub=performance]")
     tap("[data-part=clutch]")
     tap('[data-preview="clutch:3"]')
     assert page.locator(".fitActions .buy").is_disabled()
-    assert page.evaluate("ddCity.ctx.S.cash") == 1800
+    assert page.evaluate("ddCity.ctx.S.cash") == 1800 - paid
     page.evaluate("""() => {
       const c = ddCity.ctx;
       c.S.cash = 100000;
       c.city.unlocked = 3;
       for (let i = 0; i < 4; i++) c.city.records['d0-' + i] = {attempts: 3, wins: 3, levels: 7};
+      c.city.records['d2-0'] = {attempts: 3, wins: 3, levels: 7};
       c.save();
     }""")
     tap("[data-sub=performance]")
     buy("engine", 6)
+    # A power-eligible build on road tyres can still struggle in the Docks.
+    # The suggested compound must match the selected grade and the live price.
+    page.evaluate("ddCity.go('map', 2)")
+    tap('[data-world-event="d2-0"]')
+    tap('[data-difficulty="1"]')
+    race = page.locator(".sw-event h2").inner_text()
+    prior = inventory()
+    cash = page.evaluate("ddCity.ctx.S.cash")
+    chance = int(page.locator(".sw-match + .ct-row .sw-highlight").inner_text().rstrip("%"))
+    tap('[data-suggest="tyres"]')
+    assert inventory() == prior
+    compound = page.locator(".fitActions .buy").get_attribute("data-buy")
+    assert compound.startswith("tyres:")
+    tap(".fitActions .buy")
+    assert page.locator(".sw-event h2").inner_text() == race
+    assert page.locator('[data-difficulty="1"]').get_attribute("aria-pressed") == "true"
+    assert int(page.locator(".sw-match + .ct-row .sw-highlight").inner_text().rstrip("%")) > chance
+    price = inventory()[0]["partReceipts"][compound]
+    assert page.evaluate("ddCity.ctx.S.cash") == cash - price
+    tap("[data-advice]")
+    tap(".sv-actions [data-return]")
+    assert page.locator(".sw-event h2").inner_text() == race
+    assert page.locator('[data-difficulty="1"]').get_attribute("aria-pressed") == "true"
+    tap("[data-tab=garage]")
+    tap("[data-sub=performance]")
     buy("nitrous", 3)
     for number in (9, 10):
         no_gas = number == 9

@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 37.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 38.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,13 +10,19 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=37&release=37&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=38&release=38&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
-## Revline 37 · Build for the next race
+## Revline 38 · Build for the next race
+
+The five-step introduction can be skipped. For a longer walk-through, open **Guide → Full menu tour**. In **Career**, win two different Backstreets events for the sport rebuild and four for forged pistons. For the first championship a 350Z needs 424 hp on Normal. Revisit a favourite on Hard or try a new route to fund the next part.
+
+Check **Mechanic’s advice** for grip, handling, wear and performance when a race looks tough. Tap a recommendation to open the exact part. You can return to the same event and difficulty after fitting it. On the road, watch for changing conditions. Compare what you stand to lose by slowing down against the risk of pushing on.
+
+In **Drag**, the first three rivals have fixed tunes based on your model. Your upgrades keep their full advantage.
 
 Choose **Normal**, **Hard** or **Driver** in Career and Drag. The first two Backstreets races are open to stock cars on Normal. Later race cards show how much power you need. Tap the shortfall to preview a suitable upgrade or refit a part you already own. Replay a win to earn more cash. Road tune has a power ceiling instead of a minimum.
 
-Winning a Career event on all three difficulties earns one mastery. Master one event to unlock the carbon triple plate clutch, two different events for twin bottle nitrous and three for carbon ceramic brakes. Buy and fit these upgrades in Tuning. Normal wins alone can take you through all eight districts. New districts open cars, tuning grades and sponsor contracts. Existing victories count towards Normal, and your garage keeps its purchases.
+Winning a Career event on all three difficulties earns one mastery. Master one event to unlock the carbon triple plate clutch. Master two different events, including one in The Docks or later, for twin bottle nitrous. For carbon ceramic brakes, master three different events, including one at The Airfield or later. Existing mastery unlocks carry over. Buy and fit these upgrades in Tuning. Normal wins alone can take you through all eight districts. New districts open cars, tuning grades and sponsor contracts. Existing victories count towards Normal, and your garage keeps its purchases.
 
 **Garage → Body** has 54 choices beyond stock on each car, with the Skyline’s 80 retained. All 34 models, including older saves, have 12 packages. Revline’s own designs are labelled separately from manufacturer kits. Fit flares, skirts, a splitter or a diffuser before painting it. Choose **Paint → Tailpipe finish** to recolour your exhaust tips.
 
@@ -39,9 +45,9 @@ In **Driver → Audio**, adjust **Engine & exhaust** for your car and nearby riv
 
 ## Revline 34 · First drive and notifications
 
-New careers start with a guided tour. Tap the outlined control for an explanation, then **Next**. Use **Back** to review a step, or **Skip tour** to choose your starter straight away. The practice 350Z runs in memory. It can’t spend your cash, wear out your car or enter a real race. Existing drivers can use **Guide → Replay tutorial**.
+Use **Back** to review a step or **Skip tour** to choose your starter straight away. The practice 350Z runs in memory. It can’t spend your cash, wear out your car or enter a real race. Existing drivers can use **Guide → Full menu tour**.
 
-The **Driver** tab opens the hub. Choose **Driver stats** inside it for your records. Numbers on the bottom tabs flag new menus, cars, race opportunities and rewards. Open the highlighted items to clear their counts. Open **Driver → Messages** to read the inbox, and check gang messages in **Career**.
+The **Driver** tab opens the hub. Choose **Driver stats** inside it for your records. Numbers on the bottom tabs flag race opportunities, messages and rewards. Routine receipts stay in your inbox without an extra alert. Open the highlighted items to clear their counts. Open **Driver → Messages** to read the inbox, and check gang messages in **Career**.
 
 ## Revline 32 · Drag ladder and race entry
 
@@ -195,7 +201,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=37&release=37&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=38&release=38&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.

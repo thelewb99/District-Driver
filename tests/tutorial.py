@@ -60,9 +60,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
 
     def reveal():
         focus.wait_for()
-        if tour.get_attribute("data-open") != "true":
-            focus.tap()
-        page.wait_for_selector('#rl-tour[open][data-open="true"]')
         assert tour.locator("#tour-copy").inner_text().strip()
         box = layout()
         assert box["ok"], box
@@ -102,7 +99,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
                 break
         else:
             raise AssertionError("Tour did not finish")
-        assert count >= 20, count
+        assert count == 5, count
         check_start()
 
         page.locator('[data-stepcar="1"]').tap()
@@ -110,6 +107,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         page.wait_for_selector(".sw-map")
         assert page.evaluate("ddCity.ctx.S.carId") == "celica"
         assert page.evaluate("ddCity.ctx.S.cash") == 1800
+        assert page.locator("[data-tutorial=map]").is_visible()
+        assert page.evaluate("ddCity.ctx.city.guide.tips")
+        page.locator(".first-race").tap()
+        page.wait_for_selector("[data-tutorial=event]")
+        page.locator(".tabs [data-tab=map]").tap()
+        page.wait_for_selector(".sw-map")
+        assert not page.locator("[data-tutorial=map]").count()
+
         page.evaluate("""() => {
           const c = ddCity.ctx;
           c.S.cash = 2242;
@@ -126,10 +131,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         replay.wait_for()
         saved = progress()
         replay.tap()
-        for _ in range(8):
+        for step in range(1, 81):
             reveal()
             move()
-        tour.locator("[data-tour-skip]").tap()
+            if not tour.count():
+                break
+        assert 40 <= step < 80, step
         tour.wait_for(state="hidden")
         replay.wait_for()
         assert progress() == saved, "Replaying the tutorial changed career progress"

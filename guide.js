@@ -23,13 +23,13 @@ export const paths = [
     "dealer",
     0,
     "Cars",
-    "Test any car for free. Open My builds to switch cars or keep two versions of one model.",
+    "Test any model for free. Check its Career and Drag goals before saving up. Open My builds to switch cars.",
   ],
   [
     "phone",
     0,
     "Driver",
-    "Open the Driver hub for messages, sponsors and rewards. Find Drag and C2 records in Driver stats.",
+    "Check Messages for news and Rewards for colours. Driver stats tracks Drag and C2. Career stats covers street racing.",
   ],
   [
     "collection",
@@ -105,7 +105,7 @@ const tutorial = {
     "event",
     0,
     "Before you race",
-    "Open Service to check wear and preview your setup. Repairs cost cash before the race and time on track. Ease off to save worn parts.",
+    "Check the HP target before entering. Tap a shortfall for a part suggestion. Service lets you fix wear and adjust your setup.",
   ],
   audio: [
     "audio",
@@ -136,20 +136,15 @@ export function initGuide(ctx, existing) {
     hint.className = "first-tip";
     hint.dataset.tutorial = key;
     const beginner = key === "map" && !c.wins;
-    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Join a gang or stay independent. All six cars drive themselves. You decide how hard to push." : body}</p>
+    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Orchard Row is free. Start on Normal and decide when to push or ease off. Your car drives itself." : body}</p>
     ${beginner ? '<button class="first-race">Open first race →</button>' : ""}</div><button class="tip-done" aria-label="Dismiss ${name} tip">Got it</button>`;
     host.prepend(hint);
-    hint.querySelector(".tip-done").onclick = () => {
-      g.read[key] = true;
-      hint.remove();
-      ctx.save();
-    };
-    if (beginner)
-      hint.querySelector(".first-race").onclick = () => {
-        g.read[key] = true;
-        ctx.save();
-        ctx.firstRace();
-      };
+    // Seeing a tip once is enough, even if the driver heads straight to
+    // a race. Guide can restore all tips without changing career progress.
+    g.read[key] = true;
+    ctx.save();
+    hint.querySelector(".tip-done").onclick = () => hint.remove();
+    if (beginner) hint.querySelector(".first-race").onclick = () => ctx.firstRace();
   };
 }
 export function guideScreen(host, ctx) {
@@ -173,7 +168,7 @@ export function guideScreen(host, ctx) {
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>
       </svg>
-      <span><b>Replay tutorial</b><small>Explore the menus without changing your save.</small></span>
+      <span><b>Full menu tour</b><small>Explore every control in a practice career. Leave at any time.</small></span>
     </button>
     <div class="ct-row"><h3>Main menus</h3><button class="guide-tips" aria-pressed="${g.tips}" data-guide-tips>Tips ${g.tips ? "on" : "off"}</button></div>
     <div class="guide-group">${paths.slice(0, 5).map(row).join("")}</div>

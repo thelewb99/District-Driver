@@ -911,6 +911,14 @@ body[data-screen="garage"] #app:has(.tabs) {
   display: grid !important;
   grid-template-columns: repeat(3, 1fr);
 }
+.ddSheet .winBreakdown {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 12px;
+  color: #c5c8d1;
+  font: 700 13px/1.4 var(--dd-font);
+  font-variant-numeric: tabular-nums;
+}
 .ddSheet .credit {
   font-size: 12px;
 }

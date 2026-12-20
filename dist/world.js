@@ -1,4 +1,4 @@
-import { levelNames, levelIndex, medals, mastered, masteryHint, masteryPrizes, minimumPower } from "./progression.js";
+import { levelNames, levelIndex, medals, masteryRank, masteryHint, masteryPrizes, minimumPower } from "./progression.js";
 import { streetRoute } from "./street-route.js";
 import { gridRoster } from "./modes.js";
 import { crewPurse, crewTerms, recordCrewWin } from "./crew_story.js";
@@ -33,10 +33,10 @@ const rows = [
     "Industrial Estate",
     180,
     300,
-    750,
-    2500,
+    620,
+    1450,
     400,
-    500,
+    300,
     "Forge",
     "The Fabricator",
     "mini",
@@ -58,10 +58,10 @@ const rows = [
     "The Docks",
     300,
     450,
+    1100,
     2500,
-    6000,
     1600,
-    1600,
+    650,
     "Rico",
     "The Dockyard King",
     "350z",
@@ -83,10 +83,10 @@ const rows = [
     "Downtown",
     450,
     600,
-    6000,
-    12000,
+    1650,
+    3600,
     3800,
-    4200,
+    1100,
     "Vesper",
     "The Architect",
     "m3",
@@ -108,10 +108,10 @@ const rows = [
     "Mountain Pass",
     600,
     800,
-    12000,
-    25000,
+    2300,
+    5000,
     7200,
-    8600,
+    1650,
     "Mika",
     "The Navigator",
     "r33",
@@ -133,10 +133,10 @@ const rows = [
     "The Airfield",
     800,
     1000,
-    25000,
-    50000,
+    3200,
+    6800,
     12500,
-    17000,
+    2400,
     "Jet",
     "The Test Pilot",
     "corvette",
@@ -158,10 +158,10 @@ const rows = [
     "Midnight Highway",
     1000,
     1500,
-    50000,
-    100000,
+    4750,
+    9900,
     19500,
-    34000,
+    3600,
     "Sol",
     "The Ghost",
     "vantage",
@@ -183,10 +183,10 @@ const rows = [
     "The Underground",
     1500,
     2000,
-    100000,
-    265000,
+    7000,
+    15200,
     30000,
-    70000,
+    5500,
     "Zero",
     "The Last Signal",
     "challenger",
@@ -564,7 +564,7 @@ export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
     // Backload the big purses so the easy middle slots don't pay almost
     // as much as clearing the district. Retain each region's pay range.
     const reward = boss
-      ? d.low * 10
+      ? d.low * (i === 0 ? 10 : 7)
       : pink
         ? 0
         : Math.round(d.low + (d.high - d.low) * (i < 3 ? base : base ** 1.45));
@@ -671,13 +671,13 @@ export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
 const difficulties = [
   [0.9, "Very easy", 0.5, 0.25],
   [0.71, "Easy", 0.75, 0.5],
-  [0.43, "Normal", 1, 1],
-  [0.25, "Hard", 1.75, 2],
-  [0.1, "Extreme", 3, 4],
-  [0, "Impossible", 5, 8],
+  [0.43, "Normal", .95, 1],
+  [0.25, "Hard", 1.08, 2],
+  [0.1, "Extreme", 1.20, 4],
+  [0, "Impossible", 1.35, 8],
 ];
 // Freeze the purse on entry, before the winning record changes. An event
-// can't be farmed at the 5× rate by repeatedly refitting a weaker tune.
+// can't be farmed at the long-shot rate by repeatedly refitting a weaker tune.
 export function replayMultiplier(e) {
   if (!e.repeated || e.tour) return 1;
   if (e.boss) return 0.28;
@@ -698,12 +698,13 @@ function quote(ctx, e) {
   const multiplier = [1, 1.35, 1.75][level];
   const cashRate = (e.boss ? 1 : capped ? Math.min(1,cash) : cash) * multiplier;
   const xpRate = (e.boss ? 1 : capped ? Math.min(1,xp) : xp) * multiplier;
-  const trainingPurse = e.district === 0 && !e.boss && e.mode !== "pink" && !e.tour
-    ? Math.round(125 * multiplier) : 0;
+  // Keep reliable, free-to-enter ways of paying for a car that is stuck.
+  // The cash floor applies to replays even on a high-rated car.
+  const trainingPurse = !e.boss && e.mode !== "pink" && !e.tour
+    ? Math.round([125, 245, 385, 560, 790, 1100, 1610, 2360][e.district] * multiplier) : 0;
   return {
     chance,
     name: levelNames[level],
-    cashRate,
     xpRate,
     forecast: f,
     replay,
@@ -849,12 +850,15 @@ export function settle(ctx, event, r) {
   if (!win || !complete) return { cash: 0, xp: 0, message: m, lines };
   first = !rec.wins;
   rec.wins++;
+  const previousRank = masteryRank(c);
   rec.levels = e.levels | (1 << e.level);
   if (rec.levels !== e.levels) {
     lines.push(levelNames[e.level] + " won · " + levelNames.filter((_,i) => rec.levels & (1 << i)).length + "/3 levels");
     if (rec.levels === 7) {
-      const count = mastered(c), item = masteryPrizes[count - 1];
-      const msg = e.name + " mastered" + (item ? " · " + item[2] + " unlocked in Garage" : " · All three wins");
+      const newlyEarned = masteryPrizes.slice(previousRank, masteryRank(c));
+      const msg = e.name + " mastered" + (newlyEarned.length
+        ? " · " + newlyEarned.map(item => item[2]).join(" and ") + " unlocked in Garage"
+        : " · All three wins");
       lines.push(msg);
       ctx.log(msg);
     }
@@ -876,8 +880,6 @@ export function settle(ctx, event, r) {
   };
   lines.push(
     q.name +
-      " ×" +
-      Number(q.cashRate.toFixed(2)) +
       (q.replay < 1 ? " · Replay " + Math.round(q.replay * 100) + "%" : "") +
       " · " +
       ctx.money(q.cash) +
@@ -950,6 +952,8 @@ export function settle(ctx, event, r) {
   c.xp += xp;
   const t = tally(c, d.i);
   if (first && !e.tour && !e.boss && e.mode !== "pink") {
+    if (d.i === 0 && (t.count === 2 || t.count === 4))
+      lines.push((t.count === 2 ? "Sport rebuild" : "Forged pistons") + " and new airflow upgrades available in Tuning");
     if (t.count === 3) ctx.log(d.boss + " · " + d.quote);
     if (t.count === 5) {
       ctx.log(d.boss + " · Blackout is open at " + d.landmark + ".");
@@ -1259,7 +1263,7 @@ export function eventScreen(host, ctx, incoming) {
  <div class="ct-row"><strong>Estimated win chance</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
  ${bar(q.chance, d.color)}
  <p>Forecast ${target(f.estimate, f.unit)} · Target ${target(f.target, f.unit)}</p>
- <div class="ct-row"><b>Risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${Math.round(risk * 100)}%</strong></div>
+ <div class="ct-row"><b>Risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${risk > 0 && risk < .005 ? "&lt;1" : Math.round(risk * 100)}%</strong></div>
  ${bar(risk, risk > .3 ? "#ff806f" : "#82aacd")}
  <button class="sw-service" data-advice aria-label="Service">
    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 5.5a6 6 0 0 1-7 7.7l-7.7 7.6a2.25 2.25 0 0 1-3.2-3.2l7.7-7.7A6 6 0 0 1 18.5 3l-4 4 2.5 2.5z"/></svg>

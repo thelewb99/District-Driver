@@ -4,6 +4,11 @@ import { systems, systemFor } from "./exhaust.js";
 import { headers, headerFor } from "./headers.js";
 import { listenControls, stopListening } from "./listen.js";
 import { partOffers, sellPart } from "./career.js";
+// S.wins belongs to Drag. Career tracks wins independently, including
+// repeats. Keep both ledgers untouched when presenting the total.
+const winCount = n => Number.isSafeInteger(n) && n > 0 ? n : 0;
+export const garageWins = s => winCount(s.wins) + winCount(s.city?.wins);
+
 // Both game entries share touch controls and may load them offline.
 // The image viewer, the editor and the parts receipt resize independently.
 const d = {
@@ -296,9 +301,11 @@ export function polish({
   const modCount = $(".stats").children[1].querySelector("b").textContent;
   const title = $(".model h2").textContent,
     hp = $(".stats b").textContent;
+  const wins = garageWins(S);
   let details =
     $(".model small").outerHTML +
     $(".stats").outerHTML +
+    (S.city ? `<p class="winBreakdown">Career · ${winCount(S.city.wins)} <span>Drag · ${winCount(S.wins)}</span></p>` : "") +
     $(".fitted").outerHTML +
     $(".credit").outerHTML;
   const invited = $("#app>.invite");
@@ -315,7 +322,7 @@ export function polish({
   stage.insertAdjacentHTML(
     "afterbegin",
     `<div class="carTitle">
- <button class="specButton" data-sheet="specSheet" aria-label="Vehicle details and fitted parts"><b>${title} ${icon("info")}</b><small>${!compare && preview && projected !== currentPower ? `${hp} → <em>${projected} hp</em>` : hp} &nbsp;·&nbsp; ${modCount} mod${modCount === "1" ? "" : "s"} &nbsp;·&nbsp; ${S.wins} win${S.wins === 1 ? "" : "s"}</small></button>
+ <button class="specButton" data-sheet="specSheet" aria-label="Vehicle details and fitted parts"><b>${title} ${icon("info")}</b><small>${!compare && preview && projected !== currentPower ? `${hp} → <em>${projected} hp</em>` : hp} &nbsp;·&nbsp; ${modCount} mod${modCount === "1" ? "" : "s"} &nbsp;·&nbsp; ${wins} win${wins === 1 ? "" : "s"}</small></button>
  <button type="button" class="fr-open" data-friends aria-label="Friends · Private C2 meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 6"/></svg>Friends</button>
  ${entry}${square("data-expand", expanded ? "shrink" : "expand", expanded ? "Exit full screen" : "Full screen")}</div>`,
   );

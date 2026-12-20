@@ -161,7 +161,7 @@ AUDIT = """async ([id,role,focus])=>{
       else if (!originals.has(fingerprint)) added.push({box,node});
     });
     if (!['spoiler','front','splitter','rear','diffuser','skirts','mirrors',
-          'hood','front+splitter','rear+diffuser','fenders','kit'].includes(key)) return;
+          'hood','roof','front+splitter','rear+diffuser','fenders','kit'].includes(key)) return;
     // A ducktail must be bonded along the boot. A suspended wing would
     // touch the shell at its posts but leave a gap through the middle.
     const primary=added.find(m=>m.node.userData.aero)?.node;

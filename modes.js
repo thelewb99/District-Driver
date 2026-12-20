@@ -39,9 +39,17 @@ function course(e) {
   return {
     mode: e.mode, laps, total, dx: total / count, count, turns,
     start: e.mode === "roll" ? (e.from || 40) / MPH : 0,
-    gates: laps === 6 ? [.22, .47, .75] :
-      ["drift", "hill", "time", "mile", "circuit"].includes(e.mode) ? [.31, .69] : [.39],
   };
+}
+
+// Pick each intervention once on the grid. Windows cannot overlap, and
+// leave enough road after the first call to earn the managed-pace bonus.
+function decisionGates(road, rng) {
+  const between = (from, to) => from + clamp(rng()) * (to - from);
+  if (road.laps === 6) return [between(.16,.29), between(.42,.56), between(.69,.81)];
+  if (["drift", "hill", "time", "mile", "circuit"].includes(road.mode))
+    return [between(.22,.41), between(.58,.77)];
+  return [between(.29,.57)];
 }
 
 const drivers = ["Skye", "Dee", "Taz", "Ash", "Mick", "Caro", "Otis", "Rowan", "Kit", "Ivy", "Vic", "Rafe"];
@@ -277,6 +285,9 @@ function weakestTyre(s, health) {
 
 function riskAt(s, e, health, prep) {
   const worst = Math.min(...Object.values(health), weakestTyre(s, health));
+  // Let a maintained starter learn the controls without a random DNF.
+  // A worn or broken car still needs service before the next race.
+  if (e.level===0 && (e.id==="d0-0" || e.id==="d0-1") && worst>=82 && (s.oil ?? 100)>=75) return 0;
   const wear = clamp((82 - worst) / 75);
   const excess = clamp((s.hp - 425) / 1650);
   const heat = e.weather === "heat" ? .035 : 0;
@@ -401,7 +412,7 @@ const durability = {
   cooling: ["Temperature rising", "The coolant is getting hot. Lift off to let the radiator catch up."],
   engine: ["High revs", "The engine has spent a long time at the top of the rev range."],
 };
-function warning(s, e, health, gate, repaired, rng, risk) {
+function warning(s, e, health, gate, repaired, rng, risk, previous) {
   const readings = { ...health, tyres: weakestTyre(s, health) };
   const weakest = parts.filter(k => !repaired.has(k)).reduce((a, b) => readings[a] < readings[b] ? a : b);
   if (readings[weakest] < 74) return { key: weakest, mechanical: true, copy: faults[weakest] };
@@ -414,7 +425,7 @@ function warning(s, e, health, gate, repaired, rng, risk) {
   }
   // High load makes a real fault more likely. Healthy cars can still face
   // strategic choices without inventing a breakdown every few hundred metres.
-  if (rng() < .23 + .35 * risk) {
+  if (risk > .01 && rng() < Math.min(.6, .06 + 1.8 * risk)) {
     const repairable = ["cooling", "tyres", "engine"].filter(k => !repaired.has(k));
     const key = repairable[Math.min(repairable.length - 1, Math.floor(rng() * repairable.length))];
     return { key, mechanical: true, copy: faults[key] };
@@ -422,7 +433,11 @@ function warning(s, e, health, gate, repaired, rng, risk) {
   const rolling = e.mode === "roll" || e.mode === "mile";
   const corners = ["drift", "circuit", "hill", "time", "endurance"].includes(e.mode);
   const pool = rolling ? ["engine", "cooling"] : corners ? ["tyres", "cooling", "clutch"] : ["clutch", "shaft"];
-  const key = pool[(gate + Math.floor(rng() * pool.length)) % pool.length];
+  // Avoid repeating the same tactical call or immediately warning about
+  // a component just serviced. A real untreated fault can still recur.
+  const fresh = pool.filter(k => k!==previous && !repaired.has(k));
+  const available = fresh.length ? fresh : parts.filter(k => k!==previous && !repaired.has(k));
+  const key = available[Math.min(available.length-1, Math.floor(rng()*available.length))];
   return { key, mechanical: false, copy: durability[key] };
 }
 
@@ -469,6 +484,7 @@ function dashboard(sim, trace, car, road, rival = false) {
 export function simulation(stats, event, rng = Math.random) {
   const match = grid(stats, event, 2 * rng() - 1, true);
   const { road, health, prep, us, field, prediction } = match;
+  const gates = decisionGates(road, rng);
   const racers = gridRoster(event, stats.id);
   const order = racers.slice();
   const traces = [match.player, ...field.map(driver => driver.trace)];
@@ -493,11 +509,11 @@ export function simulation(stats, event, rng = Math.random) {
   let pendingRepair = null;
   const repairedParts = new Set();
   const log = [];
-  const lowPower = .68;
+  let lowPower = .84;
   const boosted = sim.boosted;
   const easeLabel = boosted ? "Reduce boost" : "Ease off";
   const flatRisk = () => riskAt(stats, event, health, prep);
-  const partRisk = (rate) => 1 - (1 - rate) ** (1 / road.gates.length);
+  const partRisk = (rate) => 1 - (1 - rate) ** (1 / gates.length);
 
   function positions(main) {
     for (const driver of racers) {
@@ -531,17 +547,7 @@ export function simulation(stats, event, rng = Math.random) {
     positions(dashboard(sim, rivalTrace, them, road, true));
     sim.stop = pitTime ? Math.max(0, path[0].t - sim.elapsed) : 0;
     sim.spraying = point.gas < previousGas;
-    // A completed pit stop restores some condition. Retiring during
-    // the stop earns no repair. No new risk until the next warning.
-    if (pendingRepair && !sim.stop) {
-      const { key, value } = pendingRepair;
-      health[key] = value;
-      repairedParts.add(key);
-      pendingRepair = null;
-      sim.notice = "Fault cleared · rejoining at full power";
-    }
-    const base = exposure?.risk ?? (leg ? 0 : flatRisk());
-    sim.risk = sim.pace === "safe" ? base * .15 : base;
+    if (!exposure) sim.risk = leg ? 0 : flatRisk() * (sim.pace==="safe" ? .15 : 1);
   }
 
   function finish(reason, dnf = false) {
@@ -599,21 +605,76 @@ export function simulation(stats, event, rng = Math.random) {
     return finish("DNF · " + name + ". No trackside repair possible.", true);
   }
 
+  const wearRate = (section, key, safe) => (safe ? .4 : 1)
+    * (losses[key] + (section?.key===key ? section.extra / section.length : 0));
+  const hazardRate = (section, safe) => section.risk * (safe ? .15 : 1) / section.length;
+
+  function remainingRisk(section, safe) {
+    const left = Math.max(0, section.end - sim.progress);
+    // Finishing this section on a part that will wear through is impossible
+    // even when the random fault roll is favourable.
+    if (parts.some(k => health[k] - wearRate(section,k,safe) * left <= .005)) return 1;
+    // Having survived the first part of this section rules out the portion
+    // of the failure roll already spent. Changing pace only affects what
+    // remains. Never disclose the roll itself.
+    return clamp(hazardRate(section,safe) * left / (1 - section.spent));
+  }
+
+  function plan(power, delay = 0, work = null) {
+    const start = {
+      ...point, t: Math.max(sim.elapsed, point.t) + delay,
+      v: delay ? 0 : point.v,
+    };
+    const adjusted = work ? { ...health, [work.key]: work.value } : health;
+    return trajectory(road, playerCar(stats, adjusted, prep), power, start);
+  }
+
   function prompt() {
     const fullRisk = flatRisk();
-    const alert = warning(stats, event, health, leg, repairedParts, rng, fullRisk);
+    const alert = warning(stats, event, health, leg, repairedParts, rng, fullRisk, warningNow?.key);
     const { key, mechanical, copy } = alert;
-    const risk = partRisk(fullRisk);
-    sim.risk = risk;
-    const extra = mechanical ? 4 : 1.8;
-    const choices = [
-      { id: "push", label: "Push on", hint: "Full power · " + (risk ? pct(risk) + " DNF risk" : "extra wear"), risk: true },
-      { id: "ease", label: easeLabel, hint: pct(lowPower) + " power · " + (risk ? pct(risk * .15) + " DNF risk" : "less wear"), risk: false },
-    ];
+    const end = gates[++leg] || 1;
+    const section = {
+      key, risk: partRisk(fullRisk), extra: mechanical ? 4 : 1.8,
+      length: end - sim.progress, end, spent: 0,
+    };
+    // A tactical lift protects the car without conceding the whole race.
+    // A slipping clutch or a leaking hose needs a larger power reduction.
+    lowPower = mechanical ? .68 : event.level === 0 ? .9 : .84;
     const repair = mechanical && repairs[key];
-    if (repair) choices.push({ id: "repair", label: repair[0], hint: "Stop " + repair[1] + " s · clear fault", risk: false });
+    const work = repair && { key, value: Math.min(100, health[key] + 8) };
+    const plans = { push: plan(1), ease: plan(lowPower) };
+    if (repair) plans.repair = plan(1, repair[1], work);
+    // Estimate the actual time, score or trap speed through this section.
+    // A stop includes the time in the pits and getting back up to speed.
+    const estimate = id => metric(sim.unit, sample(plans[id], "x", end * road.total));
+    const baseline = estimate("push");
+    const change = id => {
+      const delta = estimate(id) - baseline;
+      const magnitude = sim.unit === "s" ? Math.abs(delta).toFixed(2) : Math.round(Math.abs(delta));
+      return (Number(magnitude) ? delta > 0 ? "+" : "−" : "±") + magnitude + " " + sim.unit;
+    };
+    function drivingChoice(safe) {
+      const id = safe ? "ease" : "push";
+      const dnf = remainingRisk(section, safe);
+      const wear = wearRate(section, key, safe) * section.length;
+      const outcome = dnf ? pct(dnf) + " DNF risk" : names[key] + " −" + wear.toFixed(1) + "%";
+      const hint = (safe ? pct(lowPower) + " power · " + change(id) : "Full power") + " · " + outcome;
+      return { id, label: safe ? easeLabel : "Push on", hint, risk: dnf >= .1,
+        dnf, wear, estimate: estimate(id) };
+    }
+    const choices = [
+      drivingChoice(false), drivingChoice(true),
+    ];
+    sim.risk = choices[0].dnf;
+    if (repair) {
+      const fails = parts.some(k => (k===key ? work.value : health[k]) - losses[k]*section.length <= .005);
+      choices.push({ id: "repair", label: repair[0],
+        hint: repair[1] + " s stop · " + change("repair") + (fails ? " · 100% DNF risk" : " · clear fault"),
+        risk: fails, dnf: fails ? 1 : 0, estimate: estimate("repair") });
+    }
     choices.push({ id: "retire", label: "Retire", hint: "Save the car · DNF", risk: false });
-    warningNow = { key, mechanical, copy, risk, extra, repair };
+    warningNow = { key, mechanical, copy, section, repair, work, plans };
     const tyre = weakestTyre(stats, health);
     const status = key === "engine" && stats.oil < 30
       ? "Oil life " + pct(stats.oil / 100) + " · Engine at " + pct(health.engine / 100)
@@ -621,29 +682,25 @@ export function simulation(stats, event, rng = Math.random) {
       ? "Weakest tyre at " + pct(tyre / 100)
       : names[key] + " at " + pct(health[key] / 100);
     sim.issue = {
-      title: copy[0], choices, mechanical,
+      title: copy[0], choices, mechanical, metres: Math.round(section.length * road.total),
+      toFinish: end===1,
       text: copy[1] + " " + status
         + (mechanical && !repair ? ". No trackside fix." : "."),
     };
-    leg++;
   }
 
-  function setPace(pace, delay = 0) {
+  function setPace(pace, route) {
     sim.pace = pace;
     sim.power = Math.min(sim.limit, pace === "safe" ? lowPower : 1);
-    const start = {
-      ...point, t: Math.max(sim.elapsed, point.t) + delay,
-      v: delay ? 0 : point.v,
-    };
-    const adjusted = pendingRepair ? { ...health, [pendingRepair.key]: pendingRepair.value } : health;
     for (const step of path) {
       if (step.x >= point.x) break;
       if (!history.length || step.x > history.at(-1).x) history.push(step);
     }
     if (!history.length || point.x > history.at(-1).x) history.push(point);
-    path = trajectory(road, playerCar(stats, adjusted, prep), sim.power, start);
+    path = route || plan(sim.power);
     traces[0] = path;
     update();
+    if (exposure) sim.risk = remainingRisk(exposure, pace==="safe");
   }
 
   function act(id) {
@@ -659,27 +716,25 @@ export function simulation(stats, event, rng = Math.random) {
       return true;
     }
     if (!sim.issue.choices.some(choice => choice.id === id)) return false;
-    const { key, mechanical, copy, risk, extra, repair } = warningNow;
+    const { key, mechanical, copy, section, repair, work, plans } = warningNow;
     const choice = sim.issue.choices.find(choice => choice.id === id);
     log.push([copy[0], choice.label + (id === "repair" ? " · " + repair[1] + " s" : "")]);
     sim.issue = null;
+    warningNow = { key };
     if (id === "repair") {
       pitTime += repair[1];
-      pendingRepair = { key, value: Math.min(100, health[key] + 8) };
-      setPace("full", repair[1]);
+      pendingRepair = work;
+      setPace("full", plans.repair);
     } else {
       if (mechanical) {
         incident = { key: savedKey(key), name: copy[0], cause: "Fault left untreated", fix: "Service the car", severity: .22 };
       }
       // Charge exposure by distance, not frame count. Choosing low boost and
       // immediately switching back to full does not evade the risk.
-      exposure = {
-        key, risk, extra, roll: rng(), spent: 0,
-        length: (road.gates[leg] || 1) - sim.progress,
-      };
+      exposure = { ...section, roll: rng() };
       const easing = id === "ease";
       sim.notice = easing ? "Holding " + pct(lowPower) + " power · less wear" : names[key] + " under load";
-      setPace(easing ? "safe" : "full");
+      setPace(easing ? "safe" : "full", plans[id]);
     }
     return true;
   }
@@ -687,9 +742,18 @@ export function simulation(stats, event, rng = Math.random) {
   function advance(t) {
     const old = sim.progress;
     const safe = sim.pace === "safe";
-    const wear = safe ? .4 : 1;
-    const hazard = exposure ? exposure.risk * (safe ? .15 : 1) / exposure.length : 0;
-    const rate = key => wear * (losses[key] + (exposure?.key === key ? exposure.extra / exposure.length : 0));
+    // Award the work only on rejoining. Apply the restored condition
+    // before charging for any driving in the same, possibly long, frame.
+    if (pendingRepair && t >= path[0].t) {
+      const { key, value } = pendingRepair;
+      health[key] = value;
+      repairedParts.add(key);
+      pendingRepair = null;
+      if (incident?.key === savedKey(key)) incident = null;
+      sim.notice = "Fault cleared · rejoining at full power";
+    }
+    const hazard = exposure ? hazardRate(exposure,safe) : 0;
+    const rate = key => wearRate(exposure,key,safe);
 
     // Resolve the first actual failure point inside the frame. A large
     // step must never move a broken car all the way to the finish line.
@@ -709,13 +773,16 @@ export function simulation(stats, event, rng = Math.random) {
     update();
     if (safe) reduced += distance;
     for (const key of parts) health[key] -= rate(key) * distance;
-    if (exposure) exposure.spent += hazard * distance;
+    if (exposure) {
+      exposure.spent += hazard * distance;
+      sim.risk = remainingRisk(exposure, safe);
+    }
     if (broken) failure(broken);
   }
 
   function step(seconds) {
     if (sim.result || sim.issue || !(seconds > 0) || !Number.isFinite(seconds)) return;
-    const gate = road.gates[leg] || 1;
+    const gate = gates[leg] || 1;
     const next = sample(path, "x", gate * road.total).t;
     // Never skip a decision when a browser frame is late. Even a very large
     // step may reach only the next decision or the finish, never both.

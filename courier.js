@@ -68,7 +68,7 @@ export function courierClock(saveKey, stale = () => false) {
     city.earned += pay;
     city.courier = { total: total + pay, last: pay };
     const msg = "Parts courier · +" + ctx.money(pay) + " while you were away";
-    ctx.log(msg);
+    ctx.log(msg, {quiet:true});
     return msg;
   }
   function reset() {

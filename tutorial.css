@@ -36,19 +36,6 @@
   touch-action: none;
   opacity: 1;
 }
-#rl-tour .tour-focus span {
-  position: absolute;
-  inset: -5px;
-  border-radius: 16px;
-  border: 2px solid #ff7883;
-  pointer-events: none;
-}
-#rl-tour[data-open="true"] .tour-focus {
-  outline-color: white;
-}
-#rl-tour[data-open="true"] .tour-focus span {
-  display: none;
-}
 #rl-tour .tour-panel {
   position: absolute;
   margin: 0;
@@ -156,14 +143,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #rl-tour[data-open="false"] .tour-focus span {
-    animation: revline-tour-pulse 1.55s ease-in-out infinite;
-  }
   #rl-tour .tour-progress i {
     transition: width 180ms ease-out;
   }
-}
-@keyframes revline-tour-pulse {
-  0%, 100% { opacity: 0.15; }
-  50% { opacity: 0.95; }
 }

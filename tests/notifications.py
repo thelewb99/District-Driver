@@ -76,18 +76,21 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
         const c = ddCity.ctx;
         c.city.xp = 15;
         c.S.tier = 1;
+        c.S.wins = 2;
+        c.city.wins = 1;
+        c.log("Routine receipt", {quiet: true});
         c.city.records['d0-0'] = {wins: 1, attempts: 1};
         c.log("Test delivery");
         c.save();
     }""")
-    assert count('dealer') == 1 and count('opponents') == 1
+    assert count('dealer') == 0 and count('opponents') == 1
     assert count('profile') == 1 and count('map') == 2
     tab('opponents')
     item('.opp.active')
     assert not count('opponents')
     page.reload()
     page.wait_for_function("!!window.ddCity")
-    assert not count('opponents') and count('dealer') == 1 and count('profile') == 1
+    assert not count('opponents') and count('dealer') == 0 and count('profile') == 1
     tab('map')
     first, second = '[data-world-event="d0-4"]', '[data-world-event="d0-5"]'
     item(first)
@@ -100,34 +103,37 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     tap(second)
     assert not count('map')
     page.evaluate("ddCity.ctx.city.xp=30;ddCity.ctx.save()")
-    assert count('garage') == 1
+    # Menu unlocks already appear on the race results and in Guide.
+    assert not count('garage') and not count('dealer')
     tab('dealer')
-    item('[data-cityto=market]')
+    item('[data-cityto=market]', 0)
     item('[data-cityto=workshop]', 0)
-    assert count('dealer') == 1
-    tap('[data-cityto=market]')
-    assert not count('dealer') and count('garage') == 1
     tab('garage')
-    item('[data-sub=performance]')
+    assert "3 wins" in page.locator('.specButton small').inner_text()
+    assert page.locator('#specSheet .stats .stat').last.locator('b').text_content() == '3'
+    split = page.locator('#specSheet .winBreakdown').text_content()
+    assert 'Career · 1' in split and 'Drag · 2' in split, split
+    item('[data-sub=performance]', 0)
     tap('[data-sub=performance]')
-    item('[data-cityto=dyno]')
-    tap('[data-cityto=dyno]')
-    assert not count('garage') and count('profile') == 1
+    item('[data-cityto=dyno]', 0)
     page.evaluate("ddCity.ctx.city.xp=75;ddCity.ctx.save()")
     tab('profile')
-    for key in ('messages', 'shows', 'sponsors'):
-        item(f'[data-pulse={key}]')
-    assert count('profile') == 3
-    app('messages')
-    assert count('profile') == 2
-    tab('profile')
-    item('[data-pulse=messages]', 0)
-    app('sponsors')
-    assert count('profile') == 1
-    tab('profile')
+    item('[data-pulse=messages]')
+    item('[data-pulse=shows]', 0)
     item('[data-pulse=sponsors]', 0)
-    item('[data-pulse=shows]')
-    app('shows')
+    assert count('profile') == 1
+    app('messages')
+    assert page.locator('.rl-new-message').count() == 1
+    assert "Routine receipt" in page.locator('.ph-wrap').inner_text()
+    assert not count('profile')
+    # A real offer still leads to the specific card.
+    page.evaluate("ddCity.ctx.city.xp=250;ddCity.ctx.save()")
+    tab('profile')
+    assert count('profile') == 1
+    item('[data-pulse=messages]', 0)
+    item('[data-pulse=sponsors]')
+    app('sponsors')
+    item('[data-offer=apex]')
     assert not count('profile')
 
     # Accept an actual customer job. Shorten only the countdown after
@@ -159,6 +165,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     receipt = page.locator(oil + ' .rl-completion')
     assert receipt.is_visible() and f"£{job['reward']}" in receipt.inner_text()
     assert not count('dealer')
+    assert not count('profile'), 'Workshop receipts must not also alert Driver'
     assert not state()['city']['business']['jobs']
     assert state()['cash'] == before['cash'] + job['reward']
     page.reload()
@@ -192,7 +199,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     }""")
     tab('profile')
     item('[data-pulse=meet]')
-    item('[data-pulse=messages]', count('profile') - 1)
+    assert count('profile') == 1
+    item('[data-pulse=messages]', 0)
     tab('garage')
     item('[data-sub=performance]')
     tap('[data-sub=performance]')

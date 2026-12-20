@@ -171,9 +171,10 @@ function radio(mode, e, sim) {
   const gap = sim.unit === "s"
     ? gapSeconds(sim) + (sim.place === 1 ? " ahead" : " behind")
     : "Target " + Math.round(sim.target) + " " + sim.unit;
+  const span = issue.toFinish ? issue.metres + " m to the finish" : "the next " + issue.metres + " m";
   return `<small>${icon("alert")} Race paused · P${sim.place} · ${gap}</small>
     <h2 id="md-dialog-title">${escape(issue.title)}</h2>
-    <p id="md-description">${escape(issue.text)}</p>
+    <p id="md-description">${escape(issue.text)} Estimates cover ${span}.</p>
     ${choices}${quit}`;
 }
 export function raceScreen(host, ctx, e) {

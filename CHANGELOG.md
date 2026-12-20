@@ -1,3 +1,13 @@
+## Revline 38 · Playtest fixes
+
+- Win two and four different Backstreets races to open new engine and airflow grades. Rebalanced entry targets, district payouts and free race earnings. Normal still covers the full career.
+- Keep the first mastery reward, then chase twin bottle nitrous in The Docks and carbon ceramics at The Airfield. Existing unlocks and equipment carry over.
+- Find tyre, handling, power and service recommendations on difficult races. Return to the same race and difficulty after fitting a part.
+- Compare the time or score cost of easing off with your chance of a breakdown. Decisions now arrive at different points on each run.
+- Match early Drag opponents to the factory model. A tuned car keeps the advantage.
+- Start with five guided steps. Revisit the longer tour from Guide. Garage shows Career and Drag wins, and routine receipts no longer create duplicate alerts.
+- Reshaped wheel arches, added distinct bonnet and roof profiles to the Vantages and newer cars, and tightened the weave on carbon parts.
+
 ## Revline 37 · Career progression and bodywork
 
 - Choose Normal, Hard or Driver for each Career event and Drag opponent. Each win has its own tick and purse. Sweeping a Drag opponent also earns half the base prize once.

@@ -15,6 +15,9 @@ const esc = (v) =>
       ],
   );
 const count = (o) => Object.keys(o).length;
+// Use one unread rule for the bottom tab, Driver hub and individual cards.
+// Older saves have no quiet flag and retain their unread messages.
+export const isUnread = (message, opened) => !message.quiet && num(message.at) > num(opened);
 const score = (v) => Math.max(0, Math.min(10, Math.round(v)));
 const fmt = (n) => Math.floor(num(n)).toLocaleString("en-GB");
 const title = (ctx) => ctx.getCar(ctx.S.carId)[2];
@@ -233,6 +236,7 @@ export function signDeal(ctx, id) {
       " races." +
       (bonus ? " " + ctx.money(bonus) + " paid." : "") +
       " Keep the required part fitted to earn race fees.",
+    {quiet:true},
   );
   ctx.save();
   return true;
@@ -251,15 +255,12 @@ export function sponsorPay(ctx, e, result) {
     return 0;
   p.settled[e.id] = attempt;
   p.bestStreak = Math.max(num(p.bestStreak), num(ctx.city.streak));
-  ctx.log(
-    (result.win ? "Win" : "Loss") +
-      " · " +
-      e.name +
-      (result.win && ctx.city.streak > 1
-        ? " · " + ctx.city.streak + " in a row."
-        : "."),
-  );
-  if (!deal) return 0;
+  const receipt = (result.win ? "Win" : "Loss") + " · " + e.name +
+    (result.win && ctx.city.streak > 1 ? " · " + ctx.city.streak + " in a row" : "");
+  if (!deal) {
+    ctx.log(receipt, {quiet:true});
+    return 0;
+  }
   const o = byId(deal.id);
   const valid = hasPart(ctx, o);
   let bonus = 0;
@@ -269,7 +270,7 @@ export function sponsorPay(ctx, e, result) {
     if (!deal.unique.includes(e.id)) deal.unique.push(e.id);
     if (deal.wins >= o.goal && !p.completed[o.id]) {
       p.completed[o.id] = true;
-      ctx.log(o.name + " · Target met. Your signature colours are in Rewards.");
+      ctx.log(o.name + " · Target met. Your signature colours are in Rewards.", {quiet:true});
     }
     if (deal.unique.length >= o.goal && !p.bonus[o.id]) {
       p.bonus[o.id] = true;
@@ -282,9 +283,10 @@ export function sponsorPay(ctx, e, result) {
       );
     }
     p.sponsorIncome += bonus;
-    ctx.log(o.name + " · " + ctx.money(bonus) + " for " + e.name + ".");
-  } else if (!valid)
-    ctx.log(o.name + " · No race fee. Check your fitted part.");
+  }
+  const fee = bonus ? " · " + o.name + " +" + ctx.money(bonus) : "";
+  ctx.log(receipt + fee, {quiet:true});
+  if (!valid) ctx.log(o.name + " · No race fee. Check your fitted part.");
   deal.left = num(deal.left) - 1;
   if (deal.left <= 0) {
     ctx.log(
@@ -463,6 +465,7 @@ export function enterShow(ctx, id) {
         " and " +
         r.show.xp +
         " XP. Colours unlocked in Rewards.",
+      {quiet:true},
     );
   }
   ctx.save();
@@ -478,7 +481,7 @@ export function useColours(ctx, id) {
     if (!s.paintOwned.includes(panel + scheme[panel]))
       s.paintOwned.push(panel + scheme[panel]);
   }
-  ctx.log(scheme.name + " · Prize colours applied to " + title(ctx) + ".");
+  ctx.log(scheme.name + " · Prize colours applied to " + title(ctx) + ".", {quiet:true});
   ctx.save();
   return true;
 }
@@ -624,30 +627,17 @@ function facts(ctx) {
 }
 function updates(ctx) {
   const p = state(ctx),
-    { S: s } = ctx,
     previous = JSON.stringify(p);
   for (const [id, , name] of ownerRows(ctx)) {
     if (!p.seen[id]) {
       p.seen[id] = true;
-      ctx.log("Garage · " + name + " added to your collection.");
+      ctx.log("Garage · " + name + " added to your collection.", {quiet:true});
     }
   }
-  const serial = ctx.city.fleet[s.carId]?.serial;
-  const build =
-    Object.values(s.parts).join("/") + JSON.stringify([s.paint, s.finish]);
-  if (p.car === s.carId && p.serial === serial && p.build !== build)
-    ctx.log(
-      "Studio · Changes saved on your " +
-        title(ctx) +
-        ". Try your build at a show.",
-    );
-  p.car = s.carId;
-  p.serial = serial;
-  p.build = build;
   for (const [name, n, total] of facts(ctx)) {
     if (n >= total && !p.pins[name]) {
       p.pins[name] = true;
-      ctx.log("Badge earned · " + name + ".");
+      ctx.log("Badge earned · " + name + ".", {quiet:true});
     }
   }
   if (previous !== JSON.stringify(p)) ctx.save();
@@ -670,7 +660,7 @@ function home(ctx) {
   return (
     '<div class="ph-hub">' +
     group("Career", [
-      ["messages", c.inbox.some(x => num(x.at) > p.opened) ? "Unread" : "All caught up"],
+      ["messages", c.inbox.some(x => isUnread(x, p.opened)) ? "Unread" : "All caught up"],
       ["contacts", districts[c.unlocked]?.boss || ""],
       ["invites", districts[c.unlocked]?.name || ""],
       ...(Number.isInteger(ctx.S.invite) ? [["meet", "Join at C2"]] : []),
@@ -897,7 +887,7 @@ function inbox(ctx, delivery) {
         (x) =>
           '<article class="ph-card">' +
           lead(time(x.at)) +
-          (num(x.at) > lastRead ? '<span class="rl-new-message">New</span>' : "") +
+          (isUnread(x, lastRead) ? '<span class="rl-new-message">New</span>' : "") +
           sub(x.text) +
           "</article>",
       )
