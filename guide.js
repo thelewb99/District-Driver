@@ -5,7 +5,7 @@ export const paths = [
     "map",
     0,
     "Career",
-    "Your car races automatically. Watch from above and choose when to push, protect the car or retire. Beat the district champion to move on.",
+    "Race five drivers on city streets. Your car drives itself. Manage the pace, answer race alerts and win each district championship.",
   ],
   [
     "garage",
@@ -105,7 +105,7 @@ const tutorial = {
     "event",
     0,
     "Before you race",
-    "The car drives itself. A stop costs time. Easing off protects worn parts. Stay flat out and you could break down.",
+    "Watch the five other drivers. A repair costs time and places. Easing off protects worn parts. Stay flat out and you could break down.",
   ],
   audio: [
     "audio",
@@ -136,7 +136,7 @@ export function initGuide(ctx, existing) {
     hint.className = "first-tip";
     hint.dataset.tutorial = key;
     const beginner = key === "map" && !c.wins;
-    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Compare the gangs or race solo. Your car drives itself. You decide how hard to push." : body}</p>
+    hint.innerHTML = `<div><b>${beginner ? "Start in The Backstreets" : name}</b><p>${beginner ? "Join a gang or stay independent. All six cars drive themselves. You decide how hard to push." : body}</p>
     ${beginner ? '<button class="first-race">Open first race →</button>' : ""}</div><button class="tip-done" aria-label="Dismiss ${name} tip">Got it</button>`;
     host.prepend(hint);
     hint.querySelector(".tip-done").onclick = () => {

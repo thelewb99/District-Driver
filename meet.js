@@ -57,6 +57,7 @@ export function startMeet({
     rear = false,
     lastRPM,
     elapsed = 0,
+    skipEntry = !!reduced,
     stage,
     raf,
     last,
@@ -119,16 +120,21 @@ export function startMeet({
     const label = "Police risk · " + (level >= noiseDanger ? "Extreme" : level >= noiseWarning ? "High" : level >= 24 ? "Raised" : "Low");
     if (risk.textContent !== label) risk.textContent = label;
   }
+  const screen = $("canvas");
+  function describeView() {
+    const label = raid >= 0 ? "Meet shut down by police" :
+      rear ? "Rear view of the exhaust" :
+      skipEntry || elapsed >= 3.6 ? "Three cars in the underground car park" :
+      elapsed < 2 ? "Front view of your car driving into C2" :
+      "Your car pulling into the centre bay";
+    if (screen.getAttribute("aria-label") !== label) screen.setAttribute("aria-label", label);
+  }
   cam.onclick = () => {
+    skipEntry = true;
     rear = !rear;
     cam.setAttribute("aria-pressed", String(rear));
     cam.style.color = rear ? "var(--lime)" : "";
-    $("canvas").setAttribute(
-      "aria-label",
-      rear
-        ? "Rear view of the exhaust"
-        : "Three cars in the underground car park",
-    );
+    describeView();
     cam.blur();
   };
   function announce(message) {
@@ -179,6 +185,7 @@ export function startMeet({
     if (!ready || raid >= 0) return exit(false);
     cancel();
     if (raid >= 0) return; // A patrol may arrive on the last throttle tick.
+    skipEntry = true;
     ending = true;
     if (pts || sponsorDemo) {
       gift = pickGift(catalogue, inventory, sponsorDemo ? 0 : sponsorTicket(draw, pts, style, inventory.notoriety));
@@ -289,6 +296,7 @@ export function startMeet({
     tick(performance.now());
     if (raid >= 0) return;
     if (!muted) sound.resume();
+    skipEntry = true;
     input = key;
     updateHint();
     sound.update(drive.rpm, drive.rev, true, drive.cut, muted);
@@ -446,13 +454,14 @@ export function startMeet({
           event.seen = true;
         }
       }
+      describeView();
       stage.draw(
         elapsed,
         fans,
         Math.max(rev, Math.min(0.28, style / 350)),
         flash,
         rear,
-        rivals[0].drive.rev, rivals[1].drive.rev, drive.rev, raid,
+        rivals[0].drive.rev, rivals[1].drive.rev, drive.rev, raid, skipEntry,
       );
     }
     raf = requestAnimationFrame(frame);
@@ -469,7 +478,7 @@ export function startMeet({
         return;
       }
       stage = result;
-      elapsed = 3.6;
+      describeView();
       stage.draw(elapsed, fans, 0);
       // Consume only after the scene loads. Reload cannot reroll the invite.
       onReady();

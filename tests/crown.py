@@ -14,7 +14,9 @@ class Quiet(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
     engine = os.getenv("ENGINE", "webkit")
-    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]} if engine == "chromium" else {}
+    # Use SwiftShader for WebGL and the CPU canvas for the live street race.
+    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--enable-unsafe-swiftshader",
+            "--use-angle=swiftshader", "--disable-accelerated-2d-canvas"]} if engine == "chromium" else {}
     browser = getattr(pw, engine).launch(**opts)
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     errors = []
@@ -55,13 +57,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.locator('[data-defence="1"]').tap()
     page.wait_for_selector('[data-world-start]:enabled')
     assert "pressworks" in page.locator(".sw-event").inner_text().lower()
+    assert page.locator(".sw-field [data-driver]").count()==6
     snap("challenge")
     # Fixed random draw for the title fixture, including mechanical stress.
     page.evaluate("Math.random=()=>.73")
     page.locator("[data-world-start]").tap()
-    page.wait_for_selector("dialog[open] [data-choice=push]")
+    page.wait_for_selector("dialog[open] [data-choice=push]", timeout=60000)
     page.locator("dialog[open] [data-choice=push]").tap()
-    page.wait_for_selector('.ct-results', timeout=75000)
+    page.wait_for_selector('.ct-results', timeout=90000)
+    order = page.locator(".ct-standings [data-driver]")
+    assert order.count()==6 and order.first.get_attribute("data-driver")=="0"
+    assert order.first.get_attribute("data-place")=="1"
     snap("win")
     assert page.locator(".ct-results h1").inner_text().lower() == "title defended", page.locator(".ct-results").inner_text()
     receipt = page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
@@ -73,6 +79,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert "season 2" in page.locator(".sw-tour").inner_text().lower()
     assert page.evaluate("JSON.parse(localStorage.dragDistrictV2).cash") == receipt["cash"]
     assert not errors, errors
-    print("Won a final Crown Tour stop via live race inputs, confirmed prize, season rollover and reload.")
+    print("Won a six-car Crown Tour finale via live race decisions, confirmed prize, season rollover and reload.")
     browser.close()
     server.shutdown()

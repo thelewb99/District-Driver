@@ -431,7 +431,7 @@ export function startCity(api) {
             money(getCar(S.carId)[5]) +
             ") for " +
             getCar(e.carId)[2] +
-            "?\nEstimated chance " +
+            "?\nFinish first out of six to keep both cars. Estimated chance " +
             Math.round(ctx.forecast(e).chance * 100) +
             "%. Losing, quitting or reloading forfeits your car.",
         )
@@ -486,6 +486,23 @@ export function startCity(api) {
     save();
     draw("slip", { e, r, earned, notes, bonus, car, opened });
   }
+  function standings(r, car) {
+    if (!r.standings?.length) return "";
+    const position = r.dnf ? "DNF" : "P" + r.place + " / " + r.standings.length;
+    const rows = r.standings.map((driver) => {
+      const colour = /^#[a-f0-9]{6}$/i.test(driver.colour) ? driver.colour : "#ff5363";
+      const model = getCar(driver.id === 0 ? car : driver.car)?.[2] || driver.car;
+      const mark = !driver.finished ? "DNF" :
+        driver.value.toFixed(r.unit === "s" ? 3 : r.unit === "mph" ? 1 : 0) + " " + r.unit;
+      return `<div data-driver="${driver.id}" data-place="${driver.place}" style="--driver:${colour}">
+        <b>${driver.place}</b><strong>${escape(driver.name)}</strong>
+        <small>${escape(model)}</small><b>${escape(mark)}</b>
+      </div>`;
+    }).join("");
+    return `<section class="ct-card ct-standings">
+      <h3>Race standings <span>${position}</span></h3>${rows}
+    </section>`;
+  }
   function report(el, result) {
     const { e, r, earned, notes, bonus, car, opened } = result;
     const nextCrew = availableCrewChapter(city);
@@ -499,6 +516,7 @@ export function startCity(api) {
         .join("");
     el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${escape(e.name)} · ${escape(getCar(car)[2])}</div>
    <h1>${escape(earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
+   ${standings(r, car)}
    <div class="ct-card"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>

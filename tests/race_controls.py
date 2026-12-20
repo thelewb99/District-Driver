@@ -1,4 +1,4 @@
-"""Exercise career controls with a deterministic RAF clock and no model downloads."""
+"""Verify all street grids and camera, race decisions and timing on a controlled RAF clock."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +22,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.evaluate("""async () => {
       const {raceScreen} = await import('./modes.js');
+      const {streetRoute} = await import('./street-route.js');
       const host = document.createElement('div');
       host.className = 'city-host';
       host.dataset.gameplay = '';
@@ -55,13 +56,33 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
           fn(now);
         }
       };
-      window.showRace = (mode, wear = {}) => {
+      window.markers = () => [...host.querySelectorAll('.md-scene [data-driver]')].map(node => {
+        const {x,y} = node.getBoundingClientRect();
+        return {id:Number(node.dataset.driver),place:Number(node.dataset.place),x,y};
+      });
+      window.showRace = (mode, wear = {}, draw=.73) => {
         cleanup?.();
         check(0);
         window.results = [];
         condition = wear;
-        cleanup = raceScreen(host, ctx, {mode, name:'Crown Tour · South Bank Straight',
-          carId:'350z', opponent:'Debbie', hp:318, weather:'dry', from:60, to:130});
+        const e={mode, name:'Crown Tour · South Bank',
+          carId:'350z', opponent:'Debbie', hp:318, weather:'dry', from:60, to:130};
+        // Even the shortest events and the old drag slots should cross
+        // multiple streets and return to the same point for a new lap.
+        const route=streetRoute(e);
+        const first=route.at(0), last=route.at(1/route.laps);
+        const samples=Array.from({length:120},(_,i)=>route.at(i/(route.laps*120)));
+        if(Math.hypot(first.x-last.x,first.y-last.y)>.01 ||
+           !samples.some(p=>Math.abs(p.turn)>.01) ||
+           !samples.some(p=>Math.cos(first.angle-p.angle)<-.75))
+          throw Error('Missing street loop for '+mode);
+        // The sim captures its random source on entry. Keep the ordinary
+        // driving and exceptional failure checks independently reproducible.
+        const rng=Math.random;
+        try {
+          Math.random=()=>draw;
+          cleanup = raceScreen(host, ctx, e);
+        } finally { Math.random=rng; }
         check(1);
       };
       window.press = key => {
@@ -85,6 +106,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
               issues.push([mode, 'scene', bounds.toJSON()]);
             if (controls.length !== 3 || host.querySelector('.launchLights, [data-md=drive]'))
               issues.push([mode, 'incorrect controls']);
+            const dots=markers();
+            if (dots.map(d=>d.id).sort().join()!=='0,1,2,3,4,5' ||
+                dots.map(d=>d.place).sort().join()!=='1,2,3,4,5,6')
+              issues.push([mode,'invalid running order',dots]);
             for (const b of controls) {
               const box = b.getBoundingClientRect();
               if (box.bottom > innerHeight + 1 || box.right > innerWidth + 1 ||
@@ -97,6 +122,55 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         }""")
         assert not issues, (engine, w, h, issues)
 
+    page.set_viewport_size({"width":375,"height":667})
+    page.evaluate("""() => {
+      // Check the six actual position tags painted on the street, separately
+      // from the six SVG markers on the route inset.
+      showRace('drag');
+      const scene=document.querySelector('.md-scene canvas');
+      const ctx=scene.getContext('2d'), fillText=ctx.fillText, tags=[];
+      ctx.fillText=function(text,x,y,...rest) {
+        if (/^[1-6]$/.test(text) && x>0 && x<scene.clientWidth && y>0 && y<scene.clientHeight)
+          tags.push(Number(text));
+        return fillText.call(this,text,x,y,...rest);
+      };
+      advance(1);
+      ctx.fillText=fillText;
+      if (tags.sort().join()!=='1,2,3,4,5,6') throw Error('Incomplete on-street grid: '+tags);
+      advance(29);
+      const follow=scene.toDataURL();
+      // Replay the same thirty frames with the wide camera enabled at frame
+      // 26 so normal movement alone cannot make the camera test pass.
+      showRace('drag');
+      const initial=markers();
+      advance(26);
+      const live=markers();
+      const places=new Set(live.map(d=>d.place));
+      const position=document.querySelector('[data-read=place]').textContent;
+      if(position!=='P'+live.find(d=>d.id===0).place) throw Error('Player position disagrees with map');
+      if(places.size!==6 || live.some(d=>{
+        const at=initial.find(point=>point.id===d.id);
+        return !at || Math.hypot(d.x-at.x,d.y-at.y)<.05;
+      })) throw Error('All six cars must move on the map');
+      const camera=document.querySelector('[data-md=camera]');
+      const canvas=document.querySelector('.md-scene canvas');
+      press('camera'); check(1);
+      advance(4);
+      if (camera.getAttribute('aria-pressed')!=='true' || canvas.toDataURL()===follow)
+        throw Error('Wide camera unavailable');
+      press('camera'); check(1);
+      if (camera.getAttribute('aria-pressed')!=='false')
+        throw Error('Could not restore follow camera');
+      press('order'); check(0);
+      const list=document.querySelectorAll('dialog[open] .md-order li');
+      if (list.length!==6 || new Set([...list].map(el=>el.querySelector('b').textContent)).size!==6 ||
+          ![...list].every((el,i) => Number(el.querySelector('strong').textContent) === i + 1))
+        throw Error('Incorrect running order');
+      const frozen = JSON.stringify(markers());
+      advance(50);
+      if(frozen!==JSON.stringify(markers()))throw Error('Cars moved with standings open');
+      press('resume'); check(1);
+    }""")
     # A decision pauses the only race clock. Backgrounding the app or
     # cancelling a retirement must leave the original choices intact.
     page.evaluate("""() => {
@@ -119,6 +193,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       advance(1500); check(0);
       if (results.length !== 1 || !results[0].repaired || results[0].dnf)
         throw Error('Repair did not rejoin the race');
+      const {place,win,standings} = results[0];
+      if (standings.length !== 6 || standings[place-1].id !== 0 ||
+          win !== (place === 1) || !standings.every(s=>s.finished))
+        throw Error('Missing or incorrect result after repair');
     }""")
     page.evaluate("""() => {
       showRace('circuit', {shafts:50});
@@ -132,7 +210,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       press('retire'); press('confirm'); check(0);
       advance(500);
       if (results.length !== 1 || !results[0].dnf) throw Error('Expected one retirement');
+      const last=results[0].standings.at(-1);
+      if (last.id!==0 || last.place!==6 || last.finished) throw Error('Wrong retirement result');
+    }""")
+    page.evaluate("""() => {
+      showRace('drag', {shafts:15}, .001);
+      advance(600); check(0);
+      choose('push');
+      advance(600); check(0);
+      const lost=results[0];
+      if (!lost?.dnf || lost.condition.shafts!==0 || lost.place!==6 || !/driveshaft/i.test(lost.reason))
+        throw Error('Mechanical DNF not recorded after pushing through a shaft fault');
     }""")
     assert not errors, errors
-    print(engine, "72 simulated layouts, pause, repair, low boost and retirement passed")
+    print(engine, "72 street layouts, six moving cars, race order, cameras, repair, low boost and retirement passed")
     browser.close()

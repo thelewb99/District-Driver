@@ -1,3 +1,10 @@
+## Revline 25 — Six on the streets
+
+- Race five drivers around eight street layouts. Each driver accelerates, brakes and takes corners independently. The angled camera follows the pack. Tap the camera for a wider view and tap the map for the running order.
+- See all six entrants before the race and compare results afterwards. Career races have no engine audio. Random faults, component wear, reduced power, repair stops and retirements remain in play.
+- Existing saves keep cars, credits, medals, district progress and gang history. Previous personal bests are archived separately when you finish the new courses.
+- C2 opens with a front view of your fitted car driving in. The camera cuts wide as you take the centre bay. Rev or switch to the exhaust view to skip ahead. Patrols are active throughout.
+
 ## Revline 24.1 — C2 car meets
 
 - Hang out at C2 or rev to draw a crowd. Leave to save up to 100 notoriety per visit. The leaderboard, cash tips and next-race boost are gone.

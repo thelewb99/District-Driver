@@ -89,6 +89,8 @@ function journey(row) {
       sim.step(.25);
     }
     assert(sim.result, e.name + " did not finish");
+    assert.equal(sim.result.standings.length, 6);
+    assert.equal(sim.result.standings[sim.result.place - 1].id, 0);
     return sim.result;
   }
   let seq = 0,
@@ -116,7 +118,7 @@ function journey(row) {
     if (seq === 1)
       assert(
         r.win,
-        id + " should be competitive in stock form on the first drag race",
+        id + " should be competitive in stock form on the opening street race",
       );
     const p = settle(ctx, e, r);
     const balance = S.cash;

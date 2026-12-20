@@ -1,7 +1,8 @@
 // Pure deterministic race checks. The browser drives the same step and act
 // methods. No timers, network calls, or changes to the user's current game.
 import assert from "node:assert/strict";
-import { simulation, forecast } from "../modes.js";
+import { simulation, forecast, gridRoster } from "../modes.js";
+import { streetRoute } from "../street-route.js";
 import { eventsFor } from "../world.js";
 import { stats, wear, workOrder } from "../engineering.js";
 import { drivetrain } from "../physics.js";
@@ -25,6 +26,13 @@ const ctx = {
 };
 function drive(s, event, choice = "push", roll = .73, dt = .25) {
   const sim = simulation(s, event, () => roll);
+  const route = streetRoute(event);
+  assert.equal(sim.total, route.total);
+  assert.equal(sim.laps, route.laps);
+  assert.deepEqual(sim.racers.map(({id,name,car,colour}) => ({id,name,car,colour})), gridRoster(event, s.id));
+  assert.equal(new Set(sim.racers.map(d => d.name)).size, 6);
+  assert.equal(new Set(sim.racers.slice(1).map(d => d.car)).size, 5);
+  const distance = Array(6).fill(0);
   let issues = 0;
   for (let n = 0; !sim.result && n < 50000; n++) {
     if (sim.issue) {
@@ -35,11 +43,32 @@ function drive(s, event, choice = "push", roll = .73, dt = .25) {
     sim.step(dt);
     assert(sim.progress >= old && sim.progress <= 1);
     assert(sim.rival >= rival && sim.rival <= 1);
+    assert.equal(sim.place, sim.racers[0].place);
+    let places = 0;
+    for (const driver of sim.racers) {
+      assert(driver.progress >= distance[driver.id] && driver.progress <= 1);
+      assert(Number.isFinite(driver.gap) && driver.gap >= 0);
+      distance[driver.id] = driver.progress;
+      places |= 1 << driver.place;
+    }
+    assert.equal(places, 0b1111110);
     for (const key of ["elapsed", "rpm", "rivalRpm", "mph", "rivalMph", "gear", "rivalGear", "turn", "gap", "risk"])
       assert(Number.isFinite(sim[key]), key);
   }
   assert(sim.result, event.mode + " never finished");
   const answer = structuredClone(sim.result);
+  const {standings, place, win, dnf, unit} = answer;
+  assert.equal(standings.length, 6);
+  assert.equal(standings[place - 1].id, 0);
+  assert.equal(win, place === 1);
+  if (dnf) assert.equal(place, 6);
+  for (const [i, driver] of standings.entries()) {
+    assert.equal(driver.place, i + 1);
+    assert.equal(driver.finished, driver.id !== 0 || !dnf);
+    assert.equal(driver.gap, Math.abs(driver.value - standings[0].value));
+    if (driver.finished && i > 0)
+      assert((driver.value - standings[i - 1].value) * (unit === "s" ? 1 : -1) >= 0);
+  }
   sim.step(120);
   assert(!sim.act("retire"));
   assert.deepEqual(sim.result, answer);
@@ -87,7 +116,7 @@ console.log(count + " career starts completed. All twelve disciplines are winnab
 // The race is genuinely paused at the decision, even across long frames.
 // A driver can back off at any point without changing the rival's build.
 const build = { hp: 230, drive: "RWD", weight: 1200, grip: 1.25 };
-const close = { mode: "drag", hp: 370, opponentTier: 3 };
+const close = { mode: "drag", hp: 370, opponentTier: 4 };
 const sim = simulation(build, close, () => .5);
 assert(sim.act("safe") && sim.power < 1);
 assert(sim.act("full") && sim.power === 1);
@@ -104,6 +133,8 @@ assert(sim.result.dnf && !sim.result.win && sim.result.time === time);
 const fast = drive(build, close, "push", .5);
 const safe = drive(build, close, "ease", .5);
 assert(fast.win && !safe.win && safe.time > fast.time);
+const rivalTimes = r => r.standings.filter(d => d.id).map(d => [d.id, d.time]);
+assert.deepEqual(rivalTimes(fast), rivalTimes(safe));
 assert(!fast.conserved && safe.conserved);
 for (const key of Object.keys(fast.condition)) {
   assert(safe.condition[key] > fast.condition[key]);

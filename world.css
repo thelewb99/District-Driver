@@ -633,3 +633,50 @@
   color: #4e350b;
   font-weight: 550;
 }
+
+.sw-grid-preview {
+  display: grid;
+  grid-template-columns: clamp(78px, 31%, 155px) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 10px;
+  background: #111c29;
+  border: 1px solid #2a4054;
+  border-radius: 14px;
+}
+.sw-route {
+  width: 100%;
+  max-height: 95px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--zone);
+  border-radius: 9px;
+  background:
+    linear-gradient(#819fb117 1px, transparent 1px),
+    linear-gradient(90deg, #819fb117 1px, transparent 1px), #192735;
+  background-size: 14px 14px;
+}
+.sw-grid-caption {
+  color: var(--zone);
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  margin-bottom: 7px;
+}
+.sw-field {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+.sw-field [data-driver] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-left: 4px solid var(--driver);
+  padding-left: 6px;
+  font-weight: 700;
+  font-size: 12px;
+}

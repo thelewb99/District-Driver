@@ -3745,14 +3745,29 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
   const exhaust = tailFX(driver.body, driver.body.userData.tips, reduced);
   const scene = driver.scene;
   const rig = new T.Group();
-  // Back into the middle bay so all three cars and the exhaust are visible.
-  rig.rotation.y = PI - .145;
+  // The rig carries the fitted body, wheels and their ground shadows together.
   for (const child of [...scene.children])
     if (child.isMesh || child.isGroup) rig.add(child);
   scene.add(rig);
   const park = new T.Group();
   scene.add(park);
   carpark(park);
+  // The usual camera ends at the lane. Close the other side of the set for
+  // the reverse angle and continue the floor reflections up to the far wall.
+  const lane = new T.Mesh(
+    new T.PlaneGeometry(32, 12),
+    new T.MeshBasicMaterial({color: 0x151625, side: T.DoubleSide}),
+  );
+  lane.position.set(0, 1.9, 14.1);
+  park.add(lane);
+  const pavement = new T.PlaneGeometry(20, 5, 10, 3);
+  const uv = pavement.attributes.uv;
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, (2 + uv.getX(i)*20)/24, (3 + 5*(1-uv.getY(i)))/24);
+  const extension = new T.Mesh(pavement, park.children[0].material);
+  extension.position.set(0, 0, 11.5);
+  extension.rotation.x = -PI/2;
+  park.add(extension);
   let response, shell, prepared=false;
   const prepare = () => {
     if (prepared) return;
@@ -3786,10 +3801,16 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
     o => o.material?.map === flareMap && flareMap && o.position.z > 0));
   let last = -1,
     lastRear = false,
-    lastFlash = 0;
+    lastFlash = 0,
+    entryOffset = 0;
   return {
     prepare,
-    draw(t, count, rev, flash = 0, rear = false, leftRev = 0, rightRev = 0, playerRev = 0, raid = -1) {
+    draw(t, count, rev, flash = 0, rear = false, leftRev = 0, rightRev = 0, playerRev = 0, raid = -1, skipEntry = false) {
+      if ((reduced || rear || raid >= 0 || skipEntry) && t + entryOffset < 3.6)
+        entryOffset = 3.6 - t;
+      t = entryOffset ? Math.max(3.6, t + entryOffset) : t;
+      const approaching = t < 2;
+      lane.visible = extension.visible = approaching;
       // A quiet patrol may arrive before its mesh has downloaded.
       if (raid>=0 && !response && shell) {
         const model=build({...policeBuild,night:true,colors:{...policeBuild.colors,body:"#f4f7ff"}},shell);
@@ -3798,6 +3819,7 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
       }
       if (
         rear === lastRear &&
+        approaching === (last < 2) && (t < 3.6) === (last < 3.6) &&
         flash <= lastFlash &&
         t - last < (renderer.software ? 0.105 : 0.96 / graphics.fps)
       )
@@ -3819,6 +3841,15 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
         canvas.width = w;
         canvas.height = h;
       }
+      // Approach at 2.2 m/s, then brake uniformly over the final 1.76 m.
+      // Taper the steering into the parked angle as the car enters the bay.
+      const braking = Math.max(0, Math.min(1, (t - 2) / 1.6));
+      const gap = approaching ? 6.16 - 2.2*t : 1.76 * (1 - braking)**2;
+      const turn = Math.exp(-gap/1.5);
+      rig.position.set(.219 * (turn - 1), 0, gap);
+      rig.rotation.y = PI - .145 * turn;
+      for (const wheel of driver.rotors) wheel.rotation.x = (6.16 - gap) / driver.R;
+      driver.body.rotation.x = .009 * Math.sin(PI * braking)**2;
       driver.body.rotation.z = reduced ? 0 : 0.004 * rev * Math.sin(72 * t);
       for (let i = 0; i < parked.length; i++) {
         const pull = i ? rightRev : leftRev;
@@ -3829,9 +3860,21 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
       // the driver's exhaust. Keep their arrival times when returning wide.
       update(t, rear ? 0 : raid < 0 ? count : Math.max(0,count-Math.ceil(raid*12)), rev);
       cam.aspect = w / h;
-      cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
-      cam.position.set(0, 1.39, 9.65);
-      cam.lookAt(0, 1.42, 0);
+      if (approaching) {
+        // Track backwards more slowly than the car, letting its nose fill the frame.
+        cam.fov = (360 / PI) * Math.atan(.456 / Math.min(1.87, cam.aspect));
+        cam.position.set(.6 - .67*t, 1.14 - .13*t, gap - 7.95 + 1.22*t);
+        const nose = driver.length * .43;
+        cam.lookAt(rig.position.x + .145 * turn * nose, .78, gap - nose);
+        fill.position.set(1, 3, -4);
+        fill.intensity = .88 + .21 * Math.cos(gap * 1.85);
+      } else {
+        cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
+        cam.position.set(0, 1.39, 9.65);
+        cam.lookAt(0, 1.42, 0);
+        fill.position.set(3, 4, 1);
+        fill.intensity = .42;
+      }
       exhaust(t, flash, rear, cam);
       if (rear) {
         // The inspection lens is positioned relative to the fitted outlets.

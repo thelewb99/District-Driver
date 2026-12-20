@@ -1,3 +1,5 @@
+import { streetRoute } from "./street-route.js";
+import { gridRoster } from "./modes.js";
 import { crewPurse, crewTerms, recordCrewWin } from "./crew_story.js";
 // Career content stays independent from the renderer and race clock.
 const rows = [
@@ -283,17 +285,17 @@ const calendars = [
   "drag roll circuit time trap drift mile bracket hill sprint endurance circuit",
 ].map((s) => s.split(" "));
 const labels = {
-  drag: "Drag",
-  sprint: "Traffic lights",
+  drag: "Street dash",
+  sprint: "Junction sprint",
   roll: "Rolling start",
   trap: "Speed trap",
-  mile: "Standing mile",
+  mile: "City mile",
   time: "Time attack",
   endurance: "Endurance",
   drift: "Drift",
   hill: "Hill climb",
   circuit: "Circuit",
-  bracket: "Bracket",
+  bracket: "Handicap",
   pink: "Pink slip",
 };
 const conditions = {
@@ -304,21 +306,21 @@ const conditions = {
   cold: "Cold night",
   heat: "Heatwave",
   street: "Unprepared road",
-  strip: "Prepared strip",
+  strip: "Prepared road",
 };
 const descriptions = {
-  drag: "A straight fight to the line. Launch and shifts are automatic.",
-  sprint: "A short dash between junctions. Any time spent stopped is tough to recover.",
-  roll: "Both cars start at speed. Watch your gap before easing off.",
-  trap: "Highest speed at the finish wins. Save enough power for the last stretch.",
-  mile: "One mile from a standing start. Keep an eye on cooling at high speed.",
-  time: "Beat the rival’s time through six bends.",
-  endurance: "Six laps. A service stop could save the car, but it will cost you track position.",
-  drift: "Build the highest score through nine bends. Corner speed and grip count.",
-  hill: "Eight bends uphill. Keep your tyres alive on the climb.",
-  circuit: "First to finish three laps wins. Pace yourself through the bends.",
-  bracket: "Staggered starts give the slower car a head start. First across the line wins.",
-  pink: "Winner takes the other driver’s car. A breakdown or retirement counts as a loss.",
+  drag: "First around the block wins. Get clear before the first corner.",
+  sprint: "Race between junctions. A stop leaves little time to catch the pack.",
+  roll: "All six cars start at speed. Watch your gap before easing off.",
+  trap: "Fastest across the speed trap wins. Save power for the final exit.",
+  mile: "Race a mile through the city from a standing start. Watch the cooling system.",
+  time: "Set the fastest time. Carry speed through the corners to gain on the field.",
+  endurance: "Six laps through the city. Check the gap before committing to a repair.",
+  drift: "Score the most points through the bends. A fast drift earns more points.",
+  hill: "Beat the field on the climb. Protect your tyres through the hairpins.",
+  circuit: "First to the flag wins. Watch tyre wear as the laps go by.",
+  bracket: "Slower cars get a head start. First across the line wins.",
+  pink: "Finish first out of six to take the champion’s car. Any other result costs you yours.",
 };
 const classes = [
   "Local",
@@ -437,6 +439,7 @@ const lengths = {
   circuit: 6300,
   pink: 402.336,
 };
+const courseVersion = 1;
 const series = (c, i) => c.series?.[i] || { wins: 0, losses: 0 };
 function tally(c, i) {
   const events = calendars[i].filter(
@@ -747,8 +750,19 @@ export function settle(ctx, event, r) {
   const time = Number(r.time) || 0,
     mph = Number(r.speed) || 0,
     score = Number(r.score) || 0;
+  // New street circuits have different lengths and braking zones. Keep
+  // old PBs separate without resetting medals, unlocks or replay payouts.
+  if (!e.boss && !r.dnf && time > 0 && rec.courseVersion !== courseVersion) {
+    const previous = {};
+    for (const key of ["best", "score", "trap", "classes"]) {
+      if (rec[key] != null) previous[key] = rec[key];
+      delete rec[key];
+    }
+    if (Object.keys(previous).length) rec.previousCourse = previous;
+    rec.courseVersion = courseVersion;
+  }
   const pb =
-    !r.dnf && !r.incident &&
+    rec.courseVersion === courseVersion && !r.dnf && !r.incident &&
     (e.mode === "trap"
       ? rec.trap > 0 && mph > rec.trap
       : e.mode === "drift"
@@ -936,29 +950,63 @@ export function settle(ctx, event, r) {
   return { cash, xp, lines, message: m, headline };
 }
 
-const distance = (e) =>
-  e.mode === "roll"
-    ? e.from + " mph start · ½ mile"
-    : e.mode === "mile"
-      ? "1 mile"
-      : e.mode === "drag" || e.mode === "bracket" || e.mode === "pink"
-        ? e.distance < 300
-          ? "⅛ mile"
-          : e.distance < 600
-            ? "¼ mile"
-            : "½ mile"
-        : e.distance >= 1000
-          ? (e.distance / 1000).toFixed(1) + " km"
-          : e.distance + " m";
+function distance(e, showLaps = true) {
+  const { total, laps } = streetRoute(e);
+  const metres = Math.round(total);
+  const length = e.mode === "mile" ? "1 mile" :
+    metres < 1000 ? metres + " m" : Number((metres / 1000).toFixed(2)) + " km";
+  return (showLaps && laps > 1 ? laps + " laps · " : "") + length;
+}
+
+// Sample one lap of the very same spline used for the camera and braking.
+// Fitting the samples in a fixed frame keeps mirrored districts in proportion.
+function routePreview(route) {
+  const lap = Array.from({length: 160}, (_, i) => route.at(i / (160 * route.laps)));
+  const xs = lap.map(p => p.x), ys = lap.map(p => p.y);
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+  const scale = Math.min(102 / width, 66 / height);
+  const xy = lap.map(({x,y}) => [
+    (60 + (x - left - width / 2) * scale).toFixed(2),
+    (43 + (y - top - height / 2) * scale).toFixed(2),
+  ]);
+  const [x, y] = xy[0];
+  const arrow = xy[68], angle = lap[68].angle * 180 / Math.PI;
+  const path = "M" + xy.join("L") + "Z";
+  return `<svg class="sw-route" viewBox="0 0 120 86" role="img" aria-label="Street circuit layout">
+    <path d="${path}" stroke="#080d16" stroke-width="10"/>
+    <path d="${path}" stroke="currentColor" stroke-width="4"/>
+    <path d="M-4 -4L3 0L-4 4" stroke="white" stroke-width="2.8" transform="translate(${arrow}) rotate(${angle})"/>
+    <g transform="translate(${x} ${y})">
+      <rect x="-5" y="-6" width="10" height="12" rx="1" fill="white"/>
+      <path fill="#121524" d="M-5 -6h5v4h-5zM0 -2h5v4h-5zM-5 2h5v4h-5z"/>
+    </g>
+  </svg>`;
+}
+function fieldPreview(ctx, event) {
+  const route = streetRoute(event);
+  const grid = gridRoster(event, ctx.S.carId, ctx.S.paint?.body);
+  return `<section class="sw-grid-preview" aria-label="Course and drivers">
+    ${routePreview(route)}
+    <div>
+      <div class="sw-grid-caption">${grid.length} drivers · ${route.laps} ${route.laps === 1 ? "lap" : "laps"}</div>
+      <div class="sw-field">${grid.map(driver => {
+        const colour = /^#[a-f0-9]{6}$/i.test(driver.colour) ? driver.colour : "#ff5363";
+        return `<span data-driver="${driver.id}" style="--driver:${colour}">${driver.id ? esc(driver.name) : "You"}</span>`;
+      }).join("")}</div>
+    </div>
+  </section>`;
+}
+function personalBest(r, mode) {
+  if (r?.courseVersion !== courseVersion) return "";
+  if (mode === "trap") return r.trap && Number(r.trap).toFixed(1) + " mph";
+  if (mode === "drift") return r.score && Math.round(r.score) + " pts";
+  return r.best && Number(r.best).toFixed(3) + " s";
+}
 const record = (c, e) => {
   const r = c.records[e.id];
   if (!r) return "No attempts";
-  const best =
-    e.mode === "trap"
-      ? r.trap && Math.round(r.trap) + " mph"
-      : e.mode === "drift"
-        ? r.score && Math.round(r.score) + " pts"
-        : r.best && Number(r.best).toFixed(3) + " s";
+  const best = personalBest(r, e.mode);
   return (
     (r.wins || 0) +
     " wins · " +
@@ -1026,7 +1074,7 @@ function bossDetails(ctx, e, d) {
     d.mods +
     "</p>" +
     (e.boss
-      ? '<div class="ct-row"><strong>First to two</strong><b>' +
+      ? '<div class="ct-row"><strong>Win two rounds</strong><b>' +
         s.wins +
         " – " +
         s.losses +
@@ -1043,7 +1091,7 @@ function bossDetails(ctx, e, d) {
               "</span>",
           )
           .join("") +
-        "</div><small>One entry fee covers the series. The winner takes the purse.</small>" +
+        "</div><small>Two wins take the series. One entry fee covers up to three rounds.</small>" +
         (ctx.city.bosses[d.i]
           ? ""
           : "<p>" +
@@ -1093,19 +1141,23 @@ export function eventScreen(host, ctx, incoming) {
         ? "Special event"
         : "First win bonus +15%";
   const recent = c.records[e.id];
+  const classIndex = tierFor(hp, c);
+  const classBest = recent?.courseVersion === courseVersion && f.unit === "s" &&
+    recent.classes?.[classIndex];
   const value = (id) => ctx.getCar(id)?.[5] || 0;
   host.innerHTML = `<section class="ct-page sw-event" style="--zone:${d.color}">
  <div class="ct-row"><button class="sw-return" data-return>‹ ${d.name}</button><b class="sw-grade">${q.name} ×${q.cashRate}</b></div>
  <h2>${e.hidden ? "Hidden race" : esc(e.name)}</h2>
- <p class="sw-meta">${labels[e.mode]} &nbsp; / &nbsp; ${distance(e)} &nbsp; / &nbsp; ${conditions[e.weather]}</p>
- <p>${descriptions[e.mode]}</p>
+ <p class="sw-meta">${labels[e.mode]} &nbsp; / &nbsp; ${distance(e, false)} &nbsp; / &nbsp; ${conditions[e.weather]}</p>
+ ${fieldPreview(ctx, e)}
+ <p>${e.from ? e.from + " mph start. " : ""}${descriptions[e.mode]}</p>
  ${e.boss || pink ? bossDetails(ctx, e, d) : ""}
  ${e.tour ? '<div class="sw-story"><b>Crown Tour · Season ' + e.tour + "</b><p>Defeat all eight champions in any order to earn " + price(tourPrize) + ". Your progress survives a loss. Win in the fewest starts you can.</p></div>" : ""}
  <div class="sw-prize"><div>Entry<strong>${e.fee ? price(e.fee) : "Free"}</strong></div><div>${e.boss ? "Series prize" : "Win"}<strong>${pink ? "Rival car" : price(q.cash)}</strong></div><div>Reputation<strong>+${fmt(q.xp)} XP</strong></div></div>
  ${q.cash && crewTerms(c).payout !== 1 ? '<p class="sw-term">'+esc(purseLabel(c))+'</p>' : ""}
  <div class="sw-match">
   <div><small>Your build</small><strong>${esc(stats.name || lookup(ctx, ctx.S.carId))}</strong><span>${hp} hp · ${Math.round(stats.weight)} kg</span><span>${esc(stats.drive)} · ${Math.round(stats.topSpeed)} mph</span></div>
-  <div><small>${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
+  <div><small>${e.boss || pink || e.tour ? "Champion" : "Rival"} · ${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
  </div>
  <div class="ct-row"><strong>Estimated win chance</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
  ${bar(q.chance, d.color)}
@@ -1114,7 +1166,7 @@ export function eventScreen(host, ctx, incoming) {
  ${bar(risk, risk > .3 ? "#ff806f" : "#82aacd")}
  <button class="sw-service" data-advice>Car condition · ${condition} <b>→</b></button>
  <div class="ct-row sw-links"><button data-garage>Garage</button><button data-swaps>Engine swaps</button><button data-dyno>Dyno</button></div>
- <p>${record(c, e)}${recent?.classes?.[tierFor(hp, c)] ? " · " + classes[tierFor(hp, c)] + " best " + recent.classes[tierFor(hp, c)].toFixed(3) + " s" : ""}</p>
+ <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || "Open class"} · ${prizeRule} · ${q.xpRate}× XP</p>
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
@@ -1477,11 +1529,12 @@ function content(d, ctx, filter, stats) {
   const row = (e) => {
     const q = quote(ctx, e),
       win = eventWon(ctx.city, e),
+      best = personalBest(old[e.id], e.mode),
       selected = e.boss || e.tour;
     return `<button class="sw-entry ${selected ? "sw-boss" : ""}" data-world-event="${e.id}">
       <span class="sw-emblem ${e.locked ? "locked" : win ? "won" : ""}">${icon(selected ? "boss" : e.locked ? "lock" : win ? "win" : e.mode === "pink" ? "flash" : "run")}</span>
       <span class="sw-body"><strong>${e.hidden ? "Hidden route" : esc(e.name)}</strong><small>${e.hidden ? "Win 5 events to reveal" : labels[e.mode] + " · " + distance(e) + " · " + conditions[e.weather]}</small>
-      <small>${e.boss ? "Championship · " : ""}${e.locked ? "Locked" : e.minimum && stats.hp < e.minimum ? fmt(e.minimum) + " hp needed" : q.name}${win ? " · Won" : ""}${old[e.id]?.best ? " · " + Number(old[e.id].best).toFixed(2) + " s" : ""}</small></span>
+      <small>${e.boss ? "Championship · " : ""}${e.locked ? "Locked" : e.minimum && stats.hp < e.minimum ? fmt(e.minimum) + " hp needed" : q.name}${win ? " · Won" : ""}${best ? " · " + best : ""}</small></span>
       <span class="sw-right">${e.mode === "pink" ? "Pink slip" : ctx.money(q.cash)}<small>${e.hp} hp</small><small>${e.fee ? ctx.money(e.fee) + " in" : "Free"}</small></span>
     </button>`;
   };

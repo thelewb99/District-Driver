@@ -1,6 +1,7 @@
 // The odds screen, the live race and the balance tests all drive this same
 // course model. No wall clocks, save writes or DOM access in the simulation.
 export { raceScreen } from "./race-view.js";
+import { streetRoute } from "./street-route.js";
 
 const MPH = 2.236936;
 const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
@@ -15,34 +16,51 @@ const names = {
 };
 const parts = Object.keys(names);
 const savedKey = (part) => ({ shaft: "shafts", cooling: "radiator" })[part] || part;
-const defaultLength = {
-  roll: 804.672, mile: 1609.344, sprint: 160, hill: 2800, time: 2100,
-  circuit: 6300, endurance: 18000, drift: 1250,
-};
 const surface = { rain: .82, heavy: .67, snow: .48, strip: 1.13, street: .87, heat: .98, cold: .89 };
 
+const courseData = new WeakMap();
 function course(e) {
-  const laps = e.mode === "endurance" ? 6 : e.mode === "circuit" ? 3 : 1;
-  const total = e.distance || defaultLength[e.mode] || 402.336;
-  const bends = { endurance: 6, circuit: 5, drift: 9, time: 6, hill: 8 }[e.mode] || 0;
-  const count = Math.max(120, Math.ceil(total / 6));
-  const dx = total / count;
-  const turns = new Float64Array(count + 1);
-  // A lap repeats the same mix of hairpins and faster sweepers, including
-  // their braking points. Straights have no artificial corner speed cap.
-  if (bends) {
-    for (let i = 0; i <= count; i++) {
-      const section = (i / count * laps % 1) * bends;
-      const n = Math.floor(section);
-      const apex = 1 - Math.abs(section - n - .61) * (e.mode === "drift" ? 2.2 : 4.4);
-      if (apex > 0) turns[i] = (n % 2 ? -1 : 1) * [1, .66, .84, .52][n % 4] * apex;
+  const route = streetRoute(e);
+  const { total, laps } = route;
+  // Sample the same corners the camera follows. Keep identical braking
+  // points on repeated laps, including the approach to the next lap.
+  const steps = Math.max(120, Math.ceil(route.length / 4));
+  const count = steps * laps;
+  let turns = courseData.get(route);
+  if (!turns) {
+    turns = new Float64Array(count + 1);
+    for (let i = 0; i < steps; i++) {
+      const turn = route.at(i / count).turn;
+      for (let j = i; j < count; j += steps) turns[j] = turn;
     }
+    turns[count] = route.at(1).turn;
+    courseData.set(route, turns);
   }
   return {
-    mode: e.mode, laps, total, dx, count, turns,
+    mode: e.mode, laps, total, dx: total / count, count, turns,
     start: e.mode === "roll" ? (e.from || 40) / MPH : 0,
-    gates: laps === 6 ? [.22, .47, .75] : bends || total > 1200 ? [.31, .69] : [.39],
+    gates: laps === 6 ? [.22, .47, .75] :
+      ["drift", "hill", "time", "mile", "circuit"].includes(e.mode) ? [.31, .69] : [.39],
   };
+}
+
+const drivers = ["Skye", "Dee", "Taz", "Ash", "Mick", "Caro", "Otis", "Rowan", "Kit", "Ivy", "Vic", "Rafe"];
+const models = ["mustang", "tt", "e46", "mini", "r33", "camaro", "celica", "challenger", "escort", "m3", "corvette", "350z", "vantage", "alpine"];
+const colours = ["#ff385d", "#47a4ff", "#ffc13d", "#0ac9a8", "#b398ff", "#f4f7fc"];
+
+// Deterministic entrants let the preview and race share a line-up. The
+// headline rival always keeps their car, even if the player owns that model.
+export function gridRoster(event, playerId = "350z", playerColour = colours[0]) {
+  const seed = [...(event.id || event.mode || "")].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
+  const names = drivers.filter(name => name !== event.opponent);
+  const main = event.carId || "celica";
+  const cars = models.filter(id => id !== playerId && id !== main);
+  return Array.from({length: 6}, (_, id) => ({
+    id,
+    name: id === 0 ? "You" : id === 1 ? event.opponent || "Nico" : names[(seed + id) % names.length],
+    car: id === 0 ? playerId : id === 1 ? main : cars[(seed + id) % cars.length],
+    colour: id ? colours[id] : playerColour,
+  }));
 }
 
 function healthOf(stats) {
@@ -91,9 +109,11 @@ function gearAt(car, v) {
 function trajectory(road, car, power, start) {
   const { dx, count, turns, mode } = road;
   const cap = new Float64Array(count + 1);
-  const cornerSpeed = mode === "drift" ? 15 : mode === "hill" ? 19 : 24;
+  // Backing off also takes a gentler line through each turn. Purely
+  // reducing horsepower barely affects a field running at its grip limit.
+  const cornerSpeed = (mode === "drift" ? 15 : mode === "hill" ? 19 : 24) * (.55 + .45 * power);
   const vmax = car.vMax * Math.cbrt(power);
-  cap[count] = vmax;
+  cap[count] = turns[count] ? Math.min(vmax, cornerSpeed * car.turn / Math.sqrt(Math.abs(turns[count]))) : vmax;
   for (let i = count - 1; i >= 0; i--) {
     const bend = Math.abs(turns[i]);
     cap[i] = Math.min(
@@ -121,7 +141,10 @@ function trajectory(road, car, power, start) {
       Math.max(cap[i], Math.sqrt(Math.max(0, v * v - 2 * car.brake * ds))),
     ));
     const nextGear = gearAt(car, nextV);
-    const dt = 2 * ds / (v + nextV) + (nextGear > gear ? car.shiftDelay : 0);
+    // The car coasts through a shift. Only the lost acceleration costs
+    // time, so an extra upshift before braking cannot erase a whole lead.
+    const shiftLoss = nextGear > gear ? car.shiftDelay * .35 * clamp((vmax - v) / vmax) : 0;
+    const dt = 2 * ds / (v + nextV) + shiftLoss;
     if (spraying) gas = Math.max(0, gas - dt);
     if (mode === "drift")
       score += ds * Math.abs(turns[i]) * 5.5 * car.slide * Math.sqrt(power)
@@ -185,43 +208,73 @@ function riskAt(s, e, health) {
   return worst <= 0 ? 1 : clamp((.88 * wear ** 1.7 + load) / reliability, 0, .96);
 }
 
-function grid(stats, e, variation) {
-  const road = course(e);
-  const health = healthOf(stats);
+// Fixed driver tendencies. A quicker launch can cost pace in the bends.
+// Each driver has their own acceleration, top speed, braking and lap times.
+// No part of the field adapts to an upgrade or a player pit stop.
+const profiles = [
+  // power, tyres, braking, cornering, reaction time, shift time
+  [1, 1, 1, 1, 0, 1],
+  [.91, 1.035, .93, .94, -.29, 1.05],
+  [.96, .89, 1.035, 1.025, .23, 1.14],
+  [.84, 1.02, 1.01, .91, -.12, .97],
+  [.89, .97, .9, .98, .37, 1.12],
+];
+function rivals(road, e, variation) {
   const rival = opponent(e);
-  const us = vehicle(stats, health);
-  const them = vehicle(rival, healthOf(rival));
   const first = e.id === "d0-0";
   const tier = e.opponentTier ?? e.district ?? 0;
-  // Lower tiers leave more grip in reserve. Scatter is drawn once on entry,
-  // never per frame. Rivals follow fixed builds, never rubber-band to us.
-  const pace = (first ? .67 : .78 + tier * .018) + (e.boss || e.tour ? .04 : 0)
+  const pace = (first ? .95 : .78 + tier * .018) + (e.boss || e.tour ? .04 : 0)
     - (e.mode === "roll" ? .043 : 0);
-  const opponentPower = clamp(pace + variation * .085, .55, 1);
-  const start = { x: 0, v: road.start, t: 0, score: 0 };
-  const player = trajectory(road, us, 1, { ...start, gas: us.gas });
-  const rivalTrace = trajectory(road, them, opponentPower, { ...start, gas: 0 });
-  const delay = first ? .74 : Math.max(.07, .48 - tier * .06);
-  const gap = e.mode === "bracket" ? (player.at(-1).t - rivalTrace.at(-1).t) * .82 : 0;
-  if (gap < 0) for (const step of player) step.t -= gap;
-  for (const step of rivalTrace) step.t += delay + Math.max(0, gap);
+  const delay = first ? .35 : Math.max(.07, .48 - tier * .06);
+  return profiles.map(([power, tyres, brake, turn, reaction, shift], i) => {
+    const scatter = i ? Math.sin(variation * 5 + i * 2.7) : variation;
+    const car = vehicle({
+      ...rival, grip: rival.grip * tyres, braking: rival.braking * brake,
+      handling: rival.handling * turn, shiftDelay: rival.shiftDelay * shift,
+    }, healthOf(rival));
+    const throttle = clamp((pace + scatter * (first ? .025 : i ? .045 : .085)) * power, .46, 1);
+    const t = Math.max(0, delay + reaction + i * .014);
+    const trace = trajectory(road, car, throttle, {x: 0, t, v: road.start, score: 0, gas: 0});
+    return { car, trace };
+  });
+}
+
+function metric(unit, end) {
+  return unit === "pts" ? end.score : unit === "mph" ? end.v * MPH : end.t;
+}
+
+// Menu forecasts need the fastest opponent and their metric only. Reuse
+// that answer when changing parts, without retaining five full trajectories.
+const benchmarks = new Map();
+function grid(stats, e, variation, live) {
+  const road = course(e);
+  const health = healthOf(stats);
+  const us = vehicle(stats, health);
+  const player = trajectory(road, us, 1, {x: 0, v: road.start, t: e.id === "d0-0" ? .45 : .24, score: 0, gas: us.gas});
   const unit = e.mode === "drift" ? "pts" : e.mode === "trap" ? "mph" : "s";
-  const mark = (trace) => {
-    const end = trace.at(-1);
-    return unit === "pts" ? end.score : unit === "mph" ? end.v * MPH : end.t;
-  };
-  const estimate = mark(player), target = mark(rivalTrace);
+  const key = [e.id, e.mode, road.total, road.laps, road.start, e.hp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
+  const cached = !live && benchmarks.get(key);
+  const field = cached ? null : rivals(road, e, variation);
+  const best = cached || field.map(({trace}) => trace.at(-1)).reduce((a, b) =>
+    (metric(unit, a) - metric(unit, b)) * (unit === "s" ? 1 : -1) < 0 ? a : b);
+  if (!live && !cached) {
+    if (benchmarks.size >= 192) benchmarks.delete(benchmarks.keys().next().value);
+    benchmarks.set(key, best);
+  }
+  const startGap = e.mode === "bracket" ? (player.at(-1).t - best.t) * .82 : 0;
+  if (startGap < 0) for (const step of player) step.t -= startGap;
+  const wait = Math.max(0, startGap);
+  const estimate = metric(unit, player.at(-1)), target = metric(unit, best) + wait;
+  const opponentTime = best.t + wait;
+  if (live && wait) for (const { trace } of field) for (const step of trace) step.t += wait;
   const ratio = unit === "s" ? target / estimate : estimate / target;
   const risk = riskAt(stats, e, health);
   const chance = risk === 1 ? 0 : clamp((1 - risk) / (1 + Math.exp(-39 * (ratio - 1))), .01, .99);
-  return {
-    road, health, us, them, player, rivalTrace,
-    prediction: { unit, estimate, target, chance, risk, opponentTime: rivalTrace.at(-1).t },
-  };
+  return { road, health, us, player, field, prediction: { unit, estimate, target, chance, risk, opponentTime } };
 }
 
 export function forecast(stats, e) {
-  return grid(stats, e, 0).prediction;
+  return grid(stats, e, 0, false).prediction;
 }
 
 // A warning is an opportunity to intervene. A failure is permanent for this
@@ -316,10 +369,16 @@ function dashboard(sim, trace, car, road, rival = false) {
 }
 
 export function simulation(stats, event, rng = Math.random) {
-  const match = grid(stats, event, 2 * rng() - 1);
-  const { road, health, us, them, rivalTrace, prediction } = match;
+  const match = grid(stats, event, 2 * rng() - 1, true);
+  const { road, health, us, field, prediction } = match;
+  const racers = gridRoster(event, stats.id);
+  const order = racers.slice();
+  const traces = [match.player, ...field.map(driver => driver.trace)];
+  const history = [];
+  const { car: them, trace: rivalTrace } = field[0];
   const losses = consumption(stats, event, road);
   const sim = {
+    racers, laps: road.laps, place: 1,
     elapsed: 0, progress: 0, rival: 0, gap: 0, total: road.total,
     // Keep the same race clock and physics at every playback speed.
     rate: Math.max(.4, Math.round(match.player.at(-1).t / (road.laps > 1 ? 43 : 26) * 10) / 10),
@@ -342,12 +401,37 @@ export function simulation(stats, event, rng = Math.random) {
   const flatRisk = () => riskAt(stats, event, health);
   const partRisk = (rate) => 1 - (1 - rate) ** (1 / road.gates.length);
 
+  function positions(main) {
+    for (const driver of racers) {
+      const { id } = driver;
+      const p = id === 0 ? point : id === 1 ? main : sample(traces[id], "t", sim.elapsed);
+      driver.progress = p.x / road.total;
+      driver.mph = Math.round(p.v * MPH);
+      driver.turn = road.turns[Math.round(road.count * driver.progress)];
+      driver.finished = driver.progress === 1;
+      driver.time = p.t;
+    }
+    order.sort((a, b) => b.progress - a.progress || a.time - b.time || a.id - b.id);
+    const leader = order[0];
+    for (const [index, driver] of order.entries()) {
+      driver.place = index + 1;
+      const x = driver.progress * road.total;
+      // Compute real splits at the same point on the road. If the leader
+      // has changed pace, keep the splits driven before the replan.
+      const route = leader.id === 0 && x < path[0].x ? history : traces[leader.id];
+      const crossing = sample(route, "x", x).t;
+      const now = driver.finished ? driver.time : sim.elapsed;
+      driver.gap = index === 0 ? 0 : Math.max(0, now - crossing);
+    }
+    sim.place = racers[0].place;
+    sim.gap = sim.place === 1 ? order[1].gap : -racers[0].gap;
+  }
+
   function update() {
     const previousGas = point.gas;
     point = dashboard(sim, path, us, road);
-    dashboard(sim, rivalTrace, them, road, true);
+    positions(dashboard(sim, rivalTrace, them, road, true));
     sim.stop = pitTime ? Math.max(0, path[0].t - sim.elapsed) : 0;
-    sim.gap = sample(rivalTrace, "x", point.x).t - sim.elapsed;
     sim.spraying = point.gas < previousGas;
     // A completed pit stop restores some condition. Retiring during
     // the stop earns no repair. No new risk until the next warning.
@@ -366,7 +450,25 @@ export function simulation(stats, event, rng = Math.random) {
     if (sim.result) return;
     const value = sim.unit === "pts" ? point.score : sim.unit === "mph" ? point.v * MPH : sim.elapsed;
     const margin = sim.unit === "s" ? sim.target - value : value - sim.target;
-    const win = !dnf && margin > 0;
+    // Rivals keep driving to their own finish times, even if the player
+    // retires or crosses the line before them. Trap and drift use their
+    // own discipline metric, with time breaking a tie between rivals.
+    const standings = racers.map(driver => {
+      const id = driver.id, end = traces[id].at(-1);
+      const retired = !id && dnf;
+      return { ...driver, finished: !retired, progress: retired ? sim.progress : 1,
+        mph: retired ? 0 : Math.round(end.v * MPH),
+        time: id ? end.t : sim.elapsed, value: id ? metric(sim.unit, end) : value };
+    }).sort((a, b) => Number(b.finished) - Number(a.finished)
+      || (a.value - b.value) * (sim.unit === "s" ? 1 : -1)
+      || Number(a.id === 0) - Number(b.id === 0) || a.time - b.time || a.id - b.id);
+    for (const [i, driver] of standings.entries()) {
+      driver.place = i + 1;
+      driver.gap = Math.abs(driver.value - standings[0].value);
+      racers[driver.id].place = driver.place;
+    }
+    sim.place = racers[0].place;
+    const win = sim.place === 1;
     const line = v => sim.unit === "s" ? time(v) : Math.round(v) + " " + sim.unit;
     const details = [
       ["Distance", Math.round(point.x) + " m"],
@@ -375,7 +477,7 @@ export function simulation(stats, event, rng = Math.random) {
       ...log,
     ];
     if (!dnf) {
-      details.unshift(["You", line(value)], [event.opponent || "Rival", line(sim.target)]);
+      details.unshift(["You", line(value)], [standings[win ? 1 : 0].name, line(sim.target)]);
       const small = Math.abs(margin) < (sim.unit === "s" ? .01 : 1);
       const gap = small ? (sim.unit === "s" ? "under 0.01 s" : "under 1 " + sim.unit) : line(Math.abs(margin));
       reason = (win ? "Won by " : "Lost by ") + gap + ".";
@@ -383,7 +485,7 @@ export function simulation(stats, event, rng = Math.random) {
     const condition = Object.fromEntries(parts.map(k => [savedKey(k), Math.round(health[k] * 100) / 100]));
     sim.issue = null;
     sim.result = {
-      win, dnf, reason, details, condition, incident,
+      win, dnf, reason, details, condition, incident, unit: sim.unit, place: sim.place, standings,
       time: sim.elapsed, speed: point.v * MPH, score: sim.score,
       conserved: reduced >= .4, repaired: repairedParts.size > 0, usedNitrous: point.gas < us.gas,
       medal: win ? (margin / sim.target > .07 ? "gold" : margin / sim.target > .025 ? "silver" : "bronze") : "",
@@ -428,7 +530,13 @@ export function simulation(stats, event, rng = Math.random) {
       v: delay ? 0 : point.v,
     };
     const adjusted = pendingRepair ? { ...health, [pendingRepair.key]: pendingRepair.value } : health;
+    for (const step of path) {
+      if (step.x >= point.x) break;
+      if (!history.length || step.x > history.at(-1).x) history.push(step);
+    }
+    if (!history.length || point.x > history.at(-1).x) history.push(point);
     path = trajectory(road, vehicle(stats, adjusted), sim.power, start);
+    traces[0] = path;
     update();
   }
 

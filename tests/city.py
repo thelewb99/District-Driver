@@ -9,7 +9,10 @@ class Q(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     eng=os.getenv("ENGINE","chromium")
-    opts={"executable_path":os.getenv("CHROMIUM"),"args":["--enable-unsafe-swiftshader","--use-angle=swiftshader"]} if eng=="chromium" else {}
+    # Keep WebGL for the garage and draw the street directly on CPU. Passing
+    # every 2D frame through SwiftShader can starve the live race clock in CI.
+    opts={"executable_path":os.getenv("CHROMIUM"),"args":["--enable-unsafe-swiftshader",
+          "--use-angle=swiftshader","--disable-accelerated-2d-canvas"]} if eng=="chromium" else {}
     browser=getattr(pw,eng).launch(**opts)
     page=browser.new_page(viewport={"width":375,"height":667},has_touch=True,is_mobile=True)
     page.set_default_timeout(30000)
@@ -25,6 +28,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     def snap(name):
         if os.getenv("CAPTURE"):
             page.screenshot(path=str(Path(os.environ["CAPTURE"])/(name+".jpg")),quality=94)
+    def standings():
+        order=page.locator('.ct-standings [data-driver]').evaluate_all(
+            "els => els.map(e => [Number(e.dataset.driver), Number(e.dataset.place)])")
+        assert sorted(driver for driver,_ in order)==list(range(6)),order
+        assert [place for _,place in order]==list(range(1,7)),order
+        return order
     def garage():
         page.wait_for_selector("#carview canvas")
         assert page.evaluate("!!window.ddCity"),errors
@@ -45,6 +54,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     tap('[data-ct=back]')
     tap('[data-world-event="d0-0"]')
     assert "Night Ferry" in page.locator(".sw-event").inner_text()
+    grid=page.locator('.sw-field [data-driver]').evaluate_all(
+        "els => els.map(e => Number(e.dataset.driver))")
+    assert sorted(grid)==list(range(6)),grid
     snap("preview")
     tap('[data-world-start]')
     page.wait_for_selector('.md-scene canvas')
@@ -57,18 +69,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     tap('[data-md=full]')
     tap('[data-md=pause]')
     tap('[data-md=resume]')
+    tap('[data-md=order]')
+    assert page.locator('dialog[open] .md-order li').count()==6
+    tap('[data-md=resume]')
+    page.wait_for_function("parseInt(document.querySelector('[data-read=speed]').textContent,10)>5")
     snap("running")
-    page.wait_for_selector('dialog[open] [data-choice=push]')
+    page.wait_for_selector('dialog[open] [data-choice=push]', timeout=60000)
     snap("decision")
     tap('dialog[open] [data-choice=push]')
-    page.wait_for_selector('.ct-results', timeout=75000)
+    page.wait_for_selector('.ct-results', timeout=90000)
     receipt=state()
+    assert standings()[0]==[0,1]
     snap('payout')
     assert receipt['cash']>1800 and receipt['city']['wins']==1 and receipt['city']['xp']>0,receipt['cash']
     assert receipt['city']['records']['d0-0']['attempts']==1
     assert receipt['city']['fleet']['350z']['condition']['tyres']<100
     assert receipt['invite']==0
-    print("First race, payout, invite and component wear verified",flush=True)
+    print("Six-driver grid, live order, first-place finish, payout, invitation and wear verified",flush=True)
     assert receipt["city"]["gangs"]["ferry"]["wins"] == ["d0-0"]
     tap('[data-next=story]')
     assert "1 / 8" in page.locator('.gang-progress').inner_text()
@@ -86,6 +103,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     tap('[data-md=confirm]')
     page.wait_for_selector('.ct-results')
     assert 'Did not finish' in page.locator('.ct-results h1').text_content()
+    assert standings()[-1]==[0,6]
     assert state()['city']['losses']==1 and state()['city']['wins']==1
     assert state()['city']['records']['d0-0']['best']==receipt['city']['records']['d0-0']['best']
     page.reload()

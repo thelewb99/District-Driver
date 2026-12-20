@@ -1,4 +1,4 @@
-"""Measure both live engine outputs in manual Drag and simulated Career. ENGINE=webkit for WebKit."""
+"""Verify both manual Drag engines and a silent six-driver Career race. ENGINE=webkit for WebKit."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -16,9 +16,13 @@ class Quiet(SimpleHTTPRequestHandler):
 MONITOR = """(() => {
   const connect = AudioNode.prototype.connect, next = new WeakMap();
   window.voices = {};
+  // Count connections, not just the last sampled frame. A short engine
+  // burst between starting Career and pausing it would otherwise escape.
+  window.liveOutputs = 0;
   AudioNode.prototype.connect = function(to, ...args) {
     const result = connect.call(this, to, ...args);
     next.set(this, to);
+    if (to === this.context.destination) liveOutputs++;
     if (to instanceof GainNode && next.get(to) instanceof WaveShaperNode &&
         next.get(next.get(to)) === this.context.destination) {
       const analyser = this.context.createAnalyser();
@@ -83,20 +87,32 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
 
     tap('[data-tab=map]')
     tap('[data-world-event="d0-0"]')
+    # Only engine audio remains enabled. Drag's already-closed race
+    # context cannot be replaced by another during any Career operation.
+    baseline = page.evaluate("liveOutputs")
+    assert baseline > 0
+    def silent(phase):
+        assert page.evaluate("""n => liveOutputs === n &&
+            voices.player.ctx.state === 'closed' && voices.rival.ctx.state === 'closed'
+        """, baseline), f"Unexpected audio during Career {phase}"
+
     tap('[data-world-start]')
     page.wait_for_selector('.md-scene canvas')
-    signal("career start")
-    # The simulation launches automatically. Wait until both cars are moving.
-    page.wait_for_function("""() => ['progress', 'rival'].every(
-        key => parseInt(document.querySelector('[data-read='+key+']').textContent,10) > 0)""")
-    signal("career launch")
+    silent('start')
+    page.wait_for_function("""() => parseInt(document.querySelector('[data-read=speed]').textContent,10)>5""")
+    assert page.locator('.md-screen [data-driver]').count() == 6
+    silent('launch')
     tap('[data-md=pause]')
-    page.wait_for_function("voices.player.ctx.state === 'suspended'")
+    silent('pause')
     tap('[data-md=resume]')
-    signal("career resume")
+    tap('[data-md=safe]')
+    tap('[data-md=full]')
+    silent('resume and power changes')
     tap('[data-md=pause]')
     tap('dialog [data-md=retire]')
     tap('dialog [data-md=confirm]')
-    page.wait_for_function("voices.player.ctx.state === 'closed'")
+    page.wait_for_selector('.ct-results')
+    silent('finish')
+    print(engine, "No Career engine outputs on start, launch, pause, power changes or retirement")
     assert not errors, errors
     browser.close()

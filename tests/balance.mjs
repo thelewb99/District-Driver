@@ -40,11 +40,21 @@ function garage(id) {
 function drive(ctx, event, action) {
   const s = ctx.stats(ctx.S.carId, event.weather);
   const sim = simulation(s, event, () => .73);
+  const positions = new Set([sim.place]);
+  let turned = false, braked = false, peak = 0;
   for (let frame = 0; frame < 6000 && !sim.result; frame++) {
     if (sim.issue) sim.act(action);
     sim.step(.05);
+    positions.add(sim.place);
+    if (Math.abs(sim.turn) > .2) turned = true;
+    if (sim.mph < peak - 1) braked = true;
+    peak = Math.max(peak, sim.mph);
   }
   assert(sim.result, event.id + " did not finish");
+  if (event.id === "d0-0" && action === "push") {
+    assert(turned && braked, s.id + " should corner and brake on the opening street course");
+    assert(positions.size >= 3, s.id + " should gain places in the field");
+  }
   return sim.result;
 }
 for (const id of starters) {

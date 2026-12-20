@@ -47,6 +47,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
               return [innerWidth, innerHeight, document.documentElement.scrollWidth,
                       host.scrollWidth - host.clientWidth, host.clientHeight]
             }""")
+            if screen == 'event' and page.locator('.sw-field [data-driver]').count() != 6:
+                errors.append((screen,w,h,"Missing grid"))
+            if screen == 'run':
+                clipped = page.evaluate("""() => [...document.querySelectorAll(
+                    '.md-screen button[data-md]:not(dialog button)'
+                )].filter(b => {
+                    const r=b.getBoundingClientRect();
+                    return r.width && (r.right>innerWidth+1 || r.left < -1 || r.top < -1 || r.bottom>innerHeight+1);
+                }).map(b=>b.dataset.md)""")
+                if clipped:
+                    errors.append((screen,w,h,clipped))
             if dims[:2] != [w,h] or dims[2] > w+1 or dims[3] > 1 or dims[4] < 100:
                 errors.append((screen, w, h, dims))
         print(engine, screen, 'issues', len(errors), flush=True)

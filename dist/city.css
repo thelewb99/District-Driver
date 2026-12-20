@@ -445,3 +445,44 @@ body[data-screen="meet"] #city-toast {
   .ct-pit small { font-size: 9px; }
   .ct-pit b { font-size: 13px; }
 }
+
+.ct-standings {
+  padding: 8px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ct-standings h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 15px;
+  margin: 4px 4px 8px;
+}
+.ct-standings h3 span {
+  color: var(--lime);
+}
+.ct-standings [data-driver] {
+  display: grid;
+  grid-template-columns: 15px minmax(60px, .7fr) minmax(0, 1.5fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 4px;
+  border-top: 1px solid #ffffff10;
+}
+.ct-standings [data-driver="0"] {
+  background: #a2dcff18;
+  color: #fff;
+}
+.ct-standings strong,
+.ct-standings small {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.ct-standings strong {
+  padding-left: 6px;
+  border-left: 4px solid var(--driver);
+}
+.ct-standings small {
+  font-size: 12px;
+  color: #b6cadb;
+}
