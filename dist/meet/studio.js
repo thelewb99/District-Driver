@@ -3184,11 +3184,14 @@ function build(config, base) {
       const scalloped = !skyline && n === 3;
       const winglet = !skyline && n === 4;
       const track = skyline ? [3, 4, 5, 6, 8].includes(n) : n === 2 && !dam;
+      // Unlike its factory corner pieces, a full-width lip on the M3
+      // reaches past the deep intake recess to the factory mounting rail.
+      const deepMount = track || winglet || (id === "m3" && scalloped);
       const stationsX = [0, .2, .4, .6, .75, .86, .94, 1];
       const wheelStop = axles[0] + R + .043;
       const extension = skyline
         ? [0, .031, .056, .092, .104, .125, .111, .049, .077, .035][n]
-        : (track || winglet ? .092 : dam ? .04 : id === "camaro" ? .059 : .044);
+        : (track || winglet ? .092 : deepMount || id === "camaro" ? .059 : dam ? .04 : .044);
       function seam(q) {
         const u = Math.abs(q);
         let i=1;
@@ -3223,7 +3226,7 @@ function build(config, base) {
       const tucked = is("mustang","camaro");
       const profile = tucked
         ? [[1,.08],[1,.47],[.98,.57],[.73,.65],[.46,1],[.31,1.38],[.12,1.61],[0,1.33],[0,.14],[.11,0],[.967,0]]
-        : track || winglet
+        : deepMount
         ? [[1,.10],[1,.78],[.971,.98],[.51,1],[.39,1.67],[.08,1.75],[0,1.34],[0,.12],[.13,0],[.963,0]]
         : [[1,.21],[1,.65],[.958,.81],[.74,1],[.57,1.55],[.14,1.58],[0,1.23],[0,.18],[.23,0],[.94,0]];
       const mount = corners && b===4 ? .006 : chin ? chin[4] : id==="laguna" ? .014 : is("xk8","clk","406") ? .011 :
@@ -3235,7 +3238,7 @@ function build(config, base) {
         const scallop = skyline && (n===7 || n===6) ? .027 * Math.sin(PI*u)**2 : 0;
         const reach=extension*(1-.25*u**4)+(track ? .021*Math.sin(PI*u)**2 : 0)+scallop;
         const seat = corners ? clamp((.8-u)*7,0,1) : 0;
-        const fore=p.z+reach, back=Math.max(wheelStop,p.z-(track || winglet ? .144 : .105)-seat*.055);
+        const fore=p.z+reach, back=Math.max(wheelStop,p.z-(deepMount ? .144 : .105)-seat*.055);
         const kick=skyline && n===2 ? .012*u**4 : 0;
         const bottom=Math.max(.099+(skyline ? .017 : 0),p.y-thickness+kick);
         const h=Math.max(.013,p.y-bottom)+mount;

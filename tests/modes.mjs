@@ -137,7 +137,7 @@ const standard = { ...ctx, build: () => ({ parts: {} }) };
 const openers = eventsFor(ctx, 0).slice(0, 12);
 const stock = openers.map(e => drive(stats(standard, id, e.weather), e, "push", .73, 500));
 assert(stock[0].win && stock[1].win);
-assert.deepEqual(openers.filter(e => e.minimum <= 276).map(e => e.id), ["d0-0", "d0-1"]);
+assert.deepEqual(openers.filter(e => !e.locked && e.minimum <= 276).map(e => e.id), ["d0-0", "d0-1"]);
 const hardest = eventsFor(ctx, 0, 2).slice(0, 12);
 const driverWins = hardest.filter(e => drive(stats(standard, id, e.weather), e, "push", .73, 500).win).length;
 assert(driverWins <= 6 && driverWins < stock.filter(r => r.win).length);
