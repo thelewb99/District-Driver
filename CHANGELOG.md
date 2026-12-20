@@ -1,3 +1,11 @@
+## Revline 37 · Career progression and bodywork
+
+- Choose Normal, Hard or Driver for each Career event and Drag opponent. Each win has its own tick and purse. Sweeping a Drag opponent also earns half the base prize once.
+- See required horsepower, a part recommendation and any cash shortfall on the race card. Replay a previous win to pay for your next upgrade.
+- Earn access to cars, upgrades and sponsors as you reach new districts. Beat the same Career event on all three levels to start unlocking advanced parts.
+- Choose from 12 packages on every model, including both Aston Martins. The V12 Vantage now has 40 individual body hardware choices plus lighting and tint options.
+- Adjusted wide arches, tyre clearance and panel paint boundaries. Exhaust tips have their own colour and finish.
+
 ## Revline 36.1 · Garage saves and courier pay
 
 - Returning to an older tab loads the latest garage before crediting offline earnings. This protects sales and purchases made in another tab.

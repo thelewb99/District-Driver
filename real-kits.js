@@ -167,3 +167,19 @@ export const realKits = {
       "Wide wings, splitter and side steps"),
   ],
 };
+
+// Keep the sourced catalogue and all saved piece numbers intact. Fitted aero
+// indexes this same list by location, including the original Revline designs.
+const locations = ["front", "splitter", "skirts", "rear", "diffuser", "spoiler", "fenders", "hood", "roof", "exhaust"];
+const designs = ["street", "sport", "circuit", "attack"];
+const fillByExistingCount = [designs, ["street", "circuit", "attack"], ["street", "attack"], ["circuit"], []];
+export const fittedKits = Object.fromEntries(Object.entries(realKits).map(([id, originals]) => {
+  const additions = designs.map(style => {
+    const pieces = locations.filter(key => {
+      const count = originals.filter(item => item.pieces.includes(key)).length;
+      return fillByExistingCount[count].includes(style);
+    });
+    return kit("Revline " + style[0].toUpperCase() + style.slice(1), null, pieces, style, "");
+  });
+  return [id, [...originals, ...additions]];
+}));

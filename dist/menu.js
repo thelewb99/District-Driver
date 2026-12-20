@@ -22,6 +22,7 @@ const d = {
   close: "M5 5l14 14m0-14L5 19",
   parts: "M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z",
   check: "M4 12l5 5L20 6",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
   next: "M9 5l7 7-7 7",
   info: "M12 11v6m0-10v.4m0-5a9.6 9.6 0 1 1 0 19.2 9.6 9.6 0 1 1 0-19.2",
   moon: "M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z",
@@ -219,6 +220,13 @@ function interiorShop({ shop, list, S, parts, selected, preview, money, partCost
   return action;
 }
 
+function unlockNote(target, reason) {
+  const note = document.createElement("small");
+  note.className = "partGate";
+  note.textContent = reason;
+  target.append(note);
+}
+
 export function polish({
   tab,
   S,
@@ -238,6 +246,8 @@ export function polish({
   horsepower,
   kitPrice,
   partCost,
+  shopLock = () => "",
+  kitLock = () => "",
   crew,
   materials,
   matCost,
@@ -410,7 +420,7 @@ export function polish({
     );
     shop.append(row);
   }
-  let action = null;
+  let action = null, requirement = "";
   if (sub === "sell") {
     saleList(list, S, parts, stockBuild, money, onSale);
   } else if (sub === "interior") {
@@ -420,9 +430,11 @@ export function polish({
     for (const b of list.querySelectorAll("[data-kit]")) {
       b.classList.toggle("active", preview?.value === +b.dataset.kit);
       const price = kitPrice(+b.dataset.kit);
+      const reason = kitLock(+b.dataset.kit);
+      if (reason) unlockNote(b, reason);
       b.insertAdjacentHTML(
         "beforeend",
-        `<strong>${price ? money(price) : "Owned"}</strong>` + icon("next"),
+        `<strong>${price ? money(price) : "Owned"}</strong>` + icon(reason ? "lock" : "next"),
       );
     }
     const option = list.querySelector(".option");
@@ -433,6 +445,7 @@ export function polish({
     }
     if (preview && option) {
       action = option;
+      requirement = kitLock(preview.value);
       const name = action
         .querySelector("b")
         .textContent.replace(/ package$/, "");
@@ -540,7 +553,7 @@ export function polish({
           ? Math.round(horsepower({ ...S.parts, [selected]: i, ...(selected === "system" ? {legacyPipe: undefined} : {}) })) - currentPower
           : 0;
       const info = el.querySelector("small");
-      const partKit = sourced && kits.find(kit => kit[2][selected] === i);
+      const partKit = sourced && kits.find(kit => kit[3] && kit[2][selected] === i);
       const fit = sourced ? null : bodyFit(S.carId, selected, i, S.parts);
       const impact = effect(selected, i, S.parts[selected], S.carId);
       if (partKit) {
@@ -572,11 +585,14 @@ export function polish({
       );
       if (worn) choice.dataset.cancel = "1";
       else choice.dataset.preview = selected + ":" + i;
+      const reason = shopLock(selected, i);
       choice.innerHTML =
         el.firstChild.outerHTML +
-        `<strong>${el.querySelector(".buy").textContent}</strong>${icon(worn ? "check" : "next")}`;
+        `<strong>${el.querySelector(".buy").textContent}</strong>${icon(worn ? "check" : reason ? "lock" : "next")}`;
+      if (reason) unlockNote(choice.firstElementChild, reason);
       el.replaceWith(choice);
       if (preview?.value === i) {
+        requirement = reason;
         choice.classList.add("selected");
         el.querySelector("[data-preview]")?.remove();
         const buy = el.querySelector(".buy");
@@ -665,6 +681,15 @@ export function polish({
   }
   if (action) {
     action.className = "fitActions";
+    if (requirement) {
+      const buy = action.querySelector(".buy");
+      buy.disabled = true;
+      buy.textContent = "Locked";
+      buy.classList.add("lockedPart");
+      const details = action.firstElementChild;
+      if (sub !== "kits") details.querySelector("small")?.remove();
+      unlockNote(details, requirement);
+    }
     action.insertAdjacentHTML(
       "afterbegin",
       square("data-cancel", "close", "Cancel preview"),

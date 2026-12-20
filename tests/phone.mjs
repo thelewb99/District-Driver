@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   sponsors,
+  sponsorRequirements,
   signDeal,
   sponsorPay,
   shows,
@@ -86,14 +87,52 @@ assert.equal(sponsors.length, 9);
 }
 for (const parts of [{system:5, exhaust:0}, {system:0, exhaust:3}]) {
   const ctx = make();
+  ctx.city.unlocked = 1;
   Object.assign(ctx.S.parts,parts);
   assert(signDeal(ctx,"tunnel"));
+}
+{
+  const ctx = make();
+  const arc = sponsors.find(o => o.id === "arc");
+  ctx.S.parts.ecu = 1;
+  ctx.city.records = {
+    "d0-0": { wins: 2, levels: 3 },
+    "d0-1": { wins: 1, levels: 4 },
+  };
+  assert.equal(sponsorRequirements(ctx.city, arc).length, 2);
+  ctx.city.unlocked = 3;
+  assert.deepEqual(sponsorRequirements(ctx.city, arc), ["Win the same event on Normal, Hard and Driver"]);
+  assert(!signDeal(ctx, "arc"), "Clearing different events does not count as mastery");
+  assert.equal(ctx.S.cash, 0);
+  ctx.city.records["d0-0"] = { wins: 3, levels: 7 };
+  assert(signDeal(ctx, "arc"));
+  assert.equal(ctx.S.cash, arc.sign);
+}
+{
+  // A contract from before district locks must finish and renew normally,
+  // including after recovering a partially saved signing ledger.
+  const ctx = make();
+  ctx.S.parts.ecu = 1;
+  ctx.city.phone = { contract: { id: "arc", left: 1, wins: 0 } };
+  assert.equal(attempt(ctx, "legacy", win), 1500);
+  assert.equal(ctx.city.phone.contract, null);
+  assert(signDeal(ctx, "arc"));
+  assert.equal(ctx.S.cash, 0);
+  assert.equal(ctx.city.phone.sponsorIncome, 1500);
 }
 for (const o of sponsors) {
   const ctx = make(),
     { S, city } = ctx;
+  city.records["d0-0"] = { wins: 3, levels: 7 };
+  city.unlocked = o.district;
   assert(!signDeal(ctx, o.id));
   S.parts[o.part] = 1;
+  if (o.district) {
+    city.unlocked--;
+    assert(!signDeal(ctx, o.id), o.name + " needs its district even with full XP and the right part");
+    assert.equal(S.cash, 0);
+    city.unlocked++;
+  }
   if (o.xp) {
     city.xp = o.xp - 1;
     assert(!signDeal(ctx, o.id));
@@ -227,6 +266,13 @@ for (const show of shows) {
     const dispose = screen(host, ctx, key);
     assert.doesNotMatch(host.innerHTML, /undefined|NaN|<img/);
     if (key === "messages") assert.match(host.innerHTML, /&lt;img/);
+    if (screen === sponsorsScreen) {
+      assert.match(host.innerHTML, /Reach Industrial Estate/);
+      assert.match(host.innerHTML, /Reach The Docks/);
+      assert.match(host.innerHTML, /Reach Downtown/);
+      assert.match(host.innerHTML, /Normal, Hard and Driver/);
+      assert.doesNotMatch(host.innerHTML, /data-pulse="sign:arc"/);
+    }
     if (!key && screen === phoneScreen)
       assert.match(host.innerHTML, /data-pulse="audio"/);
     dispose();

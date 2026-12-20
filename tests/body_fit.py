@@ -167,7 +167,7 @@ AUDIT = """async ([id,role,focus])=>{
     const primary=added.find(m=>m.node.userData.aero)?.node;
     const kind=primary?.userData.aero;
     if (key==='spoiler' && !added.some(m=>m.node.userData.fleetPiece)) {
-      const expected=/ducktail/i.test(label)?'ducktail':/boot lip/i.test(label)?'lip':
+      const expected=/ducktail/i.test(label)?'ducktail':/boot lip|short roof lip/i.test(label)?'lip':
         /swan-neck/i.test(label)?'swan':/roof/i.test(label)?'roof':/GT wing/i.test(label)?'gt':null;
       if (expected && kind!==expected) problems.push([label,'unexpected spoiler shape',kind]);
     }

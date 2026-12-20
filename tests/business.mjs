@@ -2,6 +2,7 @@ import {fleetRows} from "../fleet.js";
 import assert from 'node:assert/strict';
 import { trade, offline, appraisal, barnList, space, benefits, listings } from '../business.js';
 import { acquirePart, partOffers, repairReceipts, sellPart } from '../career.js';
+import { carLock } from '../progression.js';
 const hour = 3600000;
 const start = hour * 498120,
   minute = 60000;
@@ -59,6 +60,77 @@ function reload(ctx) {
   return loaded;
 }
 const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
+{
+  // A full wallet and Drag ladder must not bypass Career requirements.
+  const c = fresh();
+  c.city.unlocked = 0;
+  c.S.tier = 12;
+  c.vehicles = c.vehicles.filter(v => ['celica', 'r33'].includes(v[0]));
+  act(c, 'parking');
+  const before = c.S.cash;
+  const reason = carLock(c.city, 'r33');
+  assert(reason);
+  for (const [kind, actions] of [['used', ['inspect', 'haggle', 'buy']], ['auction', ['bid', 'out']]]) {
+    const listing = listings(c, start, kind).find(o => o.id === 'r33');
+    for (const cmd of actions) {
+      assert.equal(act(c, cmd, listing.uid), reason);
+      assert.equal(c.S.cash, before);
+      assert(!c.S.builds.r33);
+    }
+  }
+  c.city.unlocked = 2;
+  const unlocked = listings(c, start, 'used').find(o => o.id === 'r33');
+  act(c, 'buy', unlocked.uid);
+  assert(c.S.builds.r33 && c.S.cash === before - unlocked.price);
+}
+{
+  // The used market keeps an accessible car even in a mostly premium roster.
+  const c = fresh();
+  c.vehicles.splice(1, c.vehicles.length - 1, ...fleetRows);
+  for (let n = 0; n < 24; n++) {
+    const t = start + n * 5 * minute;
+    c.city.unlocked = 0;
+    const stock = listings(c, t, 'used').map(o => o.id);
+    assert.equal(new Set(stock).size, 6);
+    assert(stock.includes('celica'));
+    c.city.unlocked = 7;
+    assert.deepEqual(listings(c, t, 'used').map(o => o.id), stock);
+  }
+}
+{
+  // Reaching the last district alone doesn't unlock the Temerario.
+  const c = fresh(500000);
+  c.vehicles.splice(1, c.vehicles.length - 1, fleetRows.find(v => v[0] === 'temerario'));
+  c.city.records = {
+    'd0-0': { wins: 3, levels: 7 },
+    'd0-1': { wins: 3, levels: 7 },
+    'd0-2': { wins: 4, levels: 3 },
+  };
+  act(c, 'parking');
+  const before = c.S.cash;
+  const lot = listings(c, start, 'auction')[0];
+  assert.equal(lot.id, 'temerario');
+  assert.equal(act(c, 'out', lot.uid), carLock(c.city, lot.id));
+  assert.equal(c.S.cash, before);
+  assert(!c.S.builds.temerario);
+  c.city.records['d0-2'].levels = 7;
+  act(c, 'out', lot.uid);
+  assert(c.S.builds.temerario && c.S.cash < before);
+}
+{
+  // A saved bid predating the unlock rules still delivers the promised car.
+  const c = fresh();
+  act(c, 'parking');
+  const lot = listings(c, start, 'auction')[0];
+  assert.equal(lot.id, 'r33');
+  act(c, 'bid', lot.uid, 299000);
+  assert(c.city.business.lots[lot.uid].held);
+  const d = reload(c);
+  d.city.unlocked = 0;
+  offline(d, start + 300000);
+  assert(d.S.builds.r33);
+  assert.equal(d.S.cash, c.S.cash);
+}
 {
   // Two factory options, an old part, a discounted upgrade and a C2 gift.
   const stock = { parts: { spoiler: 2 }, owned: { spoiler: [0, 2] } };

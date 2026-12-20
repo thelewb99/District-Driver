@@ -1,3 +1,6 @@
+import { partLock, medals, levelIndex, levelNames } from "./progression.js";
+import { crewPartPrice } from "./crew_story.js";
+import { ratedPower } from "./physics.js";
 import { initBadges } from "./notifications.js";
 import { suggestFit } from "./race-fit.js";
 import { initGuide, guideScreen } from "./guide.js";
@@ -113,6 +116,7 @@ export function migrateCity(S) {
     }
     rec.attempts = num(rec.attempts);
     rec.wins = num(rec.wins);
+    rec.levels = medals(rec);
     // Keep wins, medals and valid times if just one record was damaged.
     for (const key of ["best", "score", "trap"])
       if (!Number.isFinite(rec[key]) || rec[key] < 0) delete rec[key];
@@ -213,6 +217,32 @@ export function startCity(api) {
       return forecast(ctx.stats(S.carId, e.weather), e);
     },
     event: (e) => go("event", e),
+    toPart: (part, level) => go("garage", { part, level }),
+    powerTip(minimum, cap = 0) {
+      const id = S.carId, stock = getCar(id)[4], swap = ctx.stats().swap;
+      const currentPower = ctx.stats().hp, candidates = [];
+      // Use the same catalogue, receipts, engine swap and crew prices as
+      // the garage. Always prefer a free refit over spending the player's cash.
+      for (const [key, title, group, labels, prices] of ctx.catalog(id)) {
+        if (!["engine", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system"].includes(key)) continue;
+        for (let i = 1; i < labels.length; i++) {
+          if (S.parts[key] === i) continue;
+          const owned = S.owned?.[key]?.includes(i);
+          if (!owned && partLock(city, key, i)) continue;
+          const hp = ratedPower(id, stock, { ...S.parts, [key]:i, swap });
+          const cost = owned ? 0 : crewPartPrice(city, key, prices[i]);
+          if (hp <= currentPower || (cap && hp > cap) || !Number.isFinite(cost)) continue;
+          candidates.push({ part:key, level:i, cost, hp, label:labels[i] });
+        }
+      }
+      const reach = candidates.filter(p => p.hp >= minimum).sort((a,b) => a.cost-b.cost || b.hp-a.hp);
+      const tip = reach[0] || candidates.sort((a,b) => b.hp-a.hp || a.cost-b.cost)[0];
+      if (!tip) return null;
+      const extra = tip.cost > S.cash ? " · Earn " + money(tip.cost-S.cash) + " more" : "";
+      tip.text = (reach.length ? "" : "First step · ") + tip.label + " → " + tip.hp +
+        " hp · " + (tip.cost ? money(tip.cost) : "Free refit") + extra;
+      return tip;
+    },
     equip(id) {
       if (!owned(id)) return false;
       api.equipCar(id);
@@ -345,7 +375,7 @@ export function startCity(api) {
       return;
     }
     if (to === "event" && arg) {
-      arg = eventsFor(ctx, arg.district).find((v) => v.id === arg.id) || arg;
+      arg = eventsFor(ctx, arg.district, arg.level).find((v) => v.id === arg.id) || arg;
     }
     if (to === "phone" && (!arg || arg === "home")) {
       while (parents.at(-1)?.[0] === "phone") parents.pop();
@@ -398,6 +428,15 @@ export function startCity(api) {
     }
     const own = epoch;
     const screen = { ...ctx };
+    if (to === "event") {
+      screen.setDifficulty = level => {
+        if (epoch !== own || route !== "event" || arg.levelLocked) return;
+        const y = window.scrollY;
+        go("event", { ...arg, level:levelIndex(level) }, true);
+        window.scrollTo(0, y);
+        page.querySelector('[data-difficulty][aria-pressed="true"]')?.focus({preventScroll:true});
+      };
+    }
     if (to === "event" && (arg.noNitrous || arg.cap) && !arg.locked) {
       const fit = eventFit || suggestFit(ctx, arg);
       if (fit) {
@@ -472,7 +511,13 @@ export function startCity(api) {
   function begin(e) {
     if (run || route !== "event" || !e || e.id !== param?.id || e.locked)
       return;
+    // A delayed click from a previous difficulty must never buy entry.
+    if (param.level !== e.level || param.locked || param.round !== e.round) return;
     const entryStats = ctx.stats(S.carId, param.weather);
+    if (entryStats.hp < param.minimum) {
+      notify("Fit " + (param.minimum - entryStats.hp) + " more hp before entering.");
+      return;
+    }
     if ((param.noNitrous && entryStats.nitrous > 0) ||
         (param.cap && entryStats.hp > param.cap)) {
       notify("Check the race restrictions before entering.");
@@ -600,7 +645,7 @@ export function startCity(api) {
             : `<p>${escape(v)}</p>`,
         )
         .join("");
-    el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${escape(e.name)} · ${escape(getCar(car)[2])}</div>
+    el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${levelNames[e.level]} · ${escape(e.name)} · ${escape(getCar(car)[2])}</div>
    <h1>${escape(earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
    ${standings(r, car)}
    <div class="ct-card"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>

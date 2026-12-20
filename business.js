@@ -2,6 +2,7 @@ import { hourlyRate } from "./courier.js";
 import { fleetSpecs } from "./fleet.js";
 import { fittedValue } from "./engineering.js";
 import { acquirePart, resaleValue } from "./career.js";
+import { carLock } from "./progression.js";
 // Workshop economics and time-based settlement use local career time. No network services.
 const minute = 60000,
   rotation = 5 * minute,
@@ -204,13 +205,14 @@ export function barnList(ctx) {
   // Only unclaimed leads switch to the current line-up.
   const classic = ctx.retired?.has('mgb') && !b.claimed.mgb ? 'celica' : 'mgb';
   const ford = ctx.retired?.has('xk8') && !b.claimed.xk8 ? 'escort' : 'xk8';
-  return [classic, ford, 'r33', 'vantage'].map((id, i) => ({
-    id,
-    name: ctx.getCar(id)[2],
-    district: 2 * i,
-    unlocked: ctx.city.unlocked >= 2 * i && ctx.city.wins >= 2 * i + 2,
-    claimed: !!b.claimed[id],
-  }));
+  return [classic, ford, 'r33', 'vantage'].map((id, i) => {
+    const found = ctx.city.unlocked >= 2 * i && ctx.city.wins >= 2 * i + 2;
+    const requirement = found && !b.claimed[id] ? marketLock(ctx, { id }) : '';
+    return {
+      id, name: ctx.getCar(id)[2], district: 2 * i,
+      unlocked: found && !requirement, requirement, claimed: !!b.claimed[id],
+    };
+  });
 }
 function seed(code) {
   let n = 2166136261;
@@ -341,7 +343,14 @@ export function listings(ctx, t, kind) {
       uid: 'spare-' + bucket(t),
     });
   }
-  return ids.slice(0, 6).map((id) => order(ctx, t, kind, id));
+  // Keep a starter in every rotation, even if all six draws were premium cars.
+  // The selection depends on the catalogue, never on the player's progress.
+  const stock = ids.slice(0, 6);
+  if (kind === 'used' && stock.length === 6 && stock.every(id => ctx.getCar(id)[6] > 0)) {
+    const starter = ids.find(id => ctx.getCar(id)[6] === 0);
+    if (starter) stock[5] = starter;
+  }
+  return stock.map((id) => order(ctx, t, kind, id));
 }
 function crew(b) {
   let wages = 0,
@@ -569,11 +578,18 @@ function settle(ctx, t) {
 export function offline(ctx, now = Date.now()) {
   return settle(ctx, now);
 }
-function canPurchase(ctx, item) {
+// Gate new purchases, not delivery. A bid already held in escrow on an
+// older save must still settle, and a legacy owner can buy a second build.
+function marketLock(ctx, item) {
+  if (!item.id || owned(ctx, item.id)) return '';
+  const requirement = carLock(ctx.city, item.id);
+  if (requirement) return requirement;
   if (item.kind === 'auction' && ctx.getCar(item.id)[6] > 0 && !ctx.city.wins)
     return 'Win a career race to enter rare vehicle auctions';
-  if (item.id && !space(ctx)) return 'Add parking in Workshop first';
   return '';
+}
+function canPurchase(ctx, item) {
+  return marketLock(ctx, item) || (item.id && !space(ctx) ? 'Add parking in Workshop first' : '');
 }
 function sale(ctx, b, name, base, t) {
   const key = 'sale' + (b.serial = (b.serial || 0) + 1);
@@ -647,7 +663,9 @@ function execute(ctx, cmd, key, t) {
   if (['inspect', 'haggle', 'buy', 'recover'].includes(cmd)) {
     const o =
       cmd === 'recover' ? find(ctx, key, t) : listings(ctx, t, 'used').find((x) => x.uid === key);
-    if (!o) return 'Listing expired';
+    if (!o) return (cmd === 'recover' && barnList(ctx).find(x => x.id === key)?.requirement) || 'Listing expired';
+    const requirement = marketLock(ctx, o);
+    if (requirement) return requirement;
     const record = (b.seen[o.uid] ??= {});
     if (record.sold) return 'Sold';
     if (cmd === 'inspect') {
@@ -660,9 +678,8 @@ function execute(ctx, cmd, key, t) {
       record.haggled = true;
       return o.discount ? 'Seller accepts ' + ctx.money(ask(b, o)) : 'Seller declined';
     }
-    const err = canPurchase(ctx, o),
-      price = ask(b, o);
-    if (err) return err;
+    if (!space(ctx)) return 'Add parking in Workshop first';
+    const price = ask(b, o);
     if (!spend(price)) return no;
     if (!acquire(ctx, o, price)) {
       S.cash += price;
@@ -778,6 +795,7 @@ const button = (label, cmd, key = '', primary = false, disabled = false) =>
   `<button type="button" class="${primary ? 'primary' : 'secondary'}" data-trade="${cmd}" data-key="${esc(key)}" ${disabled ? 'disabled' : ''}>${esc(label)}</button>`;
 const card = (body, extra = '') => `<article class="ct-card ${extra}">${body}</article>`;
 const muted = (text) => `<p class="ct-muted">${text}</p>`;
+const accessHint = (text) => `<p class="car-access"><b>Career</b> ${esc(text)}</p>`;
 const title = (title, right = '') =>
   `<div class="ct-row"><h3>${esc(title)}</h3><strong class="ct-price">${esc(right)}</strong></div>`;
 const controls = (...buttons) => `<div class="bz-actions">${buttons.join('')}</div>`;
@@ -844,9 +862,10 @@ function usedListings(ctx, b, t) {
       .map((o) => {
         const x = b.seen[o.uid] || {},
           sold = x.sold;
-        const price = ask(b, o),
-          err = canPurchase(ctx, o);
+        const price = ask(b, o), requirement = marketLock(ctx, o);
         if (sold) return card(title(o.name, owned(ctx, o.id) ? 'Owned' : 'Sold'));
+        if (requirement)
+          return card(thumb(o.id) + title(o.name, money(price)) + accessHint(requirement));
         return card(
           thumb(o.id) +
             title(o.name, money(price)) +
@@ -870,7 +889,7 @@ function usedListings(ctx, b, t) {
               ),
             ) +
             controls(
-              err
+              !space(ctx)
                 ? button('Add parking', 'go', 'workshop:garage', true)
                 : button('Buy · ' + money(price), 'buy', o.uid, true, price > ctx.S.cash),
             ),
@@ -884,6 +903,7 @@ function projects(ctx, b, t) {
     muted('Explore districts and win career events to follow local leads.') +
     barnList(ctx)
       .map((x, i) => {
+        if (x.requirement) return card(title(x.name, 'Locked') + accessHint(x.requirement));
         if (!x.unlocked)
           return card(
             title('Lead ' + (i + 1) + ' · Unconfirmed') +
@@ -1142,7 +1162,7 @@ function auction(ctx, b, t, watch) {
   const live = lots
     .map((l) => {
       const o = l.o,
-        err = canPurchase(ctx, o),
+        requirement = marketLock(ctx, o),
         price = bidPrice(l),
         fixed = buyout(l),
         remaining = fixed - l.held;
@@ -1166,8 +1186,10 @@ function auction(ctx, b, t, watch) {
             button(l.watch ? 'Unwatch' : 'Watch', 'watch', o.uid),
             o.id ? button(l.checked ? 'Inspected' : 'Inspect', 'check', o.uid, false, l.checked) : '',
           ) +
-          (err
-            ? muted(err)
+          (requirement
+            ? accessHint(requirement)
+            : o.id && !space(ctx)
+            ? controls(button('Add parking', 'go', 'workshop:garage', true))
             : controls(
                 button(
                   l.held ? 'Leading' : 'Bid ' + ctx.money(price),

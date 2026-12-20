@@ -29,11 +29,11 @@ const decks = {
 export function spoilerKind(id, n) {
   if (id === "r33") return ["none","wing","factory","wing","wing","gt","flap","flap"][n];
   if (!n) return "factory";
+  if (n === 4) return "lip";
   if (n === 3) return "swan";
   if (n === 2) return "gt";
   if (id === "350z" || id === "crz") return "wing";
   if (id === "mini" || id === "c2") return "roof";
-  if (id === "xk8" && n === 4) return "lip";
   return "ducktail";
 }
 
@@ -139,7 +139,7 @@ function land(shell, rows) {
 export function fitSpoiler({id,n,W,L,flare,shell,sweepPart,blade,frame,drop}) {
   const kind=spoilerKind(id,n);
   const [width,edge,bow,chord,rise,seat,deck]=(decks[id]||decks.e46).map(v=>v*.001);
-  const roof=kind==="roof", small=kind==="lip", hatch=id==="mini" || id==="c2";
+  const hatch=id==="mini" || id==="c2", small=kind==="lip", roof=kind==="roof" || (small && hatch);
   const skyline=id==="r33", swan=kind==="swan";
   if (frame) {
     frame[1]=deck+.078-drop;
@@ -153,7 +153,7 @@ export function fitSpoiler({id,n,W,L,flare,shell,sweepPart,blade,frame,drop}) {
     // aft of the seam are the overhang. There is no separate blade or strut.
     const count=40, half=width*(small?.89:1);
     const base=small?.039:rise, depth=chord*(small?.68:1);
-    const over=roof ? id==="mini"?.233:.139 : small?.026:id==="escort"?.080: .058;
+    const over=roof ? small?.078:id==="mini"?.233:.139 : small?.026:id==="escort"?.080: .058;
     const rows=Array.from({length:count+1},(_,i)=>{
       const t=i*2/count-1, x=half*t, z=-L+edge+bow*t*t;
       return {x,z,t,points:[0,.25,.5,.75,1].map(f=>({

@@ -1,6 +1,6 @@
 import { applyCabin } from "./cabin.js";
 import { fleetSpecs } from "./fleet.js";
-import { addFittedAero, usesFittedCarbon } from "./fitted-aero.js";
+import { addFittedAero, fittedFlare, usesFittedCarbon } from "./fitted-aero.js";
 import { fitSpoiler, spoilerKind, separateMustang, wingFlap } from "./aero.js";
 import { exhaustFlash } from "./engine.js";
 import { systemFor } from "./exhaust.js";
@@ -326,13 +326,14 @@ const panelSeams = {
 };
 // Split crossing triangles once, when loading the car. Adjacent finishes
 // share their edge positions and normals without an extra layer of paint.
-function splitPanel(geo, profile, meshes) {
+function splitPanel(geo, profile, meshes, minHeight, surround) {
   const p=geo.attributes.position, n=geo.attributes.normal, ix=geo.index?.array;
   const xyz=Array.from(p.array), normals=Array.from(n.array);
   const planes=[
     i=>xyz[i*3+2]*1000-profile[0][0],
     i=>profile[profile.length-1][0]-xyz[i*3+2]*1000,
   ];
+  if (minHeight) planes.unshift(i=>xyz[i*3+1]-minHeight);
   for(let j=1;j<profile.length;j++) {
     const [z,w]=profile[j-1], [z1,w1]=profile[j];
     const slope=(w1-w)/(z1-z);
@@ -375,7 +376,48 @@ function splitPanel(geo, profile, meshes) {
   geo.setAttribute("normal",new T.Float32BufferAttribute(normals,3));
   geo.normalizeNormals();
   geo.setIndex(centre);
-  meshes.push({geo:geo.clone().setIndex(border),key:"body",name:"surround"});
+  meshes.push({geo:geo.clone().setIndex(border),key:surround ? "original" : "body",
+    name:"surround",original:surround});
+}
+// Select whole islands inside measured envelopes, never a slice through
+// the door or mirror glass. Some files label door handles as mirrors and
+// place the actual caps in the textured trim. For the Audis the cap
+// reaches further forward than the lens and indicator strip.
+const trimPanels = {
+  rs4:   ["district_original_13", "mirror", .805, 1.003, 1.119, .499, .693, .64],
+  rs3:   ["district_original_3",  "mirror", .79, .94, 1.05, .506, .69, .65],
+  m3touring: ["district_original_1", "mirror", .77, .97, 1.1, .445, .645],
+  trx:   ["district_original_3", "mirror", .99, 1.48, 1.635, .978, 1.19, 1.17],
+  temerario: ["district_original_22", "mirror", .90, .82, .935, .477, .735, .70],
+  golfr: ["district_original_7", "mirror", .825, .98, 1.081, .475, .675, .665],
+  gt3rs: ["district_original_29", "mirror", .81, .861, 1.004, .23, .473],
+  lc500: ["district_original_29", "roof", 0, 1.22, 1.305, -.934, .116],
+  f12:   ["district_mirror_17", "mirror", .82, .865, 1.015, -.067, .17],
+  "812": ["district_mirror_20", "mirror", .875, .915, 1.035, -.07, .165],
+  trackhawk: ["district_mirror_4", "mirror", .87, 1.235, 1.38, .54, .73],
+};
+// The factory rear groups include boot lids and even roof spoilers.
+// Keep only complete bumper islands below each model's upper joint.
+const bumperHeight = {
+  v12vantage:.73, f12:.79, "812":.878, rs4:.81, rs3:.81, m3touring:.83,
+  gt3rs:.81, temerario:.84, lc500:.875, golfr:.83, trackhawk:1.0,
+};
+// These files put the roof skin in the main body and label the C-pillars
+// as roof. Use an inset on the actual skin, above the passenger cabin.
+const roofProfiles = {
+  f12: [[-1010,390],[-930,500],[-510,532],[-305,520],[-268,420]],
+  "812": [[-905,408],[-825,500],[-465,530],[-235,514],[-190,385]],
+  rs3: [[-1090,410],[-990,490],[-620,529],[187,526],[305,465]],
+};
+function extractPanel(geo, key, envelope, meshes, original) {
+  const selected = [], rest = outsidePanel(geo, envelope, selected);
+  if (!selected.length) return;
+  // Share immutable source attributes, but use disjoint indices.
+  const part = new T.BufferGeometry();
+  for (const [name, attr] of Object.entries(geo.attributes)) part.setAttribute(name, attr);
+  meshes.push({ geo: part.setIndex(selected), key,
+    name: original ? "paintable_trim" : key, original });
+  geo.setIndex(rest);
 }
 const shells = new Map();
 const hasRebuiltShell = (id) => !!districtFit[id] || id === "e46";
@@ -445,10 +487,46 @@ async function vehicleSource(id) {
         geo.computeBoundingSphere();
         if (replacement) {
           if (id === "mustang") separateMustang(geo, slot, meshes);
+          let key = slot;
+          const panel = trimPanels[id];
+          if (panel && panel[0] === o.material.name)
+            extractPanel(geo, panel[1], panel.slice(2), meshes, slot === "original" ? o.material : undefined);
+          if (id === "m3touring" && o.material.name === "district_original_3")
+            extractPanel(geo, "roof", [0, 1.32, 1.455, -1.731, .305, .28], meshes, o.material);
+          // The TRX rear group is the tailgate. Its step bumper shares
+          // a different material with the cabin, mirrors and exhausts.
+          if (id === "trx" && o.material.name === "district_original_3")
+            extractPanel(geo, "rear", [0, .59, .842, -2.97, -2.58], meshes, o.material);
+          if (slot === "rear" && bumperHeight[id])
+            extractPanel(geo, "rear", [0, 0, bumperHeight[id], -Infinity, Infinity], meshes);
+          if (slot === "rear" && (bumperHeight[id] || id === "trx")) key = "body";
+          if (slot === "mirror" && panel?.[1] === "mirror") key = "body";
+          if (slot === "roof" && (roofProfiles[id] || id === "m3touring")) key = "body";
+          if (slot === "body" && roofProfiles[id]) {
+            splitPanel(geo, roofProfiles[id], meshes, id === "rs3" ? 1.26 : 1.16);
+            key = "roof";
+          }
+          if (id === "temerario") {
+            // Its exposed roof is part of the untextured dark trim. The
+            // source roof slot is actually a pair of rear pillar strips.
+            if (slot === "roof") key = "body";
+            if (o.material.name === "district_original_21") {
+              splitPanel(geo, [[-665,420],[-540,490],[-215,512],[208,495],[302,400]],
+                meshes, 1.125, o.material);
+              meshes.push({geo, key:"roof", name:"paintable_trim", original:o.material});
+              return;
+            }
+            // Keep the inner headliner below the roof's centre channels.
+            if (o.material.name === "district_interior_8") {
+              const p = geo.attributes.position;
+              for (let i=0; i<p.count; i++)
+                if (p.getY(i)>1.13) p.setY(i, p.getY(i)-.008);
+            }
+          }
           meshes.push({
             geo,
-            key: slot,
-            name: slot,
+            key,
+            name: key,
             original: ["original", "bulb", "tail", "interior", "seat", "trim"].includes(slot)
               ? o.material
               : undefined,
@@ -623,8 +701,7 @@ const factoryCastings = {
 // group that would leave holes in the pillar. Reuse this index on swaps.
 const mirrorTrims = new WeakMap();
 const bonnetFields = new WeakMap();
-function withoutMirror(geo, [, x0, y0, y1, z0, z1]) {
-  if (mirrorTrims.has(geo)) return mirrorTrims.get(geo);
+function outsidePanel(geo, [x0, y0, y1, z0, z1, reach], selected) {
   const p=geo.attributes.position, ix=geo.index?.array, count=ix?.length ?? p.count;
   const group=Int32Array.from({length:p.count},(_,i)=>i);
   function root(i) {
@@ -637,16 +714,23 @@ function withoutMirror(geo, [, x0, y0, y1, z0, z1]) {
     group[root(ix ? ix[i+2] : i+2)]=head;
   }
   const keep=new Uint8Array(p.count);
+  const forward=reach && new Set();
   for (let i=0;i<p.count;i++) {
     if (Math.abs(p.getX(i))<x0 || p.getY(i)<y0 || p.getY(i)>y1 ||
         p.getZ(i)<z0 || p.getZ(i)>z1) keep[root(i)]=1;
+    if (forward && p.getZ(i)>=reach) forward.add(root(i));
   }
   const result=[];
   for (let i=0;i<count;i++) {
     const k=ix?ix[i]:i;
-    if (keep[root(k)]) result.push(k);
+    if (keep[root(k)] || (forward && !forward.has(root(k)))) result.push(k);
+    else selected?.push(k);
   }
-  const trimmed=result.length===count?null:result;
+  return result.length===count?null:result;
+}
+function withoutMirror(geo, envelope) {
+  if (mirrorTrims.has(geo)) return mirrorTrims.get(geo);
+  const trimmed=outsidePanel(geo, envelope.slice(1));
   mirrorTrims.set(geo,trimmed);
   return trimmed;
 }
@@ -657,20 +741,30 @@ function build(config, base) {
   // Preserve these bodies intact. The imported bumpers, outlets and
   // wings take measured extensions in addFittedAero, never generic replacements.
   const m = fittedBody ? { ...config.mods, front: 0, rear: 0, skirts: 0,
-    splitter: 0, spoiler: 0, hood: 0, diffuser: 0, fenders: 0 } : config.mods;
+    splitter: 0, spoiler: 0, hood: 0, diffuser: 0, fenders: 0, roof: 0, exhaust: 0 } : config.mods;
   const imported = !!replacements[id];
   const meshGrille = id === "xk8" && m.front === 3;
-  // Change the fascia itself, including the wrap of the side intakes.
-  // There is no separate add-on blade in either bumper upgrade.
+  // Shape the fascia and its fittings with the same profile. The Touring
+  // nose has a broad centre, the Endurance nose pushes the ducts forward.
   const frontDrop = ({ c2:.005, alpine:.013, corvette:.013,
     m3:.020, tt:.037, challenger:.045, escort:.048 })[id] || .032;
   const plate = id === "406" || id === "c2" || id === "rcz";
-  const frontProjection = x => m.front === 1
-    ? .043 - .033*x*x
-    : .048 + .031*Math.sin(3.6*(plate ? Math.max(0,Math.abs(x)-.28) : x))**2;
+  const frontProjection = x => {
+    const offset = plate ? Math.max(0,Math.abs(x)-.28) : Math.abs(x);
+    if (m.front === 3) return .015 + .081/(1+(offset/(plate ? .26 : .51))**4);
+    if (m.front === 4) return .023 + .076*Math.sin((plate ? 5.1 : 2.86)*offset)**4;
+    return m.front === 1 ? .043 - .033*x*x : .048 + .031*Math.sin(3.6*offset)**2;
+  };
   const frontStretch = x => id === "e46" || plate ? 0 :
-    (m.front === 1 ? -.024 : .042) * Math.sin(3.87*x) * clamp((.84-Math.abs(x))*6,0,1);
-  const lower = x => frontDrop * (m.front === 1 ? .69 : 1-.14*x*x);
+    (m.front===3 ? -.038 : m.front===4 ? .054 : m.front===1 ? -.024 : .042)
+    * Math.sin(3.87*x) * clamp((.84-Math.abs(x))*6,0,1);
+  const lower = x => frontDrop * (m.front===3 ? 1-.55*x*x : m.front===4
+    ? .64+.36*Math.sin(x*2.86)**2 : m.front===1 ? .69 : 1-.14*x*x);
+  const rearProjection = (x,n) => {
+    if (id!=="r33" && n===3) return .092 - .074*x*x;
+    if (id!=="r33" && n===4) return .024 + .077*Math.sin(2.77*x)**4;
+    return .026 + .009*n + .034*Math.cos(x*(n+3));
+  };
   // On these imports the factory lip shares triangles with the bumper.
   // Recess it into the mounting return of the new part. Retain the
   // brackets, undertray and arch ends, without an exposed second shelf.
@@ -717,27 +811,36 @@ function build(config, base) {
   const rim = new T.DirectionalLight(night ? 0xff5379 : 0xc1dcff, 2);
   rim.position.set(-3, 2, -4);
   scene.add(rim);
+  // Only these slots have a dark factory swatch. The same colour chosen
+  // on a body-matched panel (e.g. an arch) is an explicit paint choice.
+  function customPaint(slot) {
+    return fin[slot] || (colors[slot] && !(colors[slot] === "#191f29" &&
+      ["splitter", "diffuser", "spoiler", "exhaust"].includes(slot)));
+  }
   function material(k) {
     // On the F56 the moulded extensions follow the wheelhouse. The kit
     // replaces the black cladding with painted parts on these same seams.
     if (k === "mini_arch") k = m.fenders ? "fenders" : "rubber";
     if (k === "mini_sill") k = m.skirts ? "skirts" : "rubber";
     if (id === "mini" && k === "mirror" && !m.mirrors && !colors.mirror && !fin.mirror)
-      k = (!colors.roof && !fin.roof) || m.roof ? "porcelain" : "roof";
+      k = "porcelain";
     if (id === "escort" && k === "mirror" && !m.mirrors && !colors.mirror && !fin.mirror) k = "black";
-    if (cache[k]) return cache[k];
+    // Keep the accessory material distinct from both the original panel
+    // and the main shell, even when their colours and finishes match.
+    const cacheKey = k;
+    if (cache[cacheKey]) return cache[cacheKey];
     if (k.startsWith("kit_")) {
       const slot = k.slice(4);
-      if (fin[slot] || (colors[slot] && colors[slot] !== "#191f29"))
-        return material(slot);
       const weave = usesFittedCarbon(id, slot, config.mods);
-      if (slot === "fenders" && !weave) return material("body");
-      return (cache[k] = new T.MeshStandardMaterial({
-        color: weave ? 0xeaeaea : 0x191f29,
-        map: weave ? texture("Woven carbon") : null,
-        metalness: weave ? .42 : .2, roughness: weave ? .29 : .48,
-        side: T.DoubleSide,
-      }));
+      if (!customPaint(slot) && (weave || !["fenders","skirts","hood","roof","front","rear"].includes(slot))) {
+        return (cache[cacheKey] = new T.MeshStandardMaterial({
+          color: weave ? 0xeaeaea : 0x191f29,
+          map: weave ? texture("Woven carbon") : null,
+          metalness: weave ? .42 : .2, roughness: weave ? .29 : .48,
+          side: T.DoubleSide,
+        }));
+      }
+      k = slot;
     }
     const fixed = {
       stripe: [0xf3f5f6, 0.35, 0.19],
@@ -768,8 +871,7 @@ function build(config, base) {
       (k === "roof" && m.roof) ||
       (k === "mirror" && m.mirrors === 2) ||
       (k === "hood" &&
-        ((id === "crz" && m.hood) ||
-          (id === "r33" ? [4, 6, 8].includes(m.hood) : m.hood === 2))) ||
+        (id === "crz" ? m.hood === 1 : id === "r33" ? [4, 6, 8].includes(m.hood) : m.hood === 2)) ||
       (id === "r33" &&
         ((k === "spoiler" && [1, 4, 7].includes(m.spoiler)) ||
           (k === "splitter" && m.splitter === 6) ||
@@ -781,7 +883,7 @@ function build(config, base) {
       (k === "diffuser" && id === "vantage");
     const f =
       fin[k] ||
-      (carbon && "Woven carbon") ||
+      (carbon && !customPaint(k) && "Woven carbon") ||
       (k==="splitter" && colors.splitter==="#191f29" && "Satin") ||
       (!colors[k] && fin.body) ||
       "Gloss";
@@ -876,7 +978,7 @@ function build(config, base) {
       };
       mat.customProgramCacheKey = () => f;
     }
-    return (cache[k] = mat);
+    return (cache[cacheKey] = mat);
   }
   function add(g, k, x = 0, y = 0, z = 0, parent = body) {
     const obj = new T.Mesh(g, typeof k === "string" ? material(k) : k);
@@ -1010,10 +1112,10 @@ function build(config, base) {
         if (/headlightglass/.test(name)) k = "lamp";
         if (/taillightglass/.test(name)) k = "red";
         if (/mirror/.test(name) && m.mirrors) continue;
-        // Retain the supporting sill. The extension carries the part
-        // colour, avoiding the triangular edges of the import's paint slots.
-        if ((m.fenders && (k === "fenders" || k === "mini_arch")) ||
-            (m.skirts && (k === "skirts" || k === "mini_sill"))) k = "body";
+        // The source fender and sill groups include triangles well into
+        // neighbouring panels. Only the bolt-on geometry takes that paint.
+        if (k === "fenders" || k === "skirts" ||
+            (m.fenders && k === "mini_arch") || (m.skirts && k === "mini_sill")) k = "body";
         let g = key === "wing" && spoiler === "flap" ? wingFlap(geo) : geo;
         const front = key === "front" || /bumper_F/.test(name),
           rear = key === "rear" || /bumper_R/.test(name);
@@ -1061,8 +1163,7 @@ function build(config, base) {
                   x += t * frontStretch(x);
                 } else if (t) {
                   if (skyline && atFront) t *= 0.28;
-                  z += (atFront ? 1 : -1) * t *
-                    (0.026 + 0.009 * n + 0.034 * Math.cos(x * (n + 3)));
+                  z += (atFront ? 1 : -1) * t * rearProjection(x,n);
                   y -= t * (atFront ? 0.047 : 0.016) * (0.8 + n * 0.1);
                 }
               }
@@ -1084,7 +1185,7 @@ function build(config, base) {
             g.setIndex(keep);
           }
         }
-        let mat =
+        let mat = name === "paintable_trim" ? (customPaint(k) ? material(k) : original) :
           !original ||
           k in colors ||
           ["red", "lamp", "black", "chrome", "rubber"].includes(k)
@@ -1108,7 +1209,7 @@ function build(config, base) {
             mat.map = map;
           }
         }
-        if (mat.map && (!imported || !original)) {
+        if (mat.map && (!imported || !original || (name === "paintable_trim" && customPaint(k)))) {
           if (g === geo) g = g.clone();
           const uv = [],
             p = g.attributes.position,
@@ -2231,7 +2332,7 @@ function build(config, base) {
           surface("hood", 4, 7, (u, v) => vent(0.039 + (j + u * .83) * .104,
             .025 + .95 * v, .005 + (1 - u ** 1.4) * .012 * Math.sin(PI * v) ** .4));
       }
-    } else if (m.hood && (skyline ? m.hood !== 6 : m.hood !== 2 && id !== "crz")) {
+    } else if (m.hood && (skyline ? m.hood !== 6 : m.hood !== (id === "crz" ? 1 : 2))) {
       // Sample each side independently. The original hood, stripes and
       // inserts stay on their shared seams. No global bulge across trims.
       const bonnet = body.children.filter(o => o.geometry &&
@@ -2240,7 +2341,7 @@ function build(config, base) {
       // arches and bumpers. Reuse their local height fields on part swaps.
       if(base && !bonnetFields.has(base)) bonnetFields.set(base, new Map());
       const fields=base && bonnetFields.get(base);
-      const scoop = skyline ? [1,3,4].includes(m.hood) : m.hood===1;
+      const scoop = skyline ? [1,3,4].includes(m.hood) : m.hood===(id==="crz"?2:1);
       function footprint(xc, zc, span, length) {
         const nu=10, nv=12, stride=nv+1;
         const key=[xc,zc,span,length].join(",");
@@ -2278,6 +2379,7 @@ function build(config, base) {
         // Offset, centre, width, length, height, all in shell metres.
         const [offset,centre,span,len,rise] = {
           mustang: [0,1.515,.532,.592,.072],
+          crz: [0,1.41,.382,.312,.048],
           camaro: [.327,1.626,.228,.431,.052],
           challenger: [0,1.623,.454,.491,.064],
           celica: [0,1.524,.413,.371,.057],
@@ -2320,6 +2422,8 @@ function build(config, base) {
           ? ({2:[.224,1.333,.236,.442,4],5:[.263,1.345,.172,.525,5]})[m.hood] ||
             [.241,1.378,.223,.343,3]
           : ({
+            mustang:[.326,1.521,.186,.406,5],
+            crz:[.255,1.389,.141,.273,4],
             m3:[.318,1.732,.185,.309,4],
             camaro:[.329,1.66,.204,.463,5],
             mini:[.306,1.373,.161,.327,4],
@@ -2352,8 +2456,10 @@ function build(config, base) {
     for (const s of sides) {
       if (m.mirrors || !base || (!imported && districtFit[id] && id !== "c2" && id !== "alpine")) {
         const slim=m.mirrors===2, factory=!m.mirrors;
-        const w=slim?.089:factory?.111:.105, h=slim?.042:factory?.064:.053;
-        const mx=W+(slim?.068:.076), my=mirrorY, mz=mirrorZ;
+        const round=m.mirrors===3, race=m.mirrors===4;
+        const w=round?.064:race?.098:slim?.089:factory?.111:.105;
+        const h=round?.064:race?.035:slim?.042:factory?.064:.053;
+        const mx=W+(round?.051:race?.10:slim?.068:.076), my=mirrorY, mz=mirrorZ;
         // These shells have a cut-out behind the stock mirror base.
         // A moulded gasket seats on the sloping door skin around the hole.
         const gasket = {
@@ -2383,18 +2489,18 @@ function build(config, base) {
         });
         // One continuous section from the painted nose through the rubber
         // bezel to the recessed glass. A solid ellipsoid would cover the lens.
-        const power = slim?.79:factory?.58:.70;
+        const power = round?1:race?.51:slim?.79:factory?.58:.70;
         const curve = a=>Math.sign(a)*Math.abs(a)**power;
         const shell = (key,sections) => surface(key,coarse?20:36,sections.length-1,(u,v)=>{
           const [r,z]=sections[Math.round(v*(sections.length-1))], a=2*PI*u;
           const dx=r*curve(Math.cos(a)), dy=r*curve(Math.sin(a));
           return [
             s*(mx+w*dx),
-            my+h*(dy*(1-.09*dx)+.065*dx),
+            my+h*(round ? dy : dy*(1-.09*dx)+.065*dx),
             mz+z-(slim?.031:.023)*dx,
           ];
         });
-        const depth=slim?.077:.092;
+        const depth=round?.109:race?.070:slim?.077:.092;
         shell("mirror",[[0,depth],[.38,depth*.95],[.69,depth*.78],
           [.90,depth*.48],[.99,.013],[1,-.008],[.98,-.026],[.95,-.032]]);
         shell("black",[[.95,-.032],[.935,-.038],[.88,-.042],[.817,-.042],[.81,-.037]]);
@@ -2429,10 +2535,12 @@ function build(config, base) {
           mgb: [704, 704, 709, 166, 266],
         }[id] || [W*950, W*930, W*950, 130, 234];
         const n = m.skirts;
+        const sculpted = !skyline && n === 3;
+        const flared = !skyline && n === 4;
         const fins = skyline ? [4, 5, 6, 9].includes(n) : n === 2;
         const bladeOnly = !skyline && n === 1 && is("rcz", "laguna");
         const step = fins || bladeOnly || (skyline ? [2, 8, 10].includes(n) :
-          is("alpine", "camaro", "crz", "350z"));
+          n === 1 && is("alpine", "camaro", "crz", "350z"));
         const recess = (id === "tt" && n === 1) || (skyline && [3, 7, 8].includes(n));
         const lip = skyline
           ? [0, 18, 28, 31, 39, 51, 32, 25, 34, 22, 40, 35][n]
@@ -2455,13 +2563,20 @@ function build(config, base) {
         // Close the back of the rocker at the sill seam. Both lips turn
         // into the shell, so there is no daylight under a higher door.
         const face = u => (recess ? .019 : .008) * (1 - u**3);
-        sweepPart("skirts", 34, [
+        // The pressed crease climbs into the rear arch. Keep its ends
+        // below the door and the inner return on the original sill.
+        const section = sculpted ? [
+          [-.127, 0], [-.122, .98], [-.044, 1], [-.011, .94],
+          [.004, .84], [-.011, .62], [-.014, .39], [.021, .21],
+          [.023, .15], [.011, .03], [-.013, 0],
+        ] : [
           [-.127, 0], [-.122, .98], [-.044, 1], [-.014, .94],
           [0, .81], [-.003, .72], [-.003, .34], [.008, .17],
           [.009, .05], [.003, 0],
-        ], (u, dx, v) => [
+        ];
+        sweepPart("skirts", 34, section, (u, dx, v) => [
           s*(span(u)+dx-(v===.72 || v===.34 ? face(u) : 0)),
-          baseY + rise(u)*v, lerp(start,end,u),
+          baseY + rise(u)*(sculpted ? v + .28*Math.sin(PI*v)*(1-u)**3 : v), lerp(start,end,u),
         ]);
         if (recess) {
           surface("black", 24, 1, (u,v) => {
@@ -2469,7 +2584,16 @@ function build(config, base) {
             return [s*(span(t)-face(t)-.001), baseY+rise(t)*(.39+.29*v*(1-u**2)), lerp(start,end,t)];
           });
         }
-        if (step) {
+        if (flared) {
+          // A single folded blade. Only the outboard edge rolls upwards,
+          // leaving the full inner flange buried in the rocker.
+          sweepPart("skirts", 34, blade, (u, t, v) => {
+            const tail = (1-u)**4;
+            const width = .029 + .035*tail + .012*u**6;
+            const upturn = .060*tail*clamp(1-.148*t/width,0,1)**2;
+            return [s*(span(u)+width-.148*t), baseY+.008+.019*v+upturn, lerp(start,end,u)];
+          });
+        } else if (step) {
           const width = (fins ? .044 : .034) + (skyline && n===5 ? .014 : 0);
           const board = u => baseY + .006 + .013*(1-u)**6;
           sweepPart(fins ? "black" : "skirts", 34, blade, (u, t, v) => [
@@ -2492,6 +2616,21 @@ function build(config, base) {
       }
       for (const [a, z] of axles.entries()) {
         const wide = flare(a);
+        const extra = a ? rearExtra : 0;
+        const stockHalf = fittedBody?.tyre[a] || {
+          mgb: .086, c2: .095, mini: .102, camaro: .148, mustang: .105,
+          escort: .081, e46: a ? .125 : .112, clk: a ? .112 : .102,
+          xk8: .122, crz: .098, 406: .103, corvette: a ? .140 : .120,
+          m3: a ? .130 : .120, vantage: a ? .135 : .1225,
+        }[id] || .112;
+        const half = stockHalf + .003 * (m.tyres || 0) + extra;
+        // Space narrow classic wheels out to meet their new wings. Most
+        // of the extra section width at the rear fits inside the arch.
+        const spacing = wide ? clamp(.114 - stockHalf, 0, .024) : 0;
+        const track = (fit[id]?.[2] ?? W - .133)
+          + (fittedBody ? fittedFlare(id, config.mods, a) : wide + spacing)
+          - Math.max(0, stockHalf - .12) * .55;
+        const cx = s * (track - .0024 * (m.tyres || 0) - .35 * extra);
         if (wide) {
           const bolted = skyline ? m.fenders === 1 : m.fenders === 2;
           // Fold low coupé arches under the bonnet. The C6 has only
@@ -2501,7 +2640,9 @@ function build(config, base) {
           // Read the modified metal at the wheel opening. Imported shells
           // are asymmetric around both axles, especially at the bumper seam.
           const samples = new Float32Array(25);
-          const fallback = (fit[id]?.[2] ?? W-.133) + wide + .118;
+          // Allow for the widest service tyres even when previewing stock
+          // rubber, so changing tyre width never reshapes the painted kit.
+          const lip = track + stockHalf + (a ? .021 : .008);
           for (const part of hull) {
             const p = part.geometry.attributes.position;
             for (let i = 0; i < p.count; i++) {
@@ -2516,41 +2657,64 @@ function build(config, base) {
           const rim = Array.from(samples, (x,i) => {
             const left = samples[i-1] || x, right = samples[i+1] || x;
             const shell = Math.max(x, left-.014, right-.014);
-            return Math.max(shell, fallback-.022) + (bolted ? .023 : .015);
+            return Math.max(shell + (bolted ? .023 : .015), lip);
           });
           const edge = rim.map((x,i) =>
             .50*x + .25*((rim[i-1] ?? x) + (rim[i+1] ?? x)));
           const archWidth = skyline && m.fenders===2 ? .154 : bolted ? .116 : .106;
           const top = clamp(crown - hubHeight - R - .017, .026, .093);
+          // Interpolate the sampled shoulder with continuous tangents so
+          // the highlights follow the curved panel across bumper joints.
+          const shoulder = u => {
+            const j = Math.min(23, Math.floor(u*24)), f = u*24-j;
+            const p = edge[j], q = edge[j+1];
+            const left = (q - (edge[j-1] ?? p)) * .5;
+            const right = ((edge[j+2] ?? q) - p) * .5;
+            return lerp(p,q,f*f*(3-2*f)) + f*(1-f)*((1-f)*left-f*right);
+          };
           const arc = (u, v) => {
-            const t = (PI+.64)*u-.32, j = Math.floor(u*24);
-            const outer = lerp(edge[j], edge[j+1] || edge[j], u*24-j);
+            const t = (PI+.64)*u-.32;
             // The bumper ends narrow into the metal. A constant depth
             // here leaves a square tab hanging below the rear valance.
             const along = a ? u : 1-u;
             const taper = clamp((along-.89)/.11,0,1)**2;
             const width = lerp(archWidth, Math.min(top,archWidth), Math.sin(t)**4);
             const r = R+.017 + v*width*(1-.48*taper);
-            const fade = clamp((v-.42)/.58,0,1);
-            const x = outer + .006*Math.sin(PI*v) - fade*fade*(.105+wide) - taper*.042;
+            const fold = bolted ? .42 : .28;
+            const fade = clamp((v-fold)/(1-fold),0,1);
+            const x = shoulder(u) + .006*Math.sin(PI*v)
+              - fade*fade*(2-fade)*(.105+wide) - taper*.042;
             return [s*x, hubHeight+Math.sin(t)*r, z+Math.cos(t)*r];
           };
-          surface("fenders", 48, 8, arc);
+          // Turn both cut ends into the wing in the same mesh. The first
+          // point of each end meets the inside of the rubber liner exactly.
+          const turn = (p,t,depth,rise=depth) =>
+            [p[0]-s*depth*.087, p[1]+Math.sin(t)*.026*rise, p[2]+Math.cos(t)*.026*rise];
+          surface("fenders", 50, 8, (u,v) => {
+            const t = clamp((u*50-1)/48,0,1), p = arc(t,v);
+            return u===0 || u===1 ? turn(p,(PI+.64)*t-.32,1,(1-v)**2) : p;
+          });
           // A folded inner edge returns into the wheel well. Give the
           // inboard liner more clearance for the tilted tyre shoulder.
           surface("rubber", 48, 2, (u, v) => {
             const t=(PI+.64)*u-.32, p=arc(u,0);
-            return [p[0]-s*v*.087,p[1]+Math.sin(t)*.026*v,p[2]+Math.cos(t)*.026*v];
+            return turn(p,t,v);
           });
           if (bolted) {
             // Seat the fasteners at actual vertices. One draw per arch.
             const points=[],indices=[];
             for (let j=4;j<=44;j+=4) {
-              const [x,y,d]=arc(j/48,.25), first=points.length/3;
-              points.push(x+s*.005,y,d);
+              const u=j/48, [x,y,d]=arc(u,.25), first=points.length/3;
+              // Follow both tangents of the flare under each rivet, even
+              // where the arch flattens against a low bonnet.
+              const [bx,by,bz] = arc(u,.375);
+              const dv=.006*.125/Math.hypot(bx-x,by-y,bz-d);
+              const du=.006/((PI+.64)*Math.hypot(y-hubHeight,d-z));
+              points.push(x+s*.003,y,d);
               for (let k=0;k<=8;k++) {
                 const angle=k*PI/4;
-                points.push(x-s*.001, y+.007*Math.cos(angle), d+.007*Math.sin(angle));
+                const [px,py,pz] = arc(u+du*Math.sin(angle),.25+dv*Math.cos(angle));
+                points.push(px-s*.0006,py,pz);
                 if (k) indices.push(first,first+k,first+k+1);
               }
             }
@@ -2597,33 +2761,6 @@ function build(config, base) {
             r33: 17,
           }[id] || 17;
         const rr = Math.min(R - 0.034, (factory + size) * 0.0127);
-        const extra = a ? rearExtra : 0;
-        const half =
-          (fittedBody?.tyre[a] || {
-            mgb: 0.086,
-            c2: 0.095,
-            mini: 0.102,
-            camaro: 0.148,
-            mustang: 0.105,
-            escort: 0.081,
-            e46: a ? 0.125 : 0.112,
-            clk: a ? 0.112 : 0.102,
-            xk8: 0.122,
-            crz: 0.098,
-            406: 0.103,
-            corvette: a ? 0.14 : 0.12,
-            m3: a ? 0.13 : 0.12,
-            vantage: a ? .135 : .1225,
-          }[id] || 0.112) +
-          0.003 * (m.tyres || 0) + extra;
-        // Additional section width goes mostly inboard. Preserve the offset
-        // chosen by the driver instead of pushing the tyre through the lip.
-        const cx =
-          s *
-          ((fit[id]?.[2] ?? W - 0.133) +
-            wide -
-            Math.max(0, half - extra - .003 * (m.tyres || 0) - .12) * .55 -
-            .0024 * (m.tyres || 0) - .35 * extra);
         const face = half - 0.004;
         // Keep the camber axis fixed while the car drives into a meet.
         wheel.rotation.order = "ZYX";
@@ -2961,6 +3098,55 @@ function build(config, base) {
         }
       }
     }
+    if (!skyline && (m.front === 4 || m.rear === 4)) {
+      // Endurance ducts follow the measured sweep of the modified shell.
+      // Front and rear, in mm. Centre x / y, half span / height and
+      // setbacks at the inner shoulder, throat and outside shoulder.
+      const ducts = {
+        406:        [[530,395,100,37,84,92,130], [525,432,120,34,47,52,81]],
+        mustang:    [[525,382,104,36,44,60,80], [532,508,126,33,6,11,25]],
+        camaro:     [[542,281,122,64,51,63,119], [541,467,118,32,22,47,93]],
+        challenger: [[475,319,100,39,118,105,115], [543,453,116,34,25,26,45]],
+        celica:     [[508,382,113,42,22,49,106], [525,432,120,34,11,26,72]],
+        "350z":     [[606,285,101,71,44,55,139], [525,432,120,34,-12,-10,38]],
+        c2:         [[525,349,92,33,14,-7,-13], [540,334,114,26,-20,-27,-9]],
+        crz:        [[509,258,113,40,-34,-1,65], [525,432,120,34,31,41,89]],
+        e46:        [[512,363,116,39,-4,7,58], [525,432,120,34,-7,-1,38]],
+        tt:         [[547,295,118,53,-33,-14,61], [525,432,120,34,29,64,113]],
+        clk:        [[528,333,116,47,23,42,102], [525,432,120,34,-3,33,114]],
+        rcz:        [[551,292,104,47,-41,-46,24], [525,432,120,34,0,5,45]],
+        laguna:     [[534,413,104,40,80,106,158], [525,432,120,34,79,101,169]],
+        mini:       [[552,311,108,50,-13,-25,64], [544,491,104,27,-4,3,46]],
+        escort:     [[507,261,94,36,79,79,94], [531,423,100,29,-8,-6,-3]],
+        xk8:        [[549,249,116,40,-4,5,83], [497,357,117,32,-28,-21,23]],
+        mgb:        [[503,309,78,27,-1,2,21], [485,425,101,26,25,32,34]],
+        corvette:   [[540,330,101,38,42,56,98], [525,432,120,34,14,26,53]],
+        m3:         [[550,318,122,73,-27,25,96], [525,432,120,34,15,34,74]],
+        alpine:     [[527,279,109,50,20,28,86], [525,432,120,34,21,44,104]],
+        vantage:    [[570,296,108,54,-5,18,94], [501,476,129,30,18,36,80]],
+      }[id];
+      for (const [a,key] of ["front","rear"].entries()) {
+        if (m[key]!==4 || !ducts) continue;
+        const [xc,yc,w,h,inside,centre,outside] = ducts[a];
+        const seat = !a && is("350z","laguna","m3","camaro") ? -166 : -75;
+        for (const s of sides) {
+          const duct = (q,depth,v) => {
+            const setback = centre + .5*q*(outside-inside+q*(inside+outside-2*centre));
+            const arch = Math.sqrt(1-.96*q**8);
+            return [s*(xc+w*q)*.001, (yc+h*arch*v)*.001,
+              (a ? -1 : 1)*(L+(depth-setback)*.001)];
+          };
+          // Fold the bezel back into the bumper. Its lower and upper lips
+          // shelter a recessed dark throat with a horizontal turning vane.
+          sweepPart(key,24,[[seat,-.91],[0,-1],[15,-.96],[22,-.80],[9,-.65],
+            [9,.65],[22,.80],[15,.96],[0,1],[seat,.91]],
+            (u,k,v)=>duct(2*u-1,k,v));
+          sweepPart("black",24,[[1,-.72],[14,-.69],[14,-.13],[21,-.03],
+            [20,.06],[14,.10],[14,.69],[1,.72]],
+            (u,k,v)=>duct((2*u-1)*.943,k,v*Math.sqrt(1-.98*(2*u-1)**8)));
+        }
+      }
+    }
     if (m.splitter) fitSplitter(m.splitter);
     function fitSplitter(n) {
       // Measurements from the lower seam of each actual shell, in mm.
@@ -2995,12 +3181,14 @@ function build(config, base) {
       const corners = id === "m3" && n === 1;
       const vented = id === "tt" && n === 1;
       const dam = id === "mgb";
+      const scalloped = !skyline && n === 3;
+      const winglet = !skyline && n === 4;
       const track = skyline ? [3, 4, 5, 6, 8].includes(n) : n === 2 && !dam;
       const stationsX = [0, .2, .4, .6, .75, .86, .94, 1];
       const wheelStop = axles[0] + R + .043;
       const extension = skyline
         ? [0, .031, .056, .092, .104, .125, .111, .049, .077, .035][n]
-        : (track ? .092 : dam ? .04 : id === "camaro" ? .059 : .044);
+        : (track || winglet ? .092 : dam ? .04 : id === "camaro" ? .059 : .044);
       function seam(q) {
         const u = Math.abs(q);
         let i=1;
@@ -3035,19 +3223,19 @@ function build(config, base) {
       const tucked = is("mustang","camaro");
       const profile = tucked
         ? [[1,.08],[1,.47],[.98,.57],[.73,.65],[.46,1],[.31,1.38],[.12,1.61],[0,1.33],[0,.14],[.11,0],[.967,0]]
-        : track
+        : track || winglet
         ? [[1,.10],[1,.78],[.971,.98],[.51,1],[.39,1.67],[.08,1.75],[0,1.34],[0,.12],[.13,0],[.963,0]]
         : [[1,.21],[1,.65],[.958,.81],[.74,1],[.57,1.55],[.14,1.58],[0,1.23],[0,.18],[.23,0],[.94,0]];
-      const mount = chin ? chin[4] : id==="laguna" ? .014 : is("xk8","clk","406") ? .011 :
+      const mount = corners && b===4 ? .006 : chin ? chin[4] : id==="laguna" ? .014 : is("xk8","clk","406") ? .011 :
         id==="tt" ? .016 : is("rcz","r33") ? .008 : is("alpine","vantage") ? .006 : 0;
-      const thickness = dam ? (n===1 ? .119 : .143) : vented ? .054 :
-        track ? .019 : skyline && n===9 ? .049 : .031;
+      const thickness = dam ? (n===1 || scalloped ? .119 : .143) : vented ? .054 :
+        track || winglet ? .019 : skyline && n===9 ? .049 : .031;
       const bladeAt = (q,t,v) => {
         const p=seam(q), u=Math.abs(q);
         const scallop = skyline && (n===7 || n===6) ? .027 * Math.sin(PI*u)**2 : 0;
         const reach=extension*(1-.25*u**4)+(track ? .021*Math.sin(PI*u)**2 : 0)+scallop;
         const seat = corners ? clamp((.8-u)*7,0,1) : 0;
-        const fore=p.z+reach, back=Math.max(wheelStop,p.z-(track ? .144 : .105)-seat*.055);
+        const fore=p.z+reach, back=Math.max(wheelStop,p.z-(track || winglet ? .144 : .105)-seat*.055);
         const kick=skyline && n===2 ? .012*u**4 : 0;
         const bottom=Math.max(.099+(skyline ? .017 : 0),p.y-thickness+kick);
         const h=Math.max(.013,p.y-bottom)+mount;
@@ -3056,8 +3244,13 @@ function build(config, base) {
         const upstand = seat*.035 + (is("tt","rcz") ? .016*Math.sin(PI*u)**2 : 0);
         const contact=v<=1 ? v*h : h+(v-1)*(.043+upstand);
         const trim = tucked ? u**14 : 0;
-        return [p.x,bottom+contact*(1-.32*trim)+.006*trim,
-          lerp(back,fore-.046*trim,t)];
+        // Shape only the exposed lip. The measured inner return stays
+        // seated on the valance, including with a lowered front bumper.
+        const edge = clamp((t-.6)*2.5,0,1);
+        const lobe = scalloped ? .055*Math.sin(PI*u**1.5)**2*edge : 0;
+        const curl = winglet ? clamp((u-.72)/.28,0,1)**3 * edge : 0;
+        return [p.x,bottom+contact*(1-.32*trim)+.006*trim+.052*curl,
+          lerp(back,fore-.046*trim,t)+lobe+.026*curl];
       };
       if(corners) {
         for (const s of sides)
@@ -3096,6 +3289,8 @@ function build(config, base) {
       const guards = skyline && b === 6;
       const apron = guards ? 0 : b;
       const race = d >= 2 || (skyline && d === 1);
+      const channels = !skyline && d === 3;
+      const multiFin = !skyline && d === 4;
       const corners = id === "rcz" && d === 1;
       const centre = id === "laguna" && d === 1;
       const system = systemFor(id, n ? 0 : m.system);
@@ -3195,9 +3390,9 @@ function build(config, base) {
       const half = centre ? .408 : widthAtArch * (apron ? 1 : race ? .974 : .919);
       const roll = x => clamp(Math.abs(x)/half,0,1)**5;
       const rearShift = x => apron
-        ? (.026+.009*b+.034*Math.cos(x*(b+3))) * clamp((.62-y)*2.6,0,1)
+        ? rearProjection(x,b) * clamp((.62-y)*2.6,0,1)
         : 0;
-      const reach = d ? (race ? .057 : .033) + (skyline ? .01*(d-1) : 0)
+      const reach = d ? (multiFin ? .076 : race ? .057 : .033) + (skyline ? .01*(d-1) : 0)
         : apron ? fast ? .043 : .024 : 0;
       const face = x => -L + contour(x) - rearShift(x) - reach;
       const depth = x => Math.min(.34,
@@ -3229,7 +3424,10 @@ function build(config, base) {
         const trim = d ? "diffuser" : "rear";
         // Only one perimeter edge. Both the central section and fins
         // reference this seat, even with a kit and individual upgrades.
-        const section = [[0,.20],[.004,.76],[.052,.96],[.48,1],[1,.86],
+        const section = !skyline && !d && apron===3
+          ? [[.105,0],[.025,.10],[0,.31],[0,.67],[.026,.88],[.103,.98],
+            [.38,1],[1,.82],[1,.14],[.79,0]]
+          : [[0,.20],[.004,.76],[.052,.96],[.48,1],[1,.86],
           [1,.13],[.75,0],[.081,0]];
         const run = (left,right,steps) => {
           const row = Array.from({length:steps+1}, (_,i)=>{
@@ -3238,6 +3436,14 @@ function build(config, base) {
           });
           sweepPart(trim,steps,section,(u,k,h)=>{
             const [x,lo,hi,z,t] = row[Math.round(u*steps)];
+            // Two contoured tunnels open towards the tail. Preserve the
+            // exhaust cut-outs and attachment seam, even on centre exits.
+            if (channels) {
+              const arch = Math.sin(PI*clamp(Math.abs(x)/(.89*half),0,1))**2;
+              const rise = Math.min(.045, hi-lo-.014)*arch - .018*(1-arch);
+              const mouth = Math.max(drop+.037, lo+rise*(1-k)**2);
+              return [x,lerp(mouth,hi,h),z+k*t];
+            }
             return [x,lerp(lo,hi,h),z+k*t];
           });
         };
@@ -3245,9 +3451,9 @@ function build(config, base) {
           run(-half,-.56*half,20);
           run(.56*half,half,20);
         } else run(-half,half,104);
-        if (d && !corners && !centre && (race || !is("clk","crz"))) {
-          const count = race ? 3 + (skyline && d===3 ? 1 : 0) : 2;
-          const height = race ? .071 : .043;
+        if (d && !channels && !corners && !centre && (race || !is("clk","crz"))) {
+          const count = multiFin ? 5 : race ? 3 + (skyline && d===3 ? 1 : 0) : 2;
+          const height = multiFin ? .086 : race ? .071 : .043;
           for (const s of sides) {
             for (let i=0;i<count;i++) {
               const x = s*half*((i+.5)*.87/count);
@@ -3263,7 +3469,8 @@ function build(config, base) {
       }
       // Every active outlet drives the inspection camera and flame emitter.
       body.userData.tips = [];
-      const flareTip = n === 3 || system.finish === "titanium";
+      const paintedTip = customPaint("exhaust");
+      const flareTip = !paintedTip && (n === 3 || system.finish === "titanium");
       const metal = system.finish === "dark" || n===4 || n===5 ? "graphite" :
         id === "alpine" && !n && !system.mm && !apron && !d ? "black" : "chrome";
       const inset = is("laguna","tt") ? .049 : id==="m3" ? .068 :
@@ -3291,11 +3498,16 @@ function build(config, base) {
         };
         const length = Math.min(.318,Math.max(.105,axles[1]-R-.033-end));
         sleeve("disc",Math.min(r*1.17,(gap-.006)/2),length*.54,length*.46,false);
-        sleeve(n===6 ? "ceramic" : metal,r,length*.66,0,true);
+        // The GT has just one factory pipe. Twin and quad conversions
+        // need hangers to reach the boot floor above the opposite outlets.
+        if (id === "mgb" && !apron && !d && (n === 4 || n === 5)) {
+          box("disc", x, .342, -1.50, .014, .084, .028, .003);
+        }
+        sleeve(paintedTip ? "exhaust" : n===6 ? "ceramic" : metal,r,length*.66,0,true);
         sleeve("black",r*.905,length*.41,.006,false);
         const roll = n===1 ? .005 : n===4 || n===6 ? .002 : .003;
         const edge = add(new T.TorusGeometry(r-roll,roll,6,32),
-          flareTip ? "anodised" : n===4 || n===5 ? "chrome" : metal,x,y,end);
+          paintedTip ? "exhaust" : flareTip ? "anodised" : n===4 || n===5 ? "chrome" : metal,x,y,end);
         edge.scale.y = ry/r;
         if (flareTip) sleeve("anodised",r+.001,.024,.003,true);
       }

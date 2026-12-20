@@ -60,6 +60,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
             return el.scrollWidth <= el.clientWidth + 1
         }'''), key
         assert 'undefined' not in page.locator('.city-host').inner_text()
+        if key == 'sponsors':
+            goals = page.locator('[data-offer=arc] .ph-goals').inner_text()
+            assert 'Downtown' in goals and 'Normal, Hard and Driver' in goals, goals
+            assert not page.locator('[data-offer=arc] button').count()
+            assert not page.locator('[data-offer=vector] .ph-goals').count()
         back()
         assert page.locator('.ph-hub').count() == 1, key
     app('messages')

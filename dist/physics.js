@@ -310,13 +310,16 @@ export const mile = 1609.344,
   step = 1 / 120,
   mph = 1 / 0.44704;
 export const distanceFor = (tier) => (tier < 8 ? mile / 4 : mile / 2);
-export const ladderShiftTuning = (tier) => {
+export const ladderShiftTuning = (tier, level = "normal") => {
   const advanced = clamp(tier - 4, 0, 7);
-  const rate = 1.1 + tier * 0.13 + Math.max(0, tier - 3) * 0.05;
+  // The target RPM stays the same. Easier levels give the driver more
+  // time to react and a wider blue band, even on a low refresh rate.
+  const help = level === "driver" ? 0 : level === "hard" ? .5 : 1;
+  const rate = 1.1 - .1 * help + (tier * .13 + Math.max(0, tier - 3) * .05) * (1 - .45 * help);
   return {
     rate,
-    greenHalf: 6.5 - tier * 0.20,
-    amberHalf: 15 - tier * 0.30,
+    greenHalf: 6.5 + 3.5 * help - tier * .20,
+    amberHalf: 15 + 5 * help - tier * .30,
     limiterGrace: (0.38 - advanced * 0.01) / rate,
   };
 };
@@ -642,15 +645,18 @@ const rivalTunes = [
   [6, 5, 6, 6, .130, 3, 3, 3, 2, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3 }], // Alpine
   [7, 5, 6, 6, .120, 2, 2, 3, 2, 3, 2, 1], // Vantage
 ];
-export function rivalBuild(tier, id, stockHp) {
+export function rivalBuild(tier, id, stockHp, level = "normal") {
   const [engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous,
     launch, differential, intake, compressor, extras] = rivalTunes[tier];
   const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo, clutch,
     weight, nitrous, launch, differential, intake, compressor, ...extras });
   stage(d, 4);
-  d.reaction = reaction;
+  // Keep each rival's physical build intact. Their launch and clutch
+  // speed vary by difficulty in both the target calculation and live race.
+  d.reaction = reaction + (level === "driver" ? 0 : level === "hard" ? .15 : .42);
+  d.shiftDelay += level === "driver" ? 0 : level === "hard" ? .10 : .24;
   d.grade = "green";
-  d.perfectStart = launchGrade(reaction) === "Perfect";
+  d.perfectStart = launchGrade(d.reaction) === "Perfect";
   return d;
 }
 // Keep audio off the timing state. The opponent stops simulating at the

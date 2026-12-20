@@ -8,12 +8,14 @@ import { stats, wear, workOrder, applySetup } from "../engineering.js";
 import { eventsFor, settle, districts } from "../world.js";
 import { simulation, forecast } from "../modes.js";
 import { benefits } from "../business.js";
+import { acquirePart } from "../career.js";
+import { crewPartPrice } from "../crew_story.js";
+import { mastered, partLock } from "../progression.js";
 import { readFileSync } from "node:fs";
 import { newParts } from "../custom.js";
 const html = readFileSync(new URL("../index.html",import.meta.url), "utf8");
-const prices = Object.fromEntries([...html.matchAll(/"([a-zA-Z]+)",\s*"[^"]+",\s*"performance",\s*"[^"]+",\s*"([\d,]+)"/g)]
+const standardPrices = Object.fromEntries([...html.matchAll(/"([a-zA-Z]+)",\s*"[^"]+",\s*"performance",\s*"[^"]+",\s*"([\d,]+)"/g)]
   .map(([,key,costs]) => [key, costs.split(",").map(Number)]));
-for (const [key, , , , costs] of newParts("350z")) prices[key] = costs;
 const garage = [
   ["350z", "Japan", "Nissan 350Z", "2003–2005 Z33", 276, 8500, 0],
   [
@@ -59,7 +61,10 @@ function journey(row) {
   const id = row[0],
     legacy = id === "c2";
   console.log("Journey", id);
-  const build = { parts: {}, owned: {}, finishOwned: [], paint: {} };
+  const prices = { ...standardPrices };
+  for (const [key, , , , costs] of newParts(id)) prices[key] = costs;
+  const owned = Object.fromEntries(Object.keys(prices).map(key => [key, [0]]));
+  const build = { parts: {}, owned, finishOwned: [], paint: {} };
   const S = { carId: id, cash: 1800, builds: { [id]: build }, ...build };
   const city = migrateCity(S);
   if (!legacy) city.sportStart = true;
@@ -143,12 +148,15 @@ function journey(row) {
   assert(!buy("swap-k20"));
   assert.equal(S.cash, 1800);
   function fit(key, tier, reserve) {
+    // Fit the highest available grade up to the requested spec. A previously
+    // earned part can be refitted without paying or unlocking it again.
+    const options = S.owned[key];
+    while (tier && !options.includes(tier) && partLock(city, key, tier)) tier--;
     if (tier === S.parts[key]) return;
-    const options = (S.owned[key] ??= [0]);
-    const price = options.includes(tier) ? 0 : prices[key][tier];
+    const price = options.includes(tier) ? 0 : crewPartPrice(city, key, prices[key][tier]);
     assert(Number.isFinite(price), key + " " + tier);
     if (S.cash < price + reserve) return;
-    if (price) options.push(tier);
+    if (price) acquirePart(S, key, tier, price);
     S.cash -= price;
     spent += price;
     S.parts[key] = tier;
@@ -206,7 +214,8 @@ function journey(row) {
       seq + " starts",
       events()[13].locked,
     );
-    assert(city.bosses[n], "Stalled in " + d.name);
+    assert(city.bosses[n], id + " stalled in " + d.name + " at " + ctx.stats().hp + " hp and £" + S.cash);
+    assert.equal(mastered(city), 0, "Normal must be enough to progress");
   }
   assert.equal(Object.keys(city.bosses).length, 8);
   if (legacy) assert(city.fleet[id].swap === "k20");
@@ -252,6 +261,34 @@ function journey(row) {
     console.log("Crown Tour season", season, "won in", seq - start, "starts");
   }
   assert(S.finishOwned.includes("roof:Woven carbon"));
+
+  // The complete Normal career, including title defences, must be possible
+  // without these bonuses. Then earn and fit them with this same real build.
+  const rewards = [["clutch", 3], ["nitrous", 3], ["brakes", 7]];
+  for (const [index, [key, tier]] of rewards.entries()) {
+    assert(partLock(city, key, tier));
+    assert(!S.owned[key].includes(tier));
+    for (const level of [0, 1, 2]) {
+      const event = () => eventsFor(ctx, 0, level)[index];
+      assert.equal(event().level, level);
+      if (event().levels & (1 << level)) continue;
+      let won = false;
+      for (let k = 0; k < 4 && !won; k++) {
+        buy("service");
+        prepare(districts[7], event());
+        won = race(event());
+      }
+      assert(won, id + " could not master " + event().id + " at level " + level);
+      assert.equal(event().levels, (1 << (level + 1)) - 1);
+    }
+    assert.equal(mastered(city), index + 1);
+    assert.equal(partLock(city, key, tier), "");
+    const cash = S.cash;
+    fit(key, tier, 0);
+    assert.equal(S.parts[key], tier);
+    assert.equal(cash - S.cash, prices[key][tier]);
+  }
+  console.log(id, "earned and fitted all three mastery parts after a Normal-only career.");
 }
 for (const row of garage) {
   if (!process.env.STARTER || process.env.STARTER === row[0]) journey(row);

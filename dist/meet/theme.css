@@ -646,6 +646,37 @@ button.primary,
 #app .ex-strip + .shopList .choice > strong {
   flex-shrink: 0;
 }
+/* The requirement must remain readable even when compact controls hide hints. */
+#app .shop .choice > div:has(.partGate) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#app .shop .choice:has(.partGate) > :is(strong,svg) {
+  flex: none;
+}
+#app .shop .choice:has(.partGate) > svg,
+#app .shop .kitgrid button:has(.partGate) > svg,
+#app .shop :is(.choice,.kitgrid,.fitActions) small.partGate {
+  color: #ffce83;
+}
+#app .shop :is(.choice,.kitgrid,.fitActions) small.partGate {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: normal;
+}
+#app .shop .fitActions .buy.lockedPart {
+  min-width: 70px;
+  padding-inline: 8px;
+  background: #302923;
+  border: 1px solid #725737;
+  color: #ffce83;
+  opacity: 1;
+  box-shadow: none;
+}
 @media (max-height: 710px) {
   #app .ex-strip {
     padding-block: 0;

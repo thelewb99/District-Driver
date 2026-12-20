@@ -302,13 +302,17 @@ function rivals(road, e, variation) {
   const tier = Math.trunc(clamp(e.opponentTier ?? e.district ?? 0, 0, rivalGrip.length - 1));
   const championship = e.boss || e.tour || e.mode === "pink";
   const rival = opponent(e, tier, first, championship);
-  const pace = first ? .986 : .93 + tier * .005 + (championship ? .016 : 0);
+  // Match the preview and the live field. Driver keeps the previous pace.
+  const level = e.level ?? 2;
+  const pace = (first ? .986 : .93 + tier * .005 + (championship ? .016 : 0))
+    - [.092, .045, 0][level];
+  const roadGrip = [.96, .981, 1][level];
   const delay = first ? .175 : .245 - tier * .018;
   return profiles.map(([power, tyres, brake, turn, reaction, shift], i) => {
     const scatter = i ? Math.sin(variation * 5 + i * 2.7) : variation;
     const car = vehicle({
-      ...rival, grip: rival.grip * tyres, braking: rival.braking * brake,
-      handling: rival.handling * turn, shiftDelay: rival.shiftDelay * shift,
+      ...rival, grip: rival.grip * tyres * roadGrip, braking: rival.braking * brake * roadGrip,
+      handling: rival.handling * turn * roadGrip, shiftDelay: rival.shiftDelay * shift,
     }, healthOf(rival));
     const throttle = clamp((pace + scatter * (first ? .014 : i ? .035 : .055)) * power, .46, 1);
     const t = clamp(delay + reaction, .04, .35);
@@ -331,7 +335,7 @@ function grid(stats, e, variation, live) {
   const us = playerCar(stats, health, prep);
   const player = trajectory(road, us, 1, {x: 0, v: road.start, t: .24, score: 0, gas: us.gas});
   const unit = e.mode === "drift" ? "pts" : e.mode === "trap" ? "mph" : "s";
-  const key = [e.id, e.mode, road.total, road.laps, road.start, e.hp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
+  const key = [e.id, e.level, e.mode, road.total, road.laps, road.start, e.hp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
   const cached = !live && benchmarks.get(key);
   const field = cached ? null : rivals(road, e, variation);
   const best = cached || field.map(({trace}) => trace.at(-1)).reduce((a, b) =>

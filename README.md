@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 36.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 37.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,7 +10,15 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=36&release=36.1&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=37&release=37&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 37 · Build for the next race
+
+Choose **Normal**, **Hard** or **Driver** in Career and Drag. The first two Backstreets races are open to stock cars on Normal. Later race cards show how much power you need. Tap the shortfall to preview a suitable upgrade or refit a part you already own. Replay a win to earn more cash. Road tune has a power ceiling instead of a minimum.
+
+Winning a Career event on all three difficulties earns one mastery. Master one event to unlock the carbon triple plate clutch, two different events for twin bottle nitrous and three for carbon ceramic brakes. Buy and fit these upgrades in Tuning. Normal wins alone can take you through all eight districts. New districts open cars, tuning grades and sponsor contracts. Existing victories count towards Normal, and your garage keeps its purchases.
+
+**Garage → Body** has 54 choices beyond stock on each car, with the Skyline’s 80 retained. All 34 models, including older saves, have 12 packages. Revline’s own designs are labelled separately from manufacturer kits. Fit flares, skirts, a splitter or a diffuser before painting it. Choose **Paint → Tailpipe finish** to recolour your exhaust tips.
 
 ## Revline 36.1 · Returning to your garage
 
@@ -187,7 +195,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=36&release=36.1&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=37&release=37&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.

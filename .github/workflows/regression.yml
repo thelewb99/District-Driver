@@ -2,7 +2,7 @@ name: Revline checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/revline34, development/studio12, development/city13, development/finish14]
+    branches: [main, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
   pull_request:
     branches: [main]
 permissions:
@@ -34,7 +34,7 @@ jobs:
         run: |
           sh prepare-render.sh
           git diff --exit-code -- dist
-          for test in physics drag shift-pickup race_fit setup_physics audi_launch audi_grid coachwork business world phone engineering modes dyno hub exhaust balance journey; do
+          for test in physics drag shift-pickup race_fit setup_physics audi_launch audi_grid coachwork cosmetics business world phone engineering modes dyno hub exhaust balance journey; do
             node tests/$test.mjs
           done
           for test in tutorial notifications courier race_audio import_shell audio exhaust_audio device dealership smoke meet_career race_career race_fit graphics city guide systems phone_flow collection crown; do

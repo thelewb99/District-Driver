@@ -2,6 +2,24 @@
   max-width: 680px;
   margin: auto;
 }
+#app .car-access {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border-left: 2px solid #ffbe67;
+  border-radius: 0 8px 8px 0;
+  background: #ffbe6710;
+  color: #f0e6d9;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#app .car-access b {
+  margin-right: 4px;
+  color: #ffbe67;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
 .bz .bz-header {
   padding-top: 6px;
 }

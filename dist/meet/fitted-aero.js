@@ -4,16 +4,27 @@
 // Each guide follows one side of the measured mounting seam [x,y,z].
 // On the lips, y is the underside height just inboard of the leading edge.
 // Only the mounting return goes inside the shell, leaving a distinct reveal.
-import {realKits} from "./real-kits.js";
+import {fittedKits} from "./real-kits.js";
 
+// Bonnet and roof patches use [xMin,xMax,zMin,zMax,heights] with rows
+// ordered from rear to front and columns from the centreline outwards.
 const guides = {
   v12vantage: {
+    spat: [[728,286,-1920],[754,277,-1883],[775,267,-1847],[796,258,-1810],[817,249,-1773],[838,239,-1737],[861,230,-1700]],
+    blade: [[719,253,1930],[752,269,1901],[779,285,1872],[804,300,1842],[825,316,1813],[845,332,1784],[863,348,1755]],
+    roof: [70,415,-910,-740,[[1216,1212,1202,1188],[1228,1224,1214,1201],[1239,1234,1225,1212]]],
+    hood: [70,250,1180,1480,[[874,873,870,866],[868,866,863,859],[859,857,854,850],[847,845,843,837],[834,832,829,823]]],
+    cap: [[0,994,-2111],[139,991,-2107],[269,981,-2087],[375,967,-2064],[467,950,-2034],[554,924,-1992],[633,902,-1936]],
     nose: [[0,140,2185],[200,140,2171],[400,140,2128],[500,140,2088],[600,139,2030],[700,139,1946],[800,139,1837],[851,138,1764]],
     rocker: [[872,130,-865],[886,131,-461],[887,133,0],[878,133,400],[862,132,892]],
     tail: [[0,223,-2140],[164,223,-2135],[319,229,-2101],[466,232,-2053]],
     tips: [[615,345,-2068,48]],
   },
   f12: {
+    spat: [[788,255,-2120],[815,245,-2072],[837,236,-2023],[853,226,-1975],[869,216,-1927],[881,207,-1878],[890,197,-1830]],
+    blade: [[806,290,1950],[828,303,1925],[850,317,1899],[869,330,1874],[887,343,1849],[904,357,1823],[921,370,1798]],
+    roof: [70,415,-895,-725,[[1235,1233,1227,1230],[1244,1242,1236,1237],[1249,1247,1242,1241]]],
+    hood: [155,340,970,1300,[[851,850,849,848],[843,842,841,841],[835,834,833,833],[826,825,824,824],[817,815,814,815]]],
     nose: [[0,143,2315],[200,143,2305],[360,143,2277],[467,132,2239],[553,117,2207],[646,112,2151],[740,115,2045],[813,117,1944],[875,119,1840]],
     rocker: [[953,118,-947],[927,119,-600],[907,119,-200],[906,114,200],[935,110,600],[946,107,943]],
     tail: [[0,217,-2181],[152,219,-2202],[289,219,-2195],[385,219,-2180],[488,220,-2161]],
@@ -21,6 +32,10 @@ const guides = {
     tips: [[610,317,-2260,43],[734,317,-2204,43]],
   },
   812: {
+    spat: [[796,262,-2100],[822,252,-2050],[840,241,-2000],[853,230,-1950],[866,220,-1900],[879,210,-1850],[886,199,-1800]],
+    blade: [[763,239,2080],[784,250,2055],[804,261,2030],[822,272,2005],[839,283,1980],[857,294,1955],[871,305,1930]],
+    roof: [70,415,-890,-720,[[1246,1244,1236,1234],[1254,1252,1246,1243],[1262,1260,1255,1250]]],
+    hood: [160,360,1175,1505,[[867,866,865,862],[860,858,857,852],[851,850,848,842],[841,839,837,829],[830,828,825,815]]],
     nose: [[0,166,2315],[200,166,2308],[400,165,2283],[500,163,2254],[600,151,2244],[700,147,2168],[800,144,2052],[850,143,1976],[901,147,1877]],
     rocker: [[957,136,-927],[935,137,-625],[909,138,-398],[918,138,-89],[927,138,270],[934,130,597],[935,130,967]],
     tail: [[0,215,-2224],[114,215,-2221],[224,212,-2203],[317,200,-2171],[482,198,-2149]],
@@ -28,6 +43,8 @@ const guides = {
     tips: [[610,317,-2241,43],[734,317,-2188,43]],
   },
   rs4: {
+    roof: [70,415,-1565,-1395,[[1418,1415,1408,1397],[1427,1423,1417,1406],[1434,1430,1424,1414]]],
+    hood: [180,370,1380,1710,[[988,987,984,981],[979,977,974,971],[969,968,964,961],[958,957,953,950],[946,944,941,937]]],
     nose: [[0,234,2390],[200,234,2385],[390,234,2366],[500,235,2314],[600,228,2261],[700,214,2188],[800,206,2100],[842,201,2037],[864,198,1960]],
     rocker: [[902,230,-929],[913,226,-620],[921,218,0],[910,209,600],[902,203,1053]],
     tail: [[0,331,-2333],[170,331,-2329],[305,331,-2333],[386,328,-2290]],
@@ -37,10 +54,20 @@ const guides = {
     tips: [[595,375,-2243,50]],
   },
   trx: {
+    spat: [[927,731,-2850],[944,711,-2777],[951,690,-2703],[954,670,-2630],[938,650,-2557],[957,629,-2483],[963,609,-2410]],
+    blade: [[788,680,2741],[820,696,2709],[857,712,2677],[893,728,2646],[948,743,2614],[967,759,2582],[977,775,2550]],
+    roof: [70,415,-780,-610,[[1999,1998,1995,1999],[2007,2005,2002,2003],[2013,2012,2010,2005]]],
+    hood: [115,320,1960,2300,[[1518,1517,1514,1510],[1511,1509,1506,1502],[1503,1501,1498,1494],[1495,1492,1489,1485],[1485,1482,1479,1475]]],
+    tail: [[0,534,-2944],[83,551,-2944],[162,608,-2934],[234,612,-2920],[328,612,-2910],[453,607,-2910]],
+    nose: [[0,489,2890],[188,489,2881],[320,485,2860],[437,480,2843],[566,476,2822],[631,481,2795],[696,503,2720],[771,543,2696],[843,574,2679],[905,606,2640]],
+    cap: [[0,1490,-2892],[170,1490,-2889],[334,1490,-2881],[501,1490,-2861],[649,1490,-2841],[782,1483,-2802]],
     rocker: [[929,455,-830],[979,449,-451],[986,445,0],[989,439,600],[992,432,1230]],
     tips: [[634,550,-2907,58]],
   },
   rs3: {
+    blade: [[797,270,1960],[814,287,1932],[826,303,1903],[834,320,1875],[872,337,1847],[882,353,1818],[893,370,1790]],
+    roof: [70,415,-1055,-885,[[1332,1329,1323,1311],[1348,1346,1341,1330],[1363,1360,1356,1346]]],
+    hood: [185,375,1345,1680,[[920,919,921,918],[908,908,910,907],[896,896,898,895],[882,882,883,880],[866,867,867,864]]],
     nose: [[0,162,2270],[200,162,2266],[400,162,2249],[500,162,2221],[600,162,2164],[700,155,2105],[800,149,1982],[844,149,1900],[867,149,1830]],
     rocker: [[879,174,-861],[897,171,-515],[909,164,0],[900,154,477],[887,144,945]],
     tail: [[0,269,-2220],[137,267,-2215],[257,258,-2200],[348,252,-2185]],
@@ -49,6 +76,8 @@ const guides = {
     tips: [[499,305,-2221,47]],
   },
   m3touring: {
+    roof: [70,415,-1525,-1355,[[1417,1412,1406,1392],[1424,1419,1413,1400],[1429,1426,1420,1408]]],
+    hood: [200,405,1170,1500,[[969,968,965,963],[962,961,959,956],[956,954,952,949],[948,947,944,941],[941,939,936,932]]],
     nose: [[0,151,2388],[200,149,2379],[302,145,2367],[417,140,2348],[493,139,2324],[555,139,2302],[620,142,2261],[698,151,2200],[800,153,2145],[848,153,2082],[865,154,2033]],
     rocker: [[887,172,-901],[903,167,-545],[903,161,0],[899,154,514],[890,145,1097]],
     tail: [[0,245,-2215],[63,242,-2210],[123,236,-2206],[175,235,-2200]],
@@ -58,6 +87,10 @@ const guides = {
     tips: [[272,331,-2371,48],[389,331,-2360,48]],
   },
   gt3rs: {
+    spat: [[782,294,-2020],[820,284,-1970],[836,275,-1920],[851,266,-1870],[858,256,-1820],[866,246,-1770],[878,237,-1720]],
+    roof: [70,415,-780,-610,[[1263,1260,1253,1241],[1277,1275,1268,1255],[1289,1288,1281,1267]]],
+    hood: [145,325,1090,1390,[[891,888,885,882],[880,876,873,870],[866,864,861,856],[851,849,846,842],[835,832,829,825]]],
+    cap: [[0,1307,-2185],[207,1307,-2185],[416,1306,-2185],[625,1306,-2185],[814,1306,-2185]],
     nose: [[0,121,2285],[200,122,2274],[400,119,2239],[500,120,2195],[600,121,2132],[700,123,2063],[800,122,1989],[863,126,1935],[905,127,1874]],
     rocker: [[927,152,-776],[903,144,-395],[900,138,0],[896,129,401],[924,118,818]],
     tail: [[135,246,-2204],[233,247,-2198],[373,245,-2184],[479,244,-2169],[551,241,-2150]],
@@ -66,6 +99,10 @@ const guides = {
     tips: [[58,316,-2280,43]],
   },
   temerario: {
+    spat: [[530,490,-2170],[577,503,-2150],[606,517,-2130],[632,530,-2110],[673,543,-2090],[729,557,-2070],[781,570,-2050]],
+    blade: [[884,272,1916],[901,290,1885],[914,308,1854],[925,326,1823],[934,344,1792],[942,362,1761],[948,380,1730]],
+    roof: [70,415,-645,-475,[[1157,1161,1166,1155],[1161,1166,1171,1163],[1164,1171,1178,1171]]],
+    hood: [130,310,1420,1710,[[803,803,802,801],[786,785,784,785],[767,766,764,763],[746,744,742,739],[723,721,719,716]]],
     nose: [[0,153,2352],[200,150,2326],[400,146,2286],[500,141,2261],[600,136,2222],[700,134,2153],[800,133,2077],[900,135,1985],[936,136,1865],[960,136,1768]],
     rocker: [[992,143,-1014],[985,141,-600],[952,139,-200],[941,137,200],[945,134,582],[957,134,768]],
     tail: [[0,247,-2250],[100,269,-2235],[277,274,-2225],[400,273,-2217],[491,267,-2151],[574,241,-2077]],
@@ -73,6 +110,8 @@ const guides = {
     tips: [[62,837,-2311,36]],
   },
   lc500: {
+    roof: [70,415,-890,-720,[[1253,1250,1245,1235],[1267,1266,1260,1252],[1280,1279,1275,1265]]],
+    hood: [200,390,1050,1380,[[932,932,931,931],[923,923,923,922],[915,914,914,913],[905,905,904,903],[894,894,894,892]]],
     nose: [[0,174,2385],[200,174,2372],[400,171,2329],[500,170,2297],[600,151,2237],[700,149,2162],[766,150,2083],[800,150,2018],[828,156,1934]],
     rocker: [[927,153,-907],[893,154,-745],[849,157,-523],[831,158,-206],[849,158,91],[869,157,451],[879,154,815],[871,153,977]],
     tail: [[0,251,-2366],[119,251,-2361],[243,250,-2350],[357,249,-2334]],
@@ -82,6 +121,9 @@ const guides = {
     tips: [[552,264,-2305,34]],
   },
   golfr: {
+    blade: [[807,350,1850],[819,367,1820],[817,383,1790],[830,400,1760],[843,417,1730],[855,433,1700],[864,450,1670]],
+    roof: [70,415,-1535,-1365,[[1400,1398,1392,1382],[1413,1410,1404,1395],[1423,1420,1414,1405]]],
+    hood: [165,352,1180,1510,[[985,984,982,981],[974,972,971,969],[961,959,958,956],[947,946,944,942],[933,931,929,927]]],
     nose: [[0,231,2147],[200,231,2142],[400,230,2124],[500,227,2102],[600,216,2057],[700,205,1988],[797,207,1876],[826,209,1816],[847,212,1740]],
     rocker: [[865,233,-957],[871,228,-480],[878,221,0],[877,215,400],[874,208,860]],
     tail: [[0,287,-2081],[118,287,-2078],[227,286,-2075],[326,284,-2068]],
@@ -90,6 +132,10 @@ const guides = {
     tips: [[440,315,-2118,42],[570,315,-2093,42]],
   },
   trackhawk: {
+    spat: [[772,440,-2170],[796,430,-2118],[807,421,-2067],[821,411,-2015],[838,401,-1963],[855,392,-1912],[863,382,-1860]],
+    blade: [[850,400,2100],[864,415,2074],[877,430,2048],[889,445,2022],[899,460,1997],[907,475,1971],[910,490,1945]],
+    roof: [70,415,-1495,-1325,[[1703,1702,1698,1688],[1708,1707,1702,1694],[1712,1711,1708,1697]]],
+    hood: [175,380,1350,1690,[[1232,1230,1223,1216],[1224,1222,1214,1206],[1217,1213,1205,1196],[1208,1202,1189,1179],[1197,1189,1175,1161]]],
     nose: [[0,264,2393],[200,264,2384],[400,264,2356],[500,254,2346],[600,253,2317],[700,254,2273],[800,263,2201],[834,270,2144],[852,274,2105]],
     rocker: [[877,258,-797],[862,281,-600],[876,280,-200],[882,275,200],[885,272,600],[887,264,804],[881,235,992]],
     tail: [[0,369,-2250],[136,370,-2251],[268,372,-2262],[386,371,-2256]],
@@ -101,11 +147,11 @@ const guides = {
 // Each piece has an independent save index, including when mixing vendors.
 function selected(id, key, mods) {
   if (mods[key] > 0)
-    return realKits[id]?.filter(kit => kit.pieces.includes(key))[mods[key] - 1]?.style;
+    return fittedKits[id]?.filter(kit => kit.pieces.includes(key))[mods[key] - 1]?.style;
 }
 const carbon = new Set(["maxton-carbon", "abt", "ct", "urban", "mperformance",
   "manthey", "1016", "vision", "aria", "zacoe", "rw", "novitec", "nlargo",
-  "aston", "acr", "dmc"]);
+  "aston", "acr", "dmc", "attack", "circuit"]);
 export function usesFittedCarbon(id, key, mods) {
   return carbon.has(selected(id, key, mods));
 }
@@ -114,6 +160,10 @@ export function usesFittedCarbon(id, key, mods) {
 // diffuser strake depth, spoiler chord and kick. Shape parameters for the
 // game, not manufacturer dimensions or templates for physical fabrication.
 const styles = {
+  street:           [36,16,26, 0,31,44,17],
+  sport:            [54,22,42,19,49,62,32],
+  circuit:          [73,28,57,47,68,82,48],
+  attack:           [99,34,78,85,91,108,74],
   maxton:           [58,25,44, 0,52,56,22],
   "maxton-carbon": [74,27,53,28,66,64,29],
   "maxton-flaps":  [67,25,48,66,58,54,23],
@@ -141,6 +191,50 @@ const styles = {
   nlargo:           [83,28,75, 0,78,78,43],
   aston:            [48,23,30, 0,45,58,28],
   acr:              [91,32,65,41,78,88,56],
+};
+
+// Front and rear projection, then the depth of the return into the wing.
+const flareSizes = {
+  fiberwerx:[64,64,92], rw:[76,76,100], vision:[41,60,53], lbworks:[55,72,58],
+  rng:[34,37,69], nlargo:[55,86,65], zacoe:[53,70,57], acr:[48,61,56],
+  street:[18,22,36], sport:[31,38,47], circuit:[44,54,58], attack:[60,74,76],
+};
+
+// Move the whole wheel with its arch. Keep the sidewall inside the lip,
+// accounting for shells whose front tyres already sit proud of the wing.
+export function fittedFlare(id, mods, axle) {
+  const width = flareSizes[selected(id, "fenders", mods)]?.[axle];
+  if (!width) return 0;
+  const inset = !axle && id==="lc500" ? 41 : id==="rs3" && axle ? 11 :
+    id==="gt3rs" ? 12 : 0;
+  return (.82*width-inset)*.001;
+}
+
+// Radius X, radius Y, and the offset and lateral sweep of the end face.
+const outletSizes = {
+  rs3:[82,47,18,26], rs4:[89,56,-4,12], v12vantage:[52,48,27,16],
+  trx:[58,58,28,0], gt3rs:[47,47,19,0],
+};
+// Offsets from the outlet centre in the X,Y,Z axes. The Temerario has a
+// single shared surround for its paired gas outlets, centred on the shell.
+const outletRims = {
+  lc500:[[-139,44,-12],[-79,44,0],[3,44,21],[91,44,55],[122,37,78],
+    [137,11,96],[144,-18,101],[130,-25,102],[58,-26,52],[-31,-26,18],
+    [-76,-26,4],[-92,-19,-1],[-133,25,-12],[-139,44,-12]],
+  temerario:[[-166,43,22],[-69,43,22],[69,43,22],[166,43,22],[199,23,23],
+    [208,4,25],[188,-22,24],[162,-31,24],[68,-31,17],[-68,-31,17],
+    [-162,-31,24],[-188,-22,24],[-208,4,25],[-199,23,23],[-166,43,22]],
+};
+const design = {street:1, sport:2, circuit:3, attack:4};
+
+// The front shoulder often rolls in sharply towards the bonnet. Approximate
+// the measured setback at each end and the crown 58 mm beyond the aperture.
+const shoulders = {
+  v12vantage:[[15,43,9],[11,32,29]], f12:[[27,60,1],[3,10,13]],
+  812:[[24,32,2],[2,9,14]], rs4:[[7,30,7],[7,9,7]], trx:[[20,9,23],[14,5,21]],
+  rs3:[[6,19,1],[0,0,5]], m3touring:[[14,15,5],[11,16,9]],
+  gt3rs:[[7,25,2],[10,6,8]], temerario:[[10,26,8],[5,12,9]],
+  lc500:[[7,31,2],[5,11,5]], golfr:[[8,0,1],[1,1,12]], trackhawk:[[14,4,2],[3,2,7]],
 };
 
 // Clamped Catmull-Rom interpolation, no overshoot past measured boundaries.
@@ -206,6 +300,83 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
     if (mesh.material?.map) unwrap(mesh.geometry, count, section.length);
   }
 
+  // Each mounting patch samples the actual panel crown across X and Z.
+  // Interpolate the land under every slat or fin so it follows the panel
+  // even when the two sides have different slopes in the same assembly.
+  for (const key of ["hood","roof"]) {
+    const [inner,outer,rear,front,heights] = g[key];
+    const roof = key==="roof";
+    const patch = (side,u,v,lift) => {
+      const y = at(at(heights,v).map(y=>[y]),u)[0];
+      return [side*(inner+(outer-inner)*u), y+lift, rear+(front-rear)*v];
+    };
+    const [x,y,z] = patch(1,.5,.5,0);
+    shots(key,roof?0:x,y,z,roof?1.12:.78,roof?2.76:.46,.67);
+    const grade = design[piece(key)];
+    if (!grade) continue;
+    for (const side of sides) {
+      if (roof) {
+        // Vortex generators, with a rounded foot and a swept trailing edge.
+        for (let i=0;i<grade;i++) {
+          const station = (i+.55)/grade;
+          const width = 14+grade*2;
+          const peak = 18+grade*9;
+          part(key,14,bevel,(u,t,h) => {
+            const base = (1-u)*(.525+grade*.085);
+            const rise = ease(u)*ease(4.2*(1-u))*.98 + .02;
+            const offset = width*(t-.5)*(1-.69*h)*(.7+.3*rise);
+            const a = station+(.05*u+offset/(outer-inner));
+            const b = base+.045+.095*station+.035*rise*h;
+            return patch(side,a,b,-10+h*(14+peak*rise));
+          });
+        }
+      } else {
+        // Rounded recess and individually pitched vanes, paired either side
+        // of the bonnet's centreline. The recess stays dark under paint.
+        const outline = (v,t,lift) => {
+          const inset = .04*(4-grade)+.12*(1-v)+.11*ease((Math.abs(2*v-1)-.78)/.22);
+          return patch(side,inset+(1-2*inset)*t,v,lift);
+        };
+        part(key,24,bevel,(u,t,h) => outline(u,t,-8+h*12),"black");
+        const count = 2+grade;
+        for (let i=0;i<count;i++) {
+          part(key,10,aerofoil,(u,t,h) => {
+            const crown = .68+.32*Math.sin(Math.PI*u);
+            const v = .052+.895*(i+.74*t+.14*Math.abs(u-.5))/count;
+            return outline(v,.032+.936*u,1+h*(6+(1-t)*(8+grade*3)*crown));
+          });
+        }
+      }
+    }
+  }
+
+  // The original outlets stay open. Wrap their edges with a hollow sleeve,
+  // using the oval Audi cutouts and the polygonal Lexus and Lamborghini
+  // surrounds where a circular sleeve would cross the bumper.
+  const exhaust = piece("exhaust");
+  const paintedTips = config.fin?.exhaust ||
+    (config.colors?.exhaust && config.colors.exhaust!=="#191f29");
+  if (exhaust || paintedTips) {
+    const grade = design[exhaust] || 0;
+    const reach = [3,23,36,47,58][grade];
+    const shape = outletRims[id];
+    const profile = grade===4 ? [[0,.05],[0,.72],[.58,.72],[.64,1],[.96,1],[1,.83],[1,.1],[.9,0],[.1,0]] : bevel;
+    for (const [x,y,z,r] of g.tips) for (const side of (id==="temerario"?[1]:sides)) {
+      const [rx,ry,offset,slant] = outletSizes[id] || [r,r,18,0];
+      part("exhaust",shape?4*(shape.length-1):32,profile,(u,t,h) => {
+        const theta = u*Math.PI*2;
+        const [dx,dy,dz] = shape ? at(shape,u) :
+          [rx*Math.cos(theta),ry*Math.sin(theta),offset+slant*Math.cos(theta)];
+        const expand = (grade===3?8*t*t:0) + (h-.52)*(grade?9:5);
+        const scale = 1+expand/Math.hypot(dx,dy);
+        const cut = grade===2 ? .41*dy : 0;
+        const cx = id==="temerario" ? 0 : x;
+        return [side*(cx+dx*scale),y+dy*scale,z+dz+37*(1-t)-(reach+cut)*t];
+      });
+    }
+    for (const tip of body.userData.tips) tip.z -= reach*.001;
+  }
+
   if (g.nose) {
     const [x,y,z] = g.nose[0];
     shots("splitter",x,y,z-106,1.12,.45,.14);
@@ -213,7 +384,7 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
     if (style) {
       const [reach,depth,,kick] = styles[style];
       const base = g.nose.at(-1)[0];
-      const turned = ["maxton-flaps","1016","mperformance","vision","feral","dmc","acr"].includes(style);
+      const turned = ["circuit","attack","maxton-flaps","1016","mperformance","vision","feral","dmc","acr"].includes(style);
       // Tip the shoulders outboard as the bumper turns towards the tyre.
       // The return narrows before reaching the forward limit of the arch.
       const lip = (u,t,h) => {
@@ -222,7 +393,11 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
         const w = x/base;
         const corner = ease((w-.67)/.33);
         const shoulder = bell(w,.76,.3);
-        const cuts = style==="ct" ? -.32*bell(w,.60,.055)+.23*shoulder :
+        const cuts = style==="street" ? -.3*corner :
+          style==="sport" ? .24*shoulder-.22*bell(w,0,.5) :
+          style==="circuit" ? -.33*bell(w,.55,.12)+.17*shoulder :
+          style==="attack" ? .32*shoulder-.33*bell(w,.29,.10)+.18*bell(w,0,.27) :
+          style==="ct" ? -.32*bell(w,.60,.055)+.23*shoulder :
           style==="vision" ? -.39*bell(w,0,.42)+.18*bell(w,.71,.13) :
           style==="trd" || style==="aria" ? -.72+.88*ease((w-.42)/.25) :
           style==="dmc" ? .27*shoulder-.23*bell(w,.53,.09) :
@@ -258,12 +433,16 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
     if (style) {
       const blades = style==="manthey" ? [g.blade,g.upper] : [g.blade];
       for (const [j,line] of blades.entries()) for (const side of sides) {
-        const width = j ? 64 : style==="1016" ? 67 : style==="abt" ? 49 : 76;
+        const grade = design[style];
+        const width = grade ? [0,42,61,80,102][grade] :
+          j ? 64 : style==="1016" ? 67 : style==="abt" ? 49 : 76;
         part("front",24,aerofoil,(u,t,h) => {
-          const [x,y,z] = at(line,u);
-          const taper = .2+.8*Math.sin(Math.PI*u*.91);
+          const length = grade ? .58+.105*grade : 1;
+          const [x,y,z] = at(line,.5+(u-.5)*length);
+          const taper = .2+.8*Math.sin(Math.PI*u*(grade===4 ? .79 : .91));
           const depth = width*taper;
-          return [side*(x-9+t*depth),y-5+12*h+depth*(.13*t+.16*t*t*t*t),
+          const kick = grade ? .035*grade*grade : .16;
+          return [side*(x-12+t*(depth+5)),y-5+12*h+depth*(.13*t+kick*t*t*t*t),
             z+depth*(.35-.57*u)*t];
         });
       }
@@ -282,7 +461,9 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
     const sill = (u,t,h) => {
       const [x,y,z] = at(g.rocker,u);
       const taper = ease(u*14)*ease((1-u)*14);
-      const scoop = skirt==="aria" || skirt==="zacoe" ? -.45*bell(u,.51,.38) :
+      const scoop = skirt==="circuit" ? .28*bell(u,.15,.12)-.23*bell(u,.62,.29) :
+        skirt==="attack" ? .36*bell(u,.18,.21)+.15*bell(u,.85,.1)-.31*bell(u,.54,.29) :
+        skirt==="sport" ? .18*bell(u,.23,.19) : skirt==="aria" || skirt==="zacoe" ? -.45*bell(u,.51,.38) :
         skirt==="urban" || skirt==="zaero" ? .14*Math.cos(u*Math.PI*3) :
         skirt==="vision" ? .25*bell(u,.14,.24)-.25*bell(u,.43,.21) :
         skirt==="ct" || skirt==="mperformance" ? .33*bell(u,.13,.15) : -.1*bell(u,.5,.4);
@@ -312,19 +493,21 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
     const style = piece("spoiler");
     if (style) {
       const [,,,,,reach,rise] = styles[style];
-      const deck = ["rs3","f12","812","temerario"].includes(id);
+      const deck = ["v12vantage","lc500","rs3","f12","812","temerario"].includes(id);
       const cap = [[0,.12],[.04,.5],[.29,.92],[.59,1],[.94,.94],[1,.77],
         [.99,.2],[.85,.12],[.41,0],[.1,0]];
       part("spoiler",64,cap,(u,t,h) => {
         const k = Math.abs(u*2-1);
         const [x,y,z] = at(g.cap,k);
         const taper = 1-.64*ease((k-.72)/.28);
-        const kick = style==="abt" || style==="wald" ? .67+.51*bell(k,.6,.36) :
+        const kick = style==="circuit" ? 1.1-.44*bell(k,.37,.23) :
+          style==="attack" ? 1.2-.65*bell(k,0,.49) : style==="sport" ? 1-.51*k*k :
+          style==="abt" || style==="wald" ? .67+.51*bell(k,.6,.36) :
           style==="ct" ? .77+.43*bell(k,.71,.19) :
           style==="zacoe" ? 1.16-.42*bell(k,0,.36) : .96-.24*k*k;
         const chord = reach*taper*kick, peak = rise*taper*kick;
         const forward = 40*(1-t), back = chord*t;
-        const root = (deck ? -16 : id==="m3touring" ? -14 : id==="golfr" ? -6 : 1)*(1-t) - 4;
+        const root = (deck ? -16 : id==="gt3rs" ? -11 : id==="m3touring" ? -14 : id==="golfr" ? -6 : 1)*(1-t) - 4;
         return [u<.5?-x:x, y+root+peak*t*t+(.7+.3*taper)*(16+peak*.12)*h,z+forward-back];
       });
     }
@@ -338,7 +521,9 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
       const [reach,depth,,kick] = styles[style];
       const spat = (u,t,h) => {
         const [x,y,z] = at(g.spat,u);
-        const extension = reach*(.56+.29*Math.sin(Math.PI*u));
+        const profile = style==="attack" ? .4*bell(u,.83,.31) :
+          style==="circuit" ? .27*bell(u,.22,.19)-.15*bell(u,.57,.17) : 0;
+        const extension = reach*(.56+.29*Math.sin(Math.PI*u)+profile);
         const sweep = .27+u*.73;
         const width = -62*(1-t)+extension*t;
         return [side*(x+width*sweep), y-depth+h*(depth+11)+width*.095,
@@ -363,7 +548,7 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
         // of these individually instead of closing the tunnels with a plate.
         for (const side of sides) for (const line of strakes[id]) {
           const [a,b,c] = line;
-          const upsweep = style==="manthey" ? 1.21 : style==="aria" ? .74 : .97;
+          const upsweep = style==="attack" ? 1.27 : style==="street" ? .79 : style==="manthey" ? 1.21 : style==="aria" ? .74 : .97;
           const tip = [c[0]+(c[0]-b[0])*.38,c[1]+depth*.41,c[2]-reach*upsweep];
           const stations = [a,b,c,tip];
           part("diffuser",22,bevel,(u,t,h) => {
@@ -387,7 +572,7 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
             z+144*(1-t)-t*projection];
         };
         part("diffuser",32,edge,face);
-        const count = id==="m3touring" ? 2 : style==="ct" || style==="flow" || style==="feral" ? 4 :
+        const count = id==="m3touring" ? 2 : design[style] ? 1+design[style] : style==="ct" || style==="flow" || style==="feral" ? 4 :
           style==="urban" || style==="artisan" || style==="trd" ? 2 : 3;
         for (const side of sides) for (let i=0;i<count;i++) {
           const station = (i+.56)/count;
@@ -404,24 +589,34 @@ export function addFittedAero({config, body, axles, R, drop = 0, frame, focus, s
 
   const flares = piece("fenders");
   if (flares && arches[id]) {
-    const boxy = flares==="rw" || flares==="nlargo" || flares==="vision";
-    const section = boxy ? [[0,.1],[.09,.96],[.18,1],[.63,.96],[.95,.15],[1,0],[.12,0]] :
-      [[0,.1],[.02,.89],[.09,1],[.28,1],[.59,.78],[.94,.25],[1,0],[.12,0]];
-    const dimensions = {
-      fiberwerx:[64,64,92], rw:[76,76,100], vision:[41,60,53], lbworks:[55,72,58],
-      rng:[34,37,69], nlargo:[55,86,65], zacoe:[53,70,57], acr:[48,61,56],
-    }[flares];
+    const boxy = ["rw","nlargo","vision","attack"].includes(flares);
+    const section = boxy ?
+      [[0,0],[0,.77],[.045,.96],[.13,1],[.44,.98],[.58,.88],[.87,.22],[1,0]] :
+      [[0,0],[0,.7],[.04,.92],[.12,1],[.25,.98],[.45,.83],[.71,.41],[.88,.09],[1,0]];
+    const dimensions = flareSizes[flares];
     for (const [axle,[start,...rim]] of arches[id].entries()) {
       const coverage = (rim.length-1)*10;
+      const [front,crown,rear] = shoulders[id][axle];
+      const lowering = drop*1000;
+      const clearance = R*1000+18+.15*Math.max(0,lowering);
       for (const side of sides) {
         part("fenders",3*(rim.length-1),section,(u,t,h) => {
           const angle = (start+u*coverage)*Math.PI/180;
           const [radius,skin] = at(rim,u);
-          const taper = .08+.92*ease(7*u)*ease(7*(1-u));
+          const taper = ease(5.5*u)*ease(5.5*(1-u));
           const width = dimensions[axle]*taper;
-          const r = radius+6+t*dimensions[2]*(.47+.53*taper);
-          const outside = skin-6+(width+6)*h-t*t*(id==="trx"?31:23);
-          return [side*outside, R*1000+Math.sin(angle)*r,axles[axle]*1000+Math.cos(angle)*r];
+          const depth = dimensions[2]*(.34+.66*taper);
+          // The hubs stay fixed as suspension lowers the body. Roll the
+          // inner edge up with the liner, smoothing the transition at the
+          // sides so the wheel opening never forms a sharp step.
+          const y = Math.sin(angle), z = Math.cos(angle);
+          const gap = clearance+lowering*y-radius-4;
+          const lift = .5*(gap+Math.hypot(gap,9));
+          const r = radius+4+lift+t*depth;
+          const slope = (z>0?front:rear)*(1-y*y)+crown*y*y;
+          const inset = slope*(lift+depth*t*t)/58;
+          const outside = skin+width*h-inset-11*(1-h)-12*t*t*t*t-7*(1-taper);
+          return [side*outside, R*1000+y*r,axles[axle]*1000+z*r];
         });
       }
     }
@@ -455,6 +650,26 @@ const strakes = {
 // Using the actual wheelhouse rather than a circle preserves the tall,
 // squared shoulders of the TRX and the offset apertures of the exotics.
 const arches = {
+  rs4: [
+    [-20,[413,874],[394,892],[386,900],[386,905],[389,908],[391,911],[394,914],[396,917],[396,920],[394,923],[394,925],[394,926],[392,927],[392,927],[390,927],[389,927],[387,926],[383,923],[379,920],[377,917],[377,914],[388,910],[404,883]],
+    [-10,[384,899],[380,909],[384,914],[392,919],[400,924],[402,926],[405,928],[406,928],[406,928],[406,928],[406,928],[405,928],[405,928],[403,928],[399,926],[395,923],[389,918],[386,911],[382,902],[381,890],[388,866]],
+  ],
+  rs3: [
+    [-20,[392,885],[366,895],[355,903],[351,908],[348,912],[343,914],[341,916],[338,917],[336,918],[334,919],[331,919],[329,920],[330,921],[332,921],[335,922],[340,922],[343,921],[347,918],[351,915],[355,907],[360,899],[378,888],[403,882]],
+    [-20,[400,867],[379,862],[358,860],[342,863],[337,868],[337,875],[342,879],[341,879],[338,880],[336,879],[334,878],[334,878],[333,876],[335,875],[338,876],[340,877],[344,871],[349,865],[354,858],[358,852],[362,845],[377,841]],
+  ],
+  m3touring: [
+    [-20,[417,896],[399,909],[389,917],[382,924],[379,929],[378,933],[373,936],[371,937],[372,939],[371,940],[368,941],[369,942],[368,942],[367,942],[371,942],[370,941],[373,939],[375,937],[377,933],[382,928],[385,921],[398,914],[417,902]],
+    [-20,[403,885],[384,897],[373,905],[371,912],[369,918],[367,924],[365,934],[363,941],[361,944],[359,946],[360,948],[361,949],[361,949],[359,948],[358,947],[359,945],[360,938],[362,930],[363,924],[365,916],[371,906],[389,893]],
+  ],
+  gt3rs: [
+    [-20,[401,934],[389,936],[380,937],[378,938],[376,938],[376,935],[372,937],[360,938],[353,939],[352,940],[354,940],[356,940],[357,941],[355,941],[356,942],[364,942],[370,937],[371,933],[372,931],[376,931],[381,929],[392,927],[412,924]],
+    [-20,[417,919],[404,933],[402,939],[397,942],[396,945],[402,947],[412,948],[416,949],[414,949],[405,946],[399,945],[402,945],[410,949],[414,949],[415,949],[415,949],[411,948],[408,946],[402,942],[402,938],[403,932],[412,925]],
+  ],
+  golfr: [
+    [-10,[378,867],[370,867],[369,869],[369,871],[370,873],[370,875],[370,877],[369,880],[368,882],[368,884],[368,886],[368,887],[369,888],[370,888],[371,888],[369,887],[366,884],[362,881],[360,876],[368,870],[373,874]],
+    [-10,[376,854],[367,866],[367,870],[367,866],[371,869],[374,871],[375,872],[375,873],[374,872],[373,871],[373,870],[373,869],[373,867],[371,866],[366,863],[365,858],[363,853],[367,850],[369,845],[371,837],[380,821]],
+  ],
   trx: [
     [10,[553,960],[540,1017],[547,1038],[565,1057],[589,1074],[612,1091],[601,1102],[584,1109],[580,1114],[588,1116],[609,1116],[615,1112],[592,1102],[563,1088],[543,1083],[533,1065],[532,1032]],
     [10,[561,1017],[561,1058],[577,1078],[601,1093],[636,1105],[648,1113],[625,1116],[607,1116],[600,1116],[609,1115],[630,1113],[645,1107],[621,1096],[591,1084],[569,1079],[557,1057],[554,1004]],

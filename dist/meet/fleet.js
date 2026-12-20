@@ -1,6 +1,6 @@
 // Model-year variants added after the original roster. The physical dimensions
 // below are measurements of the supplied shells, in metres, not brochure sizes.
-import { realKits } from "./real-kits.js";
+import { fittedKits } from "./real-kits.js";
 
 export const fleetRows = [
   ["golfr", "Germany", "Volkswagen Golf R", "2025 · Mk8.5 2.0 TSI", 328, 23500, 3, "#174bb8"],
@@ -70,31 +70,80 @@ const trim = {
   skirts: ["Side skirts", 290], rear: ["Rear spats", 195],
   diffuser: ["Rear diffuser", 410], spoiler: ["Spoiler extension", 335],
   hood: ["Bonnet vents", 350], fenders: ["Arch flares", 850],
+  roof: ["Roof fins", 155], exhaust: ["Tailpipe sleeves", 125],
 };
 const names = {
   lc500: {front:"Canards", spoiler:"Boot lip"}, temerario: {spoiler:"Ducktail"},
   f12: {spoiler:"Boot lip"}, "812": {spoiler:"Boot spoiler"},
-  trx: {skirts:"Rock rails"}, m3touring: {front:"Front flicks"},
-  gt3rs: {front:"Dive planes"}, rs3: {spoiler:"Boot lip"},
+  trx: {skirts:"Rock rails", spoiler:"Tailgate lip"}, m3touring: {front:"Front flicks", spoiler:"Roof spoiler cap"},
+  gt3rs: {front:"Dive planes", spoiler:"Wing extension"}, rs3: {spoiler:"Boot lip"},
   rs4: {spoiler:"Roof spoiler cap"}, golfr: {spoiler:"Roof spoiler cap"},
+  trackhawk: {spoiler:"Roof spoiler cap"}, v12vantage: {spoiler:"Boot lip"},
+};
+const detail = {
+  street:  {hood:"3-slat vents", roof:"Twin fins", exhaust:"Rolled tips"},
+  sport:   {hood:"4-slat vents", roof:"4 fins", exhaust:"Slash-cut tips"},
+  circuit: {hood:"5-slat vents", roof:"6 fins", exhaust:"Flared tips"},
+  attack:  {hood:"6-slat vents", roof:"8 fins", exhaust:"Stepped tips"},
+};
+
+// Packages reuse individual Revline pieces, so a part bought separately
+// counts towards its kit. Never substitute a branded part into a custom set.
+const packages = [
+  ["Street", "street", "Low front blades and rolled tips",
+    ["front", "splitter", "skirts", "rear", "spoiler", "exhaust"]],
+  ["Sport", "sport", "Four-slat vents and slash-cut tips",
+    ["front", "splitter", "skirts", "rear", "diffuser", "spoiler", "hood", "exhaust"]],
+  ["Circuit", "circuit", "Five-slat vents and six roof fins",
+    ["front", "splitter", "skirts", "rear", "diffuser", "spoiler", "hood", "roof"]],
+  ["Attack", "attack", "Wide arches and stepped tips", Object.keys(trim)],
+  ["Touring", "street", "Twin roof fins and rolled tips",
+    ["skirts", "rear", "spoiler", "roof", "exhaust"]],
+  ["Drift", "attack", "Wide arches and rear spats",
+    ["front", "skirts", "rear", "fenders", "spoiler", "exhaust"]],
+  ["Sprint", "sport", "Vented bonnet and front blades",
+    ["front", "splitter", "hood", "fenders", "roof"]],
+  ["Rally", "sport", "Flared arches and four roof fins",
+    ["hood", "fenders", "roof", "exhaust", "skirts"]],
+  ["Heritage", "street", "Three-slat vents and rolled tips",
+    ["hood", "exhaust", "front", "spoiler", "rear"]],
+  ["Clubsport", "circuit", "Five-slat vents and flared tips",
+    ["front", "rear", "diffuser", "spoiler", "splitter", "hood", "exhaust"]],
+];
+const preferred = {
+  street:  ["street", "sport", "circuit", "attack"],
+  sport:   ["sport", "street", "circuit", "attack"],
+  circuit: ["circuit", "attack", "sport", "street"],
+  attack:  ["attack", "circuit", "sport", "street"],
 };
 
 // Each physical location has a single slot shared by individual purchases,
 // kits and gifts. Only offer parts that have geometry for this exact body.
 export function fleetBody(id, tuning, upgrades) {
   const rows = new Map();
-  const kits = realKits[id].map(kit => {
+  const kits = [], custom = {};
+  for (const kit of fittedKits[id]) {
     const mods = {};
     for (const key of kit.pieces) {
       const [label, price] = trim[key];
       const part = names[id]?.[key] || label;
       if (!rows.has(key)) rows.set(key, [key, part, "body", ["Factory"], [0], [0]]);
       const row = rows.get(key);
-      mods[key] = row[3].push(kit.name + " · " + part) - 1;
+      const piece = kit.source ? part : detail[kit.style][key] || part;
+      mods[key] = row[3].push(kit.name + " · " + piece) - 1;
       row[4].push(Math.round(price * (1 + (mods[key] - 1) * .15)));
       row[5].push(0);
     }
-    return [kit.name, kit.note, mods, kit.source, kit];
-  });
+    if (kit.source) kits.push([kit.name, kit.note, mods, kit.source, kit]);
+    else custom[kit.style] = mods;
+  }
+  for (const [name, style, note, pieces] of packages.slice(0, 12 - kits.length)) {
+    const mods = {};
+    for (const key of pieces) {
+      const choice = preferred[style].find(s => custom[s][key]);
+      if (choice) mods[key] = custom[choice][key];
+    }
+    kits.push(["Revline " + name, note, mods, null]);
+  }
   return {parts: [...tuning, ...rows.values(), ...upgrades], kits};
 }

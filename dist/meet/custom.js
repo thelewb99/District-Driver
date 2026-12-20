@@ -190,6 +190,72 @@ export function addJaguarKit(body, kits, mods = {}) {
   ]);
 }
 
+// Presets for existing parts, never extra hardware or manufacturer products.
+// Keep the original catalogue first so kit indices on older builds stay valid.
+const studioPresets = [
+  ["Sport", "Side skirts and twin race tips",
+    { front:1, splitter:1, hood:1, skirts:1, spoiler:1, diffuser:1, exhaust:4 }],
+  ["Attack", "Deep splitter and swan-neck wing",
+    { front:2, splitter:2, hood:3, skirts:2, spoiler:3, diffuser:2, fenders:1, exhaust:6 }],
+  ["Touring", "Carbon roof and sports exhaust",
+    { roof:1, mirrors:2, hood:2, splitter:1, rear:1, exhaust:1 }],
+  ["Drift", "Wide arches and a high wing",
+    { front:1, splitter:2, fenders:2, spoiler:2, skirts:1, exhaust:3 }],
+  ["Sprint", "Front aero and rear diffuser",
+    { front:2, hood:3, diffuser:1, mirrors:1, exhaust:2 }],
+  ["Rally", "Flared arches and aero mirrors",
+    { front:1, fenders:1, spoiler:1, skirts:1, splitter:1, mirrors:1, exhaust:2 }],
+  ["Heritage", "Classic arch and bonnet accents",
+    { hood:1, mirrors:1, fenders:1, spoiler:1, exhaust:1 }],
+  ["Clubsport", "Carbon roof and track skirts",
+    { front:2, splitter:1, roof:1, spoiler:2, skirts:2, exhaust:4 }],
+  ["Endurance", "Diffuser, rear wing and quad exhaust",
+    { front:1, hood:3, roof:1, spoiler:2, splitter:1, diffuser:2, mirrors:2, exhaust:5 }],
+  ["Gravel", "Wide arches and side skirts",
+    { front:2, hood:1, fenders:2, rear:2, skirts:1, spoiler:1, mirrors:2, exhaust:3 }],
+];
+const skylinePresets = [
+  ["Street", "Factory lip and aero mirrors",
+    { splitter:1, skirts:11, mirrors:1, rear:6 }],
+  ["Circuit", "Carbon roof, rear wing and wide arches",
+    { front:7, hood:8, roof:1, skirts:8, mirrors:2, fenders:3, spoiler:5, diffuser:3, splitter:3 }],
+];
+// Append after the legacy packages. The save identifies a part by its grade.
+export function extendBody(id, body) {
+  const designs = {
+    front: ["Touring centre nose", "Endurance side ducts"],
+    rear: ["Touring rolled apron", "Endurance vented apron"],
+    skirts: ["Sculpted side skirts", "Flared sill blades"],
+    splitter: ["Scalloped front lip", "Winglet splitter"],
+    diffuser: ["Twin-channel diffuser", "Multi-fin diffuser"],
+    mirrors: ["Round bullet mirrors", "Low-profile race mirrors"],
+  };
+  for (const [key, names] of Object.entries(designs)) {
+    const list = body[key];
+    const end = id === "xk8" && key === "mirrors" ? 3 : 4;
+    while (list.length <= end) {
+      const i = list.length;
+      list.push([names[i-3], list[i-1][1] + 85, i, -1]);
+    }
+  }
+  if (body.spoiler.length === 4)
+    body.spoiler.push([["mini","c2"].includes(id) ? "Short roof lip" : "Low-profile boot lip", 315, 4, -1]);
+  if (body.hood.length === 2)
+    body.hood.push([id === "crz" ? "Raised intake" : "Woven carbon bonnet", 440, 2, -1],
+                   ["Louvred bonnet", 525, 3, -1]);
+}
+
+export function studioKits(id, body, existing) {
+  const presets = id === "r33" ? skylinePresets : studioPresets;
+  const extra = presets.slice(0, 12 - existing.length).map(([name, note, parts]) => {
+    // A preset can reference only the grades supported by this body.
+    const fitted = Object.entries(parts).filter(([key, grade]) => body[key]?.[grade]);
+    if (id === "mgb" && name === "Clubsport") fitted.push(["rear",1]);
+    return ["Revline " + name, note, Object.fromEntries(fitted), null];
+  });
+  return [...existing, ...extra];
+}
+
 export function newParts(id, mods = {}) {
   const { turbo, blower, factoryTurbo, factoryBlower } = inductionFor(id, mods);
   return [...hardware, ...style].map(([key, name, options, costs, effect]) => {

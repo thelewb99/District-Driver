@@ -118,7 +118,7 @@ assert.deepEqual(
 );
 assert.equal(new Set(rewards).size, 6);
 console.log(
-  "8 districts, 112 events, all championships, losses, retries, six difficulty tiers, replay guards and awards checked.",
+  "8 districts, 112 events, all championships, losses, retries, six forecast brackets, replay guards and awards checked.",
 );
 
 const repeated = make(0.02);
@@ -127,7 +127,7 @@ for (const factor of [1, 0.55, 0.4, 0.25, 0.25]) {
   assert.equal(replayMultiplier(e), factor);
   const { cash, xp } = run(repeated, 0);
   if (factor < 1) {
-    assert(cash <= Math.round(Math.round(e.reward * factor) * 1.75));
+    assert(cash <= Math.round(Math.max(125, Math.round(e.reward * factor)) * 1.75));
     assert(xp <= Math.round(e.xp * factor));
   }
 }

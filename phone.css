@@ -223,6 +223,23 @@
   width: 100%;
   margin-top: 9px;
 }
+.ph-goals {
+  background: #101117;
+  border-left: 3px solid #ffbc67;
+  border-radius: 2px 9px 9px 2px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.ph-goals b {
+  color: #ffbc67;
+}
+.ph-goals ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.ph-goals li + li {
+  margin-top: 3px;
+}
 .ph-wrap .ph-actions,
 .ph-wrap .ph-rail {
   display: flex;

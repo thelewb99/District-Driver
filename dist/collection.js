@@ -206,10 +206,8 @@ export function collectionScreen(host, ctx) {
             ] || "Original engine";
           const isHere = active(row);
           const price = isHere || inService ? null : buildAppraisal(ctx, row);
-          const canBuy =
-            Math.max(S.tier, city.unlocked * 2) >= car[6] &&
-            hasRoom &&
-            S.cash >= car[5];
+          // These are already-owned models, including older saves and prizes.
+          const canBuy = hasRoom && S.cash >= car[5];
           return `<article class="ct-card" data-chassis="${serial}">
           <div class="coll-name"><i style="background:${paint(row)}"></i><div><b>${label(row)}</b>
           <small>${num(serial)} · ${fleet.nickname ? esc(car[2]) + " · " : ""}${hp} hp${isHere ? " · Driving" : ""}</small></div>
@@ -222,9 +220,7 @@ export function collectionScreen(host, ctx) {
           ${!isHere && inService ? "<p>Finish repairs on this build before selling.</p>" : ""}
           ${price === null ? "" : `<button class="secondary coll-sell" data-col="sell" data-price="${price}">Sell car · ${money(price)}</button>`}
           ${
-            !ctx.retired?.has(id) &&
-            primary &&
-            Math.max(S.tier, city.unlocked * 2) >= car[6]
+            !ctx.retired?.has(id) && primary
               ? `<button class="secondary coll-buy" data-col="new" ${canBuy ? "" : "disabled"}>Buy another · ${money(car[5])}${hasRoom ? "" : " · No space"}</button>`
               : ""
           }
@@ -289,7 +285,7 @@ export function collectionScreen(host, ctx) {
       if (
         S.cash < cost ||
         !ctx.space() ||
-        Math.max(S.tier, city.unlocked * 2) < row.car[6]
+        !S.builds[row.id] || ctx.retired?.has(row.id)
       )
         return;
       if (

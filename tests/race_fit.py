@@ -66,10 +66,35 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
 
     tap('[data-starter="350z"]')
     page.wait_for_function("!!window.ddCity")
+
+    # Check every tier and follow a power shortfall to the right shop preview.
+    before = inventory()
+    tap("[data-tab=map]")
+    tap('[data-world-event="d0-2"]')
+    assert page.locator("[data-difficulty]").count() == 3
+    assert "290 hp" in page.locator(".sw-power").inner_text().lower()
+    targets = []
+    for level in (1, 2, 0):
+        pick = f'[data-difficulty="{level}"]'
+        tap(pick)
+        assert page.locator(pick).get_attribute("aria-pressed") == "true"
+        assert page.locator("[data-world-start]").is_disabled()
+        targets.append(forecast())
+    assert len(set(targets)) == 3
+    tip = page.evaluate("ddCity.ctx.powerTip(290)")
+    assert tip and tip['hp'] >= 290
+    tap("[data-upgrade-part]")
+    assert page.locator(".fitActions .buy").get_attribute('data-buy') == f"{tip['part']}:{tip['level']}"
+    assert inventory() == before
+    tap("[data-part=clutch]")
+    tap('[data-preview="clutch:3"]')
+    assert page.locator(".fitActions .buy").is_disabled()
+    assert page.evaluate("ddCity.ctx.S.cash") == 1800
     page.evaluate("""() => {
       const c = ddCity.ctx;
       c.S.cash = 100000;
-      for (let i = 0; i < 4; i++) c.city.records['d0-' + i] = {attempts: 1, wins: 1};
+      c.city.unlocked = 3;
+      for (let i = 0; i < 4; i++) c.city.records['d0-' + i] = {attempts: 3, wins: 3, levels: 7};
       c.save();
     }""")
     tap("[data-sub=performance]")
@@ -85,7 +110,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         original = power()
         assert saved[0]["parts"]["nitrous"] == 3
         assert saved[0]["partReceipts"]["engine:6"] > 0
-        tap("[data-tab=map]")
+        page.evaluate("ddCity.go('map', 0)")
         event = f'[data-world-event="d0-{number}"]'
         tap(event)
         start = page.locator(".sw-event [data-world-start]")
@@ -148,7 +173,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
       if (!c.add("camaro") || !c.equip("camaro")) throw Error("Could not equip Camaro");
       c.save();
     }""")
-    tap("[data-tab=map]")
+    page.evaluate("ddCity.go('map', 0)")
     tap('[data-world-event="d0-10"]')
     assert page.locator("[data-world-start]").is_disabled()
     assert not page.locator("[data-quick-fit]").count()

@@ -131,12 +131,18 @@ assert.deepEqual(seen, wins);
 assert.equal(count, 152);
 console.log(count + " career starts completed. All twelve disciplines are winnable.");
 
-// The same stock 350Z could previously sweep this whole district by
-// always pushing. The opener remains competitive. Later races need work.
+// Normal gives a stock car two ways to earn money before power gates.
+// Driver retains the original challenge even without the entry checks.
 const standard = { ...ctx, build: () => ({ parts: {} }) };
 const openers = eventsFor(ctx, 0).slice(0, 12);
 const stock = openers.map(e => drive(stats(standard, id, e.weather), e, "push", .73, 500));
-assert(stock[0].win && stock.filter(r => r.win).length <= 6);
+assert(stock[0].win && stock[1].win);
+assert.deepEqual(openers.filter(e => e.minimum <= 276).map(e => e.id), ["d0-0", "d0-1"]);
+const hardest = eventsFor(ctx, 0, 2).slice(0, 12);
+const driverWins = hardest.filter(e => drive(stats(standard, id, e.weather), e, "push", .73, 500).win).length;
+assert(driverWins <= 6 && driverWins < stock.filter(r => r.win).length);
+const preview = [0,1,2].map(level => forecast(stats(standard, id, "dry"), eventsFor(ctx, 0, level)[0]));
+assert(preview[0].target > preview[1].target && preview[1].target > preview[2].target);
 assert(stock.every(r => !r.dnf), "Challenge should come from pace, not breakdowns");
 
 // The race is genuinely paused at the decision, even across long frames.

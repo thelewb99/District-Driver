@@ -94,10 +94,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         page.locator('[data-rival="11"]').tap()
         grid()
 
-    def replay():
+    def replay(level="normal"):
         page.locator('[data-tab=opponents]').tap()
+        page.locator(f'[data-drag-level="{level}"]').tap()
+        assert page.locator(f'[data-drag-level="{level}"]').get_attribute("aria-pressed") == "true"
         page.locator('[data-rival="0"]').tap()
         grid()
+        assert level.upper() in page.locator('#phase').inner_text().upper()
 
     def interrupt():
         page.evaluate("""()=>{
@@ -185,10 +188,10 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     light('amber')
     false_start()
     page.reload()
-    replay()
+    replay("driver")
     baseline=state()
     assert baseline['cash']==1700 and not baseline.get('meetBoost') and not baseline['losses']
-    # The stock Celica can no longer walk past Rookie even with perfect
+    # On Driver the stock Celica cannot walk past Rookie even with perfect
     # shifts. Rebuild the same replay fixture with a modest £1,250 setup.
     green()
     start('PERFECT')
@@ -209,6 +212,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     assert not page.locator('.result [data-action=race]').count()
     assert page.locator('.result [data-tab=map]').is_visible()
     assert saved['cash']==1700 + 425 // 10 and saved['wins']==2 and saved['tier']==1
+    assert saved["city"]["dragLevels"]["0"] == 1
     assert saved['notoriety']==72 and not saved.get('meetBoost') and 'Replay won' in page.locator('.result').inner_text()
     quarter=saved['stripBests']['celica']['quarter']
     assert 12<quarter<18
@@ -268,6 +272,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     start('PERFECT')
     finish(True)
     assert state()['tier']==12 and state()['cash']==saved['cash']+2735
+    assert state()["city"]["dragLevels"]["11"] == 1
     assert state()['stripBests']['350z']['half']<slower
     assert state()['stripBests']['celica']['quarter']==quarter
     assert page.locator('.result [data-action=race]').inner_text()=='REPLAY DISTRICT KING'

@@ -1,3 +1,4 @@
+import { sponsors, sponsorRequirements } from "./phone.js";
 import { availableCrewChapter } from "./crew_story.js";
 import { canRace } from "./drag.js";
 import { districts, eventsFor } from "./world.js";
@@ -21,6 +22,9 @@ function news(ctx, to, arg) {
     ["garage", "dyno", ["performance", "dyno"]]
   ]) if (!ctx.locked(id)) add(tab, id, path);
 
+  for (const offer of sponsors)
+    if (offer.xp && !sponsorRequirements(city, offer).length)
+      add("profile", "offer:" + offer.id, ["sponsors", "offer:" + offer.id], app === "sponsors");
   for (let i = 0; i <= city.unlocked; i++) {
     for (const event of eventsFor(ctx, i)) {
       if (event.locked || event.hidden) continue;
@@ -202,6 +206,7 @@ function decorate(app, counts, opened, money) {
   }
   each("[data-preview]", b => mark(b.querySelector("b") || b, "option:" + b.dataset.preview));
   each(".ph-card h3", h => mark(h, "badge:" + h.textContent));
+  each("[data-offer]", card => mark(card.querySelector("h3"), "offer:" + card.dataset.offer));
   each(".bz-tabs button, [data-trade=go]", b => mark(b, b.dataset.key));
   each(".bz-courier h3", h => mark(h, "job:courier"));
   each("[data-trade=job], [data-trade=service]", b => {

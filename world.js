@@ -1,3 +1,4 @@
+import { levelNames, levelIndex, medals, mastered, masteryHint, masteryPrizes, minimumPower } from "./progression.js";
 import { streetRoute } from "./street-route.js";
 import { gridRoster } from "./modes.js";
 import { crewPurse, crewTerms, recordCrewWin } from "./crew_story.js";
@@ -522,7 +523,7 @@ function titleRace(ctx, d) {
   };
 }
 
-export function eventsFor(ctx, index = ctx.city.unlocked) {
+export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
   const c = ctx.city,
     i = clamp(Math.trunc(+index || 0), 0, 7),
     d = regions(c)[i],
@@ -598,7 +599,13 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
     if (!locked && n > 3 && n < 11 && t.count < Math.floor((n - 2) / 2))
       locked =
         "Win " + Math.floor((n - 2) / 2) + " different district events first.";
-    const minimum = boss ? [0, 0, 0, 325, 0, 680, 0, 1200][i] : 0;
+    const levelLocked = boss && round > 0;
+    const level = levelIndex(levelLocked ? s.level : difficulty);
+    const levels = medals(c.records[id], boss && c.bosses[i]);
+    const cap = n === 10 ? Math.round(d.max * 1.45) : 0;
+    const floor = boss ? [0, 0, 0, 325, 0, 680, 0, 1200][i] : 0;
+    const stock = Number(ctx.getCar(ctx.S.carId)?.[4]) || 0;
+    const minimum = minimumPower(stock, i, n, level, levels & (1 << level), cap, floor);
     const distance =
       mode === "drag" && !boss
         ? n === 0
@@ -642,21 +649,22 @@ export function eventsFor(ctx, index = ctx.city.unlocked) {
       xp: boss
         ? Math.round((90 + 65 * i) * 15)
         : Math.round((60 + i * 48) * (1 + base * 0.65)),
-      minimum,
-      restriction: minimum
-        ? "At least " + fmt(minimum) + " hp"
-        : n === 9
+      minimum, level, levels, levelLocked,
+      restriction: n === 9
           ? "No nitrous fitted"
           : n === 10
             ? "Road tune · up to " + Math.round(d.max * 1.45) + " hp"
             : "",
-      cap: n === 10 ? Math.round(d.max * 1.45) : 0,
+      cap,
       noNitrous: n === 9,
       repeated,
       priorWins,
     });
   }
-  if (champion(c)) result.push(titleRace(ctx, d));
+  if (champion(c)) {
+    const event = titleRace(ctx, d);
+    result.push({ ...event, level:levelIndex(difficulty), levels:medals(c.records[event.id]), minimum:0 });
+  }
   return result;
 }
 
@@ -681,19 +689,26 @@ function quote(ctx, e) {
   const [, name, cash, xp] = e.boss
     ? [0, "Boss", 10, 15]
     : difficulties.find(([threshold]) => chance >= threshold);
-  const replay = replayMultiplier(e);
-  const capped = e.repeated && !e.boss && !e.tour;
-  const cashRate = capped ? Math.min(1, cash) : cash;
-  const xpRate = capped ? Math.min(1, xp) : xp;
+  const level = levelIndex(e.level);
+  // A first clear on another difficulty earns a fresh purse, without
+  // duplicating district wins, story rewards or boss prize parts.
+  const newLevel = !(e.levels & (1 << level));
+  const replay = newLevel ? 1 : replayMultiplier(e);
+  const capped = !newLevel && !e.boss && !e.tour;
+  const multiplier = [1, 1.35, 1.75][level];
+  const cashRate = (e.boss ? 1 : capped ? Math.min(1,cash) : cash) * multiplier;
+  const xpRate = (e.boss ? 1 : capped ? Math.min(1,xp) : xp) * multiplier;
+  const trainingPurse = e.district === 0 && !e.boss && e.mode !== "pink" && !e.tour
+    ? Math.round(125 * multiplier) : 0;
   return {
     chance,
-    name,
+    name: levelNames[level],
     cashRate,
     xpRate,
     forecast: f,
     replay,
-    cash: crewPurse(ctx.city, Math.round(e.reward * (e.boss ? 1 : cashRate) * replay)),
-    xp: Math.round(e.xp * (e.boss ? 1 : xpRate) * replay),
+    cash: crewPurse(ctx.city, Math.max(trainingPurse, Math.round(e.reward * cashRate * replay))),
+    xp: Math.round(e.xp * xpRate * replay),
   };
 }
 function award(S, d) {
@@ -714,7 +729,7 @@ const bar = (p, color) =>
   color +
   '"></i></span>';
 const pick = (ctx, e) =>
-  eventsFor(ctx, e.district).find((a) => a.id === e.id) || e;
+  eventsFor(ctx, e.district, e.level).find((a) => a.id === e.id) || e;
 export function settle(ctx, event, r) {
   const { S, city: c } = ctx,
     d = districts[event.district];
@@ -794,6 +809,7 @@ export function settle(ctx, event, r) {
   if (e.boss) {
     c.series ??= {};
     const s = (c.series[d.i] ??= { wins: 0, losses: 0 });
+    s.level = e.level;
     if (win) s.wins++;
     else s.losses++;
     complete = s.wins === 2 || s.losses === 2;
@@ -833,6 +849,16 @@ export function settle(ctx, event, r) {
   if (!win || !complete) return { cash: 0, xp: 0, message: m, lines };
   first = !rec.wins;
   rec.wins++;
+  rec.levels = e.levels | (1 << e.level);
+  if (rec.levels !== e.levels) {
+    lines.push(levelNames[e.level] + " won · " + levelNames.filter((_,i) => rec.levels & (1 << i)).length + "/3 levels");
+    if (rec.levels === 7) {
+      const count = mastered(c), item = masteryPrizes[count - 1];
+      const msg = e.name + " mastered" + (item ? " · " + item[2] + " unlocked in Garage" : " · All three wins");
+      lines.push(msg);
+      ctx.log(msg);
+    }
+  }
   const progress = recordCrewWin(c, e);
   if (progress) lines.push(progress);
   if (q.cash && crewTerms(c).payout !== 1) lines.push(purseLabel(c));
@@ -851,7 +877,7 @@ export function settle(ctx, event, r) {
   lines.push(
     q.name +
       " ×" +
-      q.cashRate +
+      Number(q.cashRate.toFixed(2)) +
       (q.replay < 1 ? " · Replay " + Math.round(q.replay * 100) + "%" : "") +
       " · " +
       ctx.money(q.cash) +
@@ -1029,9 +1055,9 @@ function blocked(ctx, e, stats) {
     return "Open Service to repair broken parts before racing.";
   if (e.minimum && stats.hp < e.minimum)
     return (
-      "This series requires " +
+      (e.boss ? "This series requires " : "This race requires ") +
       fmt(e.minimum) +
-      " hp. Improve power or switch cars."
+      " hp. Add " + fmt(Math.ceil(e.minimum - stats.hp)) + " hp to enter."
     );
   if (ctx.S.cash < e.fee)
     return "Earn " + ctx.money(e.fee - ctx.S.cash) + " more in a free event.";
@@ -1148,6 +1174,43 @@ function entryOptions(ctx, e, stats) {
     </section>`;
 }
 
+const levelCount = (e) => levelNames.filter((_, i) => e.levels & (1 << i)).length;
+
+function levelPicker(city, e) {
+  const count = levelCount(e);
+  const note = e.levelLocked
+    ? "Finish this championship series to change difficulty."
+    : masteryHint(city);
+  return `<section class="sw-levels">
+    <div class="ct-row"><strong>Difficulty</strong><span>${count === 3 ? "All three won" : count + " / 3 won"}</span></div>
+    <div class="sw-options" role="group" aria-label="Race difficulty">
+      ${levelNames.map((name, i) => {
+        const won = !!(e.levels & (1 << i)), active = i === e.level;
+        return `<button type="button" data-difficulty="${i}" aria-pressed="${active}"
+          ${e.levelLocked && !active ? "disabled" : ""} class="${won ? "won" : ""}">
+          <span aria-hidden="true" class="sw-bars"><i></i><i></i><i></i></span>
+          ${name}${won ? '<span class="sw-check" aria-label="Won">✓</span>' : ""}
+        </button>`;
+      }).join("")}
+    </div>
+    ${note ? `<p>${esc(note)}</p>` : ""}
+  </section>`;
+}
+
+function powerPlan(ctx, e, hp, tip) {
+  if (!e.minimum || e.locked) return "";
+  const need = e.minimum - hp;
+  return `<section class="sw-power${need > 0 ? " short" : ""}" aria-label="Entry power">
+    <div class="ct-row"><strong>${fmt(hp)} hp fitted</strong><b>${fmt(e.minimum)} hp required</b></div>
+    ${bar(hp / e.minimum, need > 0 ? "#ffbd73" : "#75daba")}
+    ${need > 0 ? `<button data-upgrade-part>
+      <span><strong>Add ${fmt(need)} hp to enter</strong>
+      <small>${esc(tip?.text || "Open Tuning to upgrade your engine.")}</small></span>
+      <b>Garage ›</b>
+    </button>` : ""}
+  </section>`;
+}
+
 export function eventScreen(host, ctx, incoming) {
   const e = pick(ctx, incoming),
     d = regions(ctx.city)[e.district],
@@ -1159,6 +1222,7 @@ export function eventScreen(host, ctx, incoming) {
     block = blocked(ctx, e, stats),
     price = ctx.money;
   const hp = Math.round(stats.hp);
+  const tip = !e.locked && e.minimum > hp ? ctx.powerTip?.(e.minimum, e.cap) : null;
   const service = ctx.serviceQuote?.();
   const risk = clamp(f.risk || 0, 0, 1);
   const condition = service?.broken ? "Repair needed"
@@ -1166,7 +1230,7 @@ export function eventScreen(host, ctx, incoming) {
   const prizeRule = pink
     ? "One prize car per championship win"
     : e.repeated
-      ? "Replay pays " + Math.round(q.replay * 100) + "%" +
+      ? (q.replay === 1 ? "Full prize for your first " + q.name + " win" : "Replay rate " + Math.round(q.replay * 100) + "%") +
         (e.boss ? "" : " · bonuses up to 25%")
       : e.boss || e.tour
         ? "Special event"
@@ -1177,15 +1241,17 @@ export function eventScreen(host, ctx, incoming) {
     recent.classes?.[classIndex];
   const value = (id) => ctx.getCar(id)?.[5] || 0;
   host.innerHTML = `<section class="ct-page sw-event" style="--zone:${d.color}">
- <div class="ct-row"><button class="sw-return" data-return>‹ ${d.name}</button><b class="sw-grade">${q.name} ×${q.cashRate}</b></div>
+ <div class="ct-row"><button class="sw-return" data-return>‹ ${d.name}</button><b class="sw-grade">${q.name} · ${Math.round(q.chance * 100)}% chance</b></div>
  <h2>${e.hidden ? "Hidden race" : esc(e.name)}</h2>
  <p class="sw-meta">${labels[e.mode]} &nbsp; / &nbsp; ${distance(e, false)} &nbsp; / &nbsp; ${conditions[e.weather]}</p>
+ ${levelPicker(c, e)}
+ <div class="sw-prize" aria-live="polite"><div>Entry<strong>${e.fee ? price(e.fee) : "Free"}</strong></div><div>${e.boss ? "Series prize" : "Win"}<strong>${pink ? "Rival car" : price(q.cash)}</strong></div><div>Reputation<strong>+${fmt(q.xp)} XP</strong></div></div>
+ ${powerPlan(ctx, e, hp, tip)}
+ ${q.cash && crewTerms(c).payout !== 1 ? '<p class="sw-term">'+esc(purseLabel(c))+'</p>' : ""}
  ${fieldPreview(ctx, e)}
  <p>${e.from ? e.from + " mph start. " : ""}${descriptions[e.mode]}</p>
  ${e.boss || pink ? bossDetails(ctx, e, d) : ""}
  ${e.tour ? '<div class="sw-story"><b>Crown Tour · Season ' + e.tour + "</b><p>Defeat all eight champions in any order to earn " + price(tourPrize) + ". Your progress survives a loss. Win in the fewest starts you can.</p></div>" : ""}
- <div class="sw-prize"><div>Entry<strong>${e.fee ? price(e.fee) : "Free"}</strong></div><div>${e.boss ? "Series prize" : "Win"}<strong>${pink ? "Rival car" : price(q.cash)}</strong></div><div>Reputation<strong>+${fmt(q.xp)} XP</strong></div></div>
- ${q.cash && crewTerms(c).payout !== 1 ? '<p class="sw-term">'+esc(purseLabel(c))+'</p>' : ""}
  <div class="sw-match">
   <div><small>Your build</small><strong>${esc(stats.name || lookup(ctx, ctx.S.carId))}</strong><span>${hp} hp · ${Math.round(stats.weight)} kg</span><span>${esc(stats.drive)} · ${Math.round(stats.topSpeed)} mph</span></div>
   <div><small>${e.boss || pink || e.tour ? "Champion" : "Rival"} · ${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
@@ -1200,7 +1266,7 @@ export function eventScreen(host, ctx, incoming) {
    <span><strong>Service</strong><small>${condition} · Race setup</small></span><b>›</b>
  </button>
  <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
- <p>${e.restriction || "Open class"} · ${prizeRule} · ${q.xpRate}× XP</p>
+ <p>${e.restriction || (e.minimum ? "Minimum " + fmt(e.minimum) + " hp" : "Open class")} · ${prizeRule}</p>
  ${entryOptions(ctx, e, stats)}
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
@@ -1211,6 +1277,15 @@ export function eventScreen(host, ctx, incoming) {
   root.onclick = (ev) => {
     const b = ev.target.closest("button");
     if (!b || running) return;
+    if (b.hasAttribute("data-difficulty")) {
+      const level = Number(b.dataset.difficulty);
+      if (!e.levelLocked && level !== e.level && levelNames[level]) ctx.setDifficulty(level);
+      return;
+    }
+    if (b.hasAttribute("data-upgrade-part")) {
+      if (tip?.part) return ctx.toPart(tip.part, tip.level);
+      return ctx.go("garage", {part:"engine"});
+    }
     if (b.hasAttribute("data-quick-fit") || b.hasAttribute("data-undo-fit")) return ctx.toggleFit();
     if (b.hasAttribute("data-change-car")) return ctx.go("collection");
     if (b.hasAttribute("data-advice")) return ctx.go("service", e);
@@ -1517,20 +1592,41 @@ const filters = {
   all: "All races",
   open: "Available",
   new: "Unbeaten",
+  partial: "Levels left",
+  mastered: "All three won",
   boss: "Boss",
   won: "Won",
   ...labels,
 };
-const eventWon = (c, e) => (e.tour ? e.defended : !!c.records[e.id]?.wins);
+const eventWon = (c, e) => (e.tour ? e.defended : !!(e.levels || c.records[e.id]?.wins));
 function matchesEvent(ctx, e, filter, stats) {
   return (
     filter === "all" ||
     e.mode === filter ||
     (filter === "open" && !blocked(ctx, e, stats)) ||
     (filter === "boss" && e.boss) ||
+    (filter === "partial" && levelCount(e) > 0 && levelCount(e) < 3) ||
+    (filter === "mastered" && levelCount(e) === 3) ||
     (filter === "new" && !eventWon(ctx.city, e)) ||
     (filter === "won" && eventWon(ctx.city, e))
   );
+}
+function levelMarks(e) {
+  const count = levelCount(e);
+  return `<span class="sw-marks" aria-label="${count} of 3 levels won">
+    ${levelNames.map((name, i) => {
+      const won = !!(e.levels & (1 << i));
+      return `<span class="${won ? "done" : ""}" aria-label="${name}${won ? " won" : " unbeaten"}">${name[0]}</span>`;
+    }).join("")}
+  </span>`;
+}
+
+function entryStatus(ctx, e, stats) {
+  if (e.locked) return "Locked";
+  if (e.minimum > stats.hp) return "+" + fmt(Math.ceil(e.minimum - stats.hp)) + " hp needed";
+  if (ctx.S.cash < e.fee) return ctx.money(e.fee - ctx.S.cash) + " short";
+  if ((e.noNitrous && stats.nitrous > 0) || (e.cap && stats.hp > e.cap)) return "Refit needed";
+  return blocked(ctx, e, stats) ? "Check entry" : "Ready";
 }
 function tourCard(ctx, region) {
   const t = tourState(ctx.city);
@@ -1563,12 +1659,13 @@ function content(d, ctx, filter, stats) {
     const q = quote(ctx, e),
       win = eventWon(ctx.city, e),
       best = personalBest(old[e.id], e.mode),
+      status = entryStatus(ctx, e, stats),
       selected = e.boss || e.tour;
     return `<button class="sw-entry ${selected ? "sw-boss" : ""}" data-world-event="${e.id}">
       <span class="sw-emblem ${e.locked ? "locked" : win ? "won" : ""}">${icon(selected ? "boss" : e.locked ? "lock" : win ? "win" : e.mode === "pink" ? "flash" : "run")}</span>
       <span class="sw-body"><strong>${e.hidden ? "Hidden route" : esc(e.name)}</strong><small>${e.hidden ? "Win 5 events to reveal" : labels[e.mode] + " · " + distance(e) + " · " + conditions[e.weather]}</small>
-      <small>${e.boss ? "Championship · " : ""}${e.locked ? "Locked" : e.minimum && stats.hp < e.minimum ? fmt(e.minimum) + " hp needed" : q.name}${win ? " · Won" : ""}${best ? " · " + best : ""}</small></span>
-      <span class="sw-right">${e.mode === "pink" ? "Pink slip" : ctx.money(q.cash)}<small>${e.hp} hp</small><small>${e.fee ? ctx.money(e.fee) + " in" : "Free"}</small></span>
+      <small class="sw-state ${e.locked ? "" : status === "Ready" ? "ready" : "short"}">${status}${best ? " · PB " + best : ""}</small></span>
+      <span class="sw-right">${e.mode === "pink" ? "Pink slip" : ctx.money(q.cash)}<small>${e.fee ? ctx.money(e.fee) + " in" : "Free"}</small>${levelMarks(e)}</span>
     </button>`;
   };
   return `<section class="sw-roster">
@@ -1581,6 +1678,7 @@ function content(d, ctx, filter, stats) {
     <div class="sw-info"><div class="ct-row"><b class="sw-index">${pad(d.i + 1)} / 08</b><b>${t.percent}% complete</b></div><h2>${d.name}</h2>
     <div class="ct-row"><span>${d.min}–${d.max} hp</span><span>${t.count} / 12 wins · ${ctx.city.bosses[d.i] ? "Crowned" : d.boss}</span></div>
     ${bar(t.percent / 100, d.color)}
+    <div class="sw-key"><span>Normal · Hard · Driver</span><b>${events.filter(e => levelCount(e) === 3).length} won on all three</b></div>
     ${d.i > ctx.city.unlocked ? '<p class="sw-warn">Defeat ' + districts[d.i - 1].boss + " in " + districts[d.i - 1].name + " to unlock.</p>" : ""}
     </div><div class="sw-filter"><label>Race list <select aria-label="Filter events" data-filter>${Object.entries(
       filters,
@@ -1749,18 +1847,18 @@ export function mapScreen(host, ctx, param) {
         );
     } else {
       eventsFor(ctx, district).forEach((e, n) => {
-        const won = eventWon(ctx.city, e);
+        const won = eventWon(ctx.city, e), blockedEntry = blocked(ctx, e, stats);
         if (e.hidden || !matchesEvent(ctx, e, filter, stats)) return;
         pin(
           d.x * 500 + pins[n][0],
           d.y * 410 + pins[n][1],
           "data-pin",
-          e.name + " · " + labels[e.mode],
+          e.name + " · " + labels[e.mode] + " · " + entryStatus(ctx, e, stats),
           e.id,
           "<b>" +
             (e.boss || e.tour
               ? icon("boss")
-              : e.locked
+              : blockedEntry
                 ? icon("lock")
                 : won
                   ? icon("win")
@@ -1769,7 +1867,7 @@ export function mapScreen(host, ctx, param) {
                     : pad(n + 1)) +
             "</b>",
           e.boss || e.tour ? "#ffcb71" : d.color,
-          "event " + (e.locked ? "locked" : e.boss ? "current" : ""),
+          "event " + (blockedEntry ? "locked" : e.boss ? "current" : ""),
         );
       });
     }

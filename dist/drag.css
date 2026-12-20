@@ -186,3 +186,46 @@
   .dragLadder .active .dragPace,
   .dragLadder .opp.active .reward { text-align: center; }
 }
+
+/* The selector stays within thumb reach as the list fills up. */
+#app .dragLadder { overflow: visible; }
+.dragLevels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  background: #0e0e12;
+  padding: 5px 0 9px;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 4;
+}
+.dragLevels button {
+  min-height: 50px;
+  padding: 6px 2px;
+  border-radius: 9px;
+  border: 1px solid #383841;
+  font-size: 14px;
+  font-weight: 700;
+  background: #1b1b22;
+}
+.dragLevels button[aria-pressed="true"] {
+  border-color: #f13b4f;
+  background: #421a24;
+  color: #ff8994;
+}
+.dragLevels small, .dragLadder .reward small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 2px;
+  color: #ceced6;
+}
+.dragStamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  color: #a8a8b6;
+  font-size: 11px;
+}
+.dragStamps .cleared { color: #77daaa; }
+#app .dragLadder .opp button { min-height: 44px; }

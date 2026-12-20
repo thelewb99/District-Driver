@@ -19,13 +19,39 @@ export function canRace(state, index, demo = false) {
   return index === state.tier && (demo || careerProgress(state.city) >= careerRequired[index]);
 }
 
-// Run the same drivetrain and launch clock as the live opponent. The player's
-// car cannot affect a target, so each fixed rival needs only one timing pass.
+export const dragLevels = {
+  normal: { label: "Normal", bit: 1, percent: 100 },
+  hard: { label: "Hard", bit: 2, percent: 135 },
+  driver: { label: "Driver", bit: 4, percent: 175 },
+};
+const choices = Object.entries(dragLevels);
+export function dragWins(state, index) {
+  const flags = state.city?.dragLevels?.[index];
+  // Before difficulty was introduced, each beaten rival paid a Normal purse.
+  return Number.isInteger(flags) && flags > 0 && flags <= 7 ? flags : index < state.tier ? 1 : 0;
+}
+export function dragPrize(state, index, base, level) {
+  const wins = dragWins(state, index);
+  const { bit, percent } = dragLevels[level];
+  const replay = !!(wins & bit);
+  const bonus = !replay && (wins | bit) === 7 ? Math.floor(base / 2) : 0;
+  return { replay, bonus, payout: Math.floor(base * percent / (replay ? 1000 : 100)) + bonus };
+}
+export function recordDragWin(state, index, level) {
+  const flags = dragWins(state, index) | dragLevels[level].bit;
+  const city = state.city ??= {};
+  if (!city.dragLevels || typeof city.dragLevels !== "object" || Array.isArray(city.dragLevels))
+    city.dragLevels = {};
+  city.dragLevels[index] = flags;
+  if (index === state.tier) state.tier = Math.min(careerRequired.length, state.tier + 1);
+}
+
+// Race the same fixed builds and launch clocks that set the targets.
 const targets = new Map();
-export function rivalTime(index, id, hp) {
-  const key = [index, id, hp].join("/");
+export function rivalTime(index, id, hp, level = "normal") {
+  const key = [index, id, hp, level].join("/");
   if (!targets.has(key)) {
-    const d = rivalBuild(index, id, hp);
+    const d = rivalBuild(index, id, hp, level);
     const split = index < 8 ? "quarter" : "half";
     while (!d.times[split] && d.clock < 60) rivalStep(d);
     targets.set(key, d.times[split] + Math.ceil(d.reaction / step) * step);
@@ -37,7 +63,12 @@ function requirement(n) {
   return "Win " + n + " more Career event" + (n === 1 ? "" : "s");
 }
 
-export function ladder(state, bots, ids, getCar, money, pay) {
+function stamps(flags) {
+  return `<span class="dragStamps">${choices.map(([, { label, bit }]) =>
+    `<span class="${flags & bit ? "cleared" : ""}">${flags & bit ? "✓ " : ""}${label}</span>`).join("")}</span>`;
+}
+
+export function ladder(state, bots, ids, getCar, money, level = "normal") {
   const wins = careerProgress(state.city);
   const active = Math.min(state.tier, bots.length - 1);
   const order = [active, ...bots.keys()].filter((i, pos) => pos === 0 || i !== active);
@@ -45,16 +76,18 @@ export function ladder(state, bots, ids, getCar, money, pay) {
     const rival = bots[i], id = ids[i], won = i < state.tier;
     const ready = canRace(state, i), current = i === active;
     const needed = Math.max(0, careerRequired[i] - wins);
-    const status = won ? "Defeated" : ready ? "Next race" : current ? requirement(needed)
+    const { payout, bonus, replay } = dragPrize(state, i, rival.reward, level);
+    const status = won ? stamps(dragWins(state, i)) : ready ? "Next race" : current ? requirement(needed)
       : needed ? careerRequired[i] + (careerRequired[i] === 1 ? " Career win required" : " Career wins required") : "Beat " + bots[i - 1].name;
+    const action = replay ? "Replay" : "Race";
     const button = ready
-      ? `<button class="primary" data-rival="${i}" aria-label="${won ? "Replay" : "Race"} ${rival.name}">${won ? "Replay" : "Race"}</button>`
+      ? `<button class="primary" data-rival="${i}" aria-label="${action} ${rival.name} on ${dragLevels[level].label}">${action}</button>`
       : current ? '<button class="primary" data-cityto="map">Career</button>' : "";
     return `<div class="opp${current ? " active" : ""}${won ? " won" : ready ? "" : " locked"}">
       <div class="num">${String(i + 1).padStart(2, "0")}</div>
       <div class="dragName"><h3>${rival.name}</h3><small>${rival.car}</small></div>
-      <div class="reward">${money(pay(i))}</div>
-      <small class="dragPace">${i < 8 ? "¼" : "½"} mi · ${rivalTime(i, id, getCar(id)[4]).toFixed(3)} s</small>
+      <div class="reward">${money(payout)}${bonus ? '<small>Incl. bonus</small>' : ''}</div>
+      <small class="dragPace">${i < 8 ? "¼" : "½"} mi · ${rivalTime(i, id, getCar(id)[4], level).toFixed(3)} s</small>
       <small class="dragState">${status}</small>
       ${current ? `<img class="dragCar" src="${card(id)}" alt="" draggable="false">` : ""}${button}
     </div>`;
@@ -64,18 +97,23 @@ export function ladder(state, bots, ids, getCar, money, pay) {
     <div class="kicker">${done ? "LADDER COMPLETE" : "QUARTER &amp; HALF MILE"}</div>
     <h2>Drag ladder</h2>
     <div class="dragSummary"><span><b>${state.tier} / ${bots.length}</b> Rivals beaten</span><span><b>${wins}</b> Career event${wins === 1 ? "" : "s"} won</span></div>
-    <p>${done ? "" : "Win different Career events and beat each rival in order. "}Targets include reaction. Aim for blue. Late or early shifts slip the clutch. Replays pay 10%.</p>
+    <p>Beat each rival on all three levels for a bonus worth half the Normal prize. Repeat wins pay 10%. Targets include reaction.</p>
+    <div class="dragLevels" role="group" aria-label="Drag difficulty">${choices.map(([key, { label, percent }]) =>
+      `<button data-drag-level="${key}" aria-pressed="${level === key}">${label}<small>${percent === 100 ? "Wider shifts" : "+" + (percent - 100) + "% prize"}</small></button>`).join("")}</div>
     <div class="oppgrid">${rows.join("")}</div></div>`;
 }
 
 export function nextDrag(state, race, demo) {
   const done = state.tier >= careerRequired.length;
+  const missing = race.win && race.bot && choices.find(([, { bit }]) => !(dragWins(state, race.tier) & bit));
+  const challenge = missing ? `<button class="secondary" data-drag-challenge="${missing[0]}">Try ${race.bot.name} on ${missing[1].label}</button>` : "";
   if (race.win && !done && !canRace(state, state.tier, demo)) {
     const left = careerRequired[state.tier] - careerProgress(state.city);
     return `<p>${requirement(left)} to unlock the next rival.</p>
-      <button class="primary" data-tab="map">Go to Career</button>
+      <button class="primary" data-tab="map">Go to Career</button>${challenge}
       <button class="secondary" data-tab="opponents">Drag ladder</button>`;
   }
   const label = !race.win ? "TRY AGAIN" : done ? "REPLAY DISTRICT KING" : "RACE NEXT RIVAL";
-  return `<button class="primary" data-action="race">${label}</button>`;
+  return `<button class="primary" data-action="race">${label}</button>${challenge}
+    <button class="secondary" data-tab="opponents">Drag ladder</button>`;
 }

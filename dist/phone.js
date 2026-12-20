@@ -2,6 +2,7 @@
 // Only completed events settle race bonuses. Browsing the hub never pays.
 import { rank, districts, eventsFor, replayMultiplier } from "./world.js";
 import { fittedValue } from "./engineering.js";
+import { districtName, mastered } from "./progression.js";
 
 const dict = (v) => v && typeof v === "object" && !Array.isArray(v);
 const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
@@ -48,6 +49,7 @@ function state(ctx) {
   else {
     // Older or partially restored contracts may have missing totals or
     // duplicated event IDs. Neither can count as extra qualifying races.
+    p.signed[deal.id] = true;
     deal.left = Math.min(deal.left, offer.rounds);
     deal.wins = Math.min(Math.floor(num(deal.wins)), offer.rounds - deal.left);
     const ids = Array.isArray(deal.unique) ? deal.unique : [];
@@ -105,6 +107,7 @@ export const sponsors = [
     5,
     "#8278fa",
     "#eaeaef",
+    1,
   ],
   [
     "tunnel",
@@ -117,6 +120,7 @@ export const sponsors = [
     5,
     "#e45a43",
     "#272947",
+    1,
   ],
   [
     "cut",
@@ -129,6 +133,7 @@ export const sponsors = [
     6,
     "#3f6179",
     "#cbe7ed",
+    2,
   ],
   [
     "spark",
@@ -141,6 +146,7 @@ export const sponsors = [
     6,
     "#c1fa37",
     "#351832",
+    2,
   ],
   [
     "impeller",
@@ -153,6 +159,7 @@ export const sponsors = [
     7,
     "#328cf5",
     "#29405b",
+    3,
   ],
   [
     "arc",
@@ -165,9 +172,11 @@ export const sponsors = [
     8,
     "#221730",
     "#ceab59",
+    3,
+    true,
   ],
 ].map(
-  ([id, name, category, part, xp, sign, pay, rounds, body, rim]) => ({
+  ([id, name, category, part, xp, sign, pay, rounds, body, rim, district = 0, mastery = false]) => ({
     id,
     name,
     category,
@@ -178,10 +187,26 @@ export const sponsors = [
     rounds,
     body,
     rim,
+    district,
+    mastery,
     goal: Math.ceil(rounds / 2),
   }),
 );
 const byId = (id) => sponsors.find((x) => x.id === id);
+// A live or completed deal also proves a signing on older saves without
+// the full ledger. Keep renewals open and never repeat the signing fee.
+function signed(p, id) {
+  return !!(p?.signed?.[id] || p?.completed?.[id] || p?.bonus?.[id] || (p?.contract?.id === id && p.contract.left > 0));
+}
+export function sponsorRequirements(city, o) {
+  if (signed(city.phone, o.id)) return [];
+  const goals = [];
+  if (num(city.unlocked) < o.district) goals.push("Reach " + districtName(o.district));
+  if (num(city.xp) < o.xp) goals.push("Earn " + fmt(o.xp - num(city.xp)) + " more XP");
+  if (o.mastery && !mastered(city))
+    goals.push("Win the same event on Normal, Hard and Driver");
+  return goals;
+}
 const hasPart = (ctx, o) => num(ctx.S.parts[o.part]) > 0 ||
   (o.id === "tunnel" && num(ctx.S.parts.exhaust)>0);
 function pay(ctx, amount, ledger) {
@@ -193,8 +218,8 @@ function pay(ctx, amount, ledger) {
 export function signDeal(ctx, id) {
   const p = state(ctx),
     o = byId(id);
-  if (!o || p.contract || ctx.city.xp < o.xp || !hasPart(ctx, o)) return false;
-  const bonus = p.signed[id] ? 0 : o.sign;
+  if (!o || p.contract || sponsorRequirements(ctx.city, o).length || !hasPart(ctx, o)) return false;
+  const bonus = signed(p, id) ? 0 : o.sign;
   // A late race callback from before signing can never count towards this term.
   for (const [event, record] of Object.entries(ctx.city.records || {}))
     p.settled[event] = Math.max(num(p.settled[event]), num(record?.attempts));
@@ -630,6 +655,7 @@ function updates(ctx) {
 function home(ctx) {
   const p = state(ctx), c = ctx.city;
   const deal = p.contract && byId(p.contract.id);
+  const offers = sponsors.filter(o => !sponsorRequirements(c, o).length);
   const unlock = (key, note) => {
     const level = ctx.locked?.(key);
     return level ? "Unlock at " + fmt(level) + " XP" : note;
@@ -650,7 +676,7 @@ function home(ctx) {
       ...(Number.isInteger(ctx.S.invite) ? [["meet", "Join at C2"]] : []),
     ]) +
     group("Competition", [
-      ["sponsors", unlock("sponsors", deal?.name || "Contracts")],
+      ["sponsors", unlock("sponsors", deal?.name || offers.length + " / " + sponsors.length + " unlocked")],
       ["shows", unlock("shows", count(p.trophies) + " / " + shows.length + " won")],
       ["rewards", count(p.completed) + count(p.trophies) + " unlocked"],
     ]) +
@@ -1035,7 +1061,7 @@ function offers(ctx) {
     ) +
     sponsors
       .map((o) => {
-        const unlocked = ctx.city.xp >= o.xp,
+        const requirements = sponsorRequirements(ctx.city, o),
           ok = hasPart(ctx, o);
         return (
           '<article class="ph-card" data-offer="' +
@@ -1048,14 +1074,10 @@ function offers(ctx) {
           "</h3>" +
           line(
             "Signing / first win",
-            ctx.money(p.signed[o.id] ? 0 : o.sign) + " / " + ctx.money(o.pay),
+            ctx.money(signed(p, o.id) ? 0 : o.sign) + " / " + ctx.money(o.pay),
           ) +
           line("Target", o.goal + " wins in " + o.rounds + " races") +
-          sub(
-            "Upgraded " +
-              partName(o).toLowerCase() +
-              " required.",
-          ) +
+          line(partName(o), ok ? "Fitted" : "Upgrade required") +
           sub(
             (p.completed[o.id] ? "Colours earned" : "Team colours available") +
               " · " +
@@ -1063,8 +1085,10 @@ function offers(ctx) {
                 ? "Challenge paid"
                 : o.goal + " distinct wins for " + ctx.money(o.pay) + " extra"),
           ) +
-          (!unlocked
-            ? lead(fmt(o.xp - ctx.city.xp) + " XP to unlock")
+          (requirements.length
+            ? '<div class="ph-goals"><b>Unlock in Career</b><ul>' +
+              requirements.map(goal => "<li>" + esc(goal) + "</li>").join("") +
+              "</ul></div>"
             : d
               ? lead(
                   d.id === o.id
@@ -1074,7 +1098,7 @@ function offers(ctx) {
               : ok
                 ? btn(
                     "sign:" + o.id,
-                    p.signed[o.id] ? "Renew contract" : "Sign contract",
+                    signed(p, o.id) ? "Renew contract" : "Sign contract",
                     "primary",
                   )
                 : btn("part:" + o.part, "Find " + partName(o))) +

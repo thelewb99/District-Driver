@@ -5,7 +5,7 @@ export const paths = [
     "map",
     0,
     "Career",
-    "Race five drivers on city streets. Your car drives itself. Manage the pace, answer race alerts and win each district championship.",
+    "Start on Normal. Replay wins for parts and tap an HP shortfall for a garage suggestion. Win the same event on Normal, Hard and Driver to unlock the carbon clutch.",
   ],
   [
     "garage",
