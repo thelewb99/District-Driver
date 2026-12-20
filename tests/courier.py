@@ -15,10 +15,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     engine = os.getenv('ENGINE', 'chromium')
     browser = getattr(pw, engine).launch(executable_path=os.getenv(engine.upper()),
         args=['--disable-webgl'] if engine == 'chromium' else [])
-    page = browser.new_page(viewport={'width': 375, 'height': 667}, is_mobile=True, has_touch=True)
+    context = browser.new_context(viewport={'width': 375, 'height': 667}, is_mobile=True, has_touch=True)
+    page = context.new_page()
     errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
-    page.add_init_script("""
+    context.on('weberror', lambda e: errors.append(str(e.error)))
+    clock = """
         localStorage.setItem('revline.tutorial.v1','done');
         Date.now = () => +sessionStorage.testTime || Date.UTC(2026, 11, 20, 11, 7);
         window.advance = minutes => {sessionStorage.testTime = Date.now() + minutes * 60000};
@@ -26,7 +27,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
           Object.defineProperty(document, 'hidden', {configurable:true, value:hidden});
           document.dispatchEvent(new Event('visibilitychange'));
         };
-    """)
+    """
+    page.add_init_script(clock)
     page.goto(f'http://127.0.0.1:{server.server_port}/?dev=1')
 
     def tap(selector):
@@ -82,6 +84,56 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     page.wait_for_function('!!window.ddCity')
     assert saved()['cash'] == base + 197
     assert sum('Parts courier' in m['text'] for m in saved()['city']['inbox']) == 4
+
+    # The replay uses a practice car. Defer payment until the real garage
+    # returns, and don't pay for the twelve minutes spent using the tutorial.
+    tap('[data-cityto=guide]')
+    tap('[data-replay-tour]')
+    page.wait_for_selector('#rl-tour[open]')
+    page.evaluate('visibility(true); advance(4); visibility(false); advance(12)')
+    assert saved()['cash'] == base + 197
+    tap('#rl-tour[open] [data-tour-skip]')
+    page.wait_for_selector('[data-replay-tour]')
+    assert saved()['cash'] == base + 198
+    assert saved()['city']['courier'] == {'total':198, 'last':1}
+
+    # Hide A with a spare 350Z. Sell that exact chassis in B, sharing the
+    # browser's localStorage but synchronising the two tabs' fake clocks.
+    serial = page.evaluate("""() => {
+        const c = ddCity.ctx;
+        c.city.business.property = 1;
+        const spare = c.deliver('350z');
+        c.save();
+        visibility(true);
+        return spare.serial;
+    }""")
+    now = page.evaluate('Date.now()')
+    other = context.new_page()
+    other.add_init_script(clock + f'sessionStorage.testTime = {now}')
+    other.goto(page.url)
+    other.wait_for_function('!!window.ddCity')
+    other.evaluate("ddCity.go('collection')")
+    sell = other.locator(f'[data-chassis="{serial}"] [data-col=sell]')
+    price = int(sell.get_attribute('data-price'))
+    other.once('dialog', lambda dialog: dialog.accept())
+    sell.tap()
+    sold = saved()
+    assert not sold['city']['parked'] and sold['cash'] == base + 198 + price
+    other.evaluate('visibility(true)')
+    other.close()
+
+    # Only now are both tabs away. A must reload before collecting the
+    # shift, or it will accidentally undo B's sale with its old garage.
+    page.evaluate('advance(4)')
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.evaluate('visibility(false)')
+    page.wait_for_function('!!window.ddCity')
+    assert page.evaluate('ddCity.ctx.countCars()') == 1
+    assert page.evaluate('ddCity.ctx.S.cash') == sold['cash'] + 1
+    page.reload()
+    page.wait_for_function('!!window.ddCity')
+    assert not saved()['city']['parked'] and saved()['cash'] == sold['cash'] + 1
+    assert saved()['city']['courier'] == {'total':199, 'last':1}
     assert not errors, errors
-    print(engine, 'active play, partial shifts, one-hour return, card, bank, overnight and reload passed')
+    print(engine, 'active play, partial shifts, card, bank, overnight, replay and two-tab sale passed')
     browser.close()

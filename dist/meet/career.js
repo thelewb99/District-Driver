@@ -40,6 +40,7 @@ export function storeCareer(key, value, reset = false) {
   }
   localStorage.setItem(key, raw);
   if (reset) localStorage.removeItem(key + ".backup");
+  return raw;
 }
 // Parked copies of a model can become the active car without a page reload.
 // Use the same timing rules for every chassis before it can be selected.

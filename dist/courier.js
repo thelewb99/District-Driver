@@ -16,21 +16,22 @@ export function courierPay(record, now) {
   return { pay: Math.floor(duration / perPound), carry: duration % perPound };
 }
 
-export function courierClock(saveKey) {
+export function courierClock(saveKey, stale = () => false) {
   const key = saveKey + ".courier";
-  let timer = null;
+  let timer = null, started = false;
   function read() {
     try { return JSON.parse(localStorage.getItem(key)); }
     catch { return null; }
   }
-  function write(at, away, carry) {
-    try { localStorage.setItem(key, JSON.stringify({ at, away, carry })); }
+  function write(at, away, carry, pending = 0) {
+    try { localStorage.setItem(key, JSON.stringify({ at, away, carry, pending })); }
     catch { return false; }
     return true;
   }
   function stamp(away) {
+    if (stale()) return;
     const old = read();
-    if (old) write(Math.max(valid(old.at) ? old.at : 0, Date.now()), away, old.carry);
+    if (old) write(Math.max(valid(old.at) ? old.at : 0, Date.now()), away, old.carry, old.pending);
   }
   function leave() {
     if (timer === null) return;
@@ -38,13 +39,27 @@ export function courierClock(saveKey) {
     timer = null;
     stamp(true);
   }
-  function arrive(ctx) {
-    if (timer !== null || document.hidden || ctx.touring || !ctx.S.carId) return "";
+  // While replaying the tour or test-driving, stop the away clock immediately
+  // but keep the credit for the real garage. Practice has its own wallet.
+  function resume(practice) {
+    if (document.hidden || stale()) return 0;
     const old = read(), now = Date.now();
-    const { pay, carry } = courierPay(old, now);
+    const pending = valid(old?.pending) ? old.pending : 0;
+    if (timer !== null && (practice || !pending)) return 0;
+    const interval = courierPay(old, timer === null ? now : old.at);
+    const pay = pending + interval.pay;
     // Claim this interval once, even if pageshow and visibilitychange both fire.
-    if (!write(Math.max(valid(old?.at) ? old.at : 0, now), false, carry)) return "";
-    timer = setInterval(() => { if (!document.hidden) stamp(false); }, pulse);
+    if (!write(Math.max(valid(old?.at) ? old.at : 0, now), false, interval.carry, practice ? pay : 0)) return 0;
+    timer ??= setInterval(() => { if (!document.hidden) stamp(false); }, pulse);
+    return pay;
+  }
+  function practice() {
+    if (started) resume(true);
+  }
+  function arrive(ctx) {
+    if (ctx.touring || !ctx.S.carId) return "";
+    started = true;
+    const pay = resume(false);
     if (!pay) return "";
     const { S, city } = ctx;
     const total = valid(city.courier?.total) ? city.courier.total : 0;
@@ -58,7 +73,8 @@ export function courierClock(saveKey) {
   }
   function reset() {
     leave();
+    started = false;
     try { localStorage.removeItem(key); } catch {}
   }
-  return { arrive, leave, reset };
+  return { arrive, leave, practice, reset };
 }

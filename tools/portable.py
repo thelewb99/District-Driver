@@ -47,10 +47,10 @@ def style(m):
     return '<style>'+css+'</style>'
 def literal(data):
     return json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
-html=sub(read('index.html'),'<title>Revline · Street Racing</title>', '<title>Revline 36 · Street Racing</title>')
+html=read('index.html')
 html=re.sub(r'<link rel="(apple-touch-icon|manifest)"[^>]*>', '', html)
 html=sub(html,'href="icon.svg"','href="data:image/svg+xml;base64,'+encode(Path('icon.svg'))+'"')
-html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=360">',style,html)
+html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=\d+">',style,html)
 html=sub(html,'location.assign("./?career=36")','location.assign("?career=36")')
 # A file: page has no trusted origin for a multiplayer connection.
 start=html.index('        function enterFriends(){')

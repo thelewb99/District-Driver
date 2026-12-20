@@ -1,3 +1,8 @@
+## Revline 36.1 · Garage saves and courier pay
+
+- Returning to an older tab loads the latest garage before crediting offline earnings. This protects sales and purchases made in another tab.
+- Switching apps during a tutorial replay or test drive now counts only the time away. The real garage receives the credit when you return to it.
+
 ## Revline 36 · Grid starts, tougher rivals and parked cars
 
 - All six cars launch together in Handicap events. Early overtakes no longer pull the Audi or other cars backwards.
