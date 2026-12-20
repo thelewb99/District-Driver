@@ -468,6 +468,7 @@ const sections = {
   sponsors: "Sponsors",
   shows: "Car shows",
   achievements: "Badges",
+  profile: "Driver stats",
   stats: "Career stats",
   weather: "Track conditions",
   deliveries: "Deliveries",
@@ -476,6 +477,7 @@ const sections = {
   meet: "Underground meet",
 };
 const external = new Set([
+  "profile",
   "market",
   "workshop",
   "meet",
@@ -654,6 +656,7 @@ function home(ctx) {
       ["rewards", count(p.completed) + count(p.trophies) + " unlocked"],
     ]) +
     group("Driver", [
+      ["profile", "Drag · C2 · Personal bests"],
       ["stats", "Level " + rank(c.xp).level + " · " + fmt(c.xp) + " XP"],
       ["achievements", count(p.pins) + " / " + facts(ctx).length + " earned"],
       ["bank", ctx.money(ctx.S.cash)],

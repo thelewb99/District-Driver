@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     engine = os.getenv("ENGINE", "chromium")
-    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--disable-webgl"]} if engine == "chromium" else {}
+    opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--disable-webgl"]} if engine == "chromium" else {"executable_path": os.getenv("WEBKIT")}
     browser = getattr(pw, engine).launch(**opts)
     page = browser.new_page(viewport={"width": 375, "height": 667}, is_mobile=True, has_touch=True)
     page.set_default_timeout(16000)
@@ -38,9 +38,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     tap('[data-starter="350z"]')
     page.wait_for_function("!!window.ddCity")
     tap('[data-tab=profile]')
-    tap('[data-guide-hub]')
+    assert page.locator('.ph-hub').is_visible()
+    assert page.locator('.tabs [aria-current=page]').get_attribute("data-tab") == "profile"
+    assert not page.locator('.records').count()
     tap('[data-tutorial=phone] .tip-done')
-    assert page.locator('.ph-row').count() == 10
+    assert page.locator('.ph-row').count() == 11
     assert '75 XP' in page.locator('[data-pulse=sponsors]').inner_text()
     app('sponsors')
     assert page.locator('.ph-hub').count() == 1
@@ -83,7 +85,28 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     assert state()['city']['phone']['threads']['0'] == 1
     app('home')
     back()
-    page.wait_for_selector('[data-guide-hub]')
+    page.wait_for_selector('.shopList')
+    for tab in ["map", "opponents", "dealer"]:
+        tap(f'[data-tab={tab}]')
+        tap('[data-tab=profile]')
+        assert page.locator('.ph-hub').is_visible()
+    app('messages')
+    tap('[data-tab=profile]')
+    assert page.locator('.ph-hub').is_visible()
+    app('profile')
+    page.wait_for_selector('.records')
+    tap('[data-tab=profile]')
+    assert page.locator('.ph-hub').is_visible()
+    app('profile')
+    tap('[data-guide-hub]')
+    assert page.locator('.ph-hub').is_visible()
+
+    app('profile')
+    tap('[data-cityto=opponents]')
+    assert page.locator('.dragLadder').is_visible()
+    tap('[data-cityto=guide]')
+    tap('[data-guide=phone]')
+    assert page.locator('.ph-hub').is_visible()
 
     page.evaluate("ddCity.go('phone');ddCity.go('swaps')")
     assert not page.locator('[data-eng]').count()

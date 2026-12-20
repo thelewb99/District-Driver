@@ -51,6 +51,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     page.reload()
     page.wait_for_selector('#carview canvas')
     click('[data-tab=profile]')
+    page.wait_for_selector('.ph-hub')
+    click('[data-pulse=profile]')
     page.wait_for_selector('.scoregrid')
     click('[data-tab=dealer]')
     click('[data-dealercountry=Japan]')

@@ -203,6 +203,8 @@ def trial(browser, engine, url, dimensions, output, entry, full):
         page.wait_for_selector('#carview canvas')
         assert save()['cash']==cash and save()['parts']['wheels']==1
         act('[data-tab=profile]')
+        shot("driver-hub",True)
+        act('[data-pulse=profile]')
         shot("profile",True)
         act('[data-tab=opponents]')
         shot("rivals",True)

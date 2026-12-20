@@ -52,6 +52,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server,sync_playwright() as p
     assert page.evaluate("""async ()=>{let {settings}=await import('./settings.js');
         let s=settings();return s.battery && s.quality==='low' && s.fps===30 && !s.sound}""")
     click('[data-tab=profile]')
+    page.wait_for_selector('.ph-hub')
+    click('[data-pulse=profile]')
     assert '14.300' in page.locator('.records').inner_text()
     page.locator('.personal summary').last.tap()
     click('[data-fleet=rcz]')
@@ -74,6 +76,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server,sync_playwright() as p
     page.reload()
     page.wait_for_selector('#carview canvas')
     click('[data-tab=profile]')
+    page.wait_for_selector('.ph-hub')
+    click('[data-pulse=profile]')
     assert '14.300' in page.locator('.records').inner_text()
     # The shared career URL must also work from a saved bookmark offline.
     for release in (16, 22):

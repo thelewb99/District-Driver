@@ -3692,18 +3692,21 @@ export function preset(key) {
     draw(v);
   });
 }
-const resize = new ResizeObserver((entries) =>
-  entries.forEach(({ target }) => {
-    const v = views.find((x) => x.canvas === target);
-    if (
-      v &&
-      (target.clientWidth !== v.size[0] || target.clientHeight !== v.size[1])
-    ) {
-      v.size = [target.clientWidth, target.clientHeight];
-      draw(v);
-    }
-  }),
-);
+// A canvas buffer resize can itself trigger layout in WebKit. Defer that
+// write until the next frame and ignore views unmounted in the meantime.
+const resize = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    const view = views.find(v => v.canvas === target);
+    if (!view || view.resizeFrame ||
+        (target.clientWidth === view.size[0] && target.clientHeight === view.size[1])) continue;
+    view.resizeFrame = requestAnimationFrame(() => {
+      view.resizeFrame = null;
+      if (!target.isConnected || !views.includes(view)) return;
+      view.size = [target.clientWidth, target.clientHeight];
+      draw(view);
+    });
+  }
+});
 // Stock dealer photos are baked from the exact same full-detail game meshes.
 export async function mount(configs) {
   const ticket = ++generation;

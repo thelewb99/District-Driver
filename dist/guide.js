@@ -26,10 +26,10 @@ export const paths = [
     "Test any car for free. Open My builds to switch cars or keep two versions of one model.",
   ],
   [
-    "profile",
+    "phone",
     0,
     "Driver",
-    "Check personal bests and rewards. Open Driver hub for messages and competitions.",
+    "Open the Driver hub for messages, sponsors and rewards. Find Drag and C2 records in Driver stats.",
   ],
   [
     "collection",
@@ -95,11 +95,11 @@ export const paths = [
 const info = Object.fromEntries(paths.map((row) => [row[0], row]));
 const tutorial = {
   ...info,
-  phone: [
-    "phone",
+  profile: [
+    "profile",
     0,
-    "Driver hub",
-    "Read messages, collect rewards and find competitions. Use Back to return to your driver page.",
+    "Driver stats",
+    "Check Drag records and C2 progress. Tap Driver to return to the hub.",
   ],
   event: [
     "event",

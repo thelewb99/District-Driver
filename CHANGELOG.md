@@ -1,3 +1,8 @@
+## Revline 33 · Driver hub
+
+- The Driver tab opens the hub from every main screen. Driver stats keeps the existing Drag records, personal bests and C2 progress together. Career stats stays separate.
+- Corrected singular activity counts and deferred canvas resizing to avoid a WebKit layout warning.
+
 ## Revline 32 · Drag ladder and race entry
 
 - Removed the garage ladder and prize strip. Open Drag in the main menu or use the flag on an unsaved test drive.
