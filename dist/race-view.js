@@ -35,6 +35,7 @@ const read = (key) => `<b data-read="${key}"></b>`;
 const paint = (value) => /^#[0-9a-f]{6}$/i.test(value) ? value : "#e7eaf0";
 const gapSeconds = sim => Math.abs(sim.gap).toFixed(2) + " s";
 const interval = r => r.finished ? "Finished" : r.place === 1 ? "Leader" : "+" + r.gap.toFixed(2) + " s";
+const nextView = { follow: "wide", wide: "close", close: "follow" };
 
 function runningOrder(sim) {
   return `<ol class="md-order">${[...sim.racers].sort((a, b) => a.place - b.place).map(r =>
@@ -63,11 +64,19 @@ function cockpit(e, sim) {
   </header>
   <div class="md-scene">
     <canvas aria-label="Live street race with six cars"></canvas>
+    <div class="md-grid" role="status">
+      <div class="md-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <strong>Preparing the grid</strong>
+      <div class="md-recovery">
+        <button data-md="retry">Try again</button>
+        <button data-md="back" hidden>Back to event</button>
+      </div>
+    </div>
     <button data-md="order" aria-label="Show running order" title="Running order">
       <svg class="md-route" viewBox="0 0 84 51" aria-hidden="true"></svg>
       <span>${icon("order")}Order</span>
     </button>
-    <button data-md="camera" aria-label="Wide camera" aria-pressed="false" title="Wide camera">${icon("camera")}</button>
+    <button data-md="camera" data-view="follow" aria-label="Switch to wide camera" aria-pressed="false" title="Switch to wide camera">${icon("camera")}</button>
     <div class="md-toast" role="status" hidden></div>
   </div>
   <div class="md-standings"><small>Running order</small>${runningOrder(sim)}</div>
@@ -175,19 +184,49 @@ export function raceScreen(host, ctx, e) {
   root.innerHTML = cockpit(e, sim);
   host.replaceChildren(root);
   const find = (q) => root.querySelector(q);
-  const scene = streetScene(find("canvas"), ctx.S, e, sim);
+  const gridMessage = find(".md-grid strong");
   const map = timingMap(find(".md-route"), e, sim, find(".md-standings ol"));
   const distance = find(".md-distance i");
   const modal = find("dialog"), toast = find(".md-toast");
   const fields = Object.fromEntries([...root.querySelectorAll("[data-read]")].map(el => [el.dataset.read, el]));
   const safe = find("[data-md=safe]"), full = find("[data-md=full]");
   const laps = sim.laps;
-  let previous, raf, closed = false, paused = "", returnTo = "", notice = "", noticeUntil = 0;
+  let cameraNotice = "", cameraUntil = 0;
+  let scene, previous, raf, closed = false, paused = "", returnTo = "", notice = "", noticeUntil = 0;
+  async function prepareGrid() {
+    root.dataset.grid = "loading";
+    gridMessage.textContent = "Preparing the grid";
+    try {
+      const configs = ctx.streetBuilds?.(sim.racers);
+      scene = streetScene(find("canvas"), ctx.S, e, sim, configs);
+      if (configs) {
+        draw(0);
+        await scene.ready;
+      }
+      if (closed) return;
+      root.dataset.grid = "ready";
+      draw(0);
+    } catch (error) {
+      if (closed) return;
+      console.warn("Could not prepare the grid", error);
+      scene?.close();
+      scene = null;
+      root.dataset.grid = "error";
+      gridMessage.textContent = "Couldn’t load the cars";
+      find("[data-md=back]").hidden = !ctx.cancelGrid;
+      draw(0);
+      return;
+    }
+    ctx.gridReady?.();
+    // A pause, blur or retirement prompt during loading takes precedence.
+    if (!paused) resume();
+  }
   function set(key, text) {
     if (fields[key].textContent !== String(text)) fields[key].textContent = text;
   }
   function draw(dt) {
-    scene.draw(dt);
+    const ready = root.dataset.grid === "ready";
+    if (ready) scene.draw(dt);
     map(dt);
     const secs = sim.elapsed;
     const tenths = Math.floor(secs * 10);
@@ -214,12 +253,15 @@ export function raceScreen(host, ctx, e) {
       full.setAttribute("aria-pressed", sim.pace === "full");
       safe.setAttribute("aria-pressed", sim.pace === "safe");
     }
-    if (full.disabled !== (sim.stop > 0)) full.disabled = safe.disabled = sim.stop > 0;
+    const locked = !ready || sim.stop > 0;
+    if (full.disabled !== locked) full.disabled = safe.disabled = locked;
     if (notice !== sim.notice) {
       notice = sim.notice;
       noticeUntil = secs + 3.5 * sim.rate;
+      cameraUntil = 0;
     }
     const message = sim.stop > 0 ? "Repairing · " + sim.stop.toFixed(1) + " s" :
+      (secs < cameraUntil && cameraNotice) ||
       (secs < noticeUntil && notice) || (sim.spraying ? "Nitrous" : "");
     if (toast.textContent !== message) toast.textContent = message;
     if (toast.hidden !== !message) toast.hidden = !message;
@@ -229,7 +271,7 @@ export function raceScreen(host, ctx, e) {
     closed = true;
     cancelAnimationFrame(raf);
     if (modal.open) modal.close();
-    scene.close();
+    scene?.close();
     window.removeEventListener("blur", autoPause);
     window.removeEventListener("pagehide", autoPause);
     document.removeEventListener("visibilitychange", hide);
@@ -255,6 +297,7 @@ export function raceScreen(host, ctx, e) {
     if (sim.issue) return pause("issue");
     if (modal.open) modal.close();
     paused = "";
+    if (root.dataset.grid !== "ready") return;
     previous = performance.now();
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
@@ -280,10 +323,20 @@ export function raceScreen(host, ctx, e) {
     const button = ev.target.closest("[data-md]");
     if (!button || button.disabled || closed) return;
     const key = button.dataset.md;
-    if (key === "camera" && !paused) {
-      const wide = button.getAttribute("aria-pressed") !== "true";
-      button.setAttribute("aria-pressed", String(wide));
-      scene.camera(wide ? "wide" : "follow");
+    if (key === "retry" && root.dataset.grid === "error") return prepareGrid();
+    if (key === "back" && root.dataset.grid === "error" && ctx.cancelGrid) {
+      cleanup();
+      return ctx.cancelGrid();
+    }
+    if (key === "camera" && !paused && root.dataset.grid === "ready") {
+      const view = nextView[button.dataset.view];
+      button.dataset.view = view;
+      button.setAttribute("aria-pressed", String(view === "wide"));
+      button.title = "Switch to " + nextView[view] + " camera";
+      button.setAttribute("aria-label", button.title);
+      cameraNotice = view[0].toUpperCase() + view.slice(1) + " camera";
+      cameraUntil = sim.elapsed + 1.35 * sim.rate;
+      scene.camera(view);
       return;
     }
     if (key === "pause" || key === "retire" || key === "order") return pause(key);
@@ -318,7 +371,6 @@ export function raceScreen(host, ctx, e) {
   window.addEventListener("pagehide", autoPause);
   document.addEventListener("visibilitychange", hide);
   window.addEventListener("keydown", keys);
-  draw(0);
-  resume();
+  prepareGrid();
   return cleanup;
 }

@@ -3,7 +3,7 @@ import { initGuide, guideScreen } from "./guide.js";
 // the city's ledger live alongside it. Changing vehicles always uses equipCar.
 import { mapScreen, eventScreen, eventsFor, settle, rank } from "./world.js";
 
-import { raceScreen, forecast } from "./modes.js";
+import { raceScreen, forecast, gridRoster } from "./modes.js";
 import { swapsScreen, stats, wear, serviceQuote, workOrder } from "./engineering.js";
 import {
   marketScreen,
@@ -215,6 +215,23 @@ export function startCity(api) {
     config(id = S.carId) {
       return { ...api.config(null, "garage", id, build(id)), mods: mods(id) };
     },
+    streetBuilds(racers) {
+      const cars = [];
+      for (const { id, car, colour } of racers) {
+        // Only the player uses fitted parts and the active engine swap.
+        // A rival can share that model, or match another car in the garage.
+        const source = id === 0
+          ? ctx.config()
+          : api.config(null, "garage", car, newBuild(car));
+        // The catalogue shares nested geometry arrays. Copy each car
+        // separately so a model can be prepared independently of its twin.
+        const config = JSON.parse(JSON.stringify(source));
+        config.night = false;
+        if (id !== 0) config.colors.body = colour;
+        cars[id] = config;
+      }
+      return cars;
+    },
     mount(host, role = "garage", id = S.carId) {
       if (!host?.isConnected || !valid(id)) return Promise.resolve(false);
       return mount([
@@ -360,18 +377,41 @@ export function startCity(api) {
       return;
     }
     const own = epoch;
-    const stop = screens[to](
-      page,
-      {
-        ...ctx,
-        finish: (r) => {
-          if (epoch === own) finish(r);
-        },
-      },
-      arg,
-    );
+    const screen = { ...ctx };
+    if (arena) {
+      // Keep the refund private to this screen, and close it permanently
+      // when the grid renders. A retry reuses the same paid entry.
+      screen.gridReady = () => {
+        if (epoch === own && run) delete run.entry;
+      };
+      screen.cancelGrid = () => {
+        if (epoch !== own || !run?.entry) return;
+        const { e, entry } = run;
+        run = null;
+        S.cash += entry.fee;
+        S.invite = entry.invite;
+        city.runs = entry.runs;
+        if (e.mode === "pink") delete city.stake;
+        parents = entry.parents;
+        save();
+        go("event", e, true);
+      };
+      screen.finish = (r) => {
+        if (epoch === own) finish(r);
+      };
+    }
+    const stop = screens[to](page, screen, arg);
     if (own === epoch) {
       dispose = stop;
+      if (to === "event" && page.querySelector("[data-world-start]:enabled")) {
+        import("./studio.js").then(({ warmStreetModels }) => {
+          if (own !== epoch) return;
+          const racers = gridRoster(arg, S.carId, S.paint?.body);
+          return warmStreetModels(ctx.streetBuilds(racers));
+        }).catch(() => {
+          // Prefetch is optional. The race screen handles load failures and retries.
+        });
+      }
       if (to === "map") {
         const next = availableCrewChapter(city);
         const terms = crewTerms(city);
@@ -439,9 +479,10 @@ export function startCity(api) {
         return;
       city.stake = { id: S.carId, event: e.id };
     }
-    S.cash -= num(e.fee);
+    const entry = { fee: num(e.fee), invite: S.invite, runs: city.runs, parents };
+    S.cash -= entry.fee;
     city.runs++;
-    run = { e, seq: city.runs, car: S.carId };
+    run = { e, seq: city.runs, car: S.carId, entry };
     S.invite = null;
     save();
     parents = [];

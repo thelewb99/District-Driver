@@ -733,7 +733,7 @@ const clock = (n) => {
   return Math.floor(secs / 60) + 'm ' + String(secs % 60).padStart(2, '0') + 's';
 };
 const thumb = (id) =>
-  `<img class="bz-thumb" loading="lazy" alt="" src="./models/cards/${esc(id)}.webp?v=16">`;
+  `<img class="bz-thumb" loading="lazy" alt="" src="./models/cards/${esc(id)}.webp?v=26">`;
 const views = {
   market: [
     ['used', 'Buy'],

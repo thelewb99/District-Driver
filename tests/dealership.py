@@ -37,7 +37,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     assert not {"c2","crz","406","laguna","mgb","rcz","clk","xk8"}.intersection(ids)
     assert {"r33","alpine","m3","corvette","vantage"}.issubset(ids)
     click('[data-dealercountry=UK]')
-    click('[data-demo=vantage]')
+    assert "N400" in page.locator('[data-card=vantage]').get_attribute("aria-label")
+    with page.expect_response(lambda r: "/models/vantage-source.glb" in r.url) as source:
+        click('[data-demo=vantage]')
+    assert source.value.ok
     page.wait_for_selector('#carview canvas')
     click('[data-light]')
     page.wait_for_selector('.afterhours canvas')

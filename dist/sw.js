@@ -1,5 +1,5 @@
-const version = "revline-25-street-grid";
-const release = "25";
+const version = "revline-26-garage-grid";
+const release = "26";
 const shell = [
   "./",
   "./index.html",
@@ -8,7 +8,6 @@ const shell = [
   "./collection.js",
   "./guide.js",
   "./roster.js",
-  "./vantage.js",
   "./theme.css",
   "./fonts/BarlowCondensed_700Bold_Italic.woff",
   "./fonts/Inter_400Regular.woff",
@@ -94,9 +93,24 @@ self.addEventListener("install", (e) =>
 self.addEventListener("activate", (e) =>
   e.waitUntil(
     (async () => {
-      for (const k of await caches.keys())
-        if ((k.startsWith("drag-district-") || k.startsWith("revline-")) && k !== version)
-          await caches.delete(k);
+      const current = await caches.open(version);
+      for (const k of await caches.keys()) {
+        if (k === version || !(k.startsWith("drag-district-") || k.startsWith("revline-"))) continue;
+        // Model URLs include their own revision. Keep downloaded cars for
+        // offline grids, without retaining the old app or dealership cards.
+        const old = await caches.open(k);
+        for (const req of await old.keys()) {
+          if (!new URL(req.url).pathname.endsWith(".glb")) continue;
+          try {
+            if (await current.match(req)) continue;
+            const asset = await old.match(req);
+            if (asset?.status === 200) await current.put(req, asset);
+          } catch {
+            // Limited storage must not block the new worker's activation.
+          }
+        }
+        await caches.delete(k);
+      }
       await self.clients.claim();
     })(),
   ),
@@ -107,7 +121,7 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
-  if (path.search === "?dd=250" && /\.(js|css)$/.test(path.pathname)) path.search = "";
+  if (path.search === "?dd=260" && /\.(js|css)$/.test(path.pathname)) path.search = "";
   // The career bookmark uses the same HTML as the home screen. Keep
   // the real navigation URL intact so the app can still select the map.
   // New-release links carry a cache marker. Only the matching worker can

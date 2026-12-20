@@ -1,8 +1,8 @@
 """Run python tools/portable.py [output.html] at the repository root."""
 import base64, re, json, sys
 from pathlib import Path
-output=Path(sys.argv[1] if len(sys.argv)>1 else 'Revline 25.html')
-if output.suffix.lower() != '.html' or output.resolve() in [p.resolve() for p in Path('.').glob('*.html') if p.name!='Revline 25.html']:
+output=Path(sys.argv[1] if len(sys.argv)>1 else 'Revline 26.html')
+if output.suffix.lower() != '.html' or output.resolve() in [p.resolve() for p in Path('.').glob('*.html') if p.name!='Revline 26.html']:
     raise ValueError('Choose a separate HTML file for the portable build')
 def encode(path):
     return base64.b64encode(path.read_bytes()).decode('ascii')
@@ -32,11 +32,11 @@ for path in [*Path('.').glob('*.js'),*Path('audio').glob('*.js')]:
     if path.name=='soundtrack.js':
         s=sub(s,'new URL("./audio/"+name+".mp3",import.meta.url)','revAsset("audio/"+name+".mp3")')
     if path.name=='roster.js':
-        s=sub(s,'"./models/cards/" + id + ".webp?v=16"','revAsset("models/cards/"+id+".webp")')
+        s=sub(s,'"./models/cards/" + id + ".webp?v=26"','revAsset("models/cards/"+id+".webp")')
     if path.name=='showroom.js':
-        s=sub(s,'"./models/cards/" + encodeURIComponent(id) + ".webp?v=16"','revAsset("models/cards/"+id+".webp")')
+        s=sub(s,'"./models/cards/" + encodeURIComponent(id) + ".webp?v=26"','revAsset("models/cards/"+id+".webp")')
     if path.name=='business.js':
-        s=sub(s,'./models/cards/${esc(id)}.webp?v=16','${revAsset("models/cards/"+id+".webp")}')
+        s=sub(s,'./models/cards/${esc(id)}.webp?v=26','${revAsset("models/cards/"+id+".webp")}')
     if path.name=='settings.js':
         s=sub(s,'./recordings.html',"""' + revAsset("recordings.html") + '""")
     modules['revline/'+path.as_posix()]=s
@@ -46,11 +46,11 @@ def style(m):
     return '<style>'+css+'</style>'
 def literal(data):
     return json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
-html=sub(read('index.html'),'<title>Revline · Street Racing</title>', '<title>Revline 25 · Street Racing</title>')
+html=sub(read('index.html'),'<title>Revline · Street Racing</title>', '<title>Revline 26 · Street Racing</title>')
 html=re.sub(r'<link rel="(apple-touch-icon|manifest)"[^>]*>', '', html)
 html=sub(html,'href="icon.svg"','href="data:image/svg+xml;base64,'+encode(Path('icon.svg'))+'"')
-html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=250">',style,html)
-html=sub(html,'location.assign("./?career=25")','location.assign("?career=25")')
+html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=260">',style,html)
+html=sub(html,'location.assign("./?career=26")','location.assign("?career=26")')
 # A file: page has no trusted origin for a multiplayer connection.
 start=html.index('        function enterFriends(){')
 end=html.index('        function enterMeet(){',start)

@@ -1,3 +1,9 @@
+## Revline 26 — Race your build
+
+- Career uses each driver’s garage model, including the player’s fitted parts, paint and panel finishes. Tap the camera twice for the new Close view.
+- The grid loads before the clock starts. If the connection fails, retry or return to the event with your entry fee and car intact.
+- The supplied 2008 Aston Martin V8 Vantage N400 replaces the previous body in the garage, dealership, races and car meets. Existing Vantage saves, costs and performance carry over.
+
 ## Revline 25 — Six on the streets
 
 - Race five drivers around eight street layouts. Each driver accelerates, brakes and takes corners independently. The angled camera follows the pack. Tap the camera for a wider view and tap the map for the running order.

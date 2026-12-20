@@ -48,10 +48,17 @@ export const replacements = {
     "source": "https://sketchfab.com/3d-models/peugeot-rcz-2009-2015-9f0f56e6b0834b41a1f93929654a3982",
     "license": "CC-BY-4.0",
     "version": "b45a81599b39"
+  },
+  "vantage": {
+    "author": "Ddiaz Design",
+    "source": "https://sketchfab.com/3d-models/2008-aston-martin-v8-vantage-n400-1a4f1d69b2a94c6783b40721a250d36b",
+    "license": "CC-BY-NC-SA-4.0",
+    "version": "1"
   }
 };
 
 export const credits = {
+  vantage: [replacements.vantage.author, replacements.vantage.source],
   tt: [
     "David_Holiday",
     "https://sketchfab.com/3d-models/audi-tt-unmarked-unit-e2845188a708499fb44a8e5918bbbdd6",
@@ -98,6 +105,7 @@ export const districtFit = {
 };
 export const fit = {
   ...districtFit,
+  vantage: [1.33025, -1.29215, 0.7825, 0.335],
   escort: [1.2607, -1.1393, 0.7435, 0.2946],
   mini: [1.17165, -1.32335, 0.7409, 0.3088],
   camaro: [1.468, -1.384, 0.836, 0.349],
@@ -121,9 +129,12 @@ export function attribution(id) {
     anchor.rel = "noopener";
     anchor.textContent = author;
     const terms = anchor.cloneNode(false);
-    terms.href = "https://creativecommons.org/licenses/" + (license === "CC-BY-NC-4.0" ? "by-nc" : "by") + "/4.0/";
+    const deed = license.replace(/^CC-/, "").replace(/-4\.0$/, "").toLowerCase();
+    terms.href = "https://creativecommons.org/licenses/" + deed + "/4.0/";
     terms.textContent = license;
-    return "Adapted mesh by " + anchor.outerHTML + " · " + terms.outerHTML + (id === "escort" ? " · XR3 body with XR3i game specs" : "");
+    const note = id === "escort" ? " · XR3 body with XR3i game specs"
+      : id === "vantage" ? " · N400 body with V8 Vantage game specs" : "";
+    return "Adapted mesh by " + anchor.outerHTML + " · " + terms.outerHTML + note;
   }
   if (districtFit[id]) return "Original Revline mesh";
   if (!credits[id]) return "Hand-shaped 3D study";
@@ -178,7 +189,8 @@ const sections = {
   laguna: [0.286, 0.877, 147, 85, 0.924, 1.394],
 };
 export function shapeShell(id, L, W, height, axles, R) {
-  if(id==="c2" || id==="alpine")return (p,i,x,y,z)=>p.setXYZ(i,x,y,z);
+  if (id === "c2" || id === "alpine" || id === "vantage")
+    return (p, i, x, y, z) => p.setXYZ(i, x, y, z);
   const [foot, tail, rake, wrap, full, crown] = sections[id];
   const fitZ = fitCoachwork(id, L, axles, R);
   const unit = (v) => Math.max(0, Math.min(1, v));

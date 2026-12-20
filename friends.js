@@ -45,7 +45,7 @@ export function openFriends(api) {
       <button class="fr-exit" type="button">Close</button></div>
     <section class="fr-lobby">
       <div class="fr-hero">
-        <img alt="" src="./models/cards/${id}.webp?v=16">
+        <img alt="" src="./models/cards/${id}.webp?v=26">
         <div><small>YOUR BUILD</small><h2></h2></div>
       </div>
       <div class="fr-pad">

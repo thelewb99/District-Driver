@@ -109,9 +109,9 @@ for (const id of cars) {
   );
 }
 
-// These four artist files replace the old hand-shaped bodies. Test the exact
+// These artist files replace the old hand-shaped bodies. Test the exact
 // assets shipped to the renderer, including both float and quantised meshes.
-for (const id of ["mustang", "camaro", "mini", "escort"]) {
+for (const id of ["mustang", "camaro", "mini", "escort", "vantage"]) {
   const source = replacements[id];
   const [length, , , wb] = JSON.parse(
     html.split("          " + id + ": {\n            d: ")[1].split("],")[0] + "]",

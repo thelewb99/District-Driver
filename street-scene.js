@@ -1,7 +1,7 @@
 // A distance-following perspective camera. Projecting onto a 2D canvas
 // keeps the garage's WebGL context free for the next vehicle preview.
 import { streetRoute } from "./street-route.js";
-import { drawStreetCar } from "./street-cars.js";
+import { streetCars } from "./street-cars.js";
 
 const {PI,sin,cos,abs,min,max,sqrt} = Math;
 const clamp=(v,lo,hi)=>max(lo,min(v,hi));
@@ -41,7 +41,8 @@ function texture(){
   }
   return buf;
 }
-export function streetScene(canvas, S, e, sim) {
+export function streetScene(canvas, _state, e, sim, configs) {
+  const cars = configs && streetCars(configs);
   const c=canvas.getContext('2d',{alpha:false}), route=streetRoute(e);
   const {length,total}=route;
   const palette=PALETTES[e.district]||PALETTES[0];
@@ -63,7 +64,7 @@ export function streetScene(canvas, S, e, sim) {
     const p=sample((i+start)>>1);
     junctions.push({p,side:-Math.sign(p.turn)});
   }
-  let w=0,h=0,scale,tilt,lift,co,si,ox,oy,focusY,zoom=0,wide=false,clock=0;
+  let w=0,h=0,scale,tilt,lift,co,si,ox,oy,focusY,zoom=0,close=0,camera="follow",clock=0;
   let angle=null,moved=null,look=0,closed=false,views=[],quality=1;
   const speed=new Map();
   let dirty=true;
@@ -155,7 +156,6 @@ export function streetScene(canvas, S, e, sim) {
       v.goal=desired;v.lane=mix(v.lane,desired,1-Math.exp(-dt*4.2));
       v.apex=clamp(v.p.turn*2.2,-1.12,1.12)*spacing;
       v.lateral=clamp(v.lane+v.apex,-5.65,5.65);
-      v.paint=id?r.colour:S.paint?.body||r.colour;
       if(r.mph<(speed.get(id)??0))v.braking=clock+.19;
       speed.set(id,r.mph);
       views[id]=v;
@@ -182,17 +182,21 @@ export function streetScene(canvas, S, e, sim) {
     for(const v of views)v.lane=v.lateral-v.apex;
   }
   function setCamera(dt){
-    zoom=mix(zoom,wide?1:0,1-Math.exp(-7*dt));
+    const ease=still?1:1-Math.exp(-7*dt);
+    zoom=mix(zoom,camera==="wide"?1:0,ease);
+    close=mix(close,camera==="close"?1:0,ease);
     // Look farther down the street during accelerated multi-lap events.
     const lead=clamp((sim.mph*.447*sim.rate-40)*.12,0,48);
-    const focus=point(moved+3), a=point(moved-16-lead*.5),b=point(moved+27+lead);
+    const me=views[0], centre=mix(moved,me.d,close);
+    const focus=point(centre+3), a=point(centre-16-lead*.5),b=point(centre+27+lead);
+    const player=shift(me.p,me.lateral,1);
     const forward=Math.atan2(b.y-a.y,b.x-a.x);
-    const heading= -PI*.5-forward-.235;
+    const heading= -PI*.5-forward-.235-close*.28;
     if(angle===null) angle=heading;
     else angle+=angleDiff(heading,angle)*(1-Math.exp(-dt*(still?2.9:5.4+lead*.055)));
-    si=sin(angle);co=cos(angle);ox=focus.x;oy=focus.y;
-    tilt=.645+.075*zoom;lift=sqrt(1-tilt*tilt);
-    scale=max(3.8,min(w/32,h/39,16))*(1-.32*zoom);
+    si=sin(angle);co=cos(angle);ox=mix(focus.x,player.x,close);oy=mix(focus.y,player.y,close);
+    tilt=.645+.075*zoom-.21*close;lift=sqrt(1-tilt*tilt);
+    scale=mix(max(3.8,min(w/32,h/39,16))*(1-.32*zoom),min(w/7.8,h/6,80),close);
     focusY=h*.53;
   }
   function track(){
@@ -214,7 +218,10 @@ export function streetScene(canvas, S, e, sim) {
       road('#bec4c2',16.8,17,-5.76,5.76);
     }
     const focus=Math.round(moved/step);
-    const range=min(Math.floor((N-1)/2),Math.ceil((max(w,h)*1.24/scale+20)/step));
+    // The lower close camera sees farther along the road. Extend both
+    // sides of the bend beyond the frame even when the pack is spread out.
+    const reach=max(w,h)*1.24/scale+20+close*(42+h*.95/scale);
+    const range=min(Math.floor((N-1)/2),Math.ceil(reach/step));
     const pts=[];
     for(let i=focus-range;i<=focus+range;i++){
       const p=sample(i),s=(i%N+N)%N;
@@ -443,18 +450,18 @@ export function streetScene(canvas, S, e, sim) {
     movingField(dt);setCamera(dt);
     const props=track();
     streetProps(props);
-    const entries=views.map(v=>({v,q:around(v.p,v.lateral)})).sort((a,b)=>a.q.depth-b.q.depth);
-    for(const {v,q} of entries){
-      if(!visible(q,50))continue;
-      const {id,car,mph}=v.r;
-      const yaw=v.p.angle+angle-(e.mode==='drift'?.36:0)*v.p.turn;
-      if(!id){
+    const entries=views.map(v=>({v,q:around(v.p,v.lateral),
+      yaw:v.p.angle+angle-(e.mode==='drift'?.36:0)*v.p.turn}))
+      .filter(({q})=>visible(q,3.5*q.k)).sort((a,b)=>a.q.depth-b.q.depth);
+    cars?.update(entries,tilt,close,sim.progress*total);
+    for(const {v,q,yaw} of entries){
+      const {id,mph}=v.r;
+      if(!id&&close<.6){
         c.strokeStyle='#ff5066';c.lineWidth=2;
         c.beginPath();c.ellipse(q.x,q.y,q.k*2.84,q.k*2.84*tilt,0,0,2*PI);c.stroke();
         c.fillStyle='#ed274a25';c.fill();
       }
-      drawStreetCar(c,{x:q.x,y:q.y,scale:q.k,tilt,angle:yaw,id,car:id?car:S.carId,
-        spoiler:id?1:S.parts?.spoiler||0,colour:v.paint,player:id===0,speed:mph,brake:v.braking>clock});
+      cars?.draw(c,id,{x:q.x,y:q.y,scale:q.k,tilt,angle:yaw,speed:mph,brake:v.braking>clock});
     }
     if((wet||snow)&&!still){
       c.strokeStyle=snow?'#f3fcffa1':'#b2d9ff73';c.lineWidth=snow?2:.8;c.beginPath();
@@ -467,7 +474,9 @@ export function streetScene(canvas, S, e, sim) {
     const shade=c.createLinearGradient(0,0,0,h);
     shade.addColorStop(0,'#080d284a');shade.addColorStop(.28,'#0c0d1900');shade.addColorStop(.78,'#0c0d1900');shade.addColorStop(1,'#060b2640');
     c.fillStyle=shade;c.fillRect(0,0,w,h);
-    labels(entries);
+    if(close<.6)labels(entries);
   }
-  return {draw,camera(mode){wide=mode==="wide"},close(){closed=true;ro.disconnect();views=[]}};
+  return {draw,ready:cars?.ready,camera(mode){camera=mode},close(){
+    closed=true;ro.disconnect();views=[];cars?.dispose();
+  }};
 }

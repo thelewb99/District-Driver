@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright
 
-CARS = "c2 crz mustang camaro e46 clk rcz 406 laguna mini escort xk8".split()
+CARS = "c2 crz mustang camaro e46 clk rcz 406 laguna mini escort xk8 vantage".split()
 
 
 REPLACEMENTS = json.loads(subprocess.check_output([

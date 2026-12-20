@@ -10,7 +10,6 @@ import { softwareRenderer } from "./software.js";
 import { coachwork, sample } from "./coachwork.js";
 import { coachwork as british } from "./british.js";
 import { coachwork as sports } from "./sport.js";
-import { vantage } from "./vantage.js";
 import { fit, districtFit, shapeShell, replacements } from "./models.js";
 import {
   tyreTread,
@@ -183,6 +182,7 @@ function refineArches(id, meshes) {
     r33: ["black", "etkc"], laguna: ["original"],
     c2: ["black"], xk8: ["black"], m3: ["black"], mgb: ["black"],
     alpine: ["black"], rcz: ["black"], corvette: ["black"],
+    vantage: ["original"],
   }[id];
   if (!slots) return;
   for (const {geo, key} of meshes) {
@@ -662,7 +662,7 @@ function build(config, base) {
   const coarse = low || config.role !== "garage";
   const coat =
     !low && graphics.reflections === "high" && config.role === "garage";
-  const detailed = (hasRebuiltShell(id) || id === "vantage") && !imported;
+  const detailed = hasRebuiltShell(id) && !imported;
   const scene = new T.Scene(),
     body = new T.Group(),
     rotors = [],
@@ -1044,7 +1044,7 @@ function build(config, base) {
         if (stripe && k === "body" && !m.livery) mat = material("stripe");
         if (imported && original && (slot === "bulb" || slot === "tail")) {
           mat = original.clone();
-          mat.emissiveMap = original.map;
+          mat.emissiveMap = id === "vantage" && original.emissiveMap ? original.emissiveMap : original.map;
           mat.emissive.set(slot === "tail" ? 0xff3020 : 0xeff6ff);
           mat.emissiveIntensity = night ? (slot === "tail" ? 3.6 : 2.5) : 0.18;
         }
@@ -1077,13 +1077,11 @@ function build(config, base) {
       const bespoke = ["crz", "mini", "mustang"].includes(id);
       const shell = bespoke
         ? sculpt
-        : id === "vantage"
-          ? vantage
-          : id === "xk8"
-            ? british
-            : ["camaro", "clk"].includes(id)
-              ? sports
-              : coachwork;
+        : id === "xk8"
+          ? british
+          : ["camaro", "clk"].includes(id)
+            ? sports
+            : coachwork;
       shell({
         add,
         material,
@@ -1120,9 +1118,7 @@ function build(config, base) {
             y = p.getY(i),
             z = p.getZ(i),
             end = Math.sign(z);
-          // The Vantage module already turns the valances and wings in.
-          const edge =
-            id === "vantage" ? 0 : clamp((Math.abs(z) - L + 0.61) / 0.61, 0, 1);
+          const edge = clamp((Math.abs(z) - L + 0.61) / 0.61, 0, 1);
           const bow = bespoke ? 0.049 : 0.152;
           const center = end > 0 ? 0.416 : 0.514;
           const depth = bow * ((y - center) / 0.48) ** 2;
@@ -1457,7 +1453,6 @@ function build(config, base) {
         camaro: [-0.238, 0.795, 0.18, 0.381],
         clk: [-0.21, 0.857, 0.227, 0.387],
         xk8: [-0.336, 0.792, 0.095, 0.26],
-        vantage: [-0.367, 0.777, 0.129, 0.234],
         406: [-0.203, 0.817, 0.25, 0.388],
         rcz: [-0.243, 0.862, 0.174, 0.358],
         laguna: [-0.209, 0.866, 0.218, 0.393],
@@ -2129,7 +2124,7 @@ function build(config, base) {
       laguna: [.587,1.017,.059,.753],
       xk8: [.635,.894,.090,.828],
       alpine: [.401,.970,.110,.767],
-      vantage: [.561,.866,.090,.847],
+      vantage: [.185,.951,.131,.836],
     }[id] || [.36, height*.715, .10, W-.082];
     if (frame && isMirror(focus)) {
       frame[0] = W + 0.033;
@@ -2349,7 +2344,7 @@ function build(config, base) {
           m3: [870, 887, 864, 125, 223],
           corvette: [861, 854, 870, 88, 188],
           alpine: [812, 780, 827, 114, 207],
-          vantage: [857, 823, 870, 103, 200],
+          vantage: [887, 896, 872, 110, 225],
           c2: [813, 800, 813, 96, 183],
           rcz: [929, 943, 930, 143, 240],
           xk8: [845, 826, 850, 127, 222],
@@ -2543,6 +2538,7 @@ function build(config, base) {
             406: 0.103,
             corvette: a ? 0.14 : 0.12,
             m3: a ? 0.13 : 0.12,
+            vantage: a ? .135 : .1225,
           }[id] || 0.112) +
           0.003 * (m.tyres || 0);
         // Additional section width goes mostly inboard. Preserve the offset
@@ -2718,7 +2714,7 @@ function build(config, base) {
         const stock = casting?.pattern || (!design &&
           {
             escort: [7, 0.028, 0.02],
-            vantage: [7, 0.011, 0.02, 0.126],
+            vantage: [5, .036, 0],
             challenger: [5, 0.028, 0, 0.113],
             crz: [5, 0.018, 0.069, 0.167],
             celica: [6, 0.021, 0.032],
@@ -2897,7 +2893,7 @@ function build(config, base) {
         m3:        [805, 193, 175, 19,  30,  61, 123, 193, 254, 309, 364],
         corvette:  [876, 131, 131,  0,  20,  54, 106, 166, 235, 321, 425],
         alpine:    [774, 133, 132, 19,  32,  68, 111, 189, 283, 387, 471],
-        vantage:   [835, 158, 175, 99, 105, 133, 180, 250, 319, 396, 456],
+        vantage:   [810, 138, 138, 13,  23,  53, 113, 189, 262, 331, 393],
         c2:        [747, 105, 113, 24,  27,  34,  52,  78, 116, 160, 232],
         crz:       [783, 194, 186, 14,  24,  45,  97, 174, 253, 330, 400],
         clk:       [766, 176, 154,106, 111, 131, 171, 232, 300, 376, 420],
@@ -2943,7 +2939,6 @@ function build(config, base) {
             y -= k * lower(x);
             x += k * frontStretch(x);
           }
-          if (id === "vantage") z += b*.022*(1-u**3);
         }
         return {x:Math.sign(q)*x, y, z};
       }
@@ -2957,7 +2952,7 @@ function build(config, base) {
         ? [[1,.10],[1,.78],[.971,.98],[.51,1],[.39,1.67],[.08,1.75],[0,1.34],[0,.12],[.13,0],[.963,0]]
         : [[1,.21],[1,.65],[.958,.81],[.74,1],[.57,1.55],[.14,1.58],[0,1.23],[0,.18],[.23,0],[.94,0]];
       const mount = chin ? chin[4] : id==="laguna" ? .014 : is("xk8","clk","406") ? .011 :
-        id==="tt" ? .016 : is("rcz","r33") ? .008 : id==="alpine" ? .006 : 0;
+        id==="tt" ? .016 : is("rcz","r33") ? .008 : is("alpine","vantage") ? .006 : 0;
       const thickness = dam ? (n===1 ? .119 : .143) : vented ? .054 :
         track ? .019 : skyline && n===9 ? .049 : .031;
       const bladeAt = (q,t,v) => {
@@ -3042,7 +3037,7 @@ function build(config, base) {
         r33:        [243, 762, 319, [422,523], [105,106,109,119,246]],
         m3:         [215, 729, 285, [240,337,-240,-337], [62,74,104,151,245]],
         alpine:     [144, 712, 245, [0], [0,19,60,121,230]],
-        vantage:    [151, 734, 240, [575,-575], [89,96,122,156,238]],
+        vantage:    [208, 724, 343, [617,-617], [135,146,181,198,286]],
       }[id] || [190, 690, 250, [450], [55,72,106,159,240]];
       const points = [0,240,450,580,span];
       const contour = x => {
@@ -3051,6 +3046,7 @@ function build(config, base) {
         return lerp(stations[i],stations[i+1],(mm-points[i])/(points[i+1]-points[i]))/1000;
       };
       const positions = sockets.map(x => x/1000);
+      const n400 = id === "vantage";
       const middle = is("mini","alpine","corvette");
       const first = middle ? 0 : positions.length > 1 && positions[1]>0
         ? (positions[0]+positions[1])/2 : positions[0];
@@ -3068,16 +3064,16 @@ function build(config, base) {
         : n === 1 ? (positions.length === 4 ? quad(quadCentre,.118)
           : middle ? two(.06) : positions[1]<0 ? two(first) : pair(first,.12))
         : n === 4 ? two(middle ? .076 : Math.max(.36,first))
-        : n === 5 ? quad(quadCentre,.124)
+        : n === 5 ? (n400 ? quad(first-.055,.110) : quad(quadCentre,.124))
         : [first];
       const gap = tips.length > 1
         ? Math.min(...tips.flatMap((x,i)=>tips.slice(i+1).map(v=>Math.abs(v-x)))) : 1;
       const radius = system.mm ? system.mm / 2000
         : n ? [0,.052,.061,.064,.056,.052,.067][n]
-        : id === "alpine" ? .046 : id === "e46" ? .036 : id === "mini" ? .037 : .043;
-      const r = Math.min(radius,(gap-.006)/2);
+        : id === "vantage" ? .044 : id === "alpine" ? .046 : id === "e46" ? .036 : id === "mini" ? .037 : .043;
+      const r = Math.min(radius,(gap-.006)/2,n400 ? .050 : Infinity);
       const ry = layout === "oval" ? r*.72 : r;
-      const y = Math.max(axis/1000 - (apron ? .011 : 0) + (d ? .009 : 0),ry+.149);
+      const y = Math.max(axis/1000 - (apron ? .011 : 0) + (d && !n400 ? .009 : 0),ry+.149);
       // These two baked shells include chrome outlets. Retire only their
       // tailpipe faces on the local instance so other views keep their trim.
       if (id === "m3" || (id === "alpine" && (b || d || n || system.mm))) {
@@ -3185,11 +3181,19 @@ function build(config, base) {
         id === "alpine" && !n && !system.mm && !apron && !d ? "black" : "chrome";
       const inset = is("laguna","tt") ? .049 : id==="m3" ? .068 :
         is("rcz","mustang","challenger","r33") ? .060 :
-        is("camaro","vantage","xk8") ? .04 :
+        is("camaro","xk8") ? .04 :
         is("corvette","celica","406","escort","c2") ? .022 : .036;
+      // The N400's outlets pass through the bumper above the diffuser.
+      // Keep the sleeves seated in those sockets even with a deeper tray.
+      if (n400 && tips.length === 1) {
+        const blank = add(new T.CylinderGeometry(.054,.054,.01,28),
+          "rubber",-first,y,-2.004-rearShift(first));
+        blank.rotation.x = PI/2;
+      }
       for (const x of tips) {
         const offset = Math.max(.018, inset - Math.min(.022,reach*.6));
-        const end = face(x) - offset - (n===6 ? .054 : 0);
+        const socket = n400 ? -2.089 - rearShift(x) - (first-Math.abs(x))*.38 : face(x)-offset;
+        const end = socket - (n===6 ? .054 : 0);
         body.userData.tips.push({x,y,z:end,radius:r});
         const sleeve = (k,rad,len,from,open) => {
           const tip = add(new T.CylinderGeometry(rad,rad,len,28,1,open),
@@ -3312,6 +3316,46 @@ function sizeRenderer(w, h) {
   if (renderer.software || renderer.domElement.width !== w || renderer.domElement.height !== h)
     renderer.setSize(w, h, false);
 }
+
+// Let a race preview request just its six shells. The garage and grid then
+// share both completed imports and any requests still in flight.
+export function warmStreetModels(configs) {
+  return Promise.allSettled(configs.map(({ id }) => vehicleSource(id)));
+}
+
+// The street compositor supplies the ground position and camera heading.
+// Keep the fitted model in its own lit scene and borrow the existing studio
+// renderer, including its CPU path, instead of opening six WebGL contexts.
+export async function streetModel(config) {
+  const base = await vehicleSource(config.id);
+  setup();
+  const model = build({ ...config, focus: null, night: false }, base);
+  // The overhead camera catches the garage's white ceiling. Reduce its
+  // reflection for the outdoor lighting while preserving the paint finish.
+  model.scene.environmentIntensity = .84;
+  model.scene.traverse(o => {
+    if (o.userData.shadow) o.visible = false;
+  });
+  const distance = 36, span = 7;
+  const cam = new T.PerspectiveCamera(360 / PI * Math.atan(span / (2 * distance)), 1, .1, 60);
+  return {
+    length: model.length, width: model.width, height: model.height, radius: model.R, span,
+    // The returned buffer belongs to the studio. Copy it before rendering
+    // another driver, or before control returns to the garage.
+    render(angle, tilt, size, rotation = 0) {
+      const orbit = angle - PI / 2;
+      const radius = distance * Math.sqrt(1 - tilt * tilt);
+      cam.position.set(radius * Math.sin(orbit), distance * tilt, radius * Math.cos(orbit));
+      cam.lookAt(0, 0, 0);
+      for (const wheel of model.rotors) wheel.rotation.x = rotation;
+      sizeRenderer(size, size);
+      renderer.render(model.scene, cam);
+      return renderer.domElement;
+    },
+    dispose: model.dispose,
+  };
+}
+
 function draw(view) {
   const { canvas, model, role } = view;
   if (!model || !canvas.isConnected) return;
