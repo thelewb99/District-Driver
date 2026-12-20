@@ -1,6 +1,7 @@
 // Exhaust choices are stored as numeric indices, including on retired cars.
 import assert from "node:assert/strict";
 import { systems, systemFor, exhaustPart, stockTurbo } from "../exhaust.js";
+import { headers, headerFor } from "../headers.js";
 import { newParts } from "../custom.js";
 import { engineSpec } from "../engine.js";
 import { chassis, ratedPower, drivetrain } from "../physics.js";
@@ -67,7 +68,31 @@ for (const id of Object.keys(chassis)) {
     ([part]) => part === "manifold",
   );
   assert.equal(title, turbo ? "Turbo manifold" : "Headers", id);
-  assert.match(choices[3], turbo ? /race manifold/i : /race headers/i);
+  const profiles = headers(id);
+  assert.equal(profiles.length, 5);
+  assert.deepEqual(choices, profiles.map(p => p.name));
+  assert.equal(new Set(choices).size, 5);
+  for (const profile of profiles) {
+    const mods = { manifold: profile.index };
+    const voice = engineSpec({id, mods});
+    assert.equal(voice.header, profile);
+    assert.equal(profile.turbo, turbo);
+    assert.equal(voice.manifold, profile.grade / 3);
+    assert.equal(voice.overrun, 0);
+    assert.equal(ratedPower(id, 1000, mods), Math.round(1000 * (1 + .021 * profile.grade)));
+    if (profile.source) assert.equal(new URL(profile.source).protocol, "https:");
+    assert(profile.nearMs >= 0 && profile.nearMs <= profile.farMs && profile.farMs < 8);
+    assert.equal(headerFor(id, profile.index, {swap:"ls"}).source, undefined);
+    assert.equal(headerFor(id, profile.index, {compressor:1}).turbo, true);
+  }
+  assert.equal(headerFor(id, 99), profiles[0]);
+  assert.equal(headerFor(id, -1), profiles[0]);
+  if (["rs4","golfr"].includes(id)) assert(profiles.every(p=>p.shape==="integrated"));
+  if (["rs3","m3touring"].includes(id)) assert(profiles.every(p=>p.shape==="cast"));
+  if (["temerario","camaro"].includes(id)) {
+    assert.equal(headerFor(id, 0, {system:5}).section,"Included in system");
+    assert.notEqual(headerFor(id, 2, {system:5}).section,"Included in system");
+  }
   const stock = engineSpec({ id });
   assert.equal(stock.turbo, turbo, id);
   assert.equal(stock.pipe, 0);

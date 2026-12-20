@@ -1,3 +1,9 @@
+## Revline 29 — Headers and manifold sound
+
+- Choose from four upgrades plus the original front section in **Garage → Tuning → Headers** or **Turbo manifold**. Inspect the runners, collectors and both banks of a V or flat engine.
+- Tap **Hold** to hear the fitted and previewed parts at the same revs. The shop shows which rear exhaust stays in place. [See sound notes and references](HEADERS.md).
+- Existing manifold purchases and prices carry over. Engine swaps and induction changes adapt the fitted grade to the current engine. Career simulations remain silent.
+
 ## Revline 28 — Twelve new cars
 
 - Find twelve more cars in the dealership and rotating markets. Test drives use £150,000 of temporary credit. Nine starters are still free.

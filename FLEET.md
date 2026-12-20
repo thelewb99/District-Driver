@@ -27,6 +27,8 @@ The boost gauge uses separate factory targets, including the [BMW Competition](h
 
 ## Exhaust and intake sound
 
+See the [header sound guide](HEADERS.md) for upstream hardware, manifold comparisons and audio tests.
+
 The twelve engines use original pressure pulses for light load, heavy load and intake. Each has its own bank timing, pulse shape, resonances and throttle response. Each named exhaust changes the filter response, reflected pressure and attack while the engine keeps turning. The shop's **Reference** link opens the corresponding product page from [exhaust.js](exhaust.js). These are sound profiles. They preserve the imported model's outlets. Prices, gains, conversions and acoustic settings are game choices. Vehicle market, particulate filters and specific trims affect real-world fitment.
 
 Two official audio clips informed the calibration. We analysed 200 ms windows of mono audio at 24 kHz, using a Hann window and 5 Hz frequency bins. In [Lamborghini's Temerario clip](https://www.lamborghini.com/sites/it-en/files/2026-02/temerario_endotermic%20Sound%208D%20240924.mp3), the opening has strong 60–65 and 110–115 Hz content. The pass at 18–22 seconds emphasises 255–315 and 455–510 Hz, with a higher peak near 1,580 Hz later in the clip. The synthetic engine idles at 930 rpm, giving 62 firing events per second, with resonances at 112, 286 and 481 Hz. [Porsche's 992 GT3 RS clip](https://www.porsche.com/middle-east/_oman_/models/911/911-gt3-rs/911-gt3-rs/) has strong 305–340 and 605–680 Hz content around 4–10 seconds. The profile gives extra weight to 328 and 650 Hz and reduces bass. Recording position and speed affect these peaks. The game includes no samples from either clip.

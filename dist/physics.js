@@ -328,7 +328,6 @@ export function ratedPower(id, stockHp, mods = {}) {
     intake = 0,
     exhaust = 0,
     ecu = 0,
-    manifold = 0,
     intercooler = 0,
     fuel = 0,
     compressor = 0,
@@ -342,7 +341,7 @@ export function ratedPower(id, stockHp, mods = {}) {
     // benefit on old builds without giving a second full exhaust bonus.
     (systemFor(id, mods.system, mods).gain || (mods.system === undefined || mods.legacyPipe === exhaust ? 0.012 * exhaust : 0)) +
     0.026 * ecu +
-    0.021 * manifold +
+    0.021 * spec.header.grade +
     0.018 * fuel +
     (spec.turbo || spec.blower ? 0.023 : 0.006) * intercooler +
     ([0, 0.26, 0.22][compressor] || 0);
@@ -544,7 +543,7 @@ export function advance(d, dt = step) {
   const lag = spec.turbo
     ? 0.32 +
       0.018 * (m.turbo || 0) -
-      0.025 * (m.manifold || 0) -
+      0.025 * spec.header.grade -
       0.03 * (m.ecu || 0)
     : 0.045;
   d.boost += (spool - d.boost) * Math.min(1, dt / lag);

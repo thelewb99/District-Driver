@@ -8,7 +8,7 @@ for dest in dist dist/meet; do
   cp audio/*.mp3 audio/*.js "$dest/audio/"
   cp fonts/* "$dest/fonts/"
   cp friends.js friends.css theme.css "$dest/"
-  cp exhaust.js listen.js roster.js showroom.js engine.js vq35-dsp.js fleet-dsp.js fleet-profiles.js eu-profiles.js jp-profiles.js us-profiles.js start.js staging.js recorded.js recordings.html carlisten.js soundtrack.js battle.js crew_story.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
+  cp headers.js exhaust.js listen.js roster.js showroom.js engine.js vq35-dsp.js fleet-dsp.js fleet-profiles.js eu-profiles.js jp-profiles.js us-profiles.js start.js staging.js recorded.js recordings.html carlisten.js soundtrack.js battle.js crew_story.js meet.js carpark.js crowd.js sport.js british.js coachwork.js inspection.js \
     fleet.js real-kits.js fitted-aero.js cabin.js models.js software.js sculpt.js aero.js studio.js three.js THREE-LICENSE.txt r33-district.glb \
     custom.js physics.js career.js settings.js settings.css menu.js menu.css "$dest/"
   cp models/*.glb "$dest/models/"

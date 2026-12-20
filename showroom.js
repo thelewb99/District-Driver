@@ -2,7 +2,7 @@ export const labels = {
   clutch: "Friction pack · cutaway",
   differential: "Differential · cutaway",
   intercooler: "Cooling · cutaway",
-  manifold: "Exhaust · one bank",
+  manifold: "Exhaust manifold · illustrative",
   fuel: "Fuel rail · one bank",
   ecu: "Engine controller",
   nitrous: "Bottle rack",

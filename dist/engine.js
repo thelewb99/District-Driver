@@ -4,6 +4,7 @@ import { originalVq35Motor } from "./vq35-dsp.js";
 import { fleetMotor } from "./fleet-dsp.js";
 import { FLEET } from "./fleet-profiles.js";
 import { installScore, updateMusic, spectators, siren, takeFocus } from "./soundtrack.js";
+import { headerFor } from "./headers.js";
 import { inductionFor, systemFor } from "./exhaust.js";
 // Driving parameters and acoustic calibration for the recorded engines.
 // Layout, displacement, idle, limiter, unloaded spin-up time, exhaust resonance, induction.
@@ -274,7 +275,8 @@ export function engineSpec({
     0;
   const ecu = (mods.ecu || 0) / 3,
     fueling = (mods.fuel || 0) / 3,
-    manifold = (mods.manifold || 0) / 3;
+    header = headerFor(id, mods.manifold, installed),
+    manifold = electric ? 0 : header.grade / 3;
   const antiLag = turbo && ecu === 1;
   const enrichment =
     0.78 * tune +
@@ -291,6 +293,7 @@ export function engineSpec({
     electric,
     antiLag,
     manifold,
+    header,
     idle: electric ? 0 : idle + Math.round(tune * 110 + ecu * 32),
     limit: Math.round(
       (redline + Math.max(engine - 2, 0) * 75 + Math.round(125 * ecu)) *
@@ -536,7 +539,7 @@ function combustion(ctx, spec, inlet, timbre, head) {
   // Equal-length runners reduce the timing spread at the collector.
   const mismatch = inlet
     ? 1
-    : collector * ([1, 0.87, 0.22, 0.59][Math.round(3 * spec.manifold)] ?? 1);
+    : collector * ([1, 0.87, 0.22, 0.59, 1.15][spec.header.index] ?? 1);
   for (let j = 0; j < count * cycles; ++j) {
     const cylinder = j % count;
     const far = bank && bank[cylinder];
@@ -708,6 +711,7 @@ const headerColours = Object.freeze([
   [527, 5.9, 1330, 3.4, 850, -5.6],
   [730, 6.0, 1535, 3.7, 435, -5.4],
   [393, 4.7, 1040, 6.0, 670, -5.9],
+  [286, 6.2, 1750, 5.8, 560, -6.3],
 ]);
 
 // C2 has a show throttle. A short blip makes one small pop and a hard
@@ -857,6 +861,27 @@ export function createVoice(
   const runners = !spec.electric && filter("peaking", 425, .92);
   const headerEdge = runners && filter("peaking", 960, 1.16);
   const headerNull = runners && filter("peaking", 650, 1.12);
+  // Two short return paths colour the exhaust pulses before the silencer.
+  // Fade fixed taps, never sweep delay time during a held-RPM comparison.
+  // Only allocate branches for headers auditioned on this voice.
+  const paths = new Map();
+  function colourRunners(header, set) {
+    if (header.reflection && !paths.has(header)) {
+      const mix = ctx.createGain();
+      mix.gain.value = 0;
+      mix.connect(runners);
+      for (const ms of [header.nearMs, header.farMs]) {
+        const bounce = ctx.createDelay(.008);
+        bounce.delayTime.value = ms / 1000;
+        highPass.connect(bounce);
+        bounce.connect(mix);
+      }
+      paths.set(header, mix);
+    }
+    for (const [option, mix] of paths) {
+      set(mix.gain, option === header ? -.5 * header.reflection : 0);
+    }
+  }
   const outletPresence = runners && filter("peaking", 430, .97);
   const outletNull = runners && filter("peaking", 1070, 1.24);
   const outletAir = runners && filter("highshelf", 1360);
@@ -931,7 +956,7 @@ export function createVoice(
   function setSpec(next) {
     if (next.voiceId!==spec.voiceId) return false;
     if (pipe && next.sound===sound && next.pipe===spec.pipe &&
-        next.manifold===spec.manifold && next.tone===spec.tone) return true;
+        next.header===spec.header && next.tone===spec.tone) return true;
     const t=ctx.currentTime;
     const old=pipe;
     if(old && !recorded) integrate(t);
@@ -944,19 +969,26 @@ export function createVoice(
     set(manifold.frequency,spec.tone);
     set(manifold.gain,(spec.layout==="I6"?4.25:5.6)+sound.bass);
     if (runners) {
-      const k = Math.min(3,Math.max(0,Math.round(spec.manifold * 3)));
-      const throat = spec.turbo ? .80 : 1;
+      const k = spec.header.index;
+      colourRunners(spec.header, set);
+      const throat = spec.header.shape === "integrated" ? .70 : spec.turbo ? .82 : 1;
       const family = (resonance / 690) ** .25;
+      const scale = family / spec.header.scale ** .18;
       // These heads place more of their race-collector difference on
       // harmonics transferable to a small speaker.
       const raceHeaders = k === 3 && (spec.id === "mustang" || spec.id === "350z");
-      const [body, bodyDb, edge, edgeDb, hollowness, nullDb] = raceHeaders
-        ? [550, 5.5, 1210, 7, 380, -6.5] : headerColours[k];
-      set(runners.frequency, family * body);
+      // Porting reshapes the throat without adding long primaries. The
+      // sport profile favours the lower mids over the race port's top end.
+      const ported = ["cast", "integrated"].includes(spec.header.shape);
+      const bands = k === 4 && ported ? [240, 7.4, 1560, 4.1, 460, -7.0]
+        : !k && spec.header.reflection ? [340, 4, 1140, -2, 690, -4]
+        : raceHeaders ? [550, 5.5, 1210, 7, 380, -6.5] : headerColours[k];
+      const [body, bodyDb, edge, edgeDb, hollowness, nullDb] = bands;
+      set(runners.frequency, scale * body);
       set(runners.gain, bodyDb * throat);
-      set(headerEdge.frequency, family * edge);
+      set(headerEdge.frequency, scale * edge);
       set(headerEdge.gain, edgeDb * throat);
-      set(headerNull.frequency, family * hollowness);
+      set(headerNull.frequency, scale * hollowness);
       set(headerNull.gain, nullDb * throat);
       const mustangOutlet = spec.id === "mustang" && ({
         "Straight pipe": [820, 9, 410, -8, 3.4],
@@ -1604,7 +1636,7 @@ export function createVoice(
       spec.electric
         ? 0
         : head[2] * load * (0.46 + 0.54 * rev) * torque +
-            3.5 * attack +
+            spec.header.edge * load * (.25 + .75 * rev) + 3.5 * attack +
             1.8 * highCam + 1.4*braking + (track && !staged ? 1.24*working : 0) -
             4 * coast,
       0.013,

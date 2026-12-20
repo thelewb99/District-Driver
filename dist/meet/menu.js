@@ -1,6 +1,7 @@
 import { suspensionDrop } from "./custom.js";
 import { spoilerKind } from "./aero.js";
 import { systems, systemFor } from "./exhaust.js";
+import { headers, headerFor } from "./headers.js";
 import { listenControls, stopListening } from "./listen.js";
 import { partOffers, sellPart } from "./career.js";
 // Both game entries share touch controls and may load them offline.
@@ -24,6 +25,7 @@ const d = {
   next: "M9 5l7 7-7 7",
   info: "M12 11v6m0-10v.4m0-5a9.6 9.6 0 1 1 0 19.2 9.6 9.6 0 1 1 0-19.2",
   moon: "M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z",
+  tone: "M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4",
   sun: "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
 };
 export const icon = (k) =>
@@ -245,6 +247,7 @@ export function polish({
 }) {
   const audioShop = tab === "garage" && sub === "performance" &&
     (selected === "system" || selected === "manifold");
+  const headerShop = audioShop && selected === "manifold";
   // A purchase or cancelling a preview finishes playback. A/B and other
   // choices keep the same audio session while the visual shop is rebuilt.
   const audition = prev?.dataset.audition === "1";
@@ -364,6 +367,7 @@ export function polish({
   });
   const list = document.createElement("div");
   list.className = "shopList";
+  if (headerShop) list.classList.add("headerChoices");
   list.dataset.key = [S.carId, sub, selected, paintSelected, mode].join("-");
   // The shop is rebuilt for each tap. Once detached, a scroller reports
   // zero in Safari and Chrome, so capture its offset before the app redraws.
@@ -547,15 +551,18 @@ export function polish({
       else if (info.textContent === "Factory fitment")
         info.textContent = "Return to stock";
       else info.textContent = impact || p[1];
-      if (selected === "system") {
-        const part = systemFor(S.carId, i, activeMods);
-        info.textContent =
-          part.section +
-          (worn
-            ? " · Fitted"
-            : change
-              ? " · " + (change > 0 ? "+" : "") + change + " hp"
-              : "");
+      if (audioShop) {
+        const part = (headerShop ? headerFor : systemFor)(S.carId, i, activeMods);
+        info.textContent = part.section;
+        if (worn && !headerShop) info.append(" · Fitted");
+        else if (change) info.append(" · " + (change > 0 ? "+" : "") + change + " hp");
+        if (headerShop) {
+          const cue = document.createElement("small");
+          cue.className = "headerNote";
+          cue.innerHTML = icon("tone");
+          cue.append(part.note);
+          info.after(cue);
+        }
       }
       choice.setAttribute(
         "aria-pressed",
@@ -580,17 +587,17 @@ export function polish({
       }
     }
   }
-  if (audioShop && selected === "system") {
+  if (audioShop) {
     const options = list.querySelector(".options");
     // Show model-specific options first without changing their stable save indices.
     const items = [...options.children];
-    const rows = systems(S.carId, activeMods);
+    const rows = (headerShop ? headers : systems)(S.carId, activeMods);
     for (const item of items.slice(1).filter((_, i) => !rows[i + 1].source))
       options.append(item);
     // The garage advances by catalogue index, but the visible rows put
     // model-specific products first. Make the arrows follow that order.
     const order = [...options.children].map((item) => items.indexOf(item));
-    const current = preview?.value ?? S.parts.system;
+    const current = preview?.value ?? S.parts[selected];
     for (const arrow of stage.querySelectorAll("[data-cycle]")) {
       const step = Number(arrow.dataset.cycle);
       const next = (order.indexOf(current) + step + order.length) % order.length;
@@ -614,7 +621,8 @@ export function polish({
       mods[selected] = preview.value;
       if (selected === "system") delete mods.legacyPipe;
     }
-    const part = systemFor(S.carId, mods.system, mods);
+    const system = systemFor(S.carId, mods.system, mods);
+    const part = headerShop ? headerFor(S.carId, mods.manifold, mods) : system;
     const box = document.createElement("div");
     box.className = "ex-strip";
     const desc = document.createElement("div");
@@ -623,25 +631,33 @@ export function polish({
     source.className = "ex-source";
     source.textContent = candidate ? "Preview" : "Fitted";
     source.setAttribute("role", "status");
-    title.append(source, selected === "system" ? part.note : parts.find(p => p[0] === selected)[1]);
+    title.append(source, headerShop ? part.name : part.note);
     const detail = document.createElement("small");
-    if (selected === "system" && part.source && !mods.swap) {
-      const source = document.createElement("a");
-      source.target = "_blank";
-      source.rel = "noopener noreferrer";
-      source.href = part.source;
-      source.textContent = "Reference ↗";
-      detail.append(source, " · ");
+    if (part.source && !mods.swap) {
+      const link = document.createElement("a");
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.href = part.source;
+      link.textContent = "Reference ↗";
+      link.setAttribute("aria-label", part.name + " reference (opens in a new tab)");
+      detail.append(link);
+    } else if (headerShop && part.index) {
+      detail.textContent = "Custom";
+      detail.className = "ex-custom";
     }
-    detail.append(
-      mods.exhaust
-        ? "Custom tips fitted"
-        : mods.swap
-          ? "Swap adaptation"
-          : "Simulated sound",
-    );
     desc.append(title, detail);
     desc.className = "ex-desc";
+    if (headerShop) {
+      // Only the manifold changes during A/B. Keep the actual downstream
+      // system in view even when the previewed row is scrolled offscreen.
+      const paired = document.createElement("small");
+      paired.className = "ex-paired";
+      paired.textContent = "Rear exhaust · " + system.name;
+      desc.classList.add("ex-header");
+      desc.append(paired);
+    } else if (!detail.childElementCount) {
+      detail.textContent = mods.exhaust ? "Custom tips fitted" : mods.swap ? "Swap adaptation" : "Simulated sound";
+    }
     box.append(desc, listenControls({ mods, id: S.carId, key: selected, audition }));
     shop.append(box);
   }
@@ -663,7 +679,8 @@ export function polish({
       const ab = action.querySelector("[data-compare]");
       ab.classList.add("ex-compare");
       ab.textContent = compare ? "Preview" : "Fitted";
-      ab.setAttribute("aria-label", compare ? "Compare with preview" : "Compare with fitted exhaust");
+      const label = parts.find(p => p[0] === selected)[3][compare ? preview.value : S.parts[selected]];
+      ab.setAttribute("aria-label", (compare ? "Compare with preview " : "Compare with fitted ") + label);
       ab.dataset.trymix = "";
       ab.addEventListener("click", () => { list.dataset.audition = "1"; });
     }
@@ -711,8 +728,10 @@ export function polish({
   });
   if (cat) {
     const item = cat.querySelector(".active");
-    if (item)
-      cat.scrollLeft =
-        item.offsetLeft - (cat.clientWidth - item.offsetWidth) / 2;
+    if (item) {
+      // Keep both halves of the exhaust together if the two tabs fit.
+      const fits = headerShop && item.offsetLeft + item.offsetWidth <= cat.clientWidth;
+      cat.scrollLeft = fits ? 0 : item.offsetLeft - (cat.clientWidth - item.offsetWidth) / 2;
+    }
   }
 }

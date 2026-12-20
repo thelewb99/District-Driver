@@ -2,7 +2,7 @@ import { engineSpec, levels, meetAudio, motor } from "./engine.js";
 import { settings } from "./settings.js";
 
 // The shop replaces its DOM for every choice. Keep the motor, the throttle
-// trace and the voice alive across those redraws. Only the exhaust changes.
+// trace and the voice alive across those redraws. Change one part at a time.
 let active;
 const canHear = () => settings().sound && levels().engine > 0;
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -10,7 +10,8 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 function show(controls, session) {
   const button = controls.querySelector(".ex-listen");
   button.setAttribute("aria-pressed", String(!!session));
-  button.setAttribute("aria-label", session ? "Stop exhaust preview" : "Hear exhaust rev");
+  const part = controls.dataset.part === "manifold" ? "manifold" : "exhaust";
+  button.setAttribute("aria-label", session ? "Stop " + part + " preview" : "Hear " + part + " rev");
   button.textContent = session ? "■ " + Math.round(session.drive.rpm / 10) * 10 : "Hear rev";
   controls.querySelector("[data-listen=sweep]").hidden = !session;
   for (const b of controls.querySelectorAll("[data-listen]")) {
@@ -114,8 +115,9 @@ function tick(now) {
 export function listenControls({ mods, id, key, audition }) {
   const controls = document.createElement("div");
   controls.className = "ex-controls";
+  controls.dataset.part = key;
   controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", "Exhaust preview");
+  controls.setAttribute("aria-label", key === "manifold" ? "Exhaust manifold preview" : "Exhaust preview");
   controls.innerHTML = `
     <button type="button" data-listen="idle" data-trymix>Idle</button>
     <button type="button" data-listen="blip" data-trymix>Blip</button>
@@ -164,7 +166,15 @@ export function listenControls({ mods, id, key, audition }) {
   if (active && active.signature !== signature) {
     // A donor-engine change cannot reuse the old crank/source graph.
     if (!active.voice.setSpec(spec)) stopListening();
-    else Object.assign(active, { signature, spec });
+    else {
+      Object.assign(active, { signature, spec });
+      // Apply the new collector to the held note before the next animation
+      // frame. Reuse the live voice, crank position and exact throttle.
+      if (active.mode === "hold") {
+        const { drive, voice, throttle } = active;
+        voice.update(drive.rpm, drive.rev, throttle, drive.cut, false);
+      }
+    }
   }
   if (active) {
     active.controls = controls;

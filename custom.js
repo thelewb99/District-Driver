@@ -1,3 +1,4 @@
+import { headers } from "./headers.js";
 import { inductionFor } from "./exhaust.js";
 
 // Keep the saved numeric slots for existing upgrades. The only place a
@@ -106,13 +107,8 @@ const hardware = [
   [
     "manifold",
     "Exhaust manifold",
-    [
-      "Factory manifold",
-      "Stainless headers",
-      "Equal length",
-      "Ceramic-coated race",
-    ],
-    [0, 200, 540, 910],
+    [],
+    [0, 200, 540, 910, 740],
     0.02,
   ],
   [
@@ -207,20 +203,9 @@ export function newParts(id, mods = {}) {
       options = [...options.slice(0, 3), "Race map"];
     }
     if (key === "manifold") {
-      name = turbo ? "Turbo manifold" : "Headers";
-      options = turbo
-        ? [
-            "Factory manifold",
-            "High-flow cast manifold",
-            "Equal-length turbo manifold",
-            "Tubular race manifold",
-          ]
-        : [
-            "Factory manifold",
-            "Stainless headers",
-            "Equal-length headers",
-            "Ceramic race headers",
-          ];
+      const rows = headers(id, mods);
+      return [key, turbo ? "Turbo manifold" : "Headers", "performance",
+        rows.map(row => row.name), costs, rows.map(row => effect * row.grade / 3)];
     }
     return [
       key,

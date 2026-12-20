@@ -146,7 +146,7 @@ const rows = [
     "trap drag mile",
     "manifold",
     3,
-    "Ceramic headers",
+    "Race manifold upgrade",
     "Forged carbon",
     "#84baff",
     "Runway Nine",

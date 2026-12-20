@@ -1481,6 +1481,41 @@ body[data-screen="garage"] #app:has(.tabs) {
 #app .ex-strip .ex-desc small {white-space:nowrap;}
 #app .ex-strip .ex-desc small:has(a) {font-size:0}
 #app .ex-strip .ex-desc small a {font-size:11px;}
+#app .ex-strip .ex-desc.ex-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 6px;
+  padding-inline: 3px;
+}
+#app .ex-strip .ex-header b,
+#app .ex-strip .ex-header .ex-paired {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  grid-column: 1;
+}
+#app .ex-strip .ex-header .ex-custom,
+#app .ex-strip .ex-header small:has(a) {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+#app .ex-strip .ex-header small:empty { display: none }
+#app .ex-strip .ex-header small a {
+  display: grid;
+  min-height: 31px;
+  align-items: center;
+}
+#app .headerChoices .choice { padding-block: 7px }
+#app .headerChoices .choice small { line-height: 1.25 }
+#app .headerChoices .choice .headerNote {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #f4d4bb;
+}
+#app .headerChoices .headerNote svg { width: 14px; height: 14px; color: #ff8995 }
+#app .garage:has(.ex-header) .inspectbar b { text-wrap: balance }
+#app .headerChoices .choice svg { flex: none }
+#app .fitActions .headerNote { display: none }
 #app .ex-controls {
   display: flex;
   align-items: center;
@@ -1539,12 +1574,12 @@ body[data-screen="garage"] #app:has(.tabs) {
 #app .shop .ex-strip + .shopList {min-height:58px}
 /* When the phone is on its side, use both columns for the exhaust bay.
    The car and sound controls sit together, leaving the fitting action on screen. */
-@media (orientation:landscape) and (max-height:370px) and (min-width:568px) {
+@media (orientation:landscape) and (max-height:410px) and (min-width:568px) {
   #app .garage:has(.ex-strip):not(.expanded) {
     position: relative;
     grid-template-columns: repeat(2, minmax(0,1fr));
   }
-  #app .garage:has(.ex-strip) .visual { margin-bottom: 72px; }
+  #app .garage:has(.ex-strip) .visual { margin-bottom: 84px; }
   #app .garage .shop:has(.ex-strip) { position: static; overflow: visible; }
   #app .garage .shop .ex-strip {
     position: absolute;
@@ -1556,6 +1591,29 @@ body[data-screen="garage"] #app:has(.tabs) {
   #app .ex-controls {gap: 2px;}
   #app .ex-controls button[data-listen] {min-width: 38px; font-size: 11px;}
 }
+@media (max-height: 630px), (max-width: 360px) {
+  #app .headerChoices .choice { gap: 4px; padding: 4px 0 }
+  #app .headerChoices .choice b { font-size: 13px }
+  #app .headerChoices .choice small { font-size: 11.5px; margin-top: 1px }
+  #app .headerChoices + .fitActions b { font-size: 12px }
+}
+@media (orientation: portrait) and (max-height: 630px) {
+  #app .garage:has(.ex-header):not(.expanded) #carview {
+    max-height: max(65px, calc(100dvh - 500px));
+  }
+  #app .garage:has(.ex-header) .specButton b { font-size: 15px }
+  #app .garage:has(.ex-header) .inspectbar small { text-wrap: balance }
+}
+/* In split view even a 568px phone has only about 255px for the controls. */
+@media (orientation: landscape) and (max-height: 410px) and (max-width: 655px) {
+  #app .ex-strip .ex-header small a { font-size: 0; min-width: 34px }
+  #app .ex-strip .ex-header small a::after { content: "Ref ↗"; font-size: 11px }
+  #app .ex-strip .ex-header b { font-size: 11px }
+  #app .ex-strip .ex-header .ex-source { margin-right: 4px }
+  #app .headerChoices + .fitActions { padding-inline: 1px; gap: 2px }
+  #app .headerChoices + .fitActions button.buy { padding-inline: 5px }
+  #app .headerChoices + .fitActions b { font-size: 11.5px }
+}
 /* Browser chrome can leave less than 550px of usable height. Keep the
    comparison and checkout on screen alongside a usable preview. */
 @media (orientation: portrait) and (max-height: 555px) {
@@ -1564,6 +1622,8 @@ body[data-screen="garage"] #app:has(.tabs) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #app .garage:has(.ex-strip) .carTitle { padding: 0 0 0 6px; gap: 0; }
+  #app .garage:has(.ex-strip) .carTitle .fr-open { font-size: 0; min-width: 36px; gap: 0 }
+  #app .garage:has(.ex-strip) .carTitle .fr-open svg { display: block }
   #app .garage:has(.ex-strip) .specButton b {
     font-size: 13px;
     display: block;
@@ -1593,6 +1653,14 @@ body[data-screen="garage"] #app:has(.tabs) {
   #app .garage:has(.ex-strip):not(.expanded) #carview {
     height: clamp(50px, calc(100dvh - 435px), 95px);
   }
+}
+@media (orientation: portrait) and (max-height: 580px) {
+  #app .garage:has(.ex-strip) .subtabs button { min-height: 38px }
+  #app .garage:has(.ex-strip) .categoryRow button { min-height: 38px; height: 38px }
+}
+@media (orientation: portrait) and (max-height: 510px) {
+  #app .garage:has(.ex-strip) .specButton small,
+  #app .garage:has(.ex-strip) .inspectbar small { display: none }
 }
 
 .garage .shopTerms {

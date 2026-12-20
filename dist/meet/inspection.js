@@ -3,6 +3,7 @@ export { labels } from "./showroom.js";
 import * as T from "./three.js";
 import { cabinBench } from "./cabin.js";
 import { engineSpec } from "./engine.js";
+import { headerFor } from "./headers.js";
 const tau = Math.PI * 2;
 const internal = new Set([
   "interior",
@@ -49,7 +50,7 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
       differential: [0, 0, 0, 0.47, 0.57, 0.32],
       finalDrive: [0, 0, 0, 0.469, 0.73, 0.27],
       intercooler: [0, 0, 0, 0.54, 0.34, 0.15],
-      manifold: [0, 0, 0, 0.442, 0.43, 0.34],
+      manifold: [0, 0, 0, 0.497, 0.29, 0.217],
       fuel: [-0.022, 0, 0, 0.476, 0.31, 0.33],
       ecu: [0, 0, 0, 0.315, 0.51, 0.24],
       launch: [0, 0, 0, 0.322, 0.47, 0.28],
@@ -263,6 +264,396 @@ export function brakeAssembly(parent, tools, m, rr, detail, showPads, bolts = 5)
     }
   }
 }
+// Header previews use millimetres. A parallel-transport frame keeps the round
+// section continuous when a runner turns past a vertical tangent.
+function runnerCurve(a, b, c, d, count = 40) {
+  const points = [];
+  for (let j = 0; j <= count; j++) {
+    const t = j/count, u = 1-t;
+    points.push(a.clone().multiplyScalar(u**3)
+      .addScaledVector(b, 3*u*u*t).addScaledVector(c, 3*u*t*t)
+      .addScaledVector(d, t**3));
+  }
+  return points;
+}
+
+function runnerLength(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += points[i].distanceTo(points[i-1]);
+  return length;
+}
+
+function headerBench(stand, tools, id, mods) {
+  const engine = engineSpec({ id, mods });
+  const { shape, turbo, grade, index, source } = headerFor(id, mods.manifold, mods);
+  const banks = /^[VF]/.test(engine.layout) ? 2 : 1;
+  const cylinders = Number(engine.layout.slice(1)) || 4;
+  const count = cylinders / banks;
+  const pitch = Math.min(109, Math.max(82, 65 + 55*engine.litres/cylinders));
+  const original = !mods.swap && !mods.compressor;
+  const outsideDiameter = source && (
+    ((id === "trx" || id === "trackhawk") && 1.875) ||
+    (id === "350z" && shape === "short" && 1.75) ||
+    (id === "mustang" && 1.5)
+  );
+  const r = outsideDiameter ? outsideDiameter*12.7 : 15.8 + (pitch-82)*.125 + grade*1.12;
+  const twins = shape === "twin";
+  const paired = shape === "paired" || (twins && index === 4);
+  const stock = shape === "stock" || (twins && !index && mods.system !== 5);
+  const cast = (stock && !(original && ["812","gt3rs"].includes(id))) ||
+    shape === "cast" || (shape === "turbo" && grade <= 1);
+  const modular = shape === "modular";
+  const stepped = shape === "stepped";
+  const long = shape === "long" || stepped || modular;
+  const triple = stepped && id === "m3" && original;
+  const split = banks === 1 && count === 6 && (engine.twins || (source && id === "e46"));
+  const V = (x,y,z) => new T.Vector3(x,y,z);
+  const steel = (color,metalness,roughness,vertexColors = false) =>
+    new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide,vertexColors});
+  const iron = steel(0x3e3937,.65,.54);
+  const face = steel(0xabb1b8,.74,.31);
+  const tube = steel(stepped ? 0xd1baa8 : !index ? 0x9d9e9f : long ? 0xd3cdc8 : 0xbfc8d4,
+    long && !source ? .54 : .79,long && !source ? .34 : .22,true);
+  const fittings = cast ? iron : face;
+  const weld = new T.Color(0x96816e);
+  const gold = new T.Color(0xd99548);
+  const blue = new T.Color(0x7060a8);
+  const white = new T.Color(0xffffff);
+
+  // The weld crowns, heat tint and stepped changes in bore are part of the
+  // same surface. Their positions follow distance along the centreline.
+  function sweep(group, points, radius, mat, step = false) {
+    const xyz = [], indices = [], colours = [];
+    const total = runnerLength(points), segments = 20;
+    const seams = !step ? [14,total-14] : triple ?
+      [14,total*.43,total*.74,total-14] : [14,total*.57,total-14];
+    let right = V(0,1,0), run = 0;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      if (i) run += p.distanceTo(points[i-1]);
+      const direction = points[Math.min(i+1,points.length-1)].clone()
+        .sub(points[Math.max(0,i-1)]).normalize();
+      if (Math.abs(direction.dot(right)) > .9999) right.set(1,0,0);
+      right.addScaledVector(direction,-direction.dot(right)).normalize();
+      const up = direction.clone().cross(right);
+      const gap = Math.min(...seams.map(d => Math.abs(run-d)));
+      const base = typeof radius === "number" ? radius : radius(i/(points.length-1));
+      const size = base + (step && run>seams[1] ? 2 : 0) + (step && triple && run>seams[2] ? 2 : 0);
+      const colour = white.clone();
+      if (mat === tube) {
+        const shade = long || grade === 3 ? .9 : .48;
+        colour.lerp(gold,shade*Math.max(0,1-gap/26));
+        colour.lerp(blue,shade*Math.max(0,1-Math.abs(gap-6)/9));
+        colour.lerp(weld,.88*Math.max(0,1-gap/3.5));
+      }
+      for (let j = 0; j < segments; j++) {
+        const angle = j*tau/segments;
+        const radiusHere = size + (mat === tube ? 1.5*Math.max(0,1-gap/5) : 0);
+        const pt = p.clone().addScaledVector(right,Math.cos(angle)*radiusHere)
+          .addScaledVector(up,Math.sin(angle)*radiusHere);
+        xyz.push(pt.x,pt.y,pt.z);
+        colours.push(colour.r,colour.g,colour.b);
+        if (i) {
+          const a = i*segments+j, b = i*segments+(j+1)%segments;
+          indices.push(a-segments,b-segments,a, b-segments,b,a);
+        }
+      }
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+    if (mat === tube) geometry.setAttribute("color",new T.Float32BufferAttribute(colours,3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return tools.add(geometry,mat,0,0,0,group);
+  }
+
+  function makeBank(bank) {
+    const group = new T.Group();
+    stand.add(group);
+    const {block,cylinder,loop} = toolkit(group,tools);
+    const side = banks === 1 || bank === 0 ? 1 : -1;
+    const span = (count-1)*pitch;
+    const xs = Array.from({length:count},(_,i) => i*pitch-span/2);
+    const bolt = (x,y,z,stud = false) => {
+      cylinder("black",x,y,z,8,2,"z",8,16);
+      cylinder("chrome",x,y,z+2,7,2.2,"z",7,16);
+      cylinder(stud ? "bronze" : "disc",x,y,z+6,6,6.5,"z",6,6);
+      cylinder(stud ? "chrome" : "black",x,y,z+(stud ? 10 : 9),3,stud ? 6 : 1,"z",3,10);
+    };
+    // A common web joins each machined port boss and the two rows of studs.
+    block(fittings,0,0,-7,span+46,48,14,5);
+    for (const [i,x] of xs.entries()) {
+      const boss = cylinder(fittings,x,0,-6,35,19,"z");
+      boss.userData.headerPort = i+bank*count;
+      cylinder("black",x,0,-16,r+1,2,"z");
+      loop("chrome",x,0,-16,r+3,1.4,"z");
+      if (shape !== "integrated") {
+        cylinder(cast ? iron : "disc",x,0,4,r+5,9,"z");
+        loop(cast ? iron : "bronze",x,0,9,r+1,2.1,"z");
+      }
+    }
+    for (let i = 0; i <= count; i++) {
+      const x = (i-count/2)*(span+60)/count;
+      block(fittings,x,0,-6,26,76,17,6);
+      for (const sign of [-1,1]) bolt(x,sign*26,3);
+    }
+
+    // The manifold ends at the turbine mounting face. Split-scroll outlets
+    // retain the dividing wall all the way through this flange.
+    function turbinePlate(x,y,z,divided = false) {
+      const bore = 26 + grade*2.25;
+      block(iron,x,y,z-10,117,92,22,9);
+      block(face,x,y,z+1,113,88,6,3);
+      for (const s of [-1,1]) for (const t of [-1,1]) bolt(x+s*43,y+t*31,z+4,true);
+      if (divided) {
+        for (const s of [-1,1]) {
+          block("black",x+s*18,y,z+4,30,bore*1.6,5,2);
+          block("rubber",x+s*18,y,z+6,24,bore*1.37,3,1);
+        }
+      } else {
+        const throat = cylinder("black",x,y,z+4,bore,3,"z");
+        const inner = loop(index ? "chrome" : iron,x,y,z+6,bore,2.4,"z");
+        const outer = loop("disc",x,y,z+4,bore+5,1.3,"z");
+        if (shape === "integrated") {
+          const oval = [1,.99,1.07,1.13,1.23][index];
+          throat.scale.x = inner.scale.x = outer.scale.x = oval;
+          if (index >= 2) loop("ceramic",x,y,z+6,bore-2.6,1.2,"z").scale.x = oval;
+        }
+      }
+    }
+
+    if (shape === "integrated") {
+      // One cast head outlet per bank. The roots are inside the head, so
+      // porting changes the machined throat, without external primary pipes.
+      block("ceramic",0,0,-29,span+99,137,62,12);
+      block(face,0,58,-25,span+108,12,75,4);
+      for (const y of [-53,-42,40,51]) block("disc",0,y,3,span+86,5,14,2);
+      for (const x of xs) {
+        block(face,x,0,4,51,109,22,9);
+        for (const sign of [-1,1]) bolt(x,sign*42,15);
+      }
+      const radius = 53+grade*2;
+      const casting = cylinder("disc",0,0,37,radius,64,"z",113,56);
+      casting.scale.z = .57;
+      for (const sign of [-1,1]) {
+        const brace = block(face,sign*66,0,30,86,14,16,3);
+        brace.rotation.y = sign*.68;
+      }
+      cylinder(iron,0,0,71,radius*.84,23,"z");
+      turbinePlate(0,0,97);
+      return;
+    }
+
+    function merge(x,y,z,mouth,out,depth) {
+      // Radius at the entry covers the complete primary bundle.
+      cylinder(fittings,x,y-depth/2,z,mouth,depth,"y",out);
+      loop(cast ? iron : "bronze",x,y-1,z,mouth,2.4,"y");
+      loop("disc",x,y-depth+1,z,out,2.5,"y");
+    }
+
+    function outlet(x,y,z,bore,divided) {
+      if (turbo) {
+        const elbow = runnerCurve(V(x,y+3,z),V(x,y-52,z),V(x,y-58,z+30),V(x,y-58,z+77),21);
+        sweep(group,elbow,bore,cast ? iron : tube);
+        turbinePlate(x,y-58,z+90,divided);
+      } else {
+        const length = modular ? 164 : long ? 106 : 57;
+        cylinder(face,x,y-length/2,z,bore,length,"y",bore);
+        if (modular) {
+          // The HJS section unclips at both ends. The primaries retain a
+          // constant bore through the merge, independent of the V-bands.
+          loop(face,x,y-9,z,bore+3,4,"y");
+          block("disc",x-bore-4,y-9,z,12,17,24,3);
+          cylinder("chrome",x-bore-4,y-9,z+6,4,23,"z",4,6);
+          cylinder("disc",x,y-32,z,bore,30,"y",53);
+          cylinder(face,x,y-78,z,53,64);
+          cylinder("disc",x,y-125,z,53,30,"y",bore);
+          for (const y0 of [46,111]) loop("chrome",x,y-y0,z,53,2,"y");
+        }
+        for (const end of [8,length-6]) loop("chrome",x,y-end,z,bore+1,2.6,"y");
+        cylinder("black",x,y-length-1,z,bore-2,2,"y");
+        // Weld-on sensor boss and a blanking plug.
+        const boss = z+(modular ? 53 : bore);
+        cylinder("bronze",x,y-length*.41,boss+2,9.5,14,"z",9.5,16);
+        cylinder("disc",x,y-length*.41,boss+11,9,6,"z",9,6);
+        loop(face,x,y-length+6,z,bore+3,4,"y");
+        block("disc",x+bore+4,y-length+5,z,12,17,24,3);
+      }
+    }
+
+    function primary(path,radius,number) {
+      const mesh = sweep(group,path,radius,cast ? iron : tube,stepped);
+      mesh.userData.headerRunner = {
+        port:number+bank*count, lengthMm:runnerLength(path), shape,
+      };
+    }
+
+    // Each bank of a twin-turbo vee feeds its own turbo. An inline-six
+    // with two turbines splits at the head into two three-port manifolds.
+    for (let root = 0; root < count; root += split ? count/2 : count) {
+      const ports = xs.slice(root,root+(split ? count/2 : count));
+      const centre = (ports[0]+ports.at(-1))/2;
+      if (id === "v12vantage" && stock && original) {
+        // The production Aston uses three paired branches, then two
+        // secondaries and a single outlet on each bank.
+        for (let i = 0; i < 6; i++) {
+          const x = ports[i], j = Math.floor(i/2)-1;
+          const socket = j*131 + (i%2 ? 24 : -24);
+          primary(runnerCurve(V(x,0,4),V(x,0,114),V(socket,-48,118),V(socket,-123,118)),r+3,i);
+        }
+        for (const x of [-131,0,131]) merge(x,-123,118,47,25,38);
+        for (const [start,end] of [[-131,-88],[0,-32]]) {
+          sweep(group,runnerCurve(V(start,-160,118),V(start,-192,118),
+            V(end,-192,118),V(end,-234,118)),25,iron);
+        }
+        merge(-60,-234,118,54,29,41);
+        for (const [start,y,end] of [[-60,-274,-33],[131,-160,33]]) {
+          sweep(group,runnerCurve(V(start,y,118),V(start,y-58,118),
+            V(end,-266,118),V(end,-344,118)),start>0 ? 25 : 29,iron);
+        }
+        merge(0,-344,118,64,37,52);
+        outlet(0,-396,118,37,false);
+        continue;
+      }
+      if ((stock && cast) || shape === "cast") {
+        for (const [i,x] of ports.entries()) {
+          primary(runnerCurve(V(x,0,4),V(x,0,61),V(x,-27,71),V(x,-58,71),19),r+4,root+i);
+        }
+        cylinder(iron,centre,-55,71,31,ports.at(-1)-ports[0],"x");
+        for (const x of [ports[0],ports.at(-1)]) {
+          tools.add(new T.SphereGeometry(31,24,16),iron,x,-55,71,group);
+          loop(iron,x,-55,71,31,2.5,"x");
+        }
+        for (const x of ports) {
+          const gusset = block(iron,x,-12,53,10,22,77,4);
+          gusset.rotation.x = .35;
+        }
+        for (const sign of [-1,1]) {
+          const x = centre + sign*(ports.length-1)*pitch*.36;
+          cylinder(iron,x,-55,101,11,11,"z");
+          cylinder("disc",x,-55,110,7,8,"z",7,6);
+        }
+        if (shape === "cast") {
+          // A cast-in turbine is shown as a volute and wheel, not a loose
+          // turbo adapter. The flow area changes with the machined outlet.
+          const wheel = 29+grade*2;
+          const cy = -106;
+          const scroll = Array.from({length:58},(_,j) => {
+            const t = j/57, a = (1.14*t+.19)*tau;
+            const radius = wheel+26-t*23;
+            return V(centre+radius*Math.cos(a),cy+radius*Math.sin(a),93+t*7);
+          });
+          sweep(group,scroll,t => 29-14*t,iron);
+          cylinder(iron,centre,cy,99,wheel+16,51,"z");
+          cylinder(face,centre,cy,126,wheel+12,9,"z");
+          cylinder("black",centre,cy,131,wheel,3,"z");
+          loop(index ? "chrome" : "disc",centre,cy,132,wheel+3,2.4,"z");
+          // Swept turbine vanes recede from the hub into the throat.
+          for (let i=0;i<11;i++) {
+            const a = i*tau/11;
+            const vane = block(index ? face : "ceramic",centre+wheel*.52*Math.cos(a),
+              cy+wheel*.52*Math.sin(a),135,wheel*.81,6,7,1.5);
+            vane.rotation.z = a+.29;
+            vane.rotateX(.53);
+          }
+          cylinder("bronze",centre,cy,137,8,10,"z",8,6);
+        } else outlet(centre,-65,71,32,false);
+        continue;
+      }
+
+      const equal = shape === "equal" || (twins && index === 2);
+      const depth = long ? 355 : paired ? 171 : equal ? 185+grade*27 :
+        cast ? count>=5 ? 178 : 127 : turbo ? 103+grade*52 : 151;
+      const cx = centre + (split || paired ? 0 : side*(long ? 74 : equal ? 0 : 27));
+      const cz = long ? 181 : paired ? 141 : equal ? 152 : cast ? 91 : turbo ? 122 : 108;
+
+      // Group the outer and inner four-cylinder primaries separately. Other
+      // divided arrangements group consecutive ports on the same bank.
+      const divided = paired && !split;
+      const jobs = ports.map((x,i) => ({x,number:root+i}));
+      const groups = divided ? [0,1].map(g => jobs.filter((_,i) =>
+        (jobs.length === 4 ? +(i===1 || i===2) : +(i>=Math.ceil(jobs.length/2))) === g)) : [jobs];
+      for (const [g,entries] of groups.entries()) {
+        if (!entries.length) continue;
+        const pair = g ? 1 : -1;
+        const across = divided && ports.length !== 4;
+        const x = cx + (across ? pair*84 : 0);
+        const z = cz + (divided && !across ? pair*64 : 0);
+        const n = entries.length;
+        const endRadius = r+(triple ? 4 : stepped ? 2 : 0);
+        const orbit = n === 1 ? 0 : (endRadius + (n>=5 ? 8 : 3.5))/Math.sin(Math.PI/n);
+        // Sort the sockets across the cone so the branches can fan in
+        // without crossing, keeping one bore per cylinder up to the merge.
+        const sockets = Array.from({length:n},(_,i) => {
+          const theta = tau*i/n+(n%2 ? Math.PI/2 : 0)+(n===5 && equal ? Math.PI/5 : 0);
+          return V(x+orbit*Math.cos(theta),-depth,z+orbit*Math.sin(theta));
+        }).sort((a,b) => {
+          if (Math.abs(a.x-b.x)>.01) return a.x-b.x;
+          return n === 6 && equal && a.x < cx ? b.z-a.z : a.z-b.z;
+        });
+        const curves = entries.map(({x},i) => {
+          const end = sockets[i];
+          const front = equal && n===6 ? z*1.42 : Math.max(end.z+32,z*1.35);
+          return extra => runnerCurve(V(x,0,4),V(x,0,front+extra),
+            V(end.x,end.y*.38,end.z+.25*extra),end,48);
+        });
+        // Solve against actual swept arc length. Inner branches take a
+        // wider forward bend to match the longest centreline in this bank.
+        const target = equal ? Math.max(...curves.map(fn => runnerLength(fn(0)))) : 0;
+        for (const [i,curve] of curves.entries()) {
+          let lo = 0, hi = 290;
+          if (equal) for (let j=0;j<14;j++) {
+            const m = (lo+hi)/2;
+            if (runnerLength(curve(m)) < target) lo = m;
+            else hi = m;
+          }
+          primary(curve(lo),r,entries[i].number);
+        }
+        const throat = divided ? 25 : 33+grade*1.3;
+        const taper = divided ? 45 : 58+orbit*.45;
+        merge(x,-depth,z,orbit+endRadius+2,throat,taper);
+        if (divided) {
+          const y = -depth-taper;
+          const x1 = cx + (across ? pair*26 : 0);
+          const z1 = cz + (across ? 0 : pair*26);
+          sweep(group,runnerCurve(V(x,y+2,z),V(x,y-52,z),V(x1,y-49,z1),
+            V(x1,y-98,z1),21),throat,tube);
+        } else outlet(x,-depth-taper,z,throat,false);
+      }
+      if (divided) {
+        merge(cx,-depth-143,cz,53,36,48);
+        outlet(cx,-depth-191,cz,36,true);
+      }
+    }
+  }
+
+  for (let i=0;i<banks;i++) makeBank(i);
+  // Centre each assembly after building it, including long collector tails.
+  // This keeps the whole matched pair visible on a portrait phone.
+  const bounds = group => {
+    group.updateMatrixWorld(true);
+    const min = V(Infinity,Infinity,Infinity), max = V(-Infinity,-Infinity,-Infinity);
+    group.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      min.min(box.min);
+      max.max(box.max);
+    });
+    return {min,max};
+  };
+  if (banks === 2) {
+    const left = stand.children[0], right = stand.children[1];
+    left.position.x = -bounds(left).max.x-23;
+    right.position.x = 23-bounds(right).min.x;
+  }
+  const {min,max} = bounds(stand);
+  const size = max.clone().sub(min);
+  const scale = Math.min(.623/size.x,.375/size.y,.478/size.z);
+  stand.scale.setScalar(scale);
+  stand.position.copy(min.add(max)).multiplyScalar(-.5*scale);
+}
+
 // Standalone workshop views, with a shared metric scale and keyed stages.
 // Distances are in metres. Only the selected component is built.
 function extraBench(stand, tools, k, n, id, mods) {
@@ -273,53 +664,6 @@ function extraBench(stand, tools, k, n, id, mods) {
       const angle = (tau * i) / count;
       fn(Math.cos(angle), Math.sin(angle), angle, i);
     }
-  };
-  const line = (mat, radius, ...points) => {
-    // Sweep one tube along a degree-four Bézier, without extra Three modules.
-    const at = (t) => {
-      const w = 1 - t,
-        weights = [
-          w ** 4,
-          4 * t * w ** 3,
-          6 * t * t * w * w,
-          4 * t ** 3 * w,
-          t ** 4,
-        ];
-      return points.reduce(
-        (pos, p, i) => pos.addScaledVector(new T.Vector3(...p), weights[i]),
-        new T.Vector3(),
-      );
-    };
-    const positions = [],
-      indices = [];
-    for (let i = 0; i <= 24; i++) {
-      const t = i / 24,
-        mid = at(t);
-      const tangent = at(t + 0.001)
-        .sub(at(t - 0.001))
-        .normalize();
-      const right = tangent
-        .clone()
-        .cross(new T.Vector3(1, 0, 0))
-        .normalize();
-      const up = right.clone().cross(tangent);
-      for (let j = 0; j < 12; j++) {
-        const angle = (tau * j) / 12;
-        const point = mid
-          .clone()
-          .addScaledVector(right, radius * Math.cos(angle))
-          .addScaledVector(up, radius * Math.sin(angle));
-        positions.push(point.x, point.y, point.z);
-        const a = i * 12 + j,
-          b = i * 12 + ((j + 1) % 12);
-        if (i > 0) indices.push(a, b, a - 12, b, b - 12, a - 12);
-      }
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    tools.add(geo, mat, 0, 0, 0, stand);
   };
   if (k === "clutch") {
     const count = Math.max(1, n);
@@ -491,53 +835,27 @@ function extraBench(stand, tools, k, n, id, mods) {
     }
     return true;
   }
-  if (k === "manifold" || k === "fuel") {
+  if (k === "manifold") {
+    headerBench(stand, tools, id, mods);
+    return true;
+  }
+  if (k === "fuel") {
     const { layout } = engineSpec({ id, mods });
     const count = Number(layout.slice(1)) / (/^[VF]/.test(layout) ? 2 : 1);
     const pitch = 0.514 / count;
-    if (k === "manifold") {
-      block("disc", 0, 0.099, -0.076, 0.582, 0.094, 0.017);
-      for (let i = 0; i < count; i++) {
-        const x = pitch * (i - (count - 1) / 2);
-        cylinder("black", x, 0.096, -0.061, 0.034, 0.021, "z");
-        cylinder(
-          "chrome",
-          x + 0.038,
-          0.121,
-          -0.063,
-          0.006,
-          0.023,
-          "z",
-          0.006,
-          6,
-        );
-        line(
-          ["ceramic", "disc", "chrome", "bronze"][n],
-          0.024 + n * 0.001,
-          [x, 0.096, -0.065],
-          [x, 0.096, 0.02],
-          [x * 0.919, 0.075 + n * 0.011, 0.073 + Math.cos(i * 2) * n * 0.022],
-          [x * 0.59, -0.025, 0.09 + Math.sin(i) * n * 0.019],
-          [x * 0.27, -0.098, 0.068],
-        );
-      }
-      cylinder("disc", 0, -0.115, 0.067, 0.088, 0.081, "y", 0.046);
-      loop("chrome", 0, -0.156, 0.067, 0.049, 0.006, "y");
-    } else {
-      cylinder(accent, 0, 0.076, 0, 0.027, 0.568, "x", 0.027, 8);
-      for (let i = 0; i < count; i++) {
-        const x = pitch * (i - (count - 1) / 2);
-        cylinder("black", x, 0.038, 0, 0.021, 0.05);
-        cylinder("disc", x, -0.024, 0, 0.016 + 0.002 * n, 0.104);
-        cylinder("bronze", x, -0.083, 0, 0.008, 0.037);
-        block(accent, x, -0.008, 0.021, 0.032, 0.047, 0.053, 0.007);
-        loop("rubber", x, -0.055, 0, 0.018 + n * 0.002, 0.003, "y");
-      }
-      if (n === 3) {
-        cylinder("chrome", -0.33, 0, 0, 0.037, 0.164);
-        cylinder("black", -0.33, 0.069, 0, 0.039, 0.04);
-        cylinder("bronze", -0.303, 0.076, 0, 0.016, 0.047, "x", 0.016, 6);
-      }
+    cylinder(accent, 0, 0.076, 0, 0.027, 0.568, "x", 0.027, 8);
+    for (let i = 0; i < count; i++) {
+      const x = pitch * (i - (count - 1) / 2);
+      cylinder("black", x, 0.038, 0, 0.021, 0.05);
+      cylinder("disc", x, -0.024, 0, 0.016 + 0.002 * n, 0.104);
+      cylinder("bronze", x, -0.083, 0, 0.008, 0.037);
+      block(accent, x, -0.008, 0.021, 0.032, 0.047, 0.053, 0.007);
+      loop("rubber", x, -0.055, 0, 0.018 + n * 0.002, 0.003, "y");
+    }
+    if (n === 3) {
+      cylinder("chrome", -0.33, 0, 0, 0.037, 0.164);
+      cylinder("black", -0.33, 0.069, 0, 0.039, 0.04);
+      cylinder("bronze", -0.303, 0.076, 0, 0.016, 0.047, "x", 0.016, 6);
     }
     return true;
   }
