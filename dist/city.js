@@ -1,3 +1,4 @@
+import { updateBadges } from "./notifications.js";
 import { suggestFit } from "./race-fit.js";
 import { initGuide, guideScreen } from "./guide.js";
 // The existing garage owns the active build. Only per-car condition and
@@ -369,6 +370,7 @@ export function startCity(api) {
         : `<div class="city-top"><button aria-label="Back" data-ct="back">‹</button><strong>${titles[to]}</strong><span id="ct-cash">${money(S.cash)}</span>${to === "guide" ? "" : ctx.guideButton()}</div>`) +
       '<div class="city-host"></div>' +
       (arena ? "" : api.nav(to));
+    if (!arena) updateBadges(ctx, to, arg);
     page = app.querySelector(".city-host");
     if (!arena)
       app.querySelector(".city-top").onclick = (ev) => {
@@ -627,10 +629,12 @@ export function startCity(api) {
     get route() {
       return route;
     },
+    badges: to => updateBadges(ctx, to),
     rank: () => rank(city.xp),
     update() {
       const el = document.getElementById("ct-cash");
       if (el) el.textContent = money(S.cash);
+      updateBadges(ctx);
     },
   };
 }

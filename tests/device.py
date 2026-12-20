@@ -16,6 +16,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server,sync_playwright() as p
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_default_timeout(15000)
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     page.evaluate("""async ()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready}""")
     def click(key):

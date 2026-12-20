@@ -34,6 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
         if os.getenv('CAPTURE'):
             p.wait_for_timeout(650)
             p.screenshot(path=os.environ['CAPTURE']+'/'+name+'-'+engine+'.jpg',quality=93)
+    p.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     p.goto(f'http://127.0.0.1:{srv.server_port}/?dev=1')
     tap('[data-choice=celica]')
     tap('[data-starter=celica]')

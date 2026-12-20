@@ -24,6 +24,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server, sync_playwright() as 
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
     page.on("request", lambda r: models.append(r.url) if ".glb" in r.url else None)
     page.add_init_script("localStorage.dragDistrictDevice1=JSON.stringify({mode:'low'})")
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.wait_for_selector('[data-card="350z"] canvas[data-stock="350z"]')
     assert not models, models

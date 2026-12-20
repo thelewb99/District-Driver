@@ -46,6 +46,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
             for(const frame of frames)frame(now);
         };
     })()""")
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.locator('[data-choice=celica]').tap()
     page.locator('[data-starter=celica]').tap()
