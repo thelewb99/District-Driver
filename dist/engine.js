@@ -1,3 +1,4 @@
+import { texturedMotor } from "./preview-texture.js";
 import { stagingFor } from "./staging.js";
 import { recordedMotor } from "./recorded.js";
 import { originalVq35Motor } from "./vq35-dsp.js";
@@ -592,7 +593,7 @@ const stripPressureCurve = Float32Array.from({length:1025},(_,i)=> {
 });
 // Soft knee for coincident combustion, tyre and transient peaks. The curve
 // remains linear at normal listening levels. Leave headroom on both channels.
-const safetyCurve = Float32Array.from({ length: 2049 }, (_, i) => {
+export const safetyCurve = Float32Array.from({ length: 2049 }, (_, i) => {
   const x = i / 1024 - 1;
   return Math.abs(x) < 0.65
     ? x
@@ -714,6 +715,41 @@ const headerColours = Object.freeze([
   [286, 6.2, 1750, 5.8, 560, -6.3],
 ]);
 
+// The recorded car cards and the interactive garage share the same
+// frequency bands. Cards apply these as changes to the recorded baseline.
+export function exhaustBands(spec) {
+  const sound = spec.sound, resonance = acoustics[spec.voiceId]?.[0] ?? 690;
+  const k = spec.header.index;
+  const throat = spec.header.shape === "integrated" ? .70 : spec.turbo ? .82 : 1;
+  const family = (resonance / 690) ** .25;
+  const scale = family / spec.header.scale ** .18;
+  // These heads place more of their race-collector difference on
+  // harmonics transferable to a small speaker.
+  const raceHeaders = k === 3 && (spec.id === "mustang" || spec.id === "350z");
+  // Porting reshapes the throat without adding long primaries. The
+  // sport profile favours the lower mids over the race port's top end.
+  const ported = ["cast", "integrated"].includes(spec.header.shape);
+  const bands = k === 4 && ported ? [240, 7.4, 1560, 4.1, 460, -7.0]
+    : !k && spec.header.reflection ? [340, 4, 1140, -2, 690, -4]
+    : raceHeaders ? [550, 5.5, 1210, 7, 380, -6.5] : headerColours[k];
+  const [body, bodyDb, edge, edgeDb, hollowness, nullDb] = bands;
+  const mustangOutlet = spec.id === "mustang" && ({
+    "Straight pipe": [820, 9, 410, -8, 3.4],
+    "Sports silencer": [470, 6.8, 810, -8.7, -2.7],
+    "MagnaFlow Street 2.5″": [535, 6.2, 730, -4.5, -.8],
+  })[spec.exhaustName];
+  const vqSportCatalyst = spec.id === "350z" && spec.exhaustName === "Sports cat"
+    ? [735, 8, 420, -6.5, 1.8] : null;
+  const [outletHz, bodyGain, hollowHz, hollowGain, airGain] = mustangOutlet || vqSportCatalyst ||
+    (spec.id === "challenger" && spec.exhaustName === "Resonated race system"
+      ? [885, 5.2, 440, -6.5, -2.7]
+      : exhaustColour(sound, spec.exhaustName));
+  return {
+    front: [scale*body, bodyDb*throat, scale*edge, edgeDb*throat, scale*hollowness, nullDb*throat],
+    rear: [family*outletHz, bodyGain, family*hollowHz, hollowGain, airGain],
+  };
+}
+
 // C2 has a show throttle. A short blip makes one small pop and a hard
 // lift burns off the remaining charge in a decaying series. Keep this
 // separate from the on-road overrun map and the garage's exhaust preview.
@@ -743,6 +779,7 @@ export function createVoice(
     track = false,
     c2 = false,
     dyno = false,
+    showroom = false,
     preview = false,
     live = false,
     distant = false,
@@ -813,7 +850,7 @@ export function createVoice(
     const d = ctx.createDelay(0.3),
       g = ctx.createGain();
     d.delayTime.value = delay;
-    g.gain.value = level * (track ? 0.19 : 1);
+    g.gain.value = level * (track ? .19 : showroom ? .43 : 1);
     wall.connect(d);
     d.connect(g);
     if (ctx.createStereoPanner) {
@@ -887,7 +924,8 @@ export function createVoice(
   const outletAir = runners && filter("highshelf", 1360);
   // Tailpipe and intake start from the recorded crank. The race bank
   // restores engine orders where road-mic resonances would mask them.
-  const recorded = originalVq ? originalVq35Motor(ctx,spec) : fleetProfile ? fleetMotor(ctx,spec,fleetProfile) : recordedMotor(ctx,spec,{track});
+  let recorded = originalVq ? originalVq35Motor(ctx,spec) : fleetProfile ? fleetMotor(ctx,spec,fleetProfile) : recordedMotor(ctx,spec,{track});
+  if (showroom && fleetProfile) recorded = texturedMotor(ctx, spec, recorded);
   const induction = recorded ? null : combustion(ctx, spec, true, timbre, head);
   const highPass = filter("highpass", 38);
   const feed = ctx.createGain(), tail = ctx.createGain();
@@ -969,43 +1007,17 @@ export function createVoice(
     set(manifold.frequency,spec.tone);
     set(manifold.gain,(spec.layout==="I6"?4.25:5.6)+sound.bass);
     if (runners) {
-      const k = spec.header.index;
       colourRunners(spec.header, set);
-      const throat = spec.header.shape === "integrated" ? .70 : spec.turbo ? .82 : 1;
-      const family = (resonance / 690) ** .25;
-      const scale = family / spec.header.scale ** .18;
-      // These heads place more of their race-collector difference on
-      // harmonics transferable to a small speaker.
-      const raceHeaders = k === 3 && (spec.id === "mustang" || spec.id === "350z");
-      // Porting reshapes the throat without adding long primaries. The
-      // sport profile favours the lower mids over the race port's top end.
-      const ported = ["cast", "integrated"].includes(spec.header.shape);
-      const bands = k === 4 && ported ? [240, 7.4, 1560, 4.1, 460, -7.0]
-        : !k && spec.header.reflection ? [340, 4, 1140, -2, 690, -4]
-        : raceHeaders ? [550, 5.5, 1210, 7, 380, -6.5] : headerColours[k];
-      const [body, bodyDb, edge, edgeDb, hollowness, nullDb] = bands;
-      set(runners.frequency, scale * body);
-      set(runners.gain, bodyDb * throat);
-      set(headerEdge.frequency, scale * edge);
-      set(headerEdge.gain, edgeDb * throat);
-      set(headerNull.frequency, scale * hollowness);
-      set(headerNull.gain, nullDb * throat);
-      const mustangOutlet = spec.id === "mustang" && ({
-        "Straight pipe": [820, 9, 410, -8, 3.4],
-        "Sports silencer": [470, 6.8, 810, -8.7, -2.7],
-        "MagnaFlow Street 2.5″": [535, 6.2, 730, -4.5, -.8],
-      })[spec.exhaustName];
-      const vqSportCatalyst = spec.id === "350z" && spec.exhaustName === "Sports cat"
-        ? [735, 8, 420, -6.5, 1.8] : null;
-      const [outletHz, bodyGain, hollowHz, hollowGain, airGain] = mustangOutlet || vqSportCatalyst ||
-        (spec.id === "challenger" && spec.exhaustName === "Resonated race system"
-          ? [885, 5.2, 440, -6.5, -2.7]
-          : exhaustColour(sound, spec.exhaustName));
-      set(outletPresence.frequency, family * outletHz);
-      set(outletPresence.gain, bodyGain);
-      set(outletNull.frequency, family * hollowHz);
-      set(outletNull.gain, hollowGain);
-      set(outletAir.gain, airGain);
+      const {front, rear} = exhaustBands(spec);
+      for (const [node, hz, db] of [
+        [runners, front[0], front[1]], [headerEdge, front[2], front[3]],
+        [headerNull, front[4], front[5]], [outletPresence, rear[0], rear[1]],
+        [outletNull, rear[2], rear[3]],
+      ]) {
+        set(node.frequency, hz);
+        set(node.gain, db);
+      }
+      set(outletAir.gain, rear[4]);
     }
     set(cabin.frequency,sound.droneHz);
     set(rasp.frequency,sound.peak||spec.tone*4.8);
@@ -1644,9 +1656,9 @@ export function createVoice(
     target(
       muffler.frequency,
       sound.cutoff * (.86+.14*spec.pipe+.14*working) *
-        (235 +
+        ((showroom ? 355 : 235) +
           spec.tone +
-          (rev * (510 + spec.pipe * 1570 + spec.tune * 740) +
+          (rev * ((showroom ? 1240 : 510) + spec.pipe * 1570 + spec.tune * 740) +
             load * torque * (190 + 0.71 * resonance) +
             attack * resonance * 0.68 +
             highCam * 640) *

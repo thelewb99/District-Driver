@@ -162,7 +162,7 @@ const cabinColours = {
 
 // Seat profiles and the two upholstery colours use the same preview, checkout
 // and inventory handlers as the exterior shop. Never write the build here.
-function interiorShop({ shop, list, S, parts, selected, preview, compare, money, partCost }) {
+function interiorShop({ shop, list, S, parts, selected, preview, money, partCost }) {
   const sections = { seats: "Seats", seat: "Seat colour", trim: "Trim colour" };
   const active = Object.hasOwn(sections, selected) ? selected : "seats";
   const picker = document.createElement("div");
@@ -182,7 +182,7 @@ function interiorShop({ shop, list, S, parts, selected, preview, compare, money,
       const tag = fitted ? "Fitted" : S.owned.seats.includes(i) ? "Owned" : money(partCost(row, i));
       return `<button class="choice${choice ? " selected" : ""}"
         ${fitted ? "data-cancel" : 'data-preview="seats:' + i + '"'}
-        aria-pressed="${preview && !compare ? choice : fitted}">
+        aria-pressed="${preview ? choice : fitted}">
         <div><b>${label}</b><small>${notes[i]}</small></div>
         <strong>${tag}</strong>${icon(fitted ? "check" : "next")}</button>`;
     }).join("");
@@ -412,7 +412,7 @@ export function polish({
   if (sub === "sell") {
     saleList(list, S, parts, stockBuild, money, onSale);
   } else if (sub === "interior") {
-    action = interiorShop({ shop, list, S, parts, selected, preview, compare, money, partCost });
+    action = interiorShop({ shop, list, S, parts, selected, preview, money, partCost });
   } else if (sub === "kits") {
     list.querySelector("p")?.remove();
     for (const b of list.querySelectorAll("[data-kit]")) {
@@ -664,25 +664,23 @@ export function polish({
   if (action) {
     footer.remove();
     action.className = "fitActions";
-    if (compare) {
-      action.querySelector(".buy").disabled = true;
-    }
     action.insertAdjacentHTML(
       "afterbegin",
       square("data-cancel", "close", "Cancel preview"),
     );
-    action.lastElementChild.insertAdjacentHTML(
-      "beforebegin",
-      `<button data-compare class="compareBtn" aria-label="${compare ? "Show preview" : "Compare with fitted car"}" aria-pressed="${compare}">${compare ? "After" : "Before"}</button>`,
-    );
+    // Only audio auditions need to alternate parts while the engine runs.
+    if (compare) action.querySelector(".buy").disabled = true;
     if (audioShop && !expanded) {
-      const ab = action.querySelector("[data-compare]");
-      ab.classList.add("ex-compare");
+      const ab = document.createElement("button");
+      ab.className = "ex-compare";
+      ab.dataset.compare = "";
+      ab.setAttribute("aria-pressed", String(compare));
       ab.textContent = compare ? "Preview" : "Fitted";
       const label = parts.find(p => p[0] === selected)[3][compare ? preview.value : S.parts[selected]];
       ab.setAttribute("aria-label", (compare ? "Compare with preview " : "Compare with fitted ") + label);
       ab.dataset.trymix = "";
       ab.addEventListener("click", () => { list.dataset.audition = "1"; });
+      action.lastElementChild.before(ab);
     }
   }
   shop.append(list, action || footer);

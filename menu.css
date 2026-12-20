@@ -876,18 +876,6 @@ body[data-screen="garage"] #app:has(.tabs) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.fitActions .compareBtn {
-  font-weight: 700;
-  font-size: 12px;
-  border-radius: 9px;
-  background: #26384c;
-  min-height: 44px;
-  border: 0;
-  padding: 8px;
-}
-.fitActions [aria-pressed="true"] {
-  background: #4a647b;
-}
 .ddNotice {
   position: absolute;
   bottom: 60px;
@@ -1141,8 +1129,9 @@ body[data-screen="garage"] #app:has(.tabs) {
 #app .fitActions button.buy {
   min-width: 48px;
 }
-#app .fitActions [aria-pressed="true"] {
-  color: #fff;
+#app .fitActions:not(:has(.ex-compare)) .buy {
+  min-width: 96px;
+  padding-inline: 12px;
 }
 #app .fitActions .square {
   flex-shrink: 0;
@@ -1415,9 +1404,6 @@ body[data-screen="garage"] #app:has(.tabs) {
 #app .shopList > .ct-rail button {
   min-height: 44px;
 }
-#app .fitActions .compareBtn {
-  min-width: 54px;
-}
 
 /* Keep all six fixed camera positions accessible with one hand in portrait. */
 #app .expanded .views {
@@ -1542,6 +1528,11 @@ body[data-screen="garage"] #app:has(.tabs) {
 }
 #app .ex-controls button[hidden] { display:none; }
 #app .fitActions .ex-compare {
+  min-width: 54px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
   padding: 3px 6px;
   background: #3f2834;
   border: 1px solid #744451;

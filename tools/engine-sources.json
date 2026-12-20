@@ -23,9 +23,9 @@
   ],
   "rcz": [
    "sources/rcz.opus",
-   "Acceleration Peugeot RCZ R (Test)",
-   "Auto Speed",
-   "https://www.youtube.com/watch?v=f2Y9uwyp8jw",
+   "Peugeot 308 with Remus exhaust - engine and exhaust sound (YouTube hbeOXvWGi0g)",
+   "Importex Cartuning & Sound (YouTube)",
+   "https://www.youtube.com/watch?v=hbeOXvWGi0g",
    "CC BY 3.0"
   ],
   "ford": [
@@ -717,28 +717,28 @@
   ],
   "rcz": [
    "Peugeot RCZ",
-   "Peugeot RCZ R",
+   "Peugeot 308 GTi with valved Remus exhaust, 1.6 THP donor",
    4,
    [
     "rcz",
-    2.2,
-    1730,
-    217,
-    0.41
+    12.23,
+    810,
+    4,
+    0.8
    ],
    [
     "rcz",
-    14.14,
-    2400,
-    180,
-    0.4
+    26.74,
+    2780,
+    -460,
+    0.42
    ],
    [
     "rcz",
-    34.26,
-    5380,
-    89,
-    0.48
+    25.52,
+    4120,
+    -30,
+    0.21
    ]
   ]
  },
@@ -753,7 +753,7 @@
   "c2": "e3dbc78114578748f00513a3b78c50e092de93f097d3cbd4fc0b95afbba9c36b",
   "crz": "49838516af12822d7a58306d866f0482b93b17a1874d8240802ba5ef7aec5641",
   "406": "3872ea3c065c2412b1c44dd002a68276af0d6e3d98295b0165e41f99c1ed423d",
-  "rcz": "f9af200871959f437b5a6f42ed3b343514534b5813c625028eb16dc1d3c30881",
+  "rcz": "210f74af072425592e297c55207c17b50966067ceab156d60b9ab4be0aced58d",
   "ford": "2dfba9694675a2815df4333b0ab5bd7059d6dd7c0031bdf5088df4c24c2a029d",
   "302": "20a2e0e54acd6e64e4764cddb5fadeec0ebc3e4de59f8b21d1394f44e02362f1",
   "gt": "b40780c05893f2d2ae7835b3dd26c58f436195d81d31ba33e6f5d98b832669cc",

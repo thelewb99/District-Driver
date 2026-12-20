@@ -9,11 +9,30 @@ import { chassis } from '../physics.js';
 import { retired } from '../roster.js';
 import engines from '../audio/engines.js';
 import gt2 from '../audio/goodwood.js';
+import { takes } from '../audio/takes.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const {recordings, engines: manifest, shared, sha256} = JSON.parse(read('tools/engine-sources.json'));
 const refs = JSON.parse(read('tools/launch-references.json'));
 const credits = read('recordings.html');
+// Every dealership, saved and swapped engine has a playable recording.
+// A missing take must fail here instead of silently invoking the fallback.
+const cards = JSON.parse(read('tools/takes.json'));
+assert.deepEqual(new Set(Object.keys(cards)), new Set([...Object.keys(chassis), 'ls', 'k20', 's85', 'jz']));
+assert.deepEqual(Object.keys(cards).sort(), Object.keys(takes).sort());
+for (const [id, item] of Object.entries(cards)) {
+  const path = 'audio/rev-' + id + '.mp3';
+  assert.equal(takes[id], item.description);
+  assert(readFileSync(new URL('../' + path, import.meta.url)).length > 10000, id);
+  assert(credits.includes('src="./' + path + '"'), id);
+  assert(item.clips.length);
+  for (const clip of item.clips) {
+    assert.match(clip.sha256, /^[0-9a-f]{64}$/);
+    assert(clip.duration > 0 && clip.start >= 0 && clip.author && clip.title, id);
+    assert(credits.includes(clip.source.replaceAll('&', '&amp;')) &&
+      credits.includes(clip.licenseURL), id);
+  }
+}
 const banks = {...engines, m3:gt2};
 // New models have three original pressure layers and no legacy clip bank.
 const original = new Set(fleetRows.map(row => row[0]));

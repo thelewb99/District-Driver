@@ -1,12 +1,18 @@
 // Original loops. Decode only on demand, share buffers across visits, and
 // never block gameplay on a fetch, a codec or browser audio permissions.
 const buffers = new Map();
-function sample(ctx, name) {
+export function sample(ctx, name) {
+  // Keep only a few decoded dealership takes on mobile. The compressed
+  // files remain available via the service worker after the first listen.
+  if (name.startsWith("rev-") && !buffers.has(name)) {
+    const cars = Array.from(buffers.keys()).filter(key => key.startsWith("rev-"));
+    if (cars.length >= 4) buffers.delete(cars[0]);
+  }
   if (!buffers.has(name)) {
     const task = fetch(new URL("./audio/"+name+".mp3",import.meta.url))
       .then(r => { if(!r.ok) throw Error(r.status); return r.arrayBuffer(); })
       .then(data => ctx.decodeAudioData(data))
-      .catch(() => { buffers.delete(name); return null; });
+      .catch(() => { if (buffers.get(name) === task) buffers.delete(name); return null; });
     buffers.set(name, task);
   }
   return buffers.get(name);

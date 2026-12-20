@@ -5,7 +5,7 @@
 To compare the Mustang in a local build, serve the repository root and open
 `/meet-test.html?car=mustang&panel=spoiler&option=1&review=22` or
 `/meet-test.html?car=mustang&panel=splitter&bumper=2&option=2&review=22`.
-Use **Before** to see the fitted parts. Neither preview spends career cash.
+Use **×** to cancel a part preview. Neither preview spends career cash.
 
 Run the following checks from the project root with Python and Chromium Playwright.
 
@@ -38,7 +38,7 @@ The portable edition was tested offline in a separate Chromium profile. The test
 - [x] Run `python tests/audio.py` and `python tests/exhaust_audio.py` in Chromium and WebKit. Check the free rev limiter, payout cap, interruptions, mute, camera and return visits with `python tests/meet_interruptions.py`.
 - [x] Check 77 mobile screens and 70 city layouts in each of Chromium and WebKit. Confirm the offline career bookmark in `python tests/device.py`.
 - [ ] Confirm sound through physical iPhone speakers and headphones. Check performance, memory pressure and interruptions during longer sessions on a device.
-- [ ] Gather real player feedback on shift timing, rewards and the four car shapes. The photo-guided bodies are hand-built approximations and the exhaust audio is synthesised.
+- [ ] Gather real player feedback on shift timing, rewards and the four car shapes. The photo-guided bodies are hand-built approximations and interactive exhausts are modelled.
 
 For the release package run `sh prepare-render.sh` followed by `git diff --exit-code -- dist` and `python tests/garage_views.py`. The gallery test reaches retired cars through direct review links because the selector only lists the current range.
 
@@ -87,7 +87,7 @@ Run `node tests/exhaust.mjs`, `python tests/exhaust_audio.py` and `python tests/
 - [ ] Review hand-built bodywork against further references, including the retired C2 widebody arch. The revised shapes are approximate. The 330Ci retains elements of its E46 M3 source.
 - [ ] Replace or relicense the supplied noncommercial Honda body before any commercial release. See the [model credits](README.md#additional-models).
 
-The map, races, workshop and auction opponents are local simulations. Engine voices are synthesised. The exhaust catalogue uses linked product references, with in-game tuning for prices, sounds and performance. Clearing browser data removes both the career and its local backup.
+The map, races, workshop and auction opponents are local simulations. Cars uses recorded takes. Interactive driving still uses the engine model. The exhaust catalogue uses linked product references, with in-game tuning for prices, sounds and performance. Clearing browser data removes both the career and its local backup.
 
 ---
 

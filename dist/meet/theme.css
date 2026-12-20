@@ -816,6 +816,14 @@ button.primary,
 #app .car-listen[aria-pressed=true] .car-speaker::after {
   content:"";width:12px;height:12px;border-radius:2px;background:currentColor;
 }
+#app .car-listen[aria-busy=true] .car-speaker::after {
+  border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;background:transparent;animation:rev-loading .75s linear infinite;
+}
+@keyframes rev-loading {to {transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce) {
+  #app .car-listen[aria-busy=true] .car-speaker::after {animation:none}
+}
 #app .car-listen:disabled {color:#a7a7b5}
 #app .car-listen:disabled .car-speaker {color:inherit}
 #app .coll-sound {display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0}

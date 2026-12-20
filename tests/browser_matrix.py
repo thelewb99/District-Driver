@@ -153,9 +153,10 @@ def trial(browser, engine, url, dimensions, output, entry, full):
         shot("inspect")
         act('[data-expand]')
         act('[data-kit="0"]')
-        act('[data-compare]')
+        assert not page.locator('[data-compare]').count()
+        act('.fitActions [data-cancel]')
         assert save()["cash"] == 45000
-        act('[data-compare]')
+        act('[data-kit="0"]')
         shot("kit",True)
         act('[data-buykit="0"]')
         assert save()["cash"]<45000
@@ -272,11 +273,9 @@ def main():
     results={}
     with serve(args.source) as url, sync_playwright() as pw:
         for engine in args.browser or ['chromium','webkit','firefox']:
-            opts={}
+            opts={'executable_path':os.getenv(engine.upper())}
             if engine=='chromium':
-                flags=['--disable-webgl'] if args.software else ['--enable-unsafe-swiftshader','--use-angle=swiftshader']
-                opts=dict(args=flags,
-                          executable_path=os.getenv('CHROMIUM'))
+                opts['args']=['--disable-webgl'] if args.software else ['--enable-unsafe-swiftshader','--use-angle=swiftshader']
             browser=getattr(pw,engine).launch(**opts)
             try:
                 matrix={'webkit':[MOBILE], 'firefox':[DESKTOP], 'chromium':[MOBILE,DESKTOP]}

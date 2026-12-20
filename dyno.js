@@ -406,10 +406,10 @@ export function audioScreen(host, ctx) {
     ambience: "Garage, track & weather",
     interface: "Menu sounds",
     music: "Menu music",
-    crowd: "Meet crowd",
+    crowd: "Race & meet crowd",
   };
   host.innerHTML = `<main class="ct-page ddDyno"><span class="ct-tag">Sound mixer</span><h2>Audio levels</h2>
- <p class="dyIntro">${settings().sound ? "These levels apply on this device." : "Sound is off. Enable engine sound in Settings to hear changes."}</p>
+ <p class="dyIntro">${settings().sound ? "These levels apply on this device." : "Sound is off. Enable Game sound in Settings to hear changes."}</p>
  <div class="ct-card dyMixer">${Object.entries(levels())
    .map(
      ([channel, value]) =>
@@ -440,7 +440,7 @@ export function audioScreen(host, ctx) {
     if (!e.target.closest("[data-trymix]")) return;
     if (voice) return stop();
     if (!settings().sound) {
-      ctx.notify("Enable engine sound in Settings first.");
+      ctx.notify("Enable Game sound in Settings first.");
       return;
     }
     const car = ctx.stats(),

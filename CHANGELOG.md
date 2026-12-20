@@ -1,3 +1,10 @@
+## Revline 30 — Recorded previews and street race sound
+
+- Tap the speaker in **Cars**, **My builds** or the starter picker to hear a real recording. [Listen to the 38 clips and see their sources](recordings.html). Each of the 26 current cars, eight retired cars and four swaps has a clip. Some use donor vehicles.
+- Fitted headers and exhausts change the sound of a build. The game downloads each recording on first use and can fall back to the responsive engine model.
+- Hear the road, passing tyres, hard cornering, rain and crowd in **Career**. Road noise follows your speed, and backing off reduces tyre squeal. The mix fades during decisions and pauses.
+- The garage preview now has **×** and **Fit**. Use **Fitted** and **Preview** to compare sounds in the exhaust and header menus.
+
 ## Revline 29 — Headers and manifold sound
 
 - Choose from four upgrades plus the original front section in **Garage → Tuning → Headers** or **Turbo manifold**. Inspect the runners, collectors and both banks of a V or flat engine.

@@ -476,7 +476,7 @@ export function streetScene(canvas, _state, e, sim, configs) {
     c.fillStyle=shade;c.fillRect(0,0,w,h);
     if(close<.6)labels(entries);
   }
-  return {draw,ready:cars?.ready,camera(mode){camera=mode},close(){
+  return {draw,ready:cars?.ready,lane(id){return views[id]?.lateral ?? 0},camera(mode){camera=mode},close(){
     closed=true;ro.disconnect();views=[];cars?.dispose();
   }};
 }

@@ -1,0 +1,645 @@
+{
+  "rs4": {
+    "description": "Audi RS4 B9, APR E85 tune and non-resonated Milltek exhaust",
+    "clips": [
+      {
+        "file": "ujv2iRp8MYw.opus",
+        "sha256": "b33f133f131da8b7d2d726da081846e32a31211cdfed4c8ebaec0fbdc2ff69a1",
+        "start": 7.3,
+        "duration": 6.45,
+        "title": "Milltek (non-res) Sports Exhaust - APR e85 tuned B9 Audi RS4",
+        "author": "RAUDI TT Racing (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Audi_RS4_with_Milltek_exhaust_-_engine_and_exhaust_sound_(YouTube_ujv2iRp8MYw).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=ujv2iRp8MYw"
+      }
+    ]
+  },
+  "m3touring": {
+    "description": "BMW M3 Competition G80, Fi exhaust. S58 donor for the Touring",
+    "clips": [
+      {
+        "file": "qv_a5bJeFPg.opus",
+        "sha256": "de5ce845eb2dad678b846df13a253f032af0d31499845c5c15a0d42c6e9a1383",
+        "start": 8.55,
+        "duration": 5.8,
+        "title": "BMW M3 G80 Competition with M Power Sound w/ Fi EXHAUST Catback X Howl Motors",
+        "author": "FiExhaust (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=qv_a5bJeFPg"
+      }
+    ]
+  },
+  "f12": {
+    "description": "Ferrari F12berlinetta with Fi Exhaust",
+    "clips": [
+      {
+        "file": "3IQGoKDhyxY.opus",
+        "sha256": "7f8f6d27bc09ed0ccddae9a0640a8843d9fbd8ae4cfd5d597cf3616bb97dbdeb",
+        "start": 60.65,
+        "duration": 6.35,
+        "title": "Ferrari F12 Berlinetta w/ Fi Exhaust Start up, Revs Valve Open & Closed!!!",
+        "author": "FiExhaust (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Ferrari_F12_berlinetta_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_3IQGoKDhyxY).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=3IQGoKDhyxY"
+      }
+    ]
+  },
+  "812": {
+    "description": "Ferrari 812 N-Largo with Novitec exhaust",
+    "clips": [
+      {
+        "file": "zYiS4LSjFTw.opus",
+        "sha256": "fa19e585e69d510fd4bead8e80ffa63d88f22d6ae95ef10098f172f1d1a5a516",
+        "start": 12.84,
+        "duration": 6.31,
+        "title": "NOVITEC Ferrari 812 N-Largo Exhaust Sound",
+        "author": "Supercars67 (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Ferrari_812_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_zYiS4LSjFTw).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=zYiS4LSjFTw"
+      }
+    ]
+  },
+  "lc500": {
+    "description": "2016 Lexus GS F. 5.0 V8 donor for LC 500",
+    "clips": [
+      {
+        "file": "AP2aZpKx2Fw.opus",
+        "sha256": "82308c22f51d99a360b43c9e8c8c0d77ecf4cbe7c24174459de67f786ede1620",
+        "start": 16.98,
+        "duration": 6.96,
+        "title": "2016 Lexus GS F V8 5.0L 467 HP engine",
+        "author": "Javier Mota (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Lexus_GS_F_-_engine_and_exhaust_sound_(YouTube_AP2aZpKx2Fw).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=AP2aZpKx2Fw"
+      }
+    ]
+  },
+  "rs3": {
+    "description": "Audi RS3 2.5, generation unconfirmed, in-car acceleration",
+    "clips": [
+      {
+        "file": "uuEytKIzqeY.opus",
+        "sha256": "50abc3ee2b1654f4337c43ee6dece157fc4c9b77a49f3a017c7639f15039c17a",
+        "start": 76.5,
+        "duration": 5.95,
+        "title": "Audi RS3: Pure 5-Cylinder Sound [No Talking]",
+        "author": "Jay Chesterman (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Audi_RS3_-_engine_and_exhaust_sound_(YouTube_uuEytKIzqeY).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=uuEytKIzqeY"
+      }
+    ]
+  },
+  "v12vantage": {
+    "description": "Aston Martin DB9 V12 donor for V12 Vantage",
+    "clips": [
+      {
+        "file": "ARn8MZJGGow.opus",
+        "sha256": "dd3db7c22c3166d26b937b4e2bf71acc899d363dc505f712faa9227bc23ff37d",
+        "start": 11.4,
+        "duration": 6.85,
+        "title": "Car Engine Sounds - Aston Martin DB9",
+        "author": "A Common Thread (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Aston_Martin_DB9_-_engine_and_exhaust_sound_(YouTube_ARn8MZJGGow).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=ARn8MZJGGow"
+      }
+    ]
+  },
+  "golfr": {
+    "description": "Volkswagen Golf R Mk7.5, Armytrix exhaust. Earlier generation",
+    "clips": [
+      {
+        "file": "bmz77UUEUqc.opus",
+        "sha256": "77e7879dc8686a2c6bb4d00be881459ad4293aa9b8f35a7403296d6b232b7a02",
+        "start": 7.54,
+        "duration": 5.41,
+        "title": "Volkswagen Golf MK7.5 R X ARMYTRIX Cat-Back Valvetronic Exhaust X APR Downpipe - Crazy Pops!",
+        "author": "ARMYTRIX OFFICIAL SECOND CHANNEL (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_Mk7_with_Armytrix_exhaust_-_engine_and_exhaust_sound_(YouTube_bmz77UUEUqc).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=bmz77UUEUqc"
+      }
+    ]
+  },
+  "temerario": {
+    "description": "Lamborghini Temerario with Novitec Race exhaust",
+    "clips": [
+      {
+        "file": "iSInroGsLfU.opus",
+        "sha256": "cd36d82681afa394933544995f3c52dac6b6a3680fc72a4e9b1cfab1b3930119",
+        "start": 2.02,
+        "duration": 7.2,
+        "title": "Lamborghini Temerario with the Novitec RACE Exhaust-System",
+        "author": "NOVITEC (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_Temerario_with_Novitec_exhaust_-_engine_and_exhaust_sound_(YouTube_iSInroGsLfU).opus",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+        "original": "https://www.youtube.com/watch?v=iSInroGsLfU"
+      }
+    ]
+  },
+  "gt3rs": {
+    "description": "2019 Porsche 911 GT3 RS. 991.2 donor for 992",
+    "clips": [
+      {
+        "file": "1t2wz1iLHJ4.opus",
+        "sha256": "43030e53d90a2adc2185092df0bc3f90dd206a99055b19b3bb17a658e3eb3cf0",
+        "start": 61,
+        "duration": 6.22,
+        "title": "2019 NEW Porsche 911 GT3 RS in Lizard Green - HARD Driving SOUND",
+        "author": "Supercars67 (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=1t2wz1iLHJ4"
+      }
+    ]
+  },
+  "trx": {
+    "description": "Challenger Hellcat 6.2 start and Durango SRT 392 acceleration. HEMI donors",
+    "clips": [
+      {
+        "file": "hellcat.ogg",
+        "sha256": "762e3b294362e3d1e37be0b737d6ad4518fd61a6bdbce392be1c850300d0676a",
+        "start": 0.04,
+        "duration": 2.96,
+        "title": "Launching sound Challenger.ogg",
+        "author": "Axepas12",
+        "source": "https://commons.wikimedia.org/wiki/File:Launching_sound_Challenger.ogg",
+        "license": "CC BY-SA 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "file": "9rL59MNOHIg.opus",
+        "sha256": "f6a3db4a5335fa33bb7abe0d7a58f591bd1d52c0bf068b984931d05b8e376735",
+        "start": 39.95,
+        "duration": 4.26,
+        "title": "2021 Dodge Durango SRT 392 running track at the Carolina Motorsports Park Charlotte North Carolina",
+        "author": "DrivingTheNation (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Dodge_Durango_-_engine_and_exhaust_sound_(YouTube_9rL59MNOHIg).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=9rL59MNOHIg"
+      }
+    ],
+    "adaptation": "CC BY-SA 4.0"
+  },
+  "trackhawk": {
+    "description": "Dodge Durango SRT 392 pass. A 6.4 HEMI donor without the Trackhawk blower",
+    "clips": [
+      {
+        "file": "9rL59MNOHIg.opus",
+        "sha256": "f6a3db4a5335fa33bb7abe0d7a58f591bd1d52c0bf068b984931d05b8e376735",
+        "start": 258.68,
+        "duration": 5.87,
+        "title": "2021 Dodge Durango SRT 392 running track at the Carolina Motorsports Park Charlotte North Carolina",
+        "author": "DrivingTheNation (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Dodge_Durango_-_engine_and_exhaust_sound_(YouTube_9rL59MNOHIg).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=9rL59MNOHIg"
+      }
+    ]
+  },
+  "mustang": {
+    "description": "Mustang V8 stationary repeated blips and long rev. Year and displacement unspecified.",
+    "clips": [
+      {
+        "file": "384057.hq.mp3",
+        "sha256": "c3e3bf7aadcd6e454808fc86184ad843d54a6cb2a9b9af4b1a6e162b43f4dc15",
+        "start": 5.18,
+        "duration": 5.97,
+        "title": "ford mustang v8 rear 3.wav",
+        "author": "pastori666",
+        "source": "https://freesound.org/people/pastori666/sounds/384057/",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  },
+  "camaro": {
+    "description": "Chevrolet Camaro acceleration. Trim and generation unspecified.",
+    "clips": [
+      {
+        "file": "370277.hq.mp3",
+        "sha256": "84f2563736203a859a2e650d0cbcedc66f42bc08c6d88b145821d052d4d7710e",
+        "start": 2.18,
+        "duration": 5.91,
+        "title": "Acceleration 2.wav",
+        "author": "biholao",
+        "source": "https://freesound.org/people/biholao/sounds/370277/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "challenger": {
+    "description": "Dodge Durango 3.6 V6 with modified exhaust. Related V6 donor for the 3.5 SE.",
+    "clips": [
+      {
+        "file": "JvgT25oiSU8.opus",
+        "sha256": "fc0fcdcf4284428eabc5a8ad677f218a743642157451716584ed2e556840b808",
+        "start": 43,
+        "duration": 5.87,
+        "title": "Dodge Durango - engine and exhaust sound (YouTube JvgT25oiSU8)",
+        "author": "Ultravihlop (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Dodge_Durango_-_engine_and_exhaust_sound_(YouTube_JvgT25oiSU8).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=JvgT25oiSU8"
+      }
+    ]
+  },
+  "e46": {
+    "description": "BMW M3 airstrip recording. Generation unspecified. Donor for the 330Ci.",
+    "clips": [
+      {
+        "file": "415276.hq.mp3",
+        "sha256": "e3c26e1448bc82b069777a6b23bc323d5a08b470cc3e3fdcd15f4a6dd0e38bbb",
+        "start": 0.6,
+        "duration": 5.58,
+        "title": "BMWM3_01.wav",
+        "author": "ikbenraar",
+        "source": "https://freesound.org/people/ikbenraar/sounds/415276/",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  },
+  "tt": {
+    "description": "Audi TT Mk3 45 TFSI with valved Fi exhaust, a later generation donor.",
+    "clips": [
+      {
+        "file": "-OGSXoT8spk.opus",
+        "sha256": "969454287154dfec0e934d9fc852abff2aba602382cce4794675ad02f5b556f9",
+        "start": 30.62,
+        "duration": 4.85,
+        "title": "Audi TT with Fi Exhaust - engine and exhaust sound (YouTube -OGSXoT8spk)",
+        "author": "FiExhaust (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Audi_TT_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_-OGSXoT8spk).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=-OGSXoT8spk"
+      }
+    ]
+  },
+  "mini": {
+    "description": "2019 MINI Cooper S recorded with a contact microphone.",
+    "clips": [
+      {
+        "file": "669622.hq.mp3",
+        "sha256": "fe89840499181282ecaf837201c81cf7cdcffacefa2af6f453d9c29b530f94c0",
+        "start": 3.18,
+        "duration": 5.61,
+        "title": "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it.wav",
+        "author": "TheLittleCrow",
+        "source": "https://freesound.org/people/TheLittleCrow/sounds/669622/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "escort": {
+    "description": "1985 Ford Escort Mk3. Trim unspecified.",
+    "clips": [
+      {
+        "file": "141459.hq.mp3",
+        "sha256": "fb85ee94882ad43b7eb786db90aace35c95a72c0ef450054b8b14cafa7ebf631",
+        "start": 16.1,
+        "duration": 6.3,
+        "title": "auto5.wav",
+        "author": "escortmarius",
+        "source": "https://freesound.org/people/escortmarius/sounds/141459/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "350z": {
+    "description": "Nissan 350Z with aftermarket exhaust.",
+    "clips": [
+      {
+        "file": "zNpHriHrNl0.opus",
+        "sha256": "5dd40083fced9129da5bc82c9073a309680928b6b5442587b58855d6b541c743",
+        "start": 175.67,
+        "duration": 5.95,
+        "title": "Nissan 350Z - engine and exhaust sound (YouTube zNpHriHrNl0)",
+        "author": "KG's Garage (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Nissan_350Z_-_engine_and_exhaust_sound_(YouTube_zNpHriHrNl0).opus",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+        "original": "https://www.youtube.com/watch?v=zNpHriHrNl0"
+      }
+    ]
+  },
+  "celica": {
+    "description": "Lotus Elise engine rev. Engine variant unspecified. Donor for Celica.",
+    "clips": [
+      {
+        "file": "113205.hq.mp3",
+        "sha256": "5ac3fb5a84bab3437ac097e864f9fe3e27e1dec26a54de0744c4455157b3b009",
+        "start": 3.92,
+        "duration": 5.95,
+        "title": "Lotus Elise start rev idle.aif",
+        "author": "victormalloy",
+        "source": "https://freesound.org/people/victormalloy/sounds/113205/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "r33": {
+    "description": "R32 GT-R with HKS Super Drager exhaust, RB26 donor for the R33.",
+    "clips": [
+      {
+        "file": "3mz7fase9pk.opus",
+        "sha256": "d7107c90b56f19ac44aad2c9ed4b7f95e0723b01786767a0b1dba08cdff699c2",
+        "start": 14.5,
+        "duration": 5.99,
+        "title": "Nissan Skyline GT-R with HKS exhaust - engine and exhaust sound (YouTube 3mz7fase9pk)",
+        "author": "GALAXY GOLD FILMS (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_with_HKS_exhaust_-_engine_and_exhaust_sound_(YouTube_3mz7fase9pk).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=3mz7fase9pk"
+      }
+    ]
+  },
+  "corvette": {
+    "description": "Chevrolet Corvette from the engine bay. Generation unspecified.",
+    "clips": [
+      {
+        "file": "637184.hq.mp3",
+        "sha256": "23f57d1d3afd2cab2f7f523eb47a454cc06e6e05d315fb38abe112257c15ec8e",
+        "start": 17.75,
+        "duration": 5.89,
+        "title": "auto performance corvette ext top open shift into gear, start, idle, rev from engine.flac",
+        "author": "kyles",
+        "source": "https://freesound.org/people/kyles/sounds/637184/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "m3": {
+    "description": "BMW M3 accelerating on an airstrip. Generation unspecified.",
+    "clips": [
+      {
+        "file": "415275.hq.mp3",
+        "sha256": "fc91d6bb0191430325c6752cd183aeab08dd0b4335b3a8a127f9aaf19b9c3ccd",
+        "start": 58.12,
+        "duration": 5.92,
+        "title": "BMWM3_02.wav",
+        "author": "ikbenraar",
+        "source": "https://freesound.org/people/ikbenraar/sounds/415275/",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  },
+  "alpine": {
+    "description": "Alpine A110 acceleration.",
+    "clips": [
+      {
+        "file": "40w4MvdCuA4.opus",
+        "sha256": "37686d77bdbccd9ef68e4de479cc37a876a720c5784034dd3d1cb72ba15dd739",
+        "start": 10.19,
+        "duration": 5.95,
+        "title": "Alpine A110 (2017) - engine and exhaust sound (YouTube 40w4MvdCuA4)",
+        "author": "L’argus (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Alpine_A110_(2017)_-_engine_and_exhaust_sound_(YouTube_40w4MvdCuA4).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=40w4MvdCuA4"
+      }
+    ]
+  },
+  "vantage": {
+    "description": "2009 Aston Martin V8 Vantage cold start.",
+    "clips": [
+      {
+        "file": "547057.hq.mp3",
+        "sha256": "6779be9796f25ae330d8248fdf6f49a4ddef908ed87f3c88cfbdd6e659dac595",
+        "start": 1.72,
+        "duration": 5.7,
+        "title": "Aston Martin V8 Vantage start-up.m4a",
+        "author": "lmartins",
+        "source": "https://freesound.org/people/lmartins/sounds/547057/",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  },
+  "ls": {
+    "description": "2011 Corvette C6 Z06 7.0 LS7. LS-family donor for the 6.2 swap.",
+    "clips": [
+      {
+        "file": "8kg9FOz-zR8.opus",
+        "sha256": "15d9dc67db6519eb82a592e018f991bb43ac01bd13b219032d5170d5acb6e186",
+        "start": 31.7,
+        "duration": 5.8,
+        "title": "Chevrolet Corvette Z06 - engine and exhaust sound (YouTube 8kg9FOz-zR8)",
+        "author": "Odonnell Chevy Buick (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_Corvette_Z06_-_engine_and_exhaust_sound_(YouTube_8kg9FOz-zR8).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=8kg9FOz-zR8"
+      }
+    ]
+  },
+  "s85": {
+    "description": "BMW M5 E60 V10 exhaust.",
+    "clips": [
+      {
+        "file": "lFomO9-3vdM.opus",
+        "sha256": "ac4e68e9c80bbd05113665ca3bf3299f33d3446d7b754009a35cd7a066e9903d",
+        "start": 10.68,
+        "duration": 5.98,
+        "title": "BMW M5 E60 - engine and exhaust sound (YouTube lFomO9-3vdM)",
+        "author": "asTUBE (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:BMW_M5_E60_-_engine_and_exhaust_sound_(YouTube_lFomO9-3vdM).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=lFomO9-3vdM"
+      }
+    ]
+  },
+  "jz": {
+    "description": "Toyota Supra turbo on a chassis dyno. Generation unspecified.",
+    "clips": [
+      {
+        "file": "496171.hq.mp3",
+        "sha256": "911e96ceaaa27885a71aacdfd08846916e1cd49aab005f4482071fcbd5d66844",
+        "start": 21.82,
+        "duration": 5.97,
+        "title": "Import car revs on Chassis Dyno with Turbo.wav",
+        "author": "editboy23",
+        "source": "https://freesound.org/people/editboy23/sounds/496171/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "k20": {
+    "description": "Honda K20A race engines on track.",
+    "clips": [
+      {
+        "file": "33192.hq.mp3",
+        "sha256": "5f1820e55a9189fe9e4b7f765dc5b06feeb364c75130036d600a0f2a69e43a0e",
+        "start": 11,
+        "duration": 5.5,
+        "title": "racing honda.aif",
+        "author": "Heigh-hoo",
+        "source": "https://freesound.org/people/Heigh-hoo/sounds/33192/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "crz": {
+    "description": "2010 Honda CR-Z with Spoon N1 exhaust.",
+    "clips": [
+      {
+        "file": "8ZjcIQ35UhY.opus",
+        "sha256": "49838516af12822d7a58306d866f0482b93b17a1874d8240802ba5ef7aec5641",
+        "start": 18.7,
+        "duration": 5.99,
+        "title": "Honda CR-Z with Spoon exhaust - engine and exhaust sound (YouTube 8ZjcIQ35UhY)",
+        "author": "GT-Racing (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Honda_CR-Z_with_Spoon_exhaust_-_engine_and_exhaust_sound_(YouTube_8ZjcIQ35UhY).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=8ZjcIQ35UhY"
+      }
+    ]
+  },
+  "406": {
+    "description": "Renault Laguna II 3.0 V6. Related donor.",
+    "clips": [
+      {
+        "file": "F9eJ7lo4Zno.opus",
+        "sha256": "3872ea3c065c2412b1c44dd002a68276af0d6e3d98295b0165e41f99c1ed423d",
+        "start": 17.91,
+        "duration": 5.99,
+        "title": "Renault Laguna II V6 - engine and exhaust sound (YouTube F9eJ7lo4Zno)",
+        "author": "Abakab (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Renault_Laguna_II_V6_-_engine_and_exhaust_sound_(YouTube_F9eJ7lo4Zno).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=F9eJ7lo4Zno"
+      }
+    ]
+  },
+  "clk": {
+    "description": "Mercedes-Benz C43 AMG rear recording. Donor, different model.",
+    "clips": [
+      {
+        "file": "772801.hq.mp3",
+        "sha256": "9c117554c54b2a5b6aec86420aef94e95c196ba20ecbcd2d098a895edbd2f875",
+        "start": 39.96,
+        "duration": 5.96,
+        "title": "mercedes benz c43 AMG exhaust rev slow rear",
+        "author": "jerry.berumen",
+        "source": "https://freesound.org/people/jerry.berumen/sounds/772801/",
+        "license": "CC BY 4.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  },
+  "mgb": {
+    "description": "1970s MG convertible idle and shutoff. Includes mechanical clicks.",
+    "clips": [
+      {
+        "file": "505816.hq.mp3",
+        "sha256": "24b01a5ecd474caf67e953db43b030aace2423a2c0849a7ec45854b507343527",
+        "start": 8.9,
+        "duration": 5.98,
+        "title": "Car idle and turn off vintage MG convertable.wav",
+        "author": "jedg",
+        "source": "https://freesound.org/people/jedg/sounds/505816/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "xk8": {
+    "description": "Jaguar XK, single rev from idle. Generation unspecified.",
+    "clips": [
+      {
+        "file": "113203.hq.mp3",
+        "sha256": "21d475c306bb8a75db8c1255eddaccd4cb1d069bdf6772a396e60c1fdecf977a",
+        "start": 119.4,
+        "duration": 5.99,
+        "title": "Jaguar XK revs and idle.aif",
+        "author": "victormalloy",
+        "source": "https://freesound.org/people/victormalloy/sounds/113203/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "laguna": {
+    "description": "VW Golf GTI acceleration as donor.",
+    "clips": [
+      {
+        "file": "268623.hq.mp3",
+        "sha256": "f7788c4541c91d4a9f4dcf90e36fb6e255cbe346a6c40210edaff14aa3b487d0",
+        "start": 27.2,
+        "duration": 5.8,
+        "title": "VW Golf GTI Pull Away (Zoom H2n M&S).wav",
+        "author": "EverydaySounds",
+        "source": "https://freesound.org/people/EverydaySounds/sounds/268623/",
+        "license": "CC0",
+        "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ]
+  },
+  "c2": {
+    "description": "Citroën Berlingo 1.4i with LPG conversion. TU3JP donor.",
+    "clips": [
+      {
+        "file": "RDTHLR9kQuY.opus",
+        "sha256": "e3dbc78114578748f00513a3b78c50e092de93f097d3cbd4fc0b95afbba9c36b",
+        "start": 77.34,
+        "duration": 5.96,
+        "title": "Citroën Berlingo 1.4i (LPG conversion) - engine and exhaust sound (YouTube RDTHLR9kQuY)",
+        "author": "wuudu (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_Berlingo_1.4i_(LPG_conversion)_-_engine_and_exhaust_sound_(YouTube_RDTHLR9kQuY).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=RDTHLR9kQuY"
+      }
+    ]
+  },
+  "rcz": {
+    "description": "Peugeot 308 GTi with valved Remus exhaust, 1.6 THP donor.",
+    "clips": [
+      {
+        "file": "hbeOXvWGi0g.opus",
+        "sha256": "210f74af072425592e297c55207c17b50966067ceab156d60b9ab4be0aced58d",
+        "start": 23.09,
+        "duration": 5.95,
+        "title": "Peugeot 308 with Remus exhaust - engine and exhaust sound (YouTube hbeOXvWGi0g)",
+        "author": "Importex Cartuning & Sound (YouTube)",
+        "source": "https://commons.wikimedia.org/wiki/File:Peugeot_308_with_Remus_exhaust_-_engine_and_exhaust_sound_(YouTube_hbeOXvWGi0g).opus",
+        "license": "CC BY 3.0",
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+        "original": "https://www.youtube.com/watch?v=hbeOXvWGi0g"
+      }
+    ]
+  }
+}

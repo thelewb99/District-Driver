@@ -13,7 +13,9 @@ class Quiet(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
     engine = os.getenv('ENGINE', 'chromium')
-    options = {'executable_path': os.getenv('CHROMIUM'), 'args': ['--disable-webgl']} if engine == 'chromium' else {}
+    options = {'executable_path': os.getenv(engine.upper())}
+    if engine == 'chromium':
+        options['args'] = ['--disable-webgl']
     browser = getattr(pw, engine).launch(**options)
     p = browser.new_page(viewport={'width': 375, 'height': 667},
                          has_touch=True, is_mobile=True, reduced_motion='reduce')
@@ -46,9 +48,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
     assert 'Classic ducktail' in p.locator('.inspectbar b').inner_text()
     assert '150,000' in cash()
     after = render()
-    tap('[data-compare]')
-    assert render() != after and p.locator('.fitActions .buy').is_disabled()
-    tap('[data-compare]')
+    assert not p.locator('[data-compare]').count()
+    tap('.fitActions [data-cancel]')
+    assert render() != after and not p.locator('.fitActions').count()
+    assert '150,000' in cash()
+    tap('[data-preview="spoiler:1"]')
     tap('[data-buy="spoiler:1"]')
     paid = cash()
     assert '150,000' not in paid
@@ -73,7 +77,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Quiet) as server, sync_playwright() a
         p.goto(base + trim + '&bumper=2&option=2&review=22')
         assert '150,000' in cash()
         assert render() == builds[0][1], 'Demo differs from purchased parts'
-        tap('[data-compare]')
+        assert not p.locator('[data-compare]').count()
+        tap('.fitActions [data-cancel]')
         assert render() != builds[0][1]
         tap(f'[data-part="{main}"]')
         assert 'Circuit' in p.locator('.choice[data-cancel]').first.inner_text()

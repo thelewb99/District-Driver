@@ -1,3 +1,4 @@
+import { streetAudio } from "./street-audio.js";
 import { simulation } from "./modes.js";
 import { streetScene } from "./street-scene.js";
 import { streetRoute } from "./street-route.js";
@@ -178,6 +179,7 @@ function radio(mode, e, sim) {
 export function raceScreen(host, ctx, e) {
   const stats = ctx.stats(ctx.S.carId, e.weather);
   const sim = simulation(stats, e);
+  const audio = streetAudio(ctx.sound, e, sim);
   sim.racers[0].colour = paint(ctx.S.paint?.body);
   const root = document.createElement("section");
   root.className = "md-screen";
@@ -269,6 +271,7 @@ export function raceScreen(host, ctx, e) {
   function cleanup() {
     if (closed) return;
     closed = true;
+    audio?.close();
     cancelAnimationFrame(raf);
     if (modal.open) modal.close();
     scene?.close();
@@ -281,6 +284,7 @@ export function raceScreen(host, ctx, e) {
     if (closed) return;
     if (mode === "retire") returnTo = paused;
     paused = mode;
+    audio?.pause();
     cancelAnimationFrame(raf);
     modal.innerHTML = radio(mode, e, sim);
     if (!modal.open) modal.showModal();
@@ -298,6 +302,7 @@ export function raceScreen(host, ctx, e) {
     if (modal.open) modal.close();
     paused = "";
     if (root.dataset.grid !== "ready") return;
+    audio?.resume();
     previous = performance.now();
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
@@ -313,6 +318,7 @@ export function raceScreen(host, ctx, e) {
     sim.step(dt * sim.rate);
     draw(dt);
     if (sim.result || sim.issue) return resume();
+    audio?.update(scene);
     raf = requestAnimationFrame(frame);
   }
   function cancel() {

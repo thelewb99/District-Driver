@@ -1,5 +1,5 @@
-const version = "revline-29-headers";
-const release = "29";
+const version = "revline-30-streets";
+const release = "30";
 const shell = [
   "./",
   "./index.html",
@@ -25,6 +25,7 @@ const shell = [
   "./dyno.css",
   "./modes.js",
   "./race-view.js",
+  "./street-audio.js",
   "./street-route.js",
   "./street-cars.js",
   "./street-scene.js",
@@ -65,7 +66,12 @@ const shell = [
   "./audio/after-hours.mp3",
   "./audio/c2.mp3",
   "./audio/applause.mp3",
+  "./audio/pass.mp3",
+  "./audio/skid.mp3",
+  "./audio/scrub.mp3",
   "./carlisten.js",
+  "./preview-texture.js",
+  "./audio/takes.js",
   "./soundtrack.js",
   "./battle.js",
   "./meet.js",
@@ -126,7 +132,7 @@ self.addEventListener("fetch", (e) => {
   const path = new URL(req.url);
   if (path.origin !== self.location.origin) return;
   // The matching release can reuse its locally cached modules offline.
-  if (path.search === "?dd=290" && /\.(js|css)$/.test(path.pathname)) path.search = "";
+  if (path.search === "?dd=300" && /\.(js|css)$/.test(path.pathname)) path.search = "";
   // The career bookmark uses the same HTML as the home screen. Keep
   // the real navigation URL intact so the app can still select the map.
   // New-release links carry a cache marker. Only the matching worker can
@@ -137,11 +143,12 @@ self.addEventListener("fetch", (e) => {
       (!freshRelease || matchingRelease) &&
       path.pathname === new URL("./", self.location.href).pathname)
     path.search = "";
-  const mesh =
+  const cacheOnDemand =
+    /\/audio\/rev-[a-z0-9]+\.mp3$/.test(path.pathname) ||
     path.pathname.endsWith(".glb") || path.pathname.endsWith(".webp") ||
     path.href === new URL("./r33-district.glb", self.location.href).href;
   if (
-    !mesh &&
+    !cacheOnDemand &&
     !shell.some((url) => new URL(url, self.location.href).href === path.href)
   )
     return;
@@ -154,7 +161,7 @@ self.addEventListener("fetch", (e) => {
       } catch { return fetch(req); }
       if (hit) return hit;
       const response = await fetch(req);
-      if (mesh && response.ok && response.status === 200) {
+      if (cacheOnDemand && response.ok && response.status === 200) {
         try {
           await cache.put(req, response.clone());
         } catch (err) {

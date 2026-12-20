@@ -2,19 +2,23 @@
 
 ## Play the portable edition
 
-Open **Revline 29.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 30.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
-For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Use **Before** to switch between the preview and the fitted part. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
+For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
 To rebuild the portable file, run `python tools/portable.py` from the repository root. The hosted links below use the version currently published on Render.
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=29&release=29&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=29) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=30&release=30&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=30) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 30 · Recorded previews
+
+Tap **Hear car** in Cars or **Hear build** in My builds. [Listen to the original takes and see the credits](https://district-driver.onrender.com/recordings.html?release=30). Some recordings feature a modified car, another generation or a donor engine.
 
 ## Revline 29 · Headers
 
-[Compare LC 500 headers](https://district-driver.onrender.com/meet/?car=lc500&sound=headers&v=290) · [Try the GT3 RS](https://district-driver.onrender.com/meet/?car=gt3rs&sound=headers&v=290) · [Header sound and hardware references](HEADERS.md)
+[Compare LC 500 headers](https://district-driver.onrender.com/meet/?car=lc500&sound=headers&v=300) · [Try the GT3 RS](https://district-driver.onrender.com/meet/?car=gt3rs&sound=headers&v=300) · [Header sound and hardware references](HEADERS.md)
 
 Open **Garage → Tuning → Headers** or **Turbo manifold**. Pick an option, tap **Hold** and switch between **Fitted** and **Preview**. The rear exhaust stays in place. Named products link to their references. **Custom** identifies workshop designs and porting choices.
 
@@ -22,7 +26,7 @@ Open **Garage → Tuning → Headers** or **Turbo manifold**. Pick an option, ta
 
 [Try the F12berlinetta](https://district-driver.onrender.com/meet/?car=f12&sound=28) · [812 Superfast](https://district-driver.onrender.com/meet/?car=812&sound=28) · [V12 Vantage](https://district-driver.onrender.com/meet/?car=v12vantage&sound=28)
 
-Pick a car from the test garage to hear its factory exhaust, then tap a branded system. Hold a note and alternate between **Fitted** and **Preview**. The [sound references](FLEET.md) cover all twelve new cars. The clips provide reference material only. The new profiles use original synthesis.
+Pick a car from the test garage to hear its factory exhaust, then tap a branded system. Hold a note and alternate between **Fitted** and **Preview**. The [sound references](FLEET.md) cover all twelve new cars. Interactive revs use the engine simulation. Cars plays recorded clips.
 
 Choose **Garage → Interior** to preview sports seats or fixed-back buckets and set independent seat and trim colours. The cutaway uses a shared console for comparison. Return to the full car to see the seats behind the glass.
 
@@ -62,7 +66,7 @@ All six cars use the garage models. You race the car you have selected, includin
 
 Follow six cars round the streets from an angled camera. Tap the camera to cycle through **Follow**, **Wide** and **Close**. Two taps from Follow give you a closer look at your fitted car. Tap **Order** on the route map to pause and compare all six gaps. The camera compresses large gaps to keep the field in shot. The map and split times show actual progress. Drift rewards the highest score and Speed Trap rewards the highest speed at the line. Other events use finish order.
 
-Your race position, lap and condition gauges update as you go. Career simulations have no car audio. Manual Drag and C2 keep their engines. Keep pushing, back off or retire. The reduced-power option turns down boost on forced-induction builds. A minor fault can be worth a stop if you have time in hand. A broken driveshaft or warped clutch ends your run. Check **Career → Car condition** for a service quote between races.
+Your race position, lap and condition gauges update as you go. In Career, listen for tyre scrub in bends, passing cars, changing road and wind noise, spray in the wet and the crowd at the timing line. Manual Drag and C2 keep their engines. Keep pushing, back off or retire. The reduced-power option turns down boost on forced-induction builds. A minor fault can be worth a stop if you have time in hand. A broken driveshaft or warped clutch ends your run. Check **Career → Car condition** for a service quote between races.
 
 In **Garage → Tuning**, one induction choice controls which turbo, supercharger, manifold and exhaust parts you can fit. For high-speed runs, pair a Pro modified or Unlimited engine with a sequential or drag gearbox to get overdrive.
 
@@ -95,7 +99,7 @@ For an existing Jaguar, choose **XK8 → Kits → XKR-style conversion**. The pr
 
 - Drag to rotate, pinch or scroll to zoom and toggle the garage lighting to check your paint.
 - A front splitter replaces the bumper lip. A rear diffuser replaces the lower trim. Fitting a new bumper keeps your chosen splitter or diffuser. Removing the trim restores the bumper underneath.
-- [Compare the Mustang splitter on a Circuit bumper](https://district-driver.onrender.com/meet/?car=mustang&panel=splitter&bumper=2&option=2&review=22) or [try the Classic ducktail](https://district-driver.onrender.com/meet/?car=mustang&panel=spoiler&option=1&review=22). The test garage uses temporary credit.
+- [Preview the Mustang splitter on a Circuit bumper](https://district-driver.onrender.com/meet/?car=mustang&panel=splitter&bumper=2&option=2&review=22) or [try the Classic ducktail](https://district-driver.onrender.com/meet/?car=mustang&panel=spoiler&option=1&review=22). The test garage uses temporary credit.
 - Preview a full kit or individual parts before buying. Each car keeps its own build. Races use fitted parts.
 - In **Drag**, watch the lights on the strip. Press **Launch** once as the bottom two pairs light up (Space on desktop). A reaction within 0.15 seconds adds up to 5% drive force for the first second. Up to 0.40 seconds still earns a clean start. A late start bogs the engine. After two seconds the car pulls away slowly on its own.
 - Jumping the lights costs £50 or your remaining balance if lower. **Retry** restarts the attempt without repeating the entry fee or recording a defeat. In Drag, shift in the blue band and beat all 12 rivals to complete the ladder.
@@ -106,7 +110,7 @@ For an existing Jaguar, choose **XK8 → Kits → XKR-style conversion**. The pr
 
 [Open the exhaust menu with test credit](https://district-driver.onrender.com/meet/?car=mustang&sound=22). Select an exhaust to hear a sweep under load. **Blip** gives a short burst. **Hold** keeps a steady note for comparison. Tap **Fitted** and **Preview** to switch at the same RPM without restarting the engine. **Lift** releases the throttle. **Sweep** takes it to the limiter and back. Tap the RPM counter to stop. Only fitting a part changes what you hear on track.
 
-You can also hear a car in the starter picker, dealership or My Builds. Three engine layers blend under load. The current fleet uses synthesised exhaust pulses and intake noise. The game models each exhaust’s resonance, rasp, pressure response and muffling in Web Audio. The starter, turbo, limiter and lift-off effects are also modelled. See [Engine recordings](recordings.html) for the source vehicles, edits, credits and licences.
+You can also hear a car in the starter picker, dealership or My Builds. Each speaker button plays a whole recording at its original speed. Engine swaps select their own clips. Your fitted intake, header and exhaust settings shape the sound. Previews download on tap and the installed game caches them for later. If a recording is unavailable, the engine simulation takes over. See [Engine recordings](recordings.html) for the source vehicles, edits, credits and licences.
 
 Listen for a held throttle on the Mustang and a softer electronic limit on the Corvette. A race ECU adds a more pronounced cut. A supercharger whines with engine speed. A bigger turbo whistles as boost builds and spins down between shifts. A panel filter or cold air intake adds a brief rush with each gear change. Launch targets in [the reference list](tools/launch-references.json) are game settings.
 
@@ -114,7 +118,7 @@ Run `python tests/launch_audio.py` and `python tests/induction_audio.py` to chec
 
 The prepared loops ship with the game. To rebuild from the source files listed in `tools/engine-sources.json`, run `python tools/pack_recordings.py <source-folder>` with ffmpeg, SciPy and NumPy available, then `python tools/recording_credits.py`. Run `node tests/recordings.mjs` to check the mappings, loop lengths, buffer reuse and attributions.
 
-Menu music starts after an interaction. It fades out for engine previews, races and meets. Adjust music and the C2 crowd separately in the sound mixer. To generate the original loops locally, run `python tools/c2_audio.py` with NumPy, SciPy and ffmpeg installed.
+Menu music starts after an interaction. It fades out for engine previews, races and meets. Adjust music and the race and meet crowd separately in the sound mixer. To generate the original loops locally, run `python tools/c2_audio.py` with NumPy, SciPy and ffmpeg installed.
 
 ## Underground meets
 
@@ -128,13 +132,13 @@ A police patrol can arrive at any point, even while everyone is parked. Only hol
 
 At full attention the sponsor chance is 41.25%. The draw includes 35% for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in the chosen price range there’s no gift. Each offered part has a 10% chance of being stolen. Choose **View gift** and **Fit free** to install a new part.
 
-[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=290) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=29) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=300) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=30) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
 ## Vehicle gallery
 
-[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=290) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
+[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=300) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
 
 The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
@@ -142,7 +146,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=29&release=29&fresh=1). Use `/meet-test.html?car=mustang&sponsor=29` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=30&release=30&fresh=1). Use `/meet-test.html?car=mustang&sponsor=30` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
@@ -172,7 +176,9 @@ Run `python tests/body_fit.py` to compare each body option, full kit and bumper 
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 
-Run `node tests/street_builds.mjs` and `python tests/street_models.py` to check all six builds, on-track meshes, loading and entry refunds. Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for sponsor odds, ambient revs and random patrols. Run `python tests/c2_arrival.py` for the parking sequence and `python tests/c2_ignition.py` for pops and flames. Run `python tests/race_controls.py` for six-driver grids, both cameras, race decisions and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/part_sales.py` to check selling a fitted upgrade and a sponsor gift across reloads. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and manual race voices and silent Career simulations are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
+Run `python tests/car_previews.py` to check all 26 dealership previews, fitted parts, swaps and playback interruptions. Run `node tests/recordings.mjs` to check the complete catalogue, including legacy saves. To rebuild previews, place the originals listed in `tools/takes.json` in one directory and run `python tools/pack_takes.py SOURCE_DIR` with ffmpeg and NumPy installed.
+
+Run `node tests/street_builds.mjs` and `python tests/street_models.py` to check all six builds, on-track meshes, loading and entry refunds. Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for sponsor odds, ambient revs and random patrols. Run `python tests/c2_arrival.py` for the parking sequence and `python tests/c2_ignition.py` for pops and flames. Run `python tests/race_controls.py` for six-driver grids, both cameras, race decisions and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/part_sales.py` to check selling a fitted upgrade and a sponsor gift across reloads. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and manual race voices and engine-free Career ambience are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
 
 Run `node tests/journey.mjs` for the nine starters and legacy C2 and XK8 builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 
