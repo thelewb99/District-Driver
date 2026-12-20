@@ -18,7 +18,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Revline · Street Racing</title>
-    <meta name="revline-release" content="31" />
+    <meta name="revline-release" content="32" />
     <style>
       * {
         box-sizing: border-box;
@@ -367,23 +367,6 @@
         border-radius: 9px;
         padding: 12px;
         font-weight: 800;
-      }
-      .next {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 14px;
-        margin-top: 14px;
-      }
-      .next p {
-        margin: 4px 0;
-        color: var(--muted);
-        font-size: 12px;
-      }
-      .next .primary {
-        width: auto;
-        min-width: 120px;
       }
       .swatches {
         display: grid;
@@ -793,9 +776,6 @@
         .oppgrid {
           grid-template-columns: repeat(2, 1fr);
         }
-        .next {
-          margin-top: 10px;
-        }
         .racehead {
           padding: 12px;
         }
@@ -843,9 +823,6 @@
         position: sticky;
         top: 8px;
         z-index: 4;
-      }
-      .raceNext {
-        grid-column: 1/-1;
       }
       .showcase {
         background: radial-gradient(
@@ -1015,9 +992,6 @@
         }
         .swatches {
           grid-template-columns: repeat(8, 1fr);
-        }
-        .raceNext {
-          margin-top: 0;
         }
         .tabs {
           margin-bottom: 8px;
@@ -1607,19 +1581,20 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=310">
-<link rel="stylesheet" href="./settings.css?dd=310">
-<link rel="stylesheet" href="./city.css?dd=310">
-<link rel="stylesheet" href="./service.css?dd=310">
-<link rel="stylesheet" href="./crew_story.css?dd=310">
-<link rel="stylesheet" href="./business.css?dd=310">
-<link rel="stylesheet" href="./engineering.css?dd=310">
-<link rel="stylesheet" href="./world.css?dd=310">
-<link rel="stylesheet" href="./modes.css?dd=310">
-<link rel="stylesheet" href="./dyno.css?dd=310">
-<link rel="stylesheet" href="./phone.css?dd=310">
-<link rel="stylesheet" href="./theme.css?dd=310">
-<link rel="stylesheet" href="./friends.css?dd=310">
+<link rel="stylesheet" href="./menu.css?dd=320">
+<link rel="stylesheet" href="./settings.css?dd=320">
+<link rel="stylesheet" href="./city.css?dd=320">
+<link rel="stylesheet" href="./service.css?dd=320">
+<link rel="stylesheet" href="./crew_story.css?dd=320">
+<link rel="stylesheet" href="./business.css?dd=320">
+<link rel="stylesheet" href="./engineering.css?dd=320">
+<link rel="stylesheet" href="./world.css?dd=320">
+<link rel="stylesheet" href="./modes.css?dd=320">
+<link rel="stylesheet" href="./dyno.css?dd=320">
+<link rel="stylesheet" href="./phone.css?dd=320">
+<link rel="stylesheet" href="./theme.css?dd=320">
+<link rel="stylesheet" href="./drag.css?dd=320">
+<link rel="stylesheet" href="./friends.css?dd=320">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1641,67 +1616,69 @@
     <script type="importmap">
 {
   "imports": {
-    "./service.js": "./service.js?dd=310",
-    "./city.js": "./city.js?dd=310",
-    "./crew_story.js": "./crew_story.js?dd=310",
-    "./roster.js": "./roster.js?dd=310",
-    "./guide.js": "./guide.js?dd=310",
-    "./collection.js": "./collection.js?dd=310",
-    "./business.js": "./business.js?dd=310",
-    "./engineering.js": "./engineering.js?dd=310",
-    "./world.js": "./world.js?dd=310",
-    "./street-audio.js": "./street-audio.js?dd=310",
-    "./race-view.js": "./race-view.js?dd=310",
-    "./street-route.js": "./street-route.js?dd=310",
-    "./street-cars.js": "./street-cars.js?dd=310",
-    "./street-scene.js": "./street-scene.js?dd=310",
-    "./modes.js": "./modes.js?dd=310",
-    "./dyno.js": "./dyno.js?dd=310",
-    "./phone.js": "./phone.js?dd=310",
-    "./listen.js": "./listen.js?dd=310",
-    "./headers.js": "./headers.js?dd=310",
-    "./exhaust.js": "./exhaust.js?dd=310",
-    "./staging.js": "./staging.js?dd=310",
-    "./start.js": "./start.js?dd=310",
-    "./recorded.js": "./recorded.js?dd=310",
-    "./audio/engines.js": "./audio/engines.js?dd=310",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=310",
-    "./engine.js": "./engine.js?dd=310",
-    "./vq35-dsp.js": "./vq35-dsp.js?dd=310",
-    "./fleet-dsp.js": "./fleet-dsp.js?dd=310",
-    "./fleet-profiles.js": "./fleet-profiles.js?dd=310",
-    "./eu-profiles.js": "./eu-profiles.js?dd=310",
-    "./jp-profiles.js": "./jp-profiles.js?dd=310",
-    "./us-profiles.js": "./us-profiles.js?dd=310",
-    "./preview-texture.js": "./preview-texture.js?dd=310",
-    "./audio/takes.js": "./audio/takes.js?dd=310",
-    "./carlisten.js": "./carlisten.js?dd=310",
-    "./soundtrack.js": "./soundtrack.js?dd=310",
-    "./battle.js": "./battle.js?dd=310",
-    "./friends.js": "./friends.js?dd=310",
-    "./meet.js": "./meet.js?dd=310",
-    "./carpark.js": "./carpark.js?dd=310",
-    "./crowd.js": "./crowd.js?dd=310",
-    "./inspection.js": "./inspection.js?dd=310",
-    "./software.js": "./software.js?dd=310",
-    "./aero.js": "./aero.js?dd=310",
-    "./studio.js": "./studio.js?dd=310",
-    "./three.js": "./three.js?dd=310",
-    "./fleet.js": "./fleet.js?dd=310",
-    "./real-kits.js": "./real-kits.js?dd=310",
-    "./fitted-aero.js": "./fitted-aero.js?dd=310",
-    "./cabin.js": "./cabin.js?dd=310",
-    "./models.js": "./models.js?dd=310",
-    "./career.js": "./career.js?dd=310",
-    "./showroom.js": "./showroom.js?dd=310",
-    "./physics.js": "./physics.js?dd=310",
-    "./settings.js": "./settings.js?dd=310",
-    "./custom.js": "./custom.js?dd=310",
-    "./menu.js": "./menu.js?dd=310",
-    "./coachwork.js": "./coachwork.js?dd=310",
-    "./british.js": "./british.js?dd=310",
-    "./sport.js": "./sport.js?dd=310",
-    "./sculpt.js": "./sculpt.js?dd=310"
+    "./race-fit.js": "./race-fit.js?dd=320",
+    "./drag.js": "./drag.js?dd=320",
+    "./service.js": "./service.js?dd=320",
+    "./city.js": "./city.js?dd=320",
+    "./crew_story.js": "./crew_story.js?dd=320",
+    "./roster.js": "./roster.js?dd=320",
+    "./guide.js": "./guide.js?dd=320",
+    "./collection.js": "./collection.js?dd=320",
+    "./business.js": "./business.js?dd=320",
+    "./engineering.js": "./engineering.js?dd=320",
+    "./world.js": "./world.js?dd=320",
+    "./street-audio.js": "./street-audio.js?dd=320",
+    "./race-view.js": "./race-view.js?dd=320",
+    "./street-route.js": "./street-route.js?dd=320",
+    "./street-cars.js": "./street-cars.js?dd=320",
+    "./street-scene.js": "./street-scene.js?dd=320",
+    "./modes.js": "./modes.js?dd=320",
+    "./dyno.js": "./dyno.js?dd=320",
+    "./phone.js": "./phone.js?dd=320",
+    "./listen.js": "./listen.js?dd=320",
+    "./headers.js": "./headers.js?dd=320",
+    "./exhaust.js": "./exhaust.js?dd=320",
+    "./staging.js": "./staging.js?dd=320",
+    "./start.js": "./start.js?dd=320",
+    "./recorded.js": "./recorded.js?dd=320",
+    "./audio/engines.js": "./audio/engines.js?dd=320",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=320",
+    "./engine.js": "./engine.js?dd=320",
+    "./vq35-dsp.js": "./vq35-dsp.js?dd=320",
+    "./fleet-dsp.js": "./fleet-dsp.js?dd=320",
+    "./fleet-profiles.js": "./fleet-profiles.js?dd=320",
+    "./eu-profiles.js": "./eu-profiles.js?dd=320",
+    "./jp-profiles.js": "./jp-profiles.js?dd=320",
+    "./us-profiles.js": "./us-profiles.js?dd=320",
+    "./preview-texture.js": "./preview-texture.js?dd=320",
+    "./audio/takes.js": "./audio/takes.js?dd=320",
+    "./carlisten.js": "./carlisten.js?dd=320",
+    "./soundtrack.js": "./soundtrack.js?dd=320",
+    "./battle.js": "./battle.js?dd=320",
+    "./friends.js": "./friends.js?dd=320",
+    "./meet.js": "./meet.js?dd=320",
+    "./carpark.js": "./carpark.js?dd=320",
+    "./crowd.js": "./crowd.js?dd=320",
+    "./inspection.js": "./inspection.js?dd=320",
+    "./software.js": "./software.js?dd=320",
+    "./aero.js": "./aero.js?dd=320",
+    "./studio.js": "./studio.js?dd=320",
+    "./three.js": "./three.js?dd=320",
+    "./fleet.js": "./fleet.js?dd=320",
+    "./real-kits.js": "./real-kits.js?dd=320",
+    "./fitted-aero.js": "./fitted-aero.js?dd=320",
+    "./cabin.js": "./cabin.js?dd=320",
+    "./models.js": "./models.js?dd=320",
+    "./career.js": "./career.js?dd=320",
+    "./showroom.js": "./showroom.js?dd=320",
+    "./physics.js": "./physics.js?dd=320",
+    "./settings.js": "./settings.js?dd=320",
+    "./custom.js": "./custom.js?dd=320",
+    "./menu.js": "./menu.js?dd=320",
+    "./coachwork.js": "./coachwork.js?dd=320",
+    "./british.js": "./british.js?dd=320",
+    "./sport.js": "./sport.js?dd=320",
+    "./sculpt.js": "./sculpt.js?dd=320"
   }
 }
     </script>
@@ -1713,6 +1690,7 @@
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint, repairReceipts, acquirePart } from "./career.js";
       import { starters, retired, starterScreen, bindCarousel } from "./roster.js";
+      import { canRace, ladder, nextDrag, rivalTime } from "./drag.js";
       import { polish, icon } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
       import { advance, distanceFor, drivetrain, ladderShiftTuning, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
@@ -2797,7 +2775,6 @@
         const bots = names.map((name, i) => ({
           name,
           car: cars[i],
-          speed: 0.935 + i * 0.038,
           reward: 425 + i * 210,
           color: palette[(i + 3) % palette.length],
         }));
@@ -3062,7 +3039,9 @@
             if(S!==active||demo||!S.carId)return;
             const upgraded=S.city?.v!==2||!S.city?.guide||!S.city?.business?.last;
             bridge=startCity({S,save,vehicles:vehicles.filter(v=>!retired.has(v[0])||S.builds[v[0]]),retired,existing:!!previous?.carId,newBuild,repairBuild,getCar,snapshot,equipCar,money,config,icon,
-              catalog:id=>vehicleCatalog(id, id===S.carId ? {...S.parts,swap:S.city?.fleet?.[id]?.swap} : {...S.builds?.[id]?.parts,swap:S.city?.fleet?.[id]?.swap}).parts,nav:cityNav,leave:backToGame,upgraded,
+              catalog:(id, parts = id === S.carId ? S.parts : S.builds?.[id]?.parts) =>
+                vehicleCatalog(id, { ...parts, swap:S.city?.fleet?.[id]?.swap }).parts,
+              nav:cityNav,leave:backToGame,upgraded,
               current:()=>tab,enter(to){tab="city";cancelAnimationFrame(paintFrame);preview=null;expanded=false;
                 document.body.dataset.screen="city";document.body.dataset.city=to}
             });
@@ -3087,7 +3066,6 @@
           if(tab==="garage"&&sub==="performance")$(".shopList")?.insertAdjacentHTML("afterbegin",group(["swaps","Engine swaps"],["dyno","Dyno"]));
           if(tab==="garage"&&sub==="kits"&&!preview&&!expanded) ctx.openTip($(".shopList"),"garage");
           if(["dealer","profile","opponents"].includes(tab))ctx.openTip($("#app>.section"),tab);
-          if(tab==="garage"&&!preview&&$(".raceNext button")) $(".raceNext button").innerHTML=icon("race")+" Drag";
         }
         function extraBay(id){
           if(!bridge||demo||S.builds[id]||bridge.ctx.space()>0)return 0;
@@ -4017,10 +3995,10 @@
                       return `<div class="option ${preview?.type === "part" && preview.key === p[0] && preview.value === i ? "previewing" : ""}"><div><b>${label}</b><small>${i === stockParts[p[0]] ? "Factory fitment" : p[2] === "body" && p[0] !== "exhaust" ? "Visual approximation" : `+${(p[5][i] * 100).toFixed(1)} performance points`}</small></div><div style="display:flex;gap:5px;align-items:center">${equipped ? "" : `<button class="secondary" style="padding:10px;font-size:11px" data-preview="${p[0]}:${i}">View</button>`}<button class="buy ${equipped ? "equipped" : owned ? "owned" : ""}" data-buy="${p[0]}:${i}" ${equipped ? "disabled" : ""}>${equipped ? "Fitted" : owned ? "Equip" : money(partCost(p, i))}</button></div></div>`;
                     })
                     .join("")}</div>`
-          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div><div class="panel next raceNext"><div><div class="kicker">${S.tier>=12?"LADDER COMPLETE":"NEXT RIVAL "+(S.tier+1)+"/12"}</div><strong>${bots[Math.min(S.tier, 11)].name.toUpperCase()}</strong><p>Win ${money(racePay(Math.min(S.tier, 11)))}</p></div><button class="primary" data-action="race">RACE →</button></div></div>`;
+          }<div class="notice" role="status">${notice || (preview ? "Preview only · buy to keep the change" : "All owned parts can be refitted free.")}</div></div></div>`;
         }
         function opponents() {
-          return `<div class="panel section"><div class="kicker">12 RIVALS · RISING DIFFICULTY</div><h2>Drag ladder</h2><p>The first eight races run a quarter mile. The final four run a half mile. First wins pay full prize money. Replay wins pay 10%.</p><div class="oppgrid">${bots.map((b, i) => `<div class="opp ${i === Math.min(S.tier, 11) ? "active" : i > S.tier ? "locked" : ""}"><div class="num">${String(i + 1).padStart(2, "0")}</div><h3>${b.name}</h3><small>${b.car}</small><div class="reward">${money(racePay(i))}${i < S.tier ? " · replay" : ""}</div><div class="bar"><i style="width:${25 + i * 6.5}%"></i></div><small>${i < S.tier ? "DEFEATED" : i === S.tier ? "NEXT RACE" : S.tier >= 12 && i === 11 ? "KING DEFEATED" : "LOCKED"}</small>${i <= Math.min(S.tier, 11) ? `<button class="primary" style="margin-top:10px;padding:10px" data-rival="${i}">${i < S.tier ? "REPLAY" : "RACE"}</button>` : ""}</div>`).join("")}</div></div>`;
+          return ladder(S, bots, opponentsById, getCar, money, racePay);
         }
         function profile() {
           const stock = newBuild(S.carId);
@@ -4080,7 +4058,7 @@
           return ready;
         }
         async function startRace(index = Math.min(S.tier, 11)) {
-          if ((tab === "race" && !race?.failed) || !Number.isInteger(index) || !bots[index] || index > S.tier) return;
+          if ((tab === "race" && !race?.failed) || !canRace(S, index, demo)) return;
           cancelAnimationFrame(raf);
           preview = null;
           notice = "";
@@ -4088,9 +4066,12 @@
           const prefs = raceSettings();
           const player = ladderCar(),
             rival = rivalBuild(index,enemy,getCar(enemy)[4]);
+          const timing = ladderShiftTuning(index);
+          player.shiftRate = timing.rate;
           race = {
+            target: rivalTime(index, enemy, getCar(enemy)[4]),
             bot, tier: index, replay: index < S.tier, payout: racePay(index),
-            player, rival,
+            player, rival, timing,
             length: distanceFor(index), split: index < 8 ? "quarter" : "half",
             sound: raceAudio({
               id:player.id, mods:player.mods, redline:player.spec.limit, enabled:prefs.sound,
@@ -4148,8 +4129,8 @@
             <h2 id="raceTitle">PREPARING GRID</h2><p id="raceHint">Tap Launch as the bottom lights come on.</p>
             <div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>BLUE = PERFECT SHIFT</span></div></div><button class="tap" id="tap" aria-describedby="raceHint">LAUNCH</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
         }
-        const greenHalf = () => ladderShiftTuning(race.tier).greenHalf;
-        const amberHalf = () => ladderShiftTuning(race.tier).amberHalf;
+        const greenHalf = () => race.timing.greenHalf;
+        const amberHalf = () => race.timing.amberHalf;
         function falseStart() {
           if (race.phase !== "countdown" || race.failed) return;
           // End this attempt before touching the wallet. Retry builds a new
@@ -4199,7 +4180,7 @@
             const reaction = race.elapsed + race.budget + clamp((performance.now()-lastFrame)/1000,0,.25);
             launch(reaction);
           } else {
-            if(!race.player.gate)return;
+            if(!race.player.gate || race.player.progress <= 0)return;
             const error=Math.abs(race.player.progress-76);
             grade(error<=greenHalf()?"green":error<=amberHalf()?"amber":"red");
           }
@@ -4216,7 +4197,7 @@
           const {player,rival,split}=race;
           if(race.elapsed>=rival.reaction && !rival.times[split]) rivalStep(rival);
           if(race.reaction!==null && race.elapsed>=race.reaction) {
-            if(player.gear < player.ratios.length && (player.progress>=100 || player.over>=ladderShiftTuning(race.tier).limiterGrace)) {
+            if(player.gear < player.ratios.length && (player.progress>=100 || player.over>=race.timing.limiterGrace)) {
               grade("red", true);
               race.feedback="MISSED SHIFT";
             }
@@ -4226,8 +4207,7 @@
           if(!player.times[split])return;
           // Even after a defeat the player crosses the beam and gets a full timing slip.
           race.elapsed=player.times[split]+race.reaction;
-          const rivalFinish=rival.times[split];
-          finish(!rivalFinish || race.elapsed<=rivalFinish+Math.ceil(rival.reaction/step)*step);
+          finish(race.elapsed <= race.target);
         }
         function frame(now) {
           if(tab!=="race"||!race||race.finish||race.paused||race.failed)return;
@@ -4260,7 +4240,10 @@
               simulate();
               if(race.finish)return;
               // Slow devices must display at least one frame in the perfect zone.
-              if(previous<76-greenHalf() && d.progress>=76)break;
+              if(previous<76-greenHalf() && d.progress>=76) {
+                d.progress=76;
+                break;
+              }
             }
             race.speed=d.speed/58.333;
             race.aiSpeed=race.rival.speed/58.333;
@@ -4350,7 +4333,7 @@
             return;
           }
           showTree($("#launchUI"), race.player.perfectStart || race.launchGrade === "Good" ? "away" : "off", d.distance);
-          const active=!!d.gate;
+          const active=!!d.gate && d.progress > 0;
           q("#phase",`02 / GEAR ${d.gear} OF ${d.ratios.length}`);
           q("#raceTitle",active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(playerState.rpm)} RPM`);
           q("#raceHint",active?"Shift in the blue band.":
@@ -4431,7 +4414,7 @@
             <p>Strip times exclude reaction. A dash means you finished before reaching that speed or distance.</p></details>`;
         }
         function resultUI() {
-          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (race.replay ? "Replay won. Reduced prize; first wins pay full prize money." : S.tier === 12 ? "You have conquered the district! Rematches pay a reduced prize." : "Rival defeated. Next rival unlocked.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch</small><b>${race.launchGrade}${race.player.perfectStart ? " +5%" : ""}</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div>${stripSlip()}<button class="primary" data-action="race">${!race.win ? "TRY AGAIN" : S.tier >= bots.length ? "REPLAY DISTRICT KING" : "RACE NEXT RIVAL"}</button><button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
+          return `<div class="panel result"><div class="kicker">RACE COMPLETE · ${race.bot.name.toUpperCase()}</div><h1 class="${race.win ? "green" : "redtext"}">${race.win ? "VICTORY" : "DEFEAT"}</h1><div class="rewardbig">${race.win ? "+" + money(race.payout) : "£0"}</div><p>${race.win ? (race.replay ? "Replay won. Reduced prize; first wins pay full prize money." : S.tier === 12 ? "You have conquered the district! Rematches pay a reduced prize." : "Rival defeated. First win prize earned.") : "Your rival crossed the line first. Upgrade your car or nail those shifts."}</p><p>${race.bot.name} · ${race.target.toFixed(3)}s · ${race.win ? "Won" : "Lost"} by ${Math.abs(race.target - race.elapsed).toFixed(3)}s</p>${inviteCard()}<div class="scoregrid"><div class="stat"><small>Race time</small><b>${race.elapsed.toFixed(2)}s</b></div><div class="stat"><small>Launch</small><b>${race.launchGrade}${race.player.perfectStart ? " +5%" : ""}</b></div><div class="stat"><small>Perfect shifts</small><b>${race.green}</b></div><div class="stat"><small>Amber shifts</small><b>${race.amber}</b></div><div class="stat"><small>Missed / red</small><b>${race.red}</b></div><div class="stat"><small>Cash total</small><b>${money(S.cash)}</b></div></div>${stripSlip()}${nextDrag(S, race, demo)}<button class="secondary" data-tab="garage">BACK TO GARAGE</button></div>`;
         }
         installSettings(() => { if (tab !== "race" && tab !== "meet") render(); });
         function onSale({ name, value }) {
@@ -4472,7 +4455,7 @@
             return;
           }
           if (d.careerhome) {
-            location.assign("./?career=31");
+            location.assign("./?career=32");
             return;
           }
           if (d.browse) {

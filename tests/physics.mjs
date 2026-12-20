@@ -144,7 +144,9 @@ for (const [tier, id] of bots.entries()) {
   if (tier !== 8) assert(finish < prev, [tier, finish, prev]);
   prev = king = finish;
 }
-assert(timeTrial("celica", built).half + 0.4 < king);
+assert(timeTrial("celica", built).half > king);
+assert(timeTrial("350z", { engine: 8, gearbox: 6, tyres: 5, differential: 3,
+  launch: 2, weight: 3, clutch: 3 }).half + 0.25 < king);
 assert(timeTrial("celica").half > king);
 console.log(
   "Passed", Object.keys(stock).length, "drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",

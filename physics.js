@@ -312,10 +312,12 @@ export const mile = 1609.344,
 export const distanceFor = (tier) => (tier < 8 ? mile / 4 : mile / 2);
 export const ladderShiftTuning = (tier) => {
   const advanced = clamp(tier - 4, 0, 7);
+  const rate = 1 + tier * 0.10 + Math.max(0, tier - 3) * 0.05;
   return {
+    rate,
     greenHalf: 7.5 - tier * 0.28 - advanced * 0.1,
     amberHalf: 17 - advanced * 0.45,
-    limiterGrace: 0.38 - advanced * 0.01,
+    limiterGrace: (0.38 - advanced * 0.01) / rate,
   };
 };
 // These are stock donor ratings. A swap replaces the chassis engine before
@@ -606,41 +608,40 @@ export function advance(d, dt = step) {
       d.shaftRPM + Math.max(0.1, d.accel) * gearing * 9.55 * 1.15 >= near
     )
       d.gate = Math.min(d.shaftRPM, near - 0.025 * spec.limit);
-    if (d.gate)
-      d.progress = clamp(
-        (76 * (d.shaftRPM - d.gate)) / (near - d.gate) + d.over * 60,
-        0,
-        100,
-      );
+    if (d.gate) {
+      // Compress the approach and overrun around the same ideal shaft RPM.
+      // Only manual ladder cars carry a rate. The opponent keeps its tune.
+      const position = 76 * (d.shaftRPM - d.gate) / (near - d.gate) + d.over * 60;
+      d.progress = clamp(76 + (position - 76) * (d.shiftRate || 1), 0, 100);
+    }
   }
 }
 
 // The ladder races fixed builds on the same physics as the player. No rubber-banding.
 const rivalTunes = [
-  // engine, tyres, gearbox, turbo, driver reaction, four launch bars
-  [0, 0, 0, 0, 1.74, 0],
-  [0, 0, 0, 0, 0.66, 1],
-  [0, 0, 0, 0, 0.47, 2],
-  [0, 0, 0, 0, 0.4, 3],
-  [0, 0, 0, 0, 0.36, 3],
-  [0, 0, 0, 0, 0.78, 2],
-  [4, 2, 2, 4, 0.3, 4],
-  [1, 2, 1, 0, 0.27, 4],
-  [2, 1, 2, 1, 0.26, 4],
-  [0, 0, 1, 0, 0.24, 4],
-  [2, 2, 1, 1, 0.2, 4],
-  [2, 2, 2, 1, 0.17, 4],
+  // Engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous, launch, diff, intake, induction
+  [1, 1, 0, 0, .355, 0, 0, 0, 0, 0, 0, 0], // Celica
+  [1, 2, 1, 6, .350, 0, 0, 0, 0, 0, 0, 0], // MINI
+  [4, 2, 2, 4, .320, 1, 0, 0, 0, 0, 0, 0], // 330Ci
+  [6, 3, 2, 1, .290, 1, 1, 0, 0, 0, 0, 0], // Mustang
+  [4, 4, 3, 6, .270, 1, 1, 0, 0, 0, 0, 0], // 350Z
+  [0, 4, 3, 4, .250, 1, 1, 0, 0, 0, 0, 0], // Z/28
+  [6, 5, 5, 5, .230, 2, 3, 3, 2, 3, 2, 1], // Challenger
+  [4, 5, 5, 6, .210, 2, 2, 2, 2, 2, 0, 0], // M3
+  [6, 5, 5, 6, .190, 2, 3, 2, 2, 2, 2, 0], // Skyline
+  [3, 5, 5, 6, .170, 2, 2, 2, 2, 2, 0, 0], // Corvette
+  [6, 5, 6, 5, .150, 3, 3, 3, 2, 3, 2, 1], // Alpine
+  [7, 5, 6, 4, .130, 3, 2, 2, 2, 3, 0, 0], // Vantage
 ];
 export function rivalBuild(tier, id, stockHp) {
-  const [engine, tyres, gearbox, turbo, delay, bars] = rivalTunes[tier];
-  // Later rivals earn their edge through a faster crew and a clutch upgrade,
-  // never by reading the player's car or changing speed mid-race.
-  const advanced = Math.max(0, tier - 6);
-  const clutch = advanced >= 4 ? 2 : advanced ? 1 : 0;
-  const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo, ...(clutch ? { clutch } : {}) });
-  stage(d, bars);
-  d.reaction = Math.max(0.115, delay - advanced * 0.011);
-  d.grade = tier === 0 ? "red" : tier < 5 ? "amber" : "green";
+  const [engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous,
+    launch, differential, intake, compressor] = rivalTunes[tier];
+  const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo, clutch,
+    weight, nitrous, launch, differential, intake, compressor });
+  stage(d, 4);
+  d.reaction = reaction;
+  d.grade = tier < 3 ? "amber" : "green";
+  d.perfectStart = launchGrade(reaction) === "Perfect";
   return d;
 }
 // Keep audio off the timing state. The opponent stops simulating at the

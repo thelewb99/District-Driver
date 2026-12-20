@@ -15,7 +15,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     threading.Thread(target=server.serve_forever,daemon=True).start()
     engine = os.getenv("ENGINE", "chromium")
     opts = {"executable_path": os.getenv("CHROMIUM"), "args": ["--disable-webgl"]}
-    browser = pw.webkit.launch() if engine == "webkit" else pw.chromium.launch(**opts)
+    browser = pw.webkit.launch(executable_path=os.getenv("WEBKIT")) if engine == "webkit" else pw.chromium.launch(**opts)
     page=browser.new_page(viewport={"width":375,"height":667},has_touch=True,is_mobile=True)
     errors=[]
     page.on("pageerror",lambda exc:(errors.append(str(exc)),print(exc,flush=True)))
@@ -87,6 +87,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
           row=>[row.dataset.lamp,row.querySelectorAll('.lit use').length])""")==[
             [colour,2] for colour in ('red','amber','green') for _ in range(2)
         ]
+
+    def king():
+        page.locator('[data-tab=opponents]').tap()
+        page.locator('[data-rival="11"]').tap()
+        grid()
 
     def replay():
         page.locator('[data-tab=opponents]').tap()
@@ -164,6 +169,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         localStorage.setItem('dragDistrictV2',JSON.stringify(s));
     }""")
     page.reload()
+    page.locator('[data-tab=opponents]').tap()
+    assert not page.locator('[data-rival="1"]').count()
+    assert "Win 1 more Career event" in page.locator(".opp.active").inner_text()
+    page.locator('.opp.active [data-cityto="map"]').tap()
+    page.wait_for_selector("[data-world-event]")
     replay()
     false_start()  # Top pair of rows
     assert not state()['stripBests']['celica']  # Corrupt entries repaired on first save.
@@ -182,6 +192,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     start('PERFECT')
     finish(True)
     saved=state()
+    # A replay or a post-win button must not skip the first street win.
+    assert not page.locator('.result [data-action=race]').count()
+    assert page.locator('.result [data-tab=map]').is_visible()
     assert saved['cash']==1700 + 425 // 10 and saved['wins']==2 and saved['tier']==1
     assert saved['notoriety']==72 and not saved.get('meetBoost') and 'Replay won' in page.locator('.result').inner_text()
     quarter=saved['stripBests']['celica']['quarter']
@@ -216,11 +229,12 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     page.evaluate("""()=>{
         const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
         s.tier=11;s.wins=11;
+        s.carId="350z";s.builds["350z"]={parts:{}};
+        for(let i=0;i<18;i++) s.city.records["d"+Math.floor(i/10)+"-"+(i%10)]={wins:1,attempts:1};
         localStorage.setItem('dragDistrictV2',JSON.stringify(s));
     }""")
     page.reload()
-    page.locator('[data-action=race]').first.tap()
-    grid()
+    king()
     green()
     advance(24)
     light('late')
@@ -228,21 +242,20 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     assert 'AUTO LAUNCH' in page.locator('#feedback').inner_text().upper()
     finish(False)
     assert state()['losses']==1 and state()['cash']==saved['cash'] and state()['tier']==11
-    slower=state()['stripBests']['celica']['half']
+    slower=state()['stripBests']['350z']['half']
     assert 'AUTO' in page.locator('.stripSlip').inner_text().upper()
     page.evaluate("""()=>{
         const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
-        Object.assign(s.builds.celica.parts,{engine:6,turbo:6,gearbox:6,tyres:5,intake:2});
+        Object.assign(s.builds["350z"].parts,{engine:8,gearbox:6,tyres:5,differential:3,launch:2,weight:3,clutch:3});
         localStorage.setItem('dragDistrictV2',JSON.stringify(s));
     }""")
     page.reload()
-    page.locator('[data-action=race]').first.tap()
-    grid()
+    king()
     green()
     start('PERFECT')
     finish(True)
     assert state()['tier']==12 and state()['cash']==saved['cash']+2735
-    assert state()['stripBests']['celica']['half']<slower
+    assert state()['stripBests']['350z']['half']<slower
     assert state()['stripBests']['celica']['quarter']==quarter
     assert page.locator('.result [data-action=race]').inner_text()=='REPLAY DISTRICT KING'
     assert page.locator('.result > .scoregrid .stat b').nth(4).inner_text()=='0'

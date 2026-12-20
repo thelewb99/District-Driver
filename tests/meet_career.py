@@ -90,7 +90,8 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     assert s['parts']==fitted
     assert s['wins']==1 and s['losses']==0
     assert 'crowd boost' not in page.locator('#app').inner_text().lower()
-    page.locator('[data-action=race]').first.click()
+    page.locator('[data-tab=opponents]').click()
+    page.locator('[data-rival="0"]').click()
     page.wait_for_selector('#tap:enabled')
     assert not state().get('meetBoost')
     assert state()['notoriety']==100 and not errors,errors

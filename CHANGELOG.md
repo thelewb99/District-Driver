@@ -1,3 +1,10 @@
+## Revline 32 · Drag ladder and race entry
+
+- Removed the garage ladder and prize strip. Open Drag in the main menu or use the flag on an unsaved test drive.
+- Retuned all 12 opponents, sped up the shift needle for harder races and added target times and finishing margins.
+- Linked new drag races to different Career wins. Completed races and their replay rewards are preserved.
+- Added free, reversible nitrous removal and power-limit suggestions for a single Career race. Forecasts, Service, grid and results use the selected parts. The garage keeps the original build and resale values.
+
 ## Revline 31 — Pre-race service and setup
 
 - Enter **Service** from the event screen. Renew a worn component, fit a single tyre or change oil and air filter without losing upgrades. The existing full service and emergency patch remain available.

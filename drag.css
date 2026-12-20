@@ -1,0 +1,188 @@
+/* Keep the live matchup above the ladder, with one clear action. */
+#app .dragLadder {
+  padding: 8px 0 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+#app .dragLadder > .kicker {
+  margin-bottom: 3px;
+  letter-spacing: 1.3px;
+}
+#app .dragLadder > h2 {
+  margin-bottom: 10px;
+  font-size: clamp(32px, 8vw, 42px);
+}
+.dragSummary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dragSummary span {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.dragSummary span + span {
+  border-left: 1px solid #484850;
+  padding-left: 12px;
+}
+.dragSummary b {
+  font-size: 16px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.dragLadder > p {
+  font-size: 13px;
+  margin: 8px 0 14px;
+  text-wrap: pretty;
+}
+.dragLadder .oppgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+  gap: 9px;
+}
+#app .dragLadder .oppgrid .opp {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "num name prize"
+    "num name pace"
+    "num state state";
+  gap: 3px 10px;
+  align-items: center;
+  border: 1px solid #323139;
+  opacity: 1;
+  color: var(--ink);
+  background: #19191f;
+}
+.dragLadder .opp .num {
+  grid-area: num;
+  align-self: start;
+  font: italic 700 29px/1 var(--display);
+  color: #9797a6;
+}
+.dragName {
+  grid-area: name;
+  overflow-wrap: anywhere;
+}
+.dragName h3 {
+  margin: 0 0 3px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.dragName small,
+.dragPace,
+.dragState {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.dragLadder .opp .reward {
+  grid-area: prize;
+  margin: 0;
+  text-align: right;
+  font-size: 16px;
+  color: #eeeef4;
+}
+.dragPace {
+  grid-area: pace;
+  text-align: right;
+  white-space: nowrap;
+}
+.dragState {
+  grid-area: state;
+  margin-top: 4px;
+  font-weight: 700;
+}
+#app .dragLadder .opp button {
+  grid-area: action;
+  margin-top: 5px;
+  padding: 9px;
+}
+#app .dragLadder .opp.won {
+  grid-template-areas:
+    "num name prize"
+    "num name pace"
+    "num state action";
+}
+.dragLadder .won .dragState {
+  color: #77daaa;
+}
+#app .dragLadder .opp.won button {
+  background: #292930;
+  box-shadow: none;
+  font-size: 13px;
+}
+#app .dragLadder .opp.active {
+  grid-column: 1/-1;
+  grid-template-columns: 30px minmax(0, 1fr) 40%;
+  grid-template-areas:
+    "num name car"
+    "pace pace car"
+    "prize prize car"
+    "state state action";
+  padding: clamp(12px, 3.5vw, 20px);
+  background:
+    linear-gradient(115deg, transparent 60%, #e9324815 60% 65%, transparent 65% 67%, #e932480d 67%),
+    linear-gradient(125deg, #361a22, #1d191f 72%);
+  border-color: #d23e52;
+}
+.dragLadder .active .num {
+  color: var(--lime);
+}
+.dragLadder .active h3 {
+  font: italic 700 clamp(21px, 6vw, 32px)/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.dragCar {
+  grid-area: car;
+  /* The car thumbnails have transparent margins around the ground shadow. */
+  width: 112%;
+  justify-self: center;
+  aspect-ratio: 1.9;
+  object-fit: contain;
+}
+.dragLadder .active .dragState {
+  color: #ff8690;
+  font-size: 13px;
+  text-wrap: balance;
+}
+.dragLadder .active .dragPace {
+  text-align: left;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #e7dbe1;
+}
+.dragLadder .opp.active .reward {
+  color: #fff;
+  text-align: left;
+  font-size: 21px;
+}
+@media (max-width: 370px) {
+  .dragSummary {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .dragSummary span + span { padding-left: 8px }
+  #app .dragLadder .oppgrid .opp { column-gap: 6px; }
+}
+@media (min-width: 640px) {
+  #app .dragLadder .opp.active {
+    grid-template-columns: 42px minmax(0, 1fr) min(34%, 250px) minmax(135px, 20%);
+    grid-template-areas:
+      "num name car pace"
+      "num name car prize"
+      "num state car action";
+    column-gap: 18px;
+  }
+  .dragLadder .active .num { font-size: 42px; }
+  .dragLadder .active .dragName small,
+  .dragLadder .active .dragState { font-size: 14px; }
+  .dragLadder .active .dragPace,
+  .dragLadder .opp.active .reward { text-align: center; }
+}

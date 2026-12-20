@@ -78,7 +78,7 @@ export function crewPartPrice(city, key, price) {
 // Round the percentage first so, for example, £50 + 15% rounds to £58.
 export const crewPurse = (city, cash) => Math.round(cash * Math.round(crewTerms(city).payout * 100) / 100);
 
-const eventId = /^d[0-7]-(?:[0-9]|1[012]|boss|tour)$/;
+export const eventId = /^d[0-7]-(?:[0-9]|1[012]|boss|tour)$/;
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
 const races = city => count(city.wins) + count(city.losses);
 const remaining = city => active(city)

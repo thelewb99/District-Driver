@@ -1,3 +1,4 @@
+import { suggestFit } from "./race-fit.js";
 import { initGuide, guideScreen } from "./guide.js";
 // The existing garage owns the active build. Only per-car condition and
 // the city's ledger live alongside it. Changing vehicles always uses equipCar.
@@ -147,6 +148,7 @@ export function startCity(api) {
     dispose,
     parents = [],
     run,
+    eventFit,
     epoch = 0,
     toastTimer,
     spinTime = 0,
@@ -172,7 +174,7 @@ export function startCity(api) {
   const build = (id) =>
     id === S.carId ? api.snapshot() : S.builds[id] || newBuild(id);
   function mods(id) {
-    return stats(ctx, id).mods;
+    return ctx.stats(id).mods;
   }
   const ctx = {
     ...api,
@@ -188,9 +190,11 @@ export function startCity(api) {
       return drivetrain(id, getCar(id)[4], build(id).parts);
     },
     stats(id = S.carId, weather = "dry") {
+      if (eventFit && id === eventFit.car)
+        return ctx.buildStats(id, { ...build(id), parts: eventFit.parts }, city.fleet[id], weather);
       return stats(ctx, id, weather);
     },
-    buildStats(id, body, fleet) {
+    buildStats(id, body, fleet, weather = "dry") {
       return stats(
         {
           ...ctx,
@@ -198,7 +202,7 @@ export function startCity(api) {
           base: () => drivetrain(id, getCar(id)[4], body.parts),
           city: { ...city, fleet: { [id]: fleet } },
         },
-        id,
+        id, weather,
       );
     },
     serviceQuote: () => serviceQuote(ctx),
@@ -320,6 +324,10 @@ export function startCity(api) {
       return;
     // Only the race controller may retire a car, so wear and stakes settle together.
     if (route === "run" && run) return;
+    // A quick refit follows just this entry, including a visit to Service.
+    // The garage, receipts and autosave always retain the original parts.
+    if (eventFit && (!(to === "event" || to === "service") ||
+        arg?.id !== eventFit.event || S.carId !== eventFit.car)) eventFit = null;
     if (routes.includes(to) || to === "meet") {
       release();
       route = "";
@@ -380,6 +388,20 @@ export function startCity(api) {
     }
     const own = epoch;
     const screen = { ...ctx };
+    if (to === "event" && (arg.noNitrous || arg.cap) && !arg.locked) {
+      const fit = eventFit || suggestFit(ctx, arg);
+      if (fit) {
+        screen.quickFit = { ...fit, active: !!eventFit, original: eventFit?.original ?? ctx.stats().hp };
+        screen.toggleFit = () => {
+          if (epoch !== own || route !== "event") return;
+          eventFit = eventFit ? null : { ...fit, event: arg.id, car: S.carId, original: screen.quickFit.original };
+          draw("event", arg);
+          const action = page.querySelector("[data-undo-fit], [data-quick-fit]");
+          action?.focus({ preventScroll: true });
+          action?.scrollIntoView({ block: "center" });
+        };
+      }
+    }
     if (arena) {
       // Keep the refund private to this screen, and close it permanently
       // when the grid renders. A retry reuses the same paid entry.
@@ -439,6 +461,12 @@ export function startCity(api) {
   function begin(e) {
     if (run || route !== "event" || !e || e.id !== param?.id || e.locked)
       return;
+    const entryStats = ctx.stats(S.carId, param.weather);
+    if ((param.noNitrous && entryStats.nitrous > 0) ||
+        (param.cap && entryStats.hp > param.cap)) {
+      notify("Check the race restrictions before entering.");
+      return;
+    }
     if (serviceQuote(ctx).broken) {
       notify("Repair the car before starting another race.");
       return;
@@ -505,6 +533,10 @@ export function startCity(api) {
       city.earned += bonus;
     }
     const notes = wear(ctx, e, r) || [];
+    if (eventFit) {
+      notes.unshift("Race setup removed. Your garage parts are back on the car.");
+      eventFit = null;
+    }
     if (e.mode === "pink") {
       delete city.stake;
       if (r.win) {

@@ -60,7 +60,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     click('[data-kit="4"]')
     assert image("#carview") != stock
     click('[data-buykit="4"]')
-    click("[data-action=race]")
+    click(".top [data-action=race]")
     page.wait_for_selector("#tap:enabled")
     assert page.locator("#track canvas").count() == 2
     click("[data-exit]")
@@ -79,7 +79,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     page.wait_for_selector("#carview canvas")
     assert career()["builds"]["350z"]["parts"]["wheels"] == 1
     cash = career()["cash"]
-    click("[data-action=race]")
+    assert not page.locator(".raceNext, .garage [data-action=race]").count()
+    click("[data-tab=opponents]")
+    click('[data-rival="0"]')
     page.wait_for_selector("#tap:enabled")
     page.evaluate("""()=>{
         function shift(){
@@ -99,7 +101,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     assert 10 <= career()["best"] <= 22
     assert 10 <= career()["stripBests"]["350z"]["quarter"] <= career()["best"]
     page.reload()
-    click("[data-action=race]")
+    assert not page.locator(".raceNext, .garage [data-action=race]").count()
+    click("[data-tab=opponents]")
+    click('[data-rival="0"]')
     page.wait_for_selector(".night canvas")
     assert not errors, errors
     print("Passed. Winning time", career()["best"])

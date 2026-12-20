@@ -101,7 +101,8 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     page.reload()
     page.wait_for_function("!!window.ddCity")
     assert hp() == predicted
-    tap('[data-action=race]')
+    tap('[data-tab=opponents]')
+    tap('[data-rival="0"]')
     page.wait_for_selector("#tap:enabled")
     assert "GRID UNAVAILABLE" not in page.locator("#raceTitle").inner_text()
     d = page.evaluate("manualCar()")

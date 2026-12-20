@@ -34,9 +34,9 @@ jobs:
         run: |
           sh prepare-render.sh
           git diff --exit-code -- dist
-          for test in physics coachwork business world phone engineering modes dyno hub exhaust journey; do
+          for test in physics drag race_fit coachwork business world phone engineering modes dyno hub exhaust journey; do
             node tests/$test.mjs
           done
-          for test in import_shell audio exhaust_audio device dealership smoke meet_career race_career graphics city guide systems phone_flow collection crown; do
+          for test in import_shell audio exhaust_audio device dealership smoke meet_career race_career race_fit graphics city guide systems phone_flow collection crown; do
             python tests/$test.py
           done

@@ -17,7 +17,7 @@ export const paths = [
     "opponents",
     0,
     "Drag",
-    "Race the 12 rivals for quick cash. Launch when the bottom lights come on, then shift in the marked band. An early launch costs £50.",
+    "Beat Rookie, then win different Career events to unlock tougher rivals. Launch on green and shift in the marked band. Jumping the lights costs £50.",
   ],
   [
     "dealer",

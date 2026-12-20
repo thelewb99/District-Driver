@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { chassis, drivetrain, ratedPower } from "../physics.js";
+import { stats } from "../engineering.js";
+import { suggestFit } from "../race-fit.js";
+
+function garage(parts, owned = {}, swap = "", id = "350z", stock = 276) {
+  const body = { parts, owned, partReceipts: { "engine:6": { gift: 4200 } } };
+  return {
+    S: { carId: id, cash: 0 },
+    city: { fleet: { [id]: { swap } } },
+    build: () => body,
+    getCar: () => [id, "", id, "", stock],
+    base: () => drivetrain(id, stock, parts),
+  };
+}
+function fit(ctx, e) {
+  ctx.stats = id => stats(ctx, id);
+  const before = structuredClone([ctx.S, ctx.city, ctx.build()]);
+  const proposal = suggestFit(ctx, e);
+  assert.deepEqual([ctx.S, ctx.city, ctx.build()], before);
+  if (proposal) {
+    const { parts, hp, changes } = proposal;
+    const { parts: original, owned } = ctx.build();
+    assert.notEqual(parts, original);
+    const copy = { ...original };
+    for (const { key, from, to } of changes) {
+      assert.equal(copy[key], from);
+      assert(to < from && (to === 0 || owned[key].includes(to)));
+      copy[key] = to;
+    }
+    assert.deepEqual(parts, copy);
+    const adjusted = stats({ ...ctx, build: () => ({ parts }) }, ctx.S.carId, "rain");
+    assert.equal(adjusted.hp, hp);
+    assert(!e.cap || hp <= e.cap);
+    assert(!e.noNitrous || adjusted.nitrous === 0);
+  }
+  return proposal;
+}
+
+const tuned = { engine: 7, compressor: 0, nitrous: 3, wheels: 2, exhaust: 5, system: 0, gearbox: 6 };
+const z = garage(tuned, { engine: [0, 3, 6, 7] });
+assert.equal(fit(z, {}), null);
+assert.equal(fit(z, { cap: stats(z).hp }), null);
+assert.equal(fit(z, { cap: 275 }), null);
+assert.equal(fit(garage({}), { noNitrous: true }), null);
+assert.deepEqual(fit(z, { noNitrous: true }).changes, [{ key: "nitrous", from: 3, to: 0 }]);
+assert.deepEqual(fit(z, { cap: 406 }).changes, [{ key: "engine", from: 7, to: 6 }]);
+const both = fit(z, { cap: 406, noNitrous: true });
+assert.equal(both.hp, 404);
+assert.equal(both.changes.length, 2);
+assert.equal(fit(garage(tuned), { cap: 406 }).hp, 276, "unowned grade is unavailable");
+assert.equal(fit(garage(tuned, {}, "jz"), { cap: 380 }), null, "never remove a swap");
+assert.equal(fit(garage(tuned, {}, "jz"), { cap: 385 }).hp, 385);
+assert.equal(fit(garage(tuned, {}, "s85"), { cap: 276 }).hp, 276, "ignore incompatible donor data");
+
+// Prefer one small adjustment when extra refits would gain at most 2 hp.
+// Slot order is not a power ranking for manifolds, exhausts or induction.
+const full = { engine: 3, turbo: 3, intake: 2, ecu: 3, system: 3, manifold: 4, fuel: 3, compressor: 2, intercooler: 3 };
+function allOwned(parts) {
+  return Object.fromEntries(Object.entries(parts).map(([key, n]) =>
+    [key, Array.from({ length: n + 1 }, (_, i) => i)]));
+}
+const one = fit(garage(full, allOwned(full)), { cap: 514 });
+assert.equal(one.changes.length, 1);
+assert(one.hp >= 512);
+
+// A deliberately identical rating across all shells isolates the impact
+// of factory induction, dynamic exhaust options and chassis-specific parts.
+const max = { ...full, engine: 8, turbo: 6, system: 4, nitrous: 3 };
+const owned = allOwned(max);
+let cases = 0;
+for (const id of Object.keys(chassis)) {
+  const ctx = garage(max, owned, "", id);
+  for (const cap of [276, 406, 943, 2175]) {
+    const result = fit(ctx, { cap, noNitrous: true });
+    assert(result && result.hp >= cap - 4, id + " at " + cap);
+    const mods = { ...max };
+    for (const { key, to } of result.changes) {
+      const hp = ratedPower(id, 276, mods);
+      mods[key] = to;
+      assert(ratedPower(id, 276, mods) <= hp);
+    }
+    cases++;
+  }
+}
+console.log("Race-only nitrous, grade ownership, swaps and", cases, "power cap fits passed.");

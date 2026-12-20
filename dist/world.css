@@ -507,6 +507,32 @@
   color: #ffbc91;
   font-size: 14px;
 }
+.sw-fit {
+  background: #20191f;
+  border: 1px solid #6d3a43;
+  border-radius: 14px;
+  padding: 13px;
+  margin-top: 12px;
+}
+.sw-fit.applied { background: #14221f; border-color: #315a4a; }
+.sw-fit > div, .sw-fit li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.sw-fit > div b { color: #ffc7ce; font-variant-numeric: tabular-nums; }
+.sw-fit.applied > div b { color: #82e6bf; }
+.sw-fit ul { padding: 0; margin: 8px 0; }
+.sw-fit li {
+  padding: 6px 0;
+  border-top: 1px solid #ffffff1a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sw-fit li span { color: #d7d6e0; overflow-wrap: anywhere; }
+.sw-event .sw-fit p { margin: 0 0 10px; font-size: 13px; }
+#app .sw-fit button { width: 100%; min-height: 44px; margin: 0; }
 .sw-event .sw-commit {
   position: sticky;
   bottom: 0;

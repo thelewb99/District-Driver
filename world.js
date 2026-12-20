@@ -1036,9 +1036,9 @@ function blocked(ctx, e, stats) {
   if (ctx.S.cash < e.fee)
     return "Earn " + ctx.money(e.fee - ctx.S.cash) + " more in a free event.";
   if (e.noNitrous && stats.nitrous > 0)
-    return "Remove the nitrous kit in the garage first.";
+    return "Remove nitrous to enter this race.";
   if (e.cap && stats.hp > e.cap)
-    return "Choose a build below " + (e.cap + 1) + " hp.";
+    return "This race allows up to " + fmt(e.cap) + " hp.";
   if (e.mode === "pink") {
     const pending = ctx.city.business?.orders;
     if (pending?.[ctx.S.carId] || pending?.[e.carId])
@@ -1119,6 +1119,35 @@ function bossDetails(ctx, e, d) {
     "</div>"
   );
 }
+function entryOptions(ctx, e, stats) {
+  const fit = ctx.quickFit;
+  if (!fit) {
+    if (e.locked || !e.cap || stats.hp <= e.cap) return "";
+    return `<section class="sw-fit"><strong>Over the ${fmt(e.cap)} hp limit</strong>
+      <p>Your engine is still over the limit with the available upgrades removed. Choose a lower-powered build.</p>
+      <button class="secondary" data-change-car>My builds</button></section>`;
+  }
+  const kit = ctx.catalog(ctx.S.carId);
+  const fitted = fit.changes.some(change => change.key === "compressor")
+    ? ctx.catalog(ctx.S.carId, fit.parts) : kit;
+  const gas = fit.changes.length === 1 && fit.changes[0].key === "nitrous";
+  const title = gas ? (fit.active ? "Nitrous removed" : "No nitrous allowed")
+    : (fit.active ? "Race setup applied" : "Suggested setup");
+  const rows = fit.changes.map(({ key, from, to }) => {
+    const row = kit.find(item => item[0] === key);
+    const next = fitted.find(item => item[0] === key);
+    const name = (part, n) => esc(part?.[3]?.[n] || (n ? "Grade " + n : "Stock"));
+    return `<li><b>${esc(row?.[1] || key)}</b><span>${name(row, from)} → ${name(next, to)}</span></li>`;
+  }).join("");
+  return `<section class="sw-fit${fit.active ? " applied" : ""}" aria-live="polite">
+    <div><strong>${title}</strong>${gas ? "" : `<b>${fmt(fit.original)} → ${fmt(fit.hp)} hp</b>`}</div>
+    <ul>${rows}</ul>
+    <p>Free for this race only. Your garage build stays saved.</p>
+    ${fit.active ? '<button class="secondary" data-undo-fit>Undo</button>'
+      : `<button class="primary" data-quick-fit>${gas ? "Remove nitrous" : "Apply suggested setup"}</button>`}
+    </section>`;
+}
+
 export function eventScreen(host, ctx, incoming) {
   const e = pick(ctx, incoming),
     d = regions(ctx.city)[e.district],
@@ -1172,6 +1201,7 @@ export function eventScreen(host, ctx, incoming) {
  </button>
  <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || "Open class"} · ${prizeRule} · ${q.xpRate}× XP</p>
+ ${entryOptions(ctx, e, stats)}
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
  <button class="primary" data-world-start ${block ? "disabled" : ""}>${block ? "Entry locked" : pink ? "Review stakes" : e.boss ? "Start round " + (e.round + 1) + (e.fee ? " · " + price(e.fee) : "") : "Simulate race" + (e.fee ? " · " + price(e.fee) : "")}</button></div>
@@ -1181,6 +1211,8 @@ export function eventScreen(host, ctx, incoming) {
   root.onclick = (ev) => {
     const b = ev.target.closest("button");
     if (!b || running) return;
+    if (b.hasAttribute("data-quick-fit") || b.hasAttribute("data-undo-fit")) return ctx.toggleFit();
+    if (b.hasAttribute("data-change-car")) return ctx.go("collection");
     if (b.hasAttribute("data-advice")) return ctx.go("service", e);
     if (b.hasAttribute("data-return")) return ctx.go("map", d.i);
     if (!b.hasAttribute("data-world-start")) return;

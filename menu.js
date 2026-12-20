@@ -273,6 +273,11 @@ export function polish({
         b.setAttribute("aria-current", "page");
     }
   if (tab !== "garage") return;
+  // Unsaved test drives have no navigation bar or Drag tab.
+  if (!preview && !expanded && top.querySelector("[data-exit]"))
+    top.querySelector("[data-exit]").insertAdjacentHTML(
+      "beforebegin", square('data-action="race"', "race", "Race test car"),
+    );
   const garage = $(".garage"),
     shop = $(".shop"),
     stage = $(".showcase");
@@ -404,10 +409,6 @@ export function polish({
     );
     shop.append(row);
   }
-  const footer = $(".raceNext");
-  footer.querySelector("[data-action=race]").innerHTML = icon("race") + " Race";
-  footer.querySelector(".kicker").textContent +=
-    " · " + (S.tier >= 8 ? "½" : "¼") + " MI";
   let action = null;
   if (sub === "sell") {
     saleList(list, S, parts, stockBuild, money, onSale);
@@ -662,7 +663,6 @@ export function polish({
     shop.append(box);
   }
   if (action) {
-    footer.remove();
     action.className = "fitActions";
     action.insertAdjacentHTML(
       "afterbegin",
@@ -683,7 +683,8 @@ export function polish({
       action.lastElementChild.before(ab);
     }
   }
-  shop.append(list, action || footer);
+  shop.append(list);
+  if (action) shop.append(action);
   if (
     toast.textContent &&
     (!preview || toast.textContent.startsWith("Not enough")) &&
