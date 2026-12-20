@@ -1,4 +1,5 @@
 import { fittedValue } from "./engineering.js";
+import { acquirePart, resaleValue } from "./career.js";
 // Workshop economics and time-based settlement use local career time. No network services.
 const minute = 60000,
   rotation = 5 * minute,
@@ -55,6 +56,13 @@ const round = Math.round,
 const loaded = new WeakSet();
 const record = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const natural = (x) => Number.isSafeInteger(x) && x >= 0;
+const buyoutPrice = (estimate) => round(estimate * 1.08);
+// The oldest loose parts may predate receipts. Consume those first, then
+// use each auction's actual winning bid, including buy-now purchases.
+function spareCost(b, n) {
+  const receipts = b.spareReceipts[n];
+  return receipts && receipts.length === b.spares[n] ? receipts[0] : spares[n][3];
+}
 // Check persisted queues once when a career is loaded. Invalid entries must
 // neither block the remaining jobs nor produce rewards from damaged records.
 function state(ctx) {
@@ -64,7 +72,7 @@ function state(ctx) {
   b.property = clamp(Math.trunc(+b.property || 0), 0, 5);
   b.parking = clamp(Math.trunc(+b.parking || 0), 0, 10);
   b.tint = clamp(Math.trunc(+b.tint || 0), 0, colours.length - 1);
-  for (const k of ['staff', 'gear', 'claimed', 'offers', 'orders', 'spares', 'sales', 'lots', 'seen'])
+  for (const k of ['staff', 'gear', 'claimed', 'offers', 'orders', 'spares', 'spareReceipts', 'sales', 'lots', 'seen'])
     if (!b[k] || typeof b[k] !== 'object' || Array.isArray(b[k])) b[k] = {};
   b.remainder = natural(b.remainder) ? b.remainder % hour : 0;
   if (!natural(b.serial)) b.serial = 0;
@@ -88,6 +96,16 @@ function state(ctx) {
       delete b.orders[key];
   for (const [key, v] of Object.entries(b.seen)) if (!record(v)) delete b.seen[key];
   for (const [key, v] of Object.entries(b.spares)) if (!natural(v)) delete b.spares[key];
+  for (const [key, receipts] of Object.entries(b.spareReceipts)) {
+    if (!Array.isArray(spares[key]) || !b.spares[key] || !Array.isArray(receipts) || receipts.length > b.spares[key]) {
+      delete b.spareReceipts[key];
+      continue;
+    }
+    const retail = spares[key][3];
+    b.spareReceipts[key] = receipts.map((cost) =>
+      natural(cost) && cost > 0 && cost <= buyoutPrice(retail) ? cost : retail,
+    );
+  }
   b.jobs = (Array.isArray(b.jobs) ? b.jobs : [])
     .filter(
       (j) =>
@@ -138,7 +156,7 @@ function state(ctx) {
       delete b.lots[key];
       continue;
     }
-    if (!o || l.held > round(o.estimate * 1.08) || (l.held && l.held !== l.bid)) {
+    if (!o || l.held > buyoutPrice(o.estimate) || (l.held && l.held !== l.bid)) {
       delete b.lots[key];
       continue;
     }
@@ -337,15 +355,17 @@ function jobInfo(b, i) {
     tool,
   };
 }
-function install(build, key, num) {
+function install(build, key, num, paid) {
   build.parts[key] = num;
   build.owned[key] ??= [0];
-  if (!build.owned[key].includes(num)) build.owned[key].push(num);
+  if (paid !== undefined) acquirePart(build, key, num, paid);
+  else if (!build.owned[key].includes(num)) build.owned[key].push(num);
 }
 function acquire(ctx, o, paid) {
   if (!o.id) {
     const b = state(ctx);
     b.spares[o.part] = (b.spares[o.part] || 0) + 1;
+    (b.spareReceipts[o.part] ??= []).push(paid);
     return true;
   }
   if (!space(ctx)) return false;
@@ -387,7 +407,7 @@ function lot(ctx, b, o, t) {
   return b.lots[uid];
 }
 const bidPrice = (l) => (l.bid ? l.bid + Math.max(10, round(l.o.price * 0.075)) : l.o.price);
-const buyout = (l) => round(l.o.estimate * 1.08);
+const buyout = (l) => buyoutPrice(l.o.estimate);
 function updateLot(ctx, l, t, notes) {
   if (l.done) return;
   while (l.schedule[l.next]?.at <= t) {
@@ -692,14 +712,19 @@ function execute(ctx, cmd, key, t) {
     l.history.push(['You', amount]);
     return l.done ? 'Delivered ' + l.o.name : 'Bid placed · funds held';
   }
-  if ((cmd === 'fit' || cmd === 'list') && spares[n] && b.spares[n] > 0) {
+  if (['fit', 'list', 'sell-spare'].includes(cmd) && String(key) === String(n) && spares[n] && b.spares[n] > 0) {
     const [name, k, i, price] = spares[n];
+    const cost = spareCost(b, n);
+    const payout = resaleValue(cost);
     if (cmd === 'fit') {
       if (S.owned[k]?.includes(i)) return 'Your current car already owns this part';
-      install(S, k, i);
-      install(S.builds[S.carId], k, i);
-    } else sale(ctx, b, name, price * 0.89, t);
+      install(S, k, i, cost);
+      install(S.builds[S.carId], k, i, cost);
+    } else if (cmd === 'list') sale(ctx, b, name, price * 0.89, t);
+    else cashIn(ctx, payout);
+    if (b.spareReceipts[n]?.length === b.spares[n]) b.spareReceipts[n].shift();
     b.spares[n]--;
+    if (cmd === 'sell-spare') return 'Sold ' + name + ' · ' + ctx.money(payout);
     return cmd === 'fit' ? 'Fitted ' + name : 'Part listed';
   }
   return 'Unavailable';
@@ -1148,6 +1173,7 @@ function consignments(ctx, b, t) {
               controls(
                 button('Fit to ' + ctx.getCar(ctx.S.carId)[2], 'fit', i),
                 button('List part', 'list', i),
+                button('Sell · ' + ctx.money(resaleValue(spareCost(b, i))), 'sell-spare', i),
               ),
           )
         : '',
@@ -1221,6 +1247,12 @@ function screen(host, ctx, route, initial) {
     )
       return;
     if (cmd === 'list' && !confirm('Transfer this part to the auction?')) return;
+    if (cmd === 'sell-spare') {
+      if (!b.spares[key] || !spares[key]) return;
+      const cost = spareCost(b, key);
+      if (!confirm('Sell ' + spares[key][0] + ' for ' + ctx.money(resaleValue(cost)) +
+        ' (60% of ' + ctx.money(cost) + ')? This cannot be undone.')) return;
+    }
     // Revalidate stale screens before spending any money. In particular an AI
     // bid can arrive while the tab is in the background or on an old offer.
     const now = Math.max(b.last || 0, Date.now());

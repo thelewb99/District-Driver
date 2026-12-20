@@ -1,3 +1,9 @@
+## Revline 27 — Sell parts
+
+- Open **Garage → Sell** to sell spare or fitted upgrades for 60% of what you paid. Check the payout and new balance before confirming. If you sell a fitted part, the factory part goes back on for free.
+- C2 gifts sell for 60% of the value on the sponsor receipt. Parts without a saved price use their catalogue value.
+- Loose auction spares can be sold immediately under **List & track**. Parts keep their purchase prices through refits, crew changes and car switches.
+
 ## Revline 26 — Race your build
 
 - Career uses each driver’s garage model, including the player’s fitted parts, paint and panel finishes. Tap the camera twice for the new Close view.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { trade, offline, appraisal, barnList, space, benefits, listings } from '../business.js';
+import { acquirePart, partOffers, repairReceipts, sellPart } from '../career.js';
 const hour = 3600000;
 const start = hour * 498120,
   minute = 60000;
@@ -57,6 +58,32 @@ function reload(ctx) {
   return loaded;
 }
 const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
+{
+  // Two factory options, an old part, a discounted upgrade and a C2 gift.
+  const stock = { parts: { spoiler: 2 }, owned: { spoiler: [0, 2] } };
+  const catalogue = [['spoiler', 'Spoiler', 'body',
+    ['None', 'Lip', 'Factory wing', 'Ducktail', 'Track wing'], [0, 170, 285, 100, 350]]];
+  const build = { ...structuredClone(stock), cash: 10 };
+  build.owned.spoiler.push(1);
+  acquirePart(build, 'spoiler', 3, 75);
+  acquirePart(build, 'spoiler', 4, 350, true);
+  acquirePart(build, 'spoiler', 4, 300); // Free refit keeps gift value.
+  build.parts.spoiler = 3;
+  repairReceipts(build);
+  const offers = partOffers(build, catalogue, stock);
+  assert.deepEqual(offers.map(o => [o.index, o.value]), [[4, 210], [1, 102], [3, 45]]);
+  assert(offers[0].gift);
+  assert(!sellPart(build, catalogue, stock, { ...offers[0], value: 1000 }));
+  assert(sellPart(build, catalogue, stock, offers[0]));
+  assert(!sellPart(build, catalogue, stock, offers[0]));
+  assert.equal(build.parts.spoiler, 3);
+  assert.equal(build.cash, 220);
+  assert(sellPart(build, catalogue, stock, offers[2]));
+  assert.equal(build.cash, 265);
+  assert.equal(build.parts.spoiler, 2);
+  assert.deepEqual(build.owned.spoiler, [0, 2, 1]);
+  assert.deepEqual(build.partReceipts, {});
+}
 {
   const c = fresh(0);
   assert.equal(space(c), 0);
@@ -221,6 +248,65 @@ const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
   act(c, 'fit', spare.part);
   assert.equal(c.city.business.spares[spare.part], 0);
   assert(Object.values(c.S.parts).some((n) => n > 0));
+}
+{
+  // One pre-receipt stack, then the same part won by bidding and by buy-now.
+  const old = fresh();
+  old.city.business.spares[0] = 1;
+  delete old.city.business.spareReceipts;
+  const c = reload(old);
+  const wheels = listings(c, start, 'auction').at(-1);
+  assert.equal(wheels.part, 0);
+  const balance = c.S.cash;
+  act(c, 'bid', wheels.uid, 299000);
+  offline(c, start + 300000);
+  const bid = balance - c.S.cash;
+  const next = listings(c, start + 900000, 'auction').at(-1);
+  act(c, 'out', next.uid, 900000);
+  const buyNow = balance - bid - c.S.cash;
+  assert(bid > 0 && buyNow > bid);
+  const d = reload(c);
+  assert.equal(d.city.business.spares[0], 3);
+  act(d, 'sell-spare', 0);
+  assert.equal(d.S.cash, c.S.cash + Math.round(wheels.estimate * 0.6));
+  act(d, 'sell-spare', 0);
+  assert.equal(d.S.cash, c.S.cash + Math.round(wheels.estimate * 0.6) + Math.round(bid * 0.6));
+  assert.equal(d.city.earned, d.S.cash - c.S.cash);
+  assert.equal(d.S.parts.wheels, 0);
+  act(d, 'fit', 0);
+  assert.equal(d.S.partReceipts['wheels:1'], buyNow);
+  assert.equal(d.S.builds.celica.partReceipts['wheels:1'], buyNow);
+  const e = reload(d);
+  act(e, 'sell-spare', 0);
+  assert.equal(e.S.cash, d.S.cash);
+  assert.equal(e.city.business.spares[0], 0);
+  assert.equal(e.S.parts.wheels, 1);
+}
+{
+  const c = fresh();
+  c.city.business.spares[0] = 1;
+  c.city.business.spareReceipts[0] = [210];
+  const wheels = listings(c, start, 'auction').at(-1);
+  const balance = c.S.cash;
+  act(c, 'out', wheels.uid);
+  const paid = balance - c.S.cash;
+  act(c, 'list', 0);
+  assert.equal(c.city.business.spares[0], 1);
+  assert.equal(Object.keys(c.city.business.sales).length, 1);
+  c.S.owned.wheels.push(1);
+  act(c, 'fit', 0);
+  assert.equal(c.city.business.spares[0], 1);
+  act(c, 'sell-spare', 0);
+  assert.equal(c.S.cash, balance - paid + Math.round(paid * 0.6));
+  assert.equal(c.city.business.spares[0], 0);
+}
+{
+  const c = fresh();
+  c.city.business.spares[1] = 1;
+  c.city.business.spareReceipts[1] = [1e9];
+  const d = reload(c);
+  act(d, 'sell-spare', 1);
+  assert.equal(d.S.cash, c.S.cash + Math.round(90 * 0.6));
 }
 {
   const c = fresh();

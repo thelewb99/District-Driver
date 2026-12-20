@@ -98,6 +98,68 @@ export function repairPaint(build, stock) {
   }
 }
 
+// Prices belong to the chassis, not the driver. Crew terms can change and
+// the same exhaust grade can have a different price after an engine swap.
+const priced = n => Number.isSafeInteger(n) && n > 0;
+export const resaleValue = cost => priced(cost) ? Math.round(cost * .6) : 0;
+
+export function acquirePart(build, key, index, cost, gift = false) {
+  if (build.owned[key].includes(index)) return;
+  build.owned[key].push(index);
+  (build.partReceipts ??= {})[key + ":" + index] = gift ? { gift: cost } : cost;
+}
+
+export function repairReceipts(build) {
+  const receipts = build.partReceipts;
+  build.partReceipts = {};
+  if (!plain(receipts)) return;
+  for (const [key, indices] of Object.entries(build.owned)) {
+    if (!Array.isArray(indices)) continue;
+    for (const index of indices) {
+      const id = key + ":" + index;
+      const receipt = receipts[id];
+      if (priced(receipt)) build.partReceipts[id] = receipt;
+      else if (priced(receipt?.gift)) build.partReceipts[id] = { gift: receipt.gift };
+    }
+  }
+}
+
+export function partOffers(build, catalogue, stock) {
+  const offers = [];
+  for (const [key, category, , names, prices] of catalogue) {
+    for (const index of new Set(build.owned[key])) {
+      // Stock can include more than one option, such as both R33 boot lids.
+      if (!Number.isInteger(index) || index <= 0 || !names[index] ||
+          stock.owned[key].includes(index) || !priced(prices[index])) continue;
+      const id = key + ":" + index, receipt = build.partReceipts?.[id];
+      const gift = priced(receipt?.gift), paid = priced(receipt);
+      // Older saves, prize cars and district rewards have no receipt.
+      const cost = gift ? receipt.gift : paid ? receipt : prices[index];
+      offers.push({
+        id, key, index, category, name: names[index], gift, paid, cost,
+        value: resaleValue(cost), fitted: build.parts[key] === index,
+        replacement: names[stock.parts[key]],
+      });
+    }
+  }
+  return offers.sort((a, b) => b.gift - a.gift || a.fitted - b.fitted);
+}
+
+export function sellPart(build, catalogue, stock, quote) {
+  // Recheck the offer on confirmation. A removed item cannot pay out twice.
+  const current = partOffers(build, catalogue, stock).find(o => o.id === quote.id);
+  if (!current || current.value !== quote.value || current.fitted !== quote.fitted ||
+      !Number.isSafeInteger(build.cash + current.value)) return false;
+  const { key, index, fitted, value } = current;
+  if (fitted) build.parts[key] = stock.parts[key];
+  if ((key === "system" && fitted) ||
+      (key === "exhaust" && build.parts.legacyPipe === index)) delete build.parts.legacyPipe;
+  build.owned[key] = build.owned[key].filter(n => n !== index);
+  if (build.partReceipts) delete build.partReceipts[current.id];
+  build.cash += value;
+  return true;
+}
+
 export function milestones(s, vehicles) {
   const owned = vehicles.filter(([id]) => s.builds[id]);
   const records = s.stripBests[s.carId] || {};

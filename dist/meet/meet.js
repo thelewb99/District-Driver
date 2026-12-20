@@ -1,5 +1,6 @@
 import { interest, sponsorTicket, sponsorChance, pickGift, rivalDriver, sponsorOutcome, complaintLevel, noiseWarning, noiseDanger, redlineFraction, policeFine, policePatrol } from "./battle.js";
 import { settings } from "./settings.js";
+import { resaleValue } from "./career.js";
 import { engineSpec, motor, meetAudio } from "./engine.js";
 export function styleScore(car, stock) {
   const parts = Object.keys(stock.parts).filter(
@@ -213,7 +214,8 @@ export function startMeet({
     $("#sceneLine").textContent = stolen ? "Sponsor gift stolen" : gift.name;
     $("#sceneSub").textContent = stolen
       ? "Someone took the " + gift.name + ". You keep your notoriety."
-      : "Sponsor gift · Worth £" + rpmFormat.format(gift.cost) + " · Free to fit";
+      : "Sponsor gift · Worth £" + rpmFormat.format(gift.cost) +
+        " · Fit free or get £" + rpmFormat.format(resaleValue(gift.cost)) + " in Garage → Sell.";
     back.hidden = false;
     back.textContent = "Back to garage";
     view.hidden = stolen;

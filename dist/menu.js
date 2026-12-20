@@ -2,6 +2,7 @@ import { suspensionDrop } from "./custom.js";
 import { spoilerKind } from "./aero.js";
 import { systems, systemFor } from "./exhaust.js";
 import { listenControls, stopListening } from "./listen.js";
+import { partOffers, sellPart } from "./career.js";
 // Both game entries share touch controls and may load them offline.
 // The image viewer, the editor and the parts receipt resize independently.
 const d = {
@@ -104,6 +105,46 @@ function effect(key, index, current, id) {
   }[key];
 }
 
+function saleList(list, build, parts, stock, money, onSale) {
+  const offers = partOffers(build, parts, stock);
+  if (!offers.length) {
+    list.innerHTML = `<div class="saleEmpty"><b>No parts to sell yet</b>
+      <p>Buy an upgrade or earn a sponsor gift at C2. Factory parts stay with the car.</p></div>`;
+    return;
+  }
+  list.innerHTML = `<div class="saleHeading"><b>Sell parts</b><span>60% of cost or gift value</span></div>
+    <dialog class="ddSheet" id="partSale" aria-labelledby="saleTitle"></dialog>`;
+  const dialog = list.querySelector("#partSale");
+  for (const offer of offers) {
+    const { id, name, category, gift, fitted, value, cost, replacement } = offer;
+    const row = document.createElement("button");
+    row.className = "choice";
+    row.dataset.sellPart = id;
+    row.innerHTML = `<div><b>${name}</b>
+      <small>${gift ? "<span>Sponsor gift</span> · " : ""}${category} · ${fitted ? "Fitted" : "Spare"}</small></div>
+      <strong>Sell ${money(value)}</strong>${icon("next")}`;
+    row.onclick = () => {
+      const basis = gift ? "Sponsor gift" : offer.paid ? "Price paid" : "Catalogue value";
+      dialog.innerHTML = `<div class="kicker">${category} · ${fitted ? "Fitted" : "Spare"}</div>
+        <h2 id="saleTitle">Sell ${name}?</h2>
+        <p>${fitted ? "Free replacement · <b>" + replacement + "</b>" : "Your fitted setup stays the same."}
+        <br>This removes the upgrade from your garage.</p>
+        <div class="saleLine">${basis}<b>${money(cost)}</b></div>
+        <div class="saleLine">You get 60%<strong>+${money(value)}</strong></div>
+        <div class="saleLine">Balance after sale<b>${money(build.cash + value)}</b></div>
+        <div class="saleActions"><button class="secondary" data-dismiss autofocus>Cancel</button>
+        <button class="primary" data-confirm-sale>Sell ${money(value)}</button></div>`;
+      dialog.querySelector("[data-confirm-sale]").onclick = () => {
+        if (!dialog.open) return;
+        dialog.close();
+        if (sellPart(build, parts, stock, offer)) onSale(offer);
+      };
+      dialog.showModal();
+    };
+    list.append(row);
+  }
+}
+
 export function polish({
   tab,
   S,
@@ -125,7 +166,8 @@ export function polish({
   materials,
   matCost,
   projected,
-  stockPaint,
+  stockBuild,
+  onSale,
 }) {
   const audioShop = tab === "garage" && sub === "performance" &&
     (selected === "system" || selected === "manifold");
@@ -232,7 +274,7 @@ export function polish({
   const cat = $(".category"),
     rail = $(".subtabs");
   rail.querySelectorAll("button").forEach((b, i) => {
-    b.textContent = ["Kits", "Body", "Tuning", "Paint"][i];
+    b.textContent = ["Kits", "Body", "Tuning", "Paint", "Sell"][i];
     b.setAttribute("aria-pressed", b.classList.contains("active"));
   });
   const list = document.createElement("div");
@@ -278,7 +320,9 @@ export function polish({
   footer.querySelector(".kicker").textContent +=
     " · " + (S.tier >= 8 ? "½" : "¼") + " MI";
   let action = null;
-  if (sub === "kits") {
+  if (sub === "sell") {
+    saleList(list, S, parts, stockBuild, money, onSale);
+  } else if (sub === "kits") {
     list.querySelector("p")?.remove();
     for (const b of list.querySelectorAll("[data-kit]")) {
       b.classList.toggle("active", preview?.value === +b.dataset.kit);
@@ -351,7 +395,7 @@ export function polish({
       const paint = preview.type === "paint";
       const price = paint
         ? S.paintOwned.includes(paintSelected + preview.value) ||
-          stockPaint[paintSelected] === preview.value
+          stockBuild.paint[paintSelected] === preview.value
           ? 0
           : 60
         : S.finishOwned.includes(paintSelected + ":" + preview.value)

@@ -494,6 +494,48 @@ body[data-screen="garage"] #app:has(.tabs) {
   background: linear-gradient(transparent, #ff68720a);
   box-shadow: inset 0 -2px var(--lime);
 }
+.saleHeading,
+#partSale .saleLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 4px;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.saleHeading span { font-size: 12px }
+.saleHeading b, #partSale b { color: var(--ink) }
+#app [data-sell-part] div { overflow-wrap: anywhere }
+#app [data-sell-part] small span { color: #ffbb73 }
+#app [data-sell-part] strong, #partSale strong {
+  color: #78e3b0;
+  white-space: nowrap;
+  font-size: 14px;
+}
+#app [data-sell-part] svg { flex: none }
+.saleEmpty { padding: 18px 8px; text-align: center }
+.saleEmpty p, #partSale p { font-size: 13px; margin: 8px 0 }
+#partSale {
+  padding: 19px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#partSale h2 { margin-top: 6px; font-size: 24px; overflow-wrap: anywhere }
+#partSale .saleActions {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+#partSale .saleActions button { min-height: 46px; padding: 8px; font-size: 14px }
+@media (max-height: 450px) {
+  #partSale { max-height: 94dvh; padding-block: 10px }
+  #partSale h2 { font-size: 20px }
+  #partSale .saleLine { padding-block: 5px }
+  #partSale .saleActions { margin-top: 10px }
+}
 #app .categoryRow {
   display: flex;
   align-items: center;
