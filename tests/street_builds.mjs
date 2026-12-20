@@ -34,7 +34,9 @@ const racers = models.map((car, id) => ({ car, id, colour: "#f0000" + id })).rev
 const before = structuredClone({ S, racers });
 const grid = ctx.streetBuilds(racers);
 assert.deepEqual(grid.map(c => c.id), models);
-assert.deepEqual(grid[0], { ...ctx.config(), night: false });
+assert.deepEqual(grid[0], { ...ctx.config(), night: false,
+  raceSetup: {camber: -1, height: 0, rear: 0, split: 50} });
+assert(!grid[1].raceSetup, "a matching rival cannot inherit the player's setup");
 assert.equal(grid[0].mods.swap, "ls");
 assert.equal(grid[0].mods.spoiler, 4);
 assert.deepEqual(grid[0].colors, S.paint);

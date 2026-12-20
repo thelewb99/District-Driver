@@ -95,9 +95,92 @@ const components = {
   tyres: ["Tyres", 120],
 };
 const keys = Object.keys(components);
-const conditions = f => Object.fromEntries(
-  keys.map(key => [key, number(f.condition?.[key], 100, 0, 100)]),
-);
+// The five instrument readings stay compatible with older saves and pit
+// stops. Service keeps the four individual casings on the chassis as well.
+const corners = ["fl", "fr", "rl", "rr"];
+const services = {
+  engine: components.engine,
+  clutch: components.clutch,
+  shafts: components.shafts,
+  radiator: components.radiator,
+  oil: ["Engine oil", 55],
+  filter: ["Air filter", 32],
+  fl: ["Front left", 30],
+  fr: ["Front right", 30],
+  rl: ["Rear left", 30],
+  rr: ["Rear right", 30],
+};
+export const setupOptions = {
+  camber: [0, -1, -2, -3],
+  height: [-20, -10, 0, 10, 20],
+  rear: [0, 20, 40],
+  split: [30, 40, 50, 60, 70],
+};
+export const standardSetup = Object.freeze({ camber: -1, height: 0, rear: 0, split: 50 });
+export function raceSetup(input, drive) {
+  const setup = { ...standardSetup };
+  for (const [key, values] of Object.entries(setupOptions)) {
+    if (key === "split" && drive !== "AWD") continue;
+    if (values.includes(input?.[key])) setup[key] = input[key];
+  }
+  return setup;
+}
+const hundredths = n => round(n * 100) / 100;
+const health = n => number(n, 100, 0, 100);
+function tyresFor(f) {
+  return Object.fromEntries(corners.map(k => [k, number(f.tyreHealth?.[k], health(f.condition?.tyres), 0, 100)]));
+}
+function tyreReading(values) {
+  // A single flat must block entry even when three tyres are still good.
+  if (corners.some(k => values[k] === 0)) return 0;
+  return Math.max(.01, hundredths(corners.reduce((n, k) => n + values[k], 0) / 4));
+}
+function conditions(f) {
+  const current = Object.fromEntries(keys.map(k => [k, health(f.condition?.[k])]));
+  if (f.tyreHealth) current.tyres = tyreReading(tyresFor(f));
+  return current;
+}
+
+// Preserve the race's final reading. More rubber comes off the driven axle.
+// A blowout is local to a single wheel, not a bill for four new tyres.
+function settleTyres(f, before, after, drive, event) {
+  const wheels = tyresFor(f);
+  if (before === after) return wheels;
+  if (after === 0) {
+    const failed = corners.reduce((a,b) => wheels[a] < wheels[b] ? a : b);
+    wheels[failed] = 0;
+    return wheels;
+  }
+  if (after > before) {
+    // A completed pit stop replenishes the most worn tyre first.
+    let left = (after - before) * 4;
+    for (const k of [...corners].sort((a,b) => wheels[a] - wheels[b])) {
+      const gain = Math.min(100 - wheels[k], left);
+      wheels[k] = hundredths(wheels[k] + gain);
+      left -= gain;
+    }
+    return wheels;
+  }
+  const front = drive === "AWD" ? raceSetup(f.setup, drive).split / 100 : drive === "FWD" ? 1 : 0;
+  const bias = clamp(.6 * (front - .5) - (event.mode === "drift" ? .28 : 0), -.55, .55);
+  // Redistribute residual wear if a very worn wheel reaches the lower
+  // limit. Only an actual simulation failure can leave a tyre at zero.
+  const weights = { fl: 1 + bias, fr: 1 + bias, rl: 1 - bias, rr: 1 - bias };
+  let left = round((before - after) * 400);
+  const remaining = Object.fromEntries(corners.map(k => [k, round(wheels[k]*100)]));
+  while (left > 0) {
+    const active = corners.filter(k => remaining[k] > 1);
+    if (!active.length) break;
+    const total = active.reduce((n,k) => n + weights[k], 0);
+    const batch = left;
+    for (const k of active) {
+      const wear = Math.min(left, remaining[k] - 1, Math.max(1, round(batch * weights[k] / total)));
+      left -= wear;
+      remaining[k] -= wear;
+    }
+  }
+  return Object.fromEntries(corners.map(k => [k, remaining[k] / 100]));
+}
 
 function interpolate(curve, x) {
   const t = clamp(x, 0, 1) * 5, i = Math.min(4, Math.floor(t));
@@ -162,7 +245,9 @@ function assess(ctx, id, weather, f) {
       (1 - 0.58 * Math.abs(front - 0.54)) * Math.sqrt(dryGrip * wetGrip),
     cooling: (1 + 0.058 * (mods.intercooler || 0)) * (1 - (ambient - 20) * 0.009),
     ambient, weather, wearFactor: wear, reliability: 1 + (bonus.reliability || 0),
-    condition: conditions(f),
+    condition: conditions(f), oil: health(f.oil), filter: health(f.filter),
+    weakestTyre: Math.min(...Object.values(tyresFor(f))),
+    setup: raceSetup(f.setup, d.axle),
   };
 }
 
@@ -186,7 +271,21 @@ export function wear(ctx, event, result) {
     after[k] = number(result.condition?.[k], before[k], 0, 100);
     changes[k] = [before[k], after[k]];
   }
+  const drive = ctx.base(ctx.S.carId).axle;
+  f.tyreHealth = settleTyres(f, before.tyres, after.tyres, drive, event);
   f.condition = after;
+  // A retirement at the lights costs no oil or filter life. Partial runs
+  // and reduced-power sections count for the actual distance covered.
+  const distance = number(result.progress, 0, 0, 1);
+  const load = distance - .6 * number(result.reduced, 0, 0, distance);
+  const length = 1 + .48 * Math.log1p((event.distance || 0) / 1000);
+  const oilLoss = 3.6 * length * load * (event.weather === "heat" ? 1.45 : 1);
+  const filterLoss = 2.4 * length * (.7 * distance + .3 * load) * (event.weather === "street" ? 1.65 : 1);
+  for (const [key, loss] of [["oil", oilLoss], ["filter", filterLoss]]) {
+    const old = health(f[key]);
+    f[key] = hundredths(Math.max(0, old - loss));
+    changes[key] = [old, f[key]];
+  }
   f.runCount = number(f.runCount, 0, 0, 1e8) + 1;
   const notes = [];
   const issue = result.incident;
@@ -197,6 +296,11 @@ export function wear(ctx, event, result) {
   if (changed.length)
     notes.push(changed.map(k => components[k][0] + " " + percent(before[k]) + " → " +
       (after[k] === 0 ? "broken" : percent(after[k]))).join(" · "));
+  if (after.tyres === 0) {
+    const flats = corners.filter(k => !f.tyreHealth[k]).map(k => services[k][0].toLowerCase());
+    notes.push("Replace the " + flats.join(" and ") + (flats.length === 1 ? " tyre." : " tyres."));
+  }
+  if (distance) notes.push("Oil life " + percent(f.oil) + " · Air filter " + percent(f.filter));
   if (!notes.length) notes.push("No change in component condition.");
   record(f, (event.name || "Career race") + " · " +
     (issue?.name || (result.dnf ? "Retired" : "Finished")), changes);
@@ -206,11 +310,28 @@ export function wear(ctx, event, result) {
 export function serviceQuote(ctx) {
   const f = ctx.city.fleet[ctx.S.carId] || {};
   const current = conditions(f);
-  const parts = keys.map(key => ({ key, label: components[key][0], condition: current[key] }));
-  const lowest = Math.min(...Object.values(current));
-  const labour = number(ctx.benefits?.()?.repair, 1, 0.4, 1);
-  const cost = keys.reduce((sum, k) => sum + (100 - current[k]) * components[k][1] / 100, 0);
-  return { parts, lowest, broken: lowest === 0, price: cost > 0 ? Math.max(1, round(cost * labour)) : 0 };
+  const life = { ...current, ...tyresFor(f), oil: health(f.oil), filter: health(f.filter) };
+  const labour = number(ctx.benefits?.()?.repair, 1, .4, 1);
+  const parts = Object.entries(services).map(([key, [label, cost]]) => {
+    const condition = life[key];
+    const price = condition < 100 ? Math.max(1, round((100 - condition) * cost * labour / 100)) : 0;
+    return { key, label, condition, price };
+  });
+  const lowest = Math.min(...parts.map(p => p.condition));
+  const broken = Object.values(current).some(n => !n);
+  const price = parts.reduce((sum, part) => sum + part.price, 0);
+  return { parts, lowest, broken, price };
+}
+
+export function applySetup(ctx, input) {
+  const { city, S } = ctx;
+  if (!input || city.business?.orders?.[S.carId]) return false;
+  const setup = raceSetup(input, ctx.base(S.carId).axle);
+  if (Object.keys(setup).some(key => input[key] !== setup[key])) return false;
+  const f = city.fleet[S.carId] ??= {};
+  f.setup = setup;
+  ctx.save();
+  return true;
 }
 
 function swaps(ctx) {
@@ -245,15 +366,25 @@ export function workOrder(ctx, key, expectedPrice) {
   const { S, city } = ctx;
   if (!Number.isSafeInteger(S.cash) || S.cash < 0) return false;
   let label, price, patch, parts;
-  if (key === "service" || key === "recovery") {
+  if (key === "service" || key === "recovery" || Object.hasOwn(services, key)) {
     if (city.business?.orders?.[S.carId]) return false;
+    const f = city.fleet[S.carId] || {};
     const quote = serviceQuote(ctx);
+    const item = quote.parts.find(p => p.key === key);
     const patchOnly = key === "recovery";
-    if (!quote.price || (patchOnly && (!quote.broken || S.cash >= quote.price))) return false;
-    price = patchOnly ? 0 : quote.price;
-    label = patchOnly ? "Roadside recovery" : "Full service";
-    patch = { condition: Object.fromEntries(quote.parts.map(p =>
-      [p.key, patchOnly ? p.condition || 25 : 100])) };
+    if (!quote.price || (item && !item.price) || (patchOnly && (!quote.broken || S.cash >= quote.price))) return false;
+    price = patchOnly ? 0 : item ? item.price : quote.price;
+    label = patchOnly ? "Roadside recovery" : item ? item.label + (corners.includes(key) ? " tyre" : "") + " renewed" : "Full service";
+    const condition = conditions(f), tyreHealth = tyresFor(f);
+    patch = { condition, tyreHealth };
+    for (const p of item ? [item] : quote.parts) {
+      if (patchOnly && (p.condition || p.key === "filter" || p.key === "oil")) continue;
+      const value = patchOnly ? 25 : 100;
+      if (corners.includes(p.key)) tyreHealth[p.key] = value;
+      else if (p.key === "oil" || p.key === "filter") patch[p.key] = value;
+      else condition[p.key] = value;
+    }
+    condition.tyres = tyreReading(tyreHealth);
   } else {
     const offer = swaps(ctx).get(key);
     if (!offer) return false;

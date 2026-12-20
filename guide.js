@@ -52,8 +52,8 @@ export const paths = [
   [
     "service",
     0,
-    "Car condition",
-    "Wear stays with each build. Service it between races. A broken driveshaft or warped clutch can end a run.",
+    "Service",
+    "Renew parts, change oil or tune the car for this race. AWD cars can also adjust the power split.",
   ],
   [
     "workshop",
@@ -105,7 +105,7 @@ const tutorial = {
     "event",
     0,
     "Before you race",
-    "Watch the five other drivers. A repair costs time and places. Easing off protects worn parts. Stay flat out and you could break down.",
+    "Open Service to check wear and preview your setup. Repairs cost cash before the race and time on track. Ease off to save worn parts.",
   ],
   audio: [
     "audio",

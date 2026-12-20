@@ -67,6 +67,47 @@ function healthOf(stats) {
   return Object.fromEntries(parts.map(k => [k, clamp(stats.condition?.[savedKey(k)] ?? 100, 0, 100)]));
 }
 
+// All multipliers are relative to the existing road setup. Keep the rated
+// engine, the rival cars and the selected gear ratios independent of tuning.
+function preparation(s, e) {
+  const setup = s.setup || {};
+  const weather = e.weather || s.weather;
+  const wet = ["heavy", "rain", "snow"].includes(weather);
+  const rough = weather === "street" || weather === "snow";
+  // Quick changes of direction on short courses load the outside shoulder
+  // much less than a sustained bend. Launch grip matters more in this case.
+  const lateral = ["drag", "bracket", "trap"].includes(e.mode) ? .03 : 1;
+  // Normalise the ranges for camber, clearance, rear width and torque split.
+  // The signs of camber and bias here mean more negative and more rearward.
+  const angle = clamp(-(setup.camber ?? -1) - 1, -1, 2);
+  const height = clamp((setup.height || 0) / 20, -1, 1);
+  const width = clamp((setup.rear || 0) / 40);
+  const bias = s.drive === "AWD" ? clamp((50 - (setup.split ?? 50)) / 20, -1, 1) : 0;
+  const driven = s.drive === "FWD" ? 0 : s.drive === "AWD" ? .5 + .2 * bias : 1;
+  const traction = wet ? -bias : bias;
+  const clearance = rough ? height : -height;
+  const oil = 1 - clamp((s.oil ?? 100) / 100);
+  const filter = 1 - clamp((s.filter ?? 100) / 100);
+  return {
+    // Camber trades contact under acceleration and braking for lateral grip.
+    // Wider rear tyres help put torque down but resist sliding and add drag.
+    launch: 1 - .052 * angle + width * (wet ? -.085 : .105 * driven)
+      + .046 * traction - .012 * bias ** 2 + (rough ? .052 * clearance : 0),
+    brake: 1 - .027 * angle + (wet ? -.045 : .012) * width + (rough ? .04 * clearance : 0),
+    turn: 1 + ((wet ? .008 : .041) * angle - .012 * angle ** 2) * lateral
+      + (rough ? .056 : .019) * clearance + .027 * traction
+      - width * (wet ? .043 : (.023 - .028 * driven) * lateral),
+    drag: 1 + .044 * height + .072 * width,
+    slide: 1 + .094 * bias - .065 * width + .022 * angle,
+    tyreWear: 1 + .13 * angle + .047 * angle ** 2 + .07 * bias ** 2
+      + (rough ? -.12 * clearance : 0) - .065 * width * driven,
+    shaftWear: 1 + .12 * bias ** 2 + .06 * width * driven,
+    engineWear: 1 + 1.25 * oil ** 2,
+    oilRisk: .19 * oil ** 2,
+    power: (1 - .085 * oil ** 2) * (1 - .115 * filter ** 1.5),
+  };
+}
+
 function vehicle(s, health) {
   const hp = Math.max(1, s.hp);
   const redline = s.redline || 6800;
@@ -93,6 +134,28 @@ function vehicle(s, health) {
     gas: s.nitrous || 0,
     gasPower: s.nitrousPower || 1,
   };
+}
+
+function playerCar(s, health, prep) {
+  const car = vehicle(s, health);
+  // A tired shaft limits delivered torque. Weak cooling costs power under
+  // sustained load, particularly in heat. Re-evaluate after a pit repair.
+  const shaft = 1 - health.shaft / 100;
+  const cooling = 1 - health.cooling / 100;
+  const power = prep.power * (1 - .085 * shaft ** 2)
+    * (1 - .13 * cooling ** 2 / Math.max(.6, s.cooling || 1));
+  car.watts *= power;
+  // Sluggish throttle response also hurts the launch and corner exits,
+  // even when peak wheel power exceeds the available road grip.
+  const response = Math.sqrt(power * (.74 + .0026 * health.engine));
+  car.acceleration *= prep.launch * response * (1 - .06 * shaft ** 2);
+  car.brake *= prep.brake;
+  car.turn *= prep.turn;
+  car.slide *= prep.slide * power ** .21;
+  car.drag *= prep.drag;
+  const top = car.vMax * Math.cbrt(power / prep.drag);
+  car.vMax = Math.min(top, Math.max(car.vMax, car.shifts.at(-1)));
+  return car;
 }
 
 function gearAt(car, v) {
@@ -197,15 +260,24 @@ function opponent(e) {
 }
 
 const hasBoost = s => !!(s.boost || s.blower || s.turbo);
-function riskAt(s, e, health) {
-  const worst = Math.min(...Object.values(health));
+// The dashboard shows the average tread, but one worn tyre can let go.
+// A pit change replenishes the weakest wheel first. An eight-point gain
+// across the set can therefore recover up to 32 points on that corner.
+function weakestTyre(s, health) {
+  if (!Number.isFinite(s.weakestTyre)) return health.tyres;
+  const delta = health.tyres - (s.condition?.tyres ?? 100);
+  return Math.min(health.tyres, Math.max(.01, s.weakestTyre + delta * (delta > 0 ? 4 : 1)));
+}
+
+function riskAt(s, e, health, prep) {
+  const worst = Math.min(...Object.values(health), weakestTyre(s, health));
   const wear = clamp((82 - worst) / 75);
   const excess = clamp((s.hp - 425) / 1650);
   const heat = e.weather === "heat" ? .035 : 0;
   const length = e.mode === "endurance" ? .065 : e.mode === "circuit" ? .025 : 0;
   const reliability = Math.max(.7, s.reliability || 1);
   const load = (excess * .12 + heat + length) / Math.max(.6, s.cooling || 1);
-  return worst <= 0 ? 1 : clamp((.88 * wear ** 1.7 + load) / reliability, 0, .96);
+  return worst <= 0 ? 1 : clamp((.88 * wear ** 1.7 + load + prep.oilRisk) / reliability, 0, .96);
 }
 
 // Fixed driver tendencies. A quicker launch can cost pace in the bends.
@@ -249,7 +321,8 @@ const benchmarks = new Map();
 function grid(stats, e, variation, live) {
   const road = course(e);
   const health = healthOf(stats);
-  const us = vehicle(stats, health);
+  const prep = preparation(stats, e);
+  const us = playerCar(stats, health, prep);
   const player = trajectory(road, us, 1, {x: 0, v: road.start, t: e.id === "d0-0" ? .45 : .24, score: 0, gas: us.gas});
   const unit = e.mode === "drift" ? "pts" : e.mode === "trap" ? "mph" : "s";
   const key = [e.id, e.mode, road.total, road.laps, road.start, e.hp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
@@ -268,9 +341,9 @@ function grid(stats, e, variation, live) {
   const opponentTime = best.t + wait;
   if (live && wait) for (const { trace } of field) for (const step of trace) step.t += wait;
   const ratio = unit === "s" ? target / estimate : estimate / target;
-  const risk = riskAt(stats, e, health);
+  const risk = riskAt(stats, e, health, prep);
   const chance = risk === 1 ? 0 : clamp((1 - risk) / (1 + Math.exp(-39 * (ratio - 1))), .01, .99);
-  return { road, health, us, player, field, prediction: { unit, estimate, target, chance, risk, opponentTime } };
+  return { road, health, prep, us, player, field, prediction: { unit, estimate, target, chance, risk, opponentTime } };
 }
 
 export function forecast(stats, e) {
@@ -283,7 +356,7 @@ const faults = {
   shaft: ["Driveline knock", "A vibration is coming through the floor under load.", "Broken driveshaft"],
   clutch: ["Clutch slip", "The revs flare on each shift. The friction plate is running hot.", "Distorted clutch plate"],
   engine: ["Oil pressure falling", "Pressure drops at high revs. The engine is running hot.", "Seized engine"],
-  tyres: ["Slow puncture", "Rear pressure is falling. The tyre could let go under load.", "Tyre blowout"],
+  tyres: ["Slow puncture", "One tyre is losing pressure. It could let go under load.", "Tyre blowout"],
   cooling: ["Coolant leak", "A loose hose is venting coolant under pressure.", "Overheated engine"],
 };
 const repairs = {
@@ -306,9 +379,12 @@ const durability = {
   cooling: ["Temperature rising", "The coolant is getting hot. Lift off to let the radiator catch up."],
   engine: ["High revs", "The engine has spent a long time at the top of the rev range."],
 };
-function warning(s, e, health, gate, repaired, rng) {
-  const weakest = parts.filter(k => !repaired.has(k)).reduce((a, b) => health[a] < health[b] ? a : b);
-  if (health[weakest] < 74) return { key: weakest, mechanical: true, copy: faults[weakest] };
+function warning(s, e, health, gate, repaired, rng, risk) {
+  const readings = { ...health, tyres: weakestTyre(s, health) };
+  const weakest = parts.filter(k => !repaired.has(k)).reduce((a, b) => readings[a] < readings[b] ? a : b);
+  if (readings[weakest] < 74) return { key: weakest, mechanical: true, copy: faults[weakest] };
+  if (s.oil < 30 && !repaired.has("engine"))
+    return { key: "engine", mechanical: true, copy: faults.engine };
   const weather = opportunities[e.weather];
   if (gate === 0 && weather && rng() < .55) {
     const key = e.weather === "heat" ? "cooling" : e.weather === "strip" ? "shaft" : "tyres";
@@ -316,7 +392,7 @@ function warning(s, e, health, gate, repaired, rng) {
   }
   // High load makes a real fault more likely. Healthy cars can still face
   // strategic choices without inventing a breakdown every few hundred metres.
-  if (rng() < .23 + .35 * riskAt(s, e, health)) {
+  if (rng() < .23 + .35 * risk) {
     const repairable = ["cooling", "tyres", "engine"].filter(k => !repaired.has(k));
     const key = repairable[Math.min(repairable.length - 1, Math.floor(rng() * repairable.length))];
     return { key, mechanical: true, copy: faults[key] };
@@ -330,7 +406,7 @@ function warning(s, e, health, gate, repaired, rng) {
 
 // Loss per complete run at full power. Service condition belongs to the
 // individual car. No save is mutated until city.finish accepts the result.
-function consumption(s, e, road) {
+function consumption(s, e, road, prep) {
   const upgrades = s.mods || {};
   const factor = (s.wearFactor || 1) / (s.reliability || 1) * (1 + .47 * Math.log(1 + road.total / 750));
   const torqueLoad = clamp((s.torque || s.hp) / 950, .15, 1.8);
@@ -338,9 +414,9 @@ function consumption(s, e, road) {
   const tyreWear = [1, .95, .96, 1.16, 1.36, 1.21][upgrades.tyres] || 1;
   return {
     clutch: factor * (.7 + .58 * torqueLoad) / (1 + .16 * (upgrades.clutch || 0)),
-    shaft: factor * (.46 + .48 * torqueLoad) / (1 + .08 * (upgrades.differential || 0)),
-    tyres: factor * tyreWear * (e.mode === "drift" ? 2.7 : road.laps > 1 ? 1.75 : 1.1),
-    engine: factor * (.45 + .29 * boost + .12 * torqueLoad),
+    shaft: factor * (.46 + .48 * torqueLoad) / (1 + .08 * (upgrades.differential || 0)) * prep.shaftWear,
+    tyres: factor * tyreWear * (e.mode === "drift" ? 2.7 : road.laps > 1 ? 1.75 : 1.1) * prep.tyreWear,
+    engine: factor * (.45 + .29 * boost + .12 * torqueLoad) * prep.engineWear,
     cooling: factor * (.55 + .41 * boost) / Math.max(.6, s.cooling || 1),
   };
 }
@@ -370,13 +446,13 @@ function dashboard(sim, trace, car, road, rival = false) {
 
 export function simulation(stats, event, rng = Math.random) {
   const match = grid(stats, event, 2 * rng() - 1, true);
-  const { road, health, us, field, prediction } = match;
+  const { road, health, prep, us, field, prediction } = match;
   const racers = gridRoster(event, stats.id);
   const order = racers.slice();
   const traces = [match.player, ...field.map(driver => driver.trace)];
   const history = [];
   const { car: them, trace: rivalTrace } = field[0];
-  const losses = consumption(stats, event, road);
+  const losses = consumption(stats, event, road, prep);
   const sim = {
     racers, laps: road.laps, place: 1,
     elapsed: 0, progress: 0, rival: 0, gap: 0, total: road.total,
@@ -398,7 +474,7 @@ export function simulation(stats, event, rng = Math.random) {
   const lowPower = .68;
   const boosted = sim.boosted;
   const easeLabel = boosted ? "Reduce boost" : "Ease off";
-  const flatRisk = () => riskAt(stats, event, health);
+  const flatRisk = () => riskAt(stats, event, health, prep);
   const partRisk = (rate) => 1 - (1 - rate) ** (1 / road.gates.length);
 
   function positions(main) {
@@ -486,6 +562,7 @@ export function simulation(stats, event, rng = Math.random) {
     sim.issue = null;
     sim.result = {
       win, dnf, reason, details, condition, incident, unit: sim.unit, place: sim.place, standings,
+      progress: sim.progress, reduced: clamp(reduced, 0, sim.progress),
       time: sim.elapsed, speed: point.v * MPH, score: sim.score,
       conserved: reduced >= .4, repaired: repairedParts.size > 0, usedNitrous: point.gas < us.gas,
       medal: win ? (margin / sim.target > .07 ? "gold" : margin / sim.target > .025 ? "silver" : "bronze") : "",
@@ -501,9 +578,10 @@ export function simulation(stats, event, rng = Math.random) {
   }
 
   function prompt() {
-    const alert = warning(stats, event, health, leg, repairedParts, rng);
+    const fullRisk = flatRisk();
+    const alert = warning(stats, event, health, leg, repairedParts, rng, fullRisk);
     const { key, mechanical, copy } = alert;
-    const risk = partRisk(flatRisk());
+    const risk = partRisk(fullRisk);
     sim.risk = risk;
     const extra = mechanical ? 4 : 1.8;
     const choices = [
@@ -514,9 +592,15 @@ export function simulation(stats, event, rng = Math.random) {
     if (repair) choices.push({ id: "repair", label: repair[0], hint: "Stop " + repair[1] + " s · clear fault", risk: false });
     choices.push({ id: "retire", label: "Retire", hint: "Save the car · DNF", risk: false });
     warningNow = { key, mechanical, copy, risk, extra, repair };
+    const tyre = weakestTyre(stats, health);
+    const status = key === "engine" && stats.oil < 30
+      ? "Oil life " + pct(stats.oil / 100) + " · Engine at " + pct(health.engine / 100)
+      : key === "tyres" && tyre < health.tyres - 1
+      ? "Weakest tyre at " + pct(tyre / 100)
+      : names[key] + " at " + pct(health[key] / 100);
     sim.issue = {
       title: copy[0], choices,
-      text: copy[1] + " " + names[key] + " at " + pct(health[key] / 100)
+      text: copy[1] + " " + status
         + (mechanical && !repair ? ". No trackside fix." : "."),
     };
     leg++;
@@ -535,7 +619,7 @@ export function simulation(stats, event, rng = Math.random) {
       if (!history.length || step.x > history.at(-1).x) history.push(step);
     }
     if (!history.length || point.x > history.at(-1).x) history.push(point);
-    path = trajectory(road, vehicle(stats, adjusted), sim.power, start);
+    path = trajectory(road, playerCar(stats, adjusted, prep), sim.power, start);
     traces[0] = path;
     update();
   }

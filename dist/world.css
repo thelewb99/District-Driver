@@ -21,7 +21,6 @@
 }
 .sw-map .sw-control,
 .sw-map .sw-pan,
-.sw-event .sw-links,
 .sw-map .sw-filter,
 .sw-map .sw-dir,
 .sw-map .sw-scale,
@@ -483,29 +482,22 @@
   color: #ffca74;
   background: #6d4f3055;
 }
-.sw-event .sw-service,
-.sw-event .sw-links button {
-  background: #1c2c3e;
-  border: 1px solid #354555;
-  font-size: 14px;
-}
-.sw-event .sw-service {
+#app .sw-event .sw-service {
   width: 100%;
-  text-align: left;
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
   align-items: center;
-  padding: 8px 12px;
+  gap: 12px;
+  background: linear-gradient(110deg,#331d26,#201e26);
   color: var(--zone);
+  border: 1px solid #72414b;
+  text-align: left;
+  padding: 10px 14px;
+  margin: 10px 0;
 }
-.sw-event .sw-links button {
-  flex: 1;
-  padding: 8px 4px;
-}
-.sw-event .sw-links {
-  margin: 8px 0 12px;
-}
+.sw-service span { flex: 1; }
+.sw-service strong { font-size: 16px; color: white; }
+.sw-service small { display: block; color: #d9cdd4; font-size: 12px; font-weight: 500; margin-top: 3px; }
+.sw-service b { font-size: 24px; }
 .sw-event .sw-risk {
   background: #371d26;
   border-color: #b35b67;

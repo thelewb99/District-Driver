@@ -72,7 +72,11 @@ const lowering = [0, .31, .45, .60, .71, .8, 1, .525];
 export function suspensionDrop(id, n) {
   return (travel[id] || 46) * (lowering[n] || 0);
 }
-export function camberAngle(n) {
+export function camberAngle(n, raceSetup) {
+  // The service bay uses signed degrees. A negative value leans the top
+  // inwards, with the rotation mirrored on the opposite side of the car.
+  if (Number.isFinite(raceSetup?.camber))
+    return Math.min(3, Math.max(0, -raceSetup.camber)) * Math.PI / 180;
   return ([0, 1, 2.5, 4][n] || 0) * Math.PI / 180;
 }
 
@@ -292,16 +296,17 @@ function glow({ T, scene, body, box, axles, L, W, config }, colour) {
 
 export function applyCustom(context) {
   const {
-    config: { mods: m, night },
+    config: { mods: m, night, raceSetup },
     cache,
     body,
     rotors,
     R,
   } = context;
-  if (m.camber || m.fitment) {
+  const angle = camberAngle(m.camber, raceSetup);
+  if (angle || m.fitment) {
     for (const wheel of rotors) {
       const sign = Math.sign(wheel.position.x);
-      const tilt = sign * camberAngle(m.camber);
+      const tilt = sign * angle;
       const axis = new context.T.Vector3(0, 0, 1);
       const hub = wheel.position.clone();
       const halfTread = (wheel.userData.halfWidth || .102) - .021;

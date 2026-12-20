@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 30.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 31.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,15 +10,24 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=30&release=30&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=30) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=31&release=31&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 31 · Pre-race service
+
+Select a race in **Career** and open **Service** before entering. The quote follows your selected build. You can still open the same controls from **Career → Car condition** between events.
+
+- **Maintenance** lets you renew the engine, clutch, driveshafts, radiator, oil, air filter or any one tyre. The price covers wear at the fitted grade. A full service includes everything listed. Broken running gear prevents entry. If you cannot afford a full service, a free patch brings broken parts back to 25%.
+- **Race setup** lets you preview the changes to this race’s time, trap speed or drift score, win chance and breakdown risk. Use **Apply setup** to keep your settings with this car for free. **Reset setup** previews the standard settings. Leaving without applying discards the edits.
+- Try upright wheels for a short launch or more negative camber in dry bends. Lowering the car reduces drag, while more clearance helps on rough roads. Visual travel is limited by the body and fitted suspension. Extra rear width can improve dry rear-wheel traction but costs drag and wet grip. It preserves the current compound and tyre wear.
+- On AWD cars the first number is the percentage sent to the front axle. Try 60/40 in rain and 40/60 for a dry start. The driven wheels wear faster. One worn tyre can cause a puncture even when the average is healthy.
 
 ## Revline 30 · Recorded previews
 
-Tap **Hear car** in Cars or **Hear build** in My builds. [Listen to the original takes and see the credits](https://district-driver.onrender.com/recordings.html?release=30). Some recordings feature a modified car, another generation or a donor engine.
+Tap **Hear car** in Cars or **Hear build** in My builds. [Listen to the original takes and see the credits](https://district-driver.onrender.com/recordings.html?release=31). Some recordings feature a modified car, another generation or a donor engine.
 
 ## Revline 29 · Headers
 
-[Compare LC 500 headers](https://district-driver.onrender.com/meet/?car=lc500&sound=headers&v=300) · [Try the GT3 RS](https://district-driver.onrender.com/meet/?car=gt3rs&sound=headers&v=300) · [Header sound and hardware references](HEADERS.md)
+[Compare LC 500 headers](https://district-driver.onrender.com/meet/?car=lc500&sound=headers&v=310) · [Try the GT3 RS](https://district-driver.onrender.com/meet/?car=gt3rs&sound=headers&v=310) · [Header sound and hardware references](HEADERS.md)
 
 Open **Garage → Tuning → Headers** or **Turbo manifold**. Pick an option, tap **Hold** and switch between **Fitted** and **Preview**. The rear exhaust stays in place. Named products link to their references. **Custom** identifies workshop designs and porting choices.
 
@@ -132,13 +141,13 @@ A police patrol can arrive at any point, even while everyone is parked. Only hol
 
 At full attention the sponsor chance is 41.25%. The draw includes 35% for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in the chosen price range there’s no gift. Each offered part has a 10% chance of being stolen. Choose **View gift** and **Fit free** to install a new part.
 
-[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=300) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=30) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=310) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
 ## Vehicle gallery
 
-[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=300) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
+[Try the 2008 Vantage N400](https://district-driver.onrender.com/meet/?car=vantage&v=310) in a separate garage with temporary credit. Existing Vantage owners keep their cars, fitted upgrades and game stats. The Escort combines the Brazilian XR3 body and badges with XR3i game specifications. The MINI, Camaro and Mustang keep their garage keys, so existing builds use the new models. The Jaguar remains available to existing owners.
 
 The garage combines adapted artist models, hand-built meshes and procedural detailing. The credits below include retired vehicles for older saves. The R33 starts with a modified body. The E46 330Ci and Challenger use related performance trims as bases. The TT roof, trim, wheel fitment, materials, paint masks and aero parts are game adaptations. Shapes and branded options are approximate.
 
@@ -146,7 +155,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=30&release=30&fresh=1). Use `/meet-test.html?car=mustang&sponsor=30` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=31&release=31&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
@@ -175,6 +184,8 @@ python3 tools/catalogue.py
 Run `python tests/body_fit.py` to compare each body option, full kit and bumper pairing on every car. Set `ROLE=player` for the race models or `ROLE=meet` for the underground meet. Use `python tests/wheel_fit.py` for tyre clearance and `python tests/panel_shop.py` for purchase order and the isolated preview.
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
+
+Run `node tests/service.mjs` for service costs and wear, `node tests/setup_physics.mjs` for race outcomes, `python tests/service.py` for the phone controls and `python tests/wheel_fit.py --service` for tyre clearance.
 
 Run `python tests/car_previews.py` to check all 26 dealership previews, fitted parts, swaps and playback interruptions. Run `node tests/recordings.mjs` to check the complete catalogue, including legacy saves. To rebuild previews, place the originals listed in `tools/takes.json` in one directory and run `python tools/pack_takes.py SOURCE_DIR` with ffmpeg and NumPy installed.
 

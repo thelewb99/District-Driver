@@ -26,7 +26,7 @@ const badges = {
   challenger: "Challenger", e46: "330Ci", tt: "TT", escort: "XR3i", mini: "Cooper S",
 };
 
-const card = id => "./models/cards/" + id + ".webp?v=26";
+export const card = id => "./models/cards/" + id + ".webp?v=26";
 const digits = value => value.toLocaleString("en-GB");
 
 export function starterScreen({chosen, getCar, flags, drivetrain, icon, count, showroomOnly}) {

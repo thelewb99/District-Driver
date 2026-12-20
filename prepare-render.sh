@@ -14,7 +14,7 @@ for dest in dist dist/meet; do
   cp models/*.glb "$dest/models/"
   cp models/cards/*.webp "$dest/models/cards/"
 done
-cp roster.js guide.js collection.js city.js city.css crew_story.js crew_story.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js street-audio.js race-view.js street-route.js street-cars.js street-scene.js modes.css world.js world.css dist/
+cp roster.js guide.js collection.js city.js city.css service.js service.css crew_story.js crew_story.css business.js business.css phone.js phone.css engineering.js engineering.css dyno.js dyno.css modes.js street-audio.js race-view.js street-route.js street-cars.js street-scene.js modes.css world.js world.css dist/
 cp index.html sw.js dist/
 cp icon-192.png icon.svg manifest.webmanifest dist/meet/
 cp meet-test.html dist/meet/index.html

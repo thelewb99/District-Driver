@@ -459,6 +459,8 @@ function complete(ctx, b, id, stage) {
         : conditions;
   f.condition ??= {};
   for (const k of keys) f.condition[k] = 100;
+  if (keys.includes('engine')) f.oil = f.filter = 100;
+  if (keys.includes('tyres')) delete f.tyreHealth;
   f.used.stage = stage;
   if (stage === 3) {
     f.used.restored = true;

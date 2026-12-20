@@ -192,7 +192,7 @@ function refineArches(id, meshes) {
     if (slots.includes(key)) splitEdges(geo, fit[id] || [1.292, -1.298, .757, .342]);
   }
 }
-function splitEdges(geo, [front, rear, center, radius]) {
+function splitEdges(geo, [front, rear, center, radius], edge = .113) {
   const p = geo.attributes.position, indices = geo.index?.array;
   const cuts = new Map(), extra = [], output = [];
   const coord = (i,k) => i < p.count ? p.getComponent(i,k) : extra[i-p.count][2+k];
@@ -218,7 +218,7 @@ function splitEdges(geo, [front, rear, center, radius]) {
         ca=(x-u)**2+(y-v)**2+(z-w)**2;
       // Longest-edge bisection preserves the winding and keeps neighbouring
       // triangles on the same edge, including across material boundaries.
-      if (Math.max(ab,bc,ca) > .113**2) {
+      if (Math.max(ab,bc,ca) > edge**2) {
         if (bc>ab && bc>=ca) [a,b,c]=[b,c,a];
         else if (ca>ab) [a,b,c]=[c,a,b];
         const d = midpoint(a,b);
@@ -938,7 +938,13 @@ function build(config, base) {
             ? 0.072
             : 0.052
         : 0;
-  const drop = suspensionDrop(id, m.suspension) * .001;
+  // Only the player's Career grid configuration carries a service setup.
+  // Keep the installed suspension as the datum and respect the clearance
+  // limit of each shell. Moving the body leaves the tyres on the road.
+  const { raceSetup } = config;
+  const heightDelta = Number.isFinite(raceSetup?.height) ? clamp(raceSetup.height, -20, 20) : 0;
+  const rearExtra = Number.isFinite(raceSetup?.rear) ? clamp(raceSetup.rear, 0, 40) * .0005 : 0;
+  const drop = Math.min(suspensionDrop(id, 6), suspensionDrop(id, m.suspension) - heightDelta) * .001;
   body.position.y = -drop - (skyline ? 0.017 : 0);
   const focus = config.focus,
     tools = { box, add };
@@ -1977,16 +1983,35 @@ function build(config, base) {
     // inboard lip of the liner. Lowering moves the body, not the hubs.
     // Keep the clearance continuous through seams shared by separate panels.
     // A soft knee preserves the rolled edge instead of flattening it.
-    const tilt = Math.sin(camberAngle(m.camber));
+    const tilt = Math.sin(camberAngle(m.camber, raceSetup));
     const hubHeight = R - body.position.y;
+    // A cambered tyre moves its shoulder inwards at the crown. The rear
+    // grows inboard as well, keeping the wheel face flush with the arch.
+    const reach = raceSetup ? tilt * R : 0;
+    // The Camaro has a deep moulded rear liner even on standard tyres.
+    const liner = [reach, reach + Math.max(id === "camaro" && raceSetup ? .040 : 0, rearExtra * 2)];
+    // The wider shoulder reaches a few long triangles which span the
+    // standard liner. Subdivide only the affected material on this car.
+    const innerTrim = {
+      "350z":["black"], r33:["koja33"], golfr:["interior","original"], camaro:["rubber"],
+      alpine:["black"], vantage:["original"], xk8:["black"], v12vantage:["original"],
+      temerario:["original"],
+    }[id];
     for (const part of body.children) {
       if (!part.isMesh || part.position.lengthSq() || part.scale.x !== 1) continue;
+      if (raceSetup && innerTrim?.includes(part.userData.slot)) {
+        if (part.userData.shared) {
+          part.geometry = part.geometry.clone();
+          part.userData.shared = false;
+        }
+        splitEdges(part.geometry, [...axles, (fit[id]?.[2] ?? W-.133) - liner[1], R], .060);
+      }
       const src = part.geometry.attributes.position;
       let dst;
       for (let i = 0; i < src.count; i++) {
         const x = Math.abs(src.getX(i)), y = src.getY(i);
-        if (x < W - (fittedBody ? .435 : .345) || y > hubHeight + R + .08) continue;
         const z = src.getZ(i), a = z < 0 ? 1 : 0;
+        if (x < W - (fittedBody ? .435 : .345) - liner[a] || y > hubHeight + R + .08) continue;
         const dz = z - axles[a], dy = y - hubHeight;
         if (Math.abs(dz) > R + .08) continue;
         const r = Math.sqrt(dz * dz + dy * dy);
@@ -1994,9 +2019,11 @@ function build(config, base) {
         // upper arch outwards, leaving the lower lip and sill in place.
         const track = fit[id]?.[2] ?? W-.133;
         const floor = dy < (id === "alpine" ? -.21 : -.35)*R && (x < track+.023 || Math.abs(dz) < .55*R);
-        const inset = (r < R-.083 || (floor && Math.abs(dz) < R+.033)) && x > track-.232;
+        const inside = track - .232 - liner[a];
+        const inset = (r < R-.083 || (floor && Math.abs(dz) < R+.033)) && x > inside;
         const camberLift = tilt * clamp(W + flare(a) + .066 - x, 0, .33);
-        const delta = R + (id === "xk8" ? .021 : .015) + .15 * drop + camberLift - r;
+        const clearance = (id === "xk8" ? .021 : .015) + (a ? .20 * rearExtra : 0);
+        const delta = R + clearance + .15 * Math.max(0, drop) + camberLift - r;
         if (delta <= -.01 && !inset) continue;
         if (!dst) {
           if (part.userData.shared) {
@@ -2005,8 +2032,9 @@ function build(config, base) {
           }
           dst = part.geometry.attributes.position;
         }
-        if (inset) dst.setX(i, Math.sign(src.getX(i))*(track-.232));
-        if (delta <= -.01 || r < .081 || (dy < 0 && (x <= track-.232 || (inset && ((id !== "lc500" && id !== "temerario") || Math.abs(dz) < .55*R))))) continue;
+        if (inset) dst.setX(i, Math.sign(src.getX(i))*inside);
+        const wrapLiner = id === "lc500" || id === "temerario" || (a && rearExtra);
+        if (delta <= -.01 || r < .081 || (dy < 0 && (x <= inside || (inset && (!wrapLiner || Math.abs(dz) < .55*R))))) continue;
         const lift = .99 * (delta >= .01 ? delta : 25 * (delta + .01) ** 2);
         dst.setY(i, y + lift * dy / r);
         dst.setZ(i, z + lift * dz / r);
@@ -2569,6 +2597,7 @@ function build(config, base) {
             r33: 17,
           }[id] || 17;
         const rr = Math.min(R - 0.034, (factory + size) * 0.0127);
+        const extra = a ? rearExtra : 0;
         const half =
           (fittedBody?.tyre[a] || {
             mgb: 0.086,
@@ -2586,15 +2615,15 @@ function build(config, base) {
             m3: a ? 0.13 : 0.12,
             vantage: a ? .135 : .1225,
           }[id] || 0.112) +
-          0.003 * (m.tyres || 0);
+          0.003 * (m.tyres || 0) + extra;
         // Additional section width goes mostly inboard. Preserve the offset
         // chosen by the driver instead of pushing the tyre through the lip.
         const cx =
           s *
           ((fit[id]?.[2] ?? W - 0.133) +
             wide -
-            Math.max(0, half - .003 * (m.tyres || 0) - .12) * .55 -
-            .0024 * (m.tyres || 0));
+            Math.max(0, half - extra - .003 * (m.tyres || 0) - .12) * .55 -
+            .0024 * (m.tyres || 0) - .35 * extra);
         const face = half - 0.004;
         // Keep the camber axis fixed while the car drives into a meet.
         wheel.rotation.order = "ZYX";
@@ -3282,6 +3311,11 @@ function build(config, base) {
     if (fittedBody) {
       addFittedAero({config, L, W, height, body, axles, R, drop, frame, focus,
         sweepPart, surface, add, material, T});
+      if (id === "lc500" && raceSetup && tilt && config.mods.fenders) {
+        // Leave room at the crown of the LC's low bolt-on arch extension.
+        for (const part of body.children)
+          if (part.userData.fleetPiece === "fenders") part.position.y += .060 * tilt;
+      }
     } else fitSpoiler({
       id, n:m.spoiler, W, L, flare, shell:rearShell, sweepPart, blade,
       frame:focus==="spoiler" ? frame : null, drop:-body.position.y,

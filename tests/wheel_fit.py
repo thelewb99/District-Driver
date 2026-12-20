@@ -1,6 +1,7 @@
 """Check tyre, shell and brake clearances with the actual garage builds.
 
-Run python tests/wheel_fit.py [car ids ...] from the project root.
+Run python tests/wheel_fit.py [--service] [car ids ...] from the project root.
+Use --service to check the extremes of Career race setup as well.
 This samples the tread envelope, shell vertices, triangle centres and long edges.
 """
 import os
@@ -15,7 +16,7 @@ from playwright.sync_api import sync_playwright
 from body_fit import CATALOGUE, Local
 
 
-AUDIT = """async id=>{
+AUDIT = """async ({id, service})=>{
   const api=await import('./studio.js');
   api.setup();
   const {build,vehicleSource,T}=api;
@@ -101,6 +102,7 @@ AUDIT = """async id=>{
   // lowering. Only some shells have optional bumper and arch panels.
   const keys=['wheels','tyres','brakes','rimSize','suspension'];
   const count=Math.max(...keys.map(k=>levels[k]||1));
+  let checked=0;
   for(let i=0;i<count;i++) {
     const mods={...base.mods};
     for(const key of keys) if(levels[key]) mods[key]=i%levels[key];
@@ -116,12 +118,40 @@ AUDIT = """async id=>{
           key==='rimSize' && i===count-2 ? 0 : last;
       }
     }
-    const model=build({...base,mods},source);
-    try {check(model);}
-    catch(error){throw Error(id+' wheel '+i+' '+error.message);}
-    finally {model.dispose();}
+    let original;
+    const setups = [undefined];
+    if (service) {
+      for (const height of [-20,20]) for (const camber of [-3,0])
+        setups.push({height,camber,rear:40});
+    }
+    for (const raceSetup of setups) {
+      const model=build({...base,mods,raceSetup},source);
+      try {
+        check(model);
+        const y=model.body.position.y;
+        const widths=model.rotors.map(w=>w.userData.halfWidth*2000);
+        if (!raceSetup) original={y,widths};
+        else {
+          if (raceSetup.height>0 && Math.abs(y-original.y-.02)>.0001)
+            throw Error('Ride height did not rise 20 mm');
+          if (raceSetup.height<0 && y>original.y+.0001)
+            throw Error('Lowering raised the car');
+          model.rotors.forEach((w,j)=>{
+            const extra = w.position.z<0 ? raceSetup.rear : 0;
+            if (Math.abs(widths[j]-original.widths[j]-extra)>.001)
+              throw Error('Incorrect section width');
+            const camber = -Math.sign(w.position.x)*w.rotation.z*180/Math.PI;
+            if (Math.abs(camber-raceSetup.camber)>.001)
+              throw Error('Incorrect wheel angle');
+          });
+        }
+        checked++;
+      }
+      catch(error){throw Error(id+' wheel '+i+' '+JSON.stringify(raceSetup)+' '+error.message);}
+      finally {model.dispose();}
+    }
   }
-  return {count,narrowest};
+  return {count:checked,narrowest};
 }"""
 
 
@@ -152,9 +182,9 @@ def garage():
 def main():
     totals, gaps = 0, {}
     with garage() as page:
-        cars = sys.argv[1:] or page.evaluate('Object.keys(window.catalogues)')
+        cars = [a for a in sys.argv[1:] if a != '--service'] or page.evaluate('Object.keys(window.catalogues)')
         for car in cars:
-            result = page.evaluate(AUDIT, car)
+            result = page.evaluate(AUDIT, {'id': car, 'service': '--service' in sys.argv})
             totals += result['count']
             for part, gap in result['narrowest'].items():
                 gaps[part] = min(gaps.get(part, gap), gap)

@@ -298,7 +298,7 @@ const labels = {
   bracket: "Handicap",
   pink: "Pink slip",
 };
-const conditions = {
+export const conditions = {
   dry: "Dry",
   rain: "Rain",
   heavy: "Heavy rain",
@@ -1026,7 +1026,7 @@ function purseLabel(city) {
 function blocked(ctx, e, stats) {
   if (e.locked) return e.locked;
   if (Object.values(stats.condition || {}).some(value => value <= 0))
-    return "Repair broken parts in Car condition before racing.";
+    return "Open Service to repair broken parts before racing.";
   if (e.minimum && stats.hp < e.minimum)
     return (
       "This series requires " +
@@ -1133,7 +1133,7 @@ export function eventScreen(host, ctx, incoming) {
   const service = ctx.serviceQuote?.();
   const risk = clamp(f.risk || 0, 0, 1);
   const condition = service?.broken ? "Repair needed"
-    : service?.price ? "Full service " + price(service.price) : "Ready to race";
+    : service?.price ? "Car condition " + Math.floor(service.lowest) + "%" : "Car condition 100%";
   const prizeRule = pink
     ? "One prize car per championship win"
     : e.repeated
@@ -1166,8 +1166,10 @@ export function eventScreen(host, ctx, incoming) {
  <p>Forecast ${target(f.estimate, f.unit)} · Target ${target(f.target, f.unit)}</p>
  <div class="ct-row"><b>Risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${Math.round(risk * 100)}%</strong></div>
  ${bar(risk, risk > .3 ? "#ff806f" : "#82aacd")}
- <button class="sw-service" data-advice>Car condition · ${condition} <b>→</b></button>
- <div class="ct-row sw-links"><button data-garage>Garage</button><button data-swaps>Engine swaps</button><button data-dyno>Dyno</button></div>
+ <button class="sw-service" data-advice aria-label="Service">
+   <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 5.5a6 6 0 0 1-7 7.7l-7.7 7.6a2.25 2.25 0 0 1-3.2-3.2l7.7-7.7A6 6 0 0 1 18.5 3l-4 4 2.5 2.5z"/></svg>
+   <span><strong>Service</strong><small>${condition} · Race setup</small></span><b>›</b>
+ </button>
  <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || "Open class"} · ${prizeRule} · ${q.xpRate}× XP</p>
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
@@ -1179,10 +1181,7 @@ export function eventScreen(host, ctx, incoming) {
   root.onclick = (ev) => {
     const b = ev.target.closest("button");
     if (!b || running) return;
-    if (b.hasAttribute("data-garage")) return ctx.go("garage");
-    if (b.hasAttribute("data-swaps")) return ctx.go("swaps");
-    if (b.hasAttribute("data-dyno")) return ctx.go("dyno");
-    if (b.hasAttribute("data-advice")) return ctx.go("service");
+    if (b.hasAttribute("data-advice")) return ctx.go("service", e);
     if (b.hasAttribute("data-return")) return ctx.go("map", d.i);
     if (!b.hasAttribute("data-world-start")) return;
     const current = pick(ctx, e),

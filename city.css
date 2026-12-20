@@ -431,15 +431,6 @@ body[data-screen="meet"] #city-toast {
 .ct-pit .critical b, .ct-pit [data-gangs] small { color: #ff8192; }
 .ct-pit i { width: 7px; height: 7px; border-radius: 50%; background: #ff5065; }
 .ct-pit strong { font-size: 20px; }
-.ct-service { max-width: 580px; margin: 4px auto; }
-.ct-service h2 { margin: 6px 0 16px; }
-.ct-service .ct-card { background: #1b1b22; border-color: #383843; padding: 16px; }
-.ct-service button { width: 100%; margin: 6px 0; }
-.ct-service p { font-size: 14px; line-height: 1.55; }
-.ct-health + .ct-health { margin-top: 18px; }
-.ct-health strong { color: #dee1eb; font-size: 14px; font-variant-numeric: tabular-nums; }
-.ct-health > div + div { background: #373743; border-radius: 8px; overflow: hidden; margin-top: 6px; }
-.ct-health i { display: block; height: 6px; }
 @media(max-width: 370px) {
   .ct-pit button { padding: 9px 8px; }
   .ct-pit small { font-size: 9px; }

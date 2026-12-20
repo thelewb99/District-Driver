@@ -4,7 +4,8 @@ import { initGuide, guideScreen } from "./guide.js";
 import { mapScreen, eventScreen, eventsFor, settle, rank } from "./world.js";
 
 import { raceScreen, forecast, gridRoster } from "./modes.js";
-import { swapsScreen, stats, wear, serviceQuote, workOrder } from "./engineering.js";
+import { swapsScreen, stats, wear, serviceQuote } from "./engineering.js";
+import { serviceScreen } from "./service.js";
 import {
   marketScreen,
   workshopScreen,
@@ -54,7 +55,7 @@ const titles = {
   map: "City map",
   event: "Event",
   swaps: "Engine swaps",
-  service: "Car condition",
+  service: "Service",
   market: "Used cars",
   workshop: "Workshop",
   auction: "Auctions",
@@ -228,6 +229,7 @@ export function startCity(api) {
         const config = JSON.parse(JSON.stringify(source));
         config.night = false;
         if (id !== 0) config.colors.body = colour;
+        else config.raceSetup = ctx.stats(car).setup;
         cars[id] = config;
       }
       return cars;
@@ -424,7 +426,7 @@ export function startCity(api) {
           <b>${!affiliated ? "Compare offers" : next ? escape(next.title) : "Gang messages"}</b></span>
           ${next ? '<i aria-label="Unread message"></i>' : ""}<strong>›</strong></button>
           <button data-health class="${health.lowest < 40 ? "critical" : ""}">
-          <span><small>Car condition</small><b>${health.broken ? "Repair needed" : Math.max(1, Math.round(health.lowest)) + "% · Check"}</b></span><strong>›</strong></button>`;
+          <span><small>Car condition</small><b>${health.broken ? "Repair needed" : Math.floor(health.lowest) + "% · Check"}</b></span><strong>›</strong></button>`;
         tools.querySelector("[data-gangs]").onclick = () => go("story", {
           id: next?.id, returnTo: "map", returnArg: arg
         });
@@ -566,7 +568,7 @@ export function startCity(api) {
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
    <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${(e.tour || e.mode === "pink") && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
    <section class="ct-card"><h3>Race analysis</h3>${list(r.details || [])}</section>
-   <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}${e.mode === "pink" && !r.win ? "" : '<button class="secondary" data-next="service">Check condition & repairs</button>'}</section></div>`;
+   <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}${e.mode === "pink" && !r.win ? "" : '<button class="secondary" data-next="service">Service & race setup</button>'}</section></div>`;
     el.onclick = (ev) => {
       const key = ev.target.closest("button")?.dataset.next;
       if (key === "story" && nextCrew) {
@@ -583,7 +585,7 @@ export function startCity(api) {
     release,
     resume() {
       const message = offline(ctx);
-      if (page && ["market", "workshop", "auction"].includes(route))
+      if (page && ["market", "workshop", "auction", "service"].includes(route))
         page.dispatchEvent(new Event("resume-trade"));
       if (message) {
         notify(message);
@@ -599,47 +601,4 @@ export function startCity(api) {
       if (el) el.textContent = money(S.cash);
     },
   };
-}
-
-// A single service order covers the selected chassis. The race preview
-// refreshes on return, including any restrictions that the repair cleared.
-function serviceScreen(host, ctx) {
-  const { S, money, getCar } = ctx;
-  function render(receipt = "") {
-    const q = serviceQuote(ctx);
-    const short = S.cash < q.price;
-    const emergency = short && q.broken;
-    const ordered = !!ctx.city.business?.orders?.[S.carId];
-    const hint = ordered ? "A workshop order is already under way."
-      : emergency ? "Short on cash? A free patch gets broken parts back to 25%. They’ll still be fragile."
-      : short ? "Earn the difference in Drag or take a job at the workshop."
-      : q.broken ? "A broken part keeps this car out of Career until it’s repaired."
-      : q.price ? "A full service restores all five parts. Running at reduced power slows wear."
-      : "All five parts are ready to race.";
-    host.innerHTML = `<section class="ct-page ct-service">
-      <div class="ct-tag">Service bay · ${q.broken ? 0 : Math.max(1, Math.round(q.lowest))}% minimum</div>
-      <h2>${escape(getCar(S.carId)[2])}</h2>
-      <div class="ct-card">${q.parts.map(p => `<div class="ct-health">
-        <div class="ct-row"><b>${escape(p.label)}</b><strong>${p.condition ? Math.max(1, Math.round(p.condition))+"%" : "Broken"}</strong></div>
-        <div><i style="width:${p.condition}%;background:${p.condition<40?"#ff576c":p.condition<70?"#ffc16a":"#62dfb5"}"></i></div>
-      </div>`).join("")}</div>
-      ${receipt ? '<p class="ct-tag" role="status">'+escape(receipt)+'</p>' : ""}
-      <p>${hint}</p>
-      ${q.price ? `<button class="primary" data-maintain="service" ${short || ordered ? "disabled" : ""}>Full service · ${money(q.price)}</button>` : ""}
-      ${emergency && !ordered ? '<button class="secondary" data-maintain="recovery">Emergency patch · Free</button>' : ""}
-      <button class="secondary" data-return>Go back</button>
-      ${short || ordered ? '<button class="secondary" data-workshop>Workshop →</button>' : ""}
-    </section>`;
-  }
-  host.onclick = (event) => {
-    const b = event.target.closest("button");
-    if (!b || !host.contains(b) || b.disabled) return;
-    if (b.hasAttribute("data-return")) return ctx.back();
-    if (b.hasAttribute("data-workshop")) return ctx.go("workshop");
-    const key = b.dataset.maintain;
-    if (!key) return;
-    if (workOrder(ctx, key)) render(key === "service" ? "Service complete" : "Emergency patch fitted");
-    else ctx.notify("Unable to complete the repair. Check your balance and workshop orders.");
-  };
-  render();
 }

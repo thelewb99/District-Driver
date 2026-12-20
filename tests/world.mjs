@@ -176,6 +176,9 @@ const defaultForecast = ctx.forecast;
 ctx.forecast = () => ({ chance: 0.3, unit: "s", target: 22.5, estimate: 22.75 });
 for (const i of [0,2,6]) {
   assert.match(preview(i, 14), /Car condition/);
+  assert.equal(mock.innerHTML.match(/data-advice/g)?.length, 1);
+  assert.match(mock.innerHTML, />Service</);
+  assert.doesNotMatch(mock.innerHTML, /data-(garage|swaps|dyno)/);
   assert.match(mock.innerHTML, /Simulate race/);
   assert.doesNotMatch(mock.innerHTML, /Presets|Engineering|NaN/);
 }

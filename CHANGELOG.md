@@ -1,3 +1,10 @@
+## Revline 31 — Pre-race service and setup
+
+- Enter **Service** from the event screen. Renew a worn component, fit a single tyre or change oil and air filter without losing upgrades. The existing full service and emergency patch remain available.
+- Preview changes to camber, ride height and rear tyre width. AWD cars can send 30–70% of power to the front. Apply a free setup to this build or cancel without saving.
+- The forecast and all six-driver simulations use the same setup, wear and weather model. Oil life and air filter condition now affect usable power. Tyre wear follows axle load and individual tyre condition affects puncture risk.
+- Older builds inherit their saved tyre reading on all four wheels, fresh oil and filter, and standard settings. Existing part receipts and resale values stay intact.
+
 ## Revline 30 — Recorded previews and street race sound
 
 - Tap the speaker in **Cars**, **My builds** or the starter picker to hear a real recording. [Listen to the 38 clips and see their sources](recordings.html). Each of the 26 current cars, eight retired cars and four swaps has a clip. Some use donor vehicles.
