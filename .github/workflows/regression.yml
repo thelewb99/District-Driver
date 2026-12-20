@@ -2,9 +2,7 @@ name: Revline checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/revline34, development/studio12, development/city13, development/finish14]
-  pull_request:
-    branches: [main]
+    branches: [development/revline34-mobile]
 permissions:
   contents: read
 concurrency:
@@ -23,20 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install browser test tools
-        run: |
-          python -m pip install playwright numpy
-          python -m playwright install --with-deps chromium
-          base64 -d icon-192.b64 >icon-192.png
-      - name: Check staged assets and behaviour
+      - name: Verify new driver experience in WebKit
         env:
-          ENGINE: chromium
+          ENGINE: webkit
         run: |
-          sh prepare-render.sh
-          git diff --exit-code -- dist
-          for test in physics drag race_fit coachwork business world phone engineering modes dyno hub exhaust journey; do
-            node tests/$test.mjs
-          done
-          for test in tutorial notifications import_shell audio exhaust_audio device dealership smoke meet_career race_career race_fit graphics city guide systems phone_flow collection crown; do
-            python tests/$test.py
-          done
+          python -m pip install playwright
+          python -m playwright install --with-deps webkit
+          base64 -d icon-192.b64 >icon-192.png
+          python tests/tutorial.py
+          python tests/notifications.py

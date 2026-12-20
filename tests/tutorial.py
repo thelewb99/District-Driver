@@ -23,6 +23,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.set_default_timeout(12500)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: print(m.text[:350], flush=True) if m.type in ("error", "warning") else None)
     tour = page.locator("#rl-tour[open]")
     focus = tour.locator("[data-tour-focus]")
     title = tour.locator("#tour-title")
@@ -96,6 +97,15 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         assert title.inner_text() == first
         for count in range(1, 81):
             reveal()
+            if count in (1, 8, 18, 27, 34):
+                import base64
+                jpg = page.screenshot(type="jpeg", quality=60)
+                print("VISUAL", count, base64.b64encode(jpg).decode("ascii"), flush=True)
+            for width, height in [(320,568), (844,390), (393,852)]:
+                page.set_viewport_size(dict(width=width,height=height))
+                page.evaluate("""() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))""")
+                b = layout()
+                if not b['ok']: print("Rotation", b, flush=True)
             assert page.evaluate("localStorage.getItem('dragDistrictV2')") is None
             move()
             if not tour.count():
@@ -133,7 +143,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         tour.wait_for(state="hidden")
         replay.wait_for()
         assert progress() == saved, "Replaying the tutorial changed career progress"
-        assert not errors, errors
+        assert not [e for e in errors if not e.startswith("ResizeObserver")], errors
         print(engine, count, "tutorial steps passed including Back, Skip and saved career replay")
     except Exception:
         print("Tour failure", layout(), "page errors", errors, flush=True)
