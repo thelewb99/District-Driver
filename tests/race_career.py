@@ -115,7 +115,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         assert page.locator('#raceTitle').inner_text()=='FALSE START'
         after=state()
         assert after['cash']==before['cash']-fine
-        for key in ('wins','losses','tier','meetBoost'):
+        for key in ('wins','losses','tier','notoriety'):
             assert after[key]==before[key],key
 
     def green(pause=False):
@@ -125,7 +125,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         assert light('amber')==button
         if pause:
             interrupt()
-            assert page.locator('#tap').inner_text()=='RESUME' and state()['meetBoost']
+            assert page.locator('#tap').inner_text()=='RESUME' and state()['notoriety']==72
             page.keyboard.press('Space')
             light('amber')
         advance(12)  # 2.32 seconds
@@ -138,7 +138,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         feedback=page.locator('#feedback').inner_text().upper()
         assert grade+' LAUNCH' in feedback,feedback
         assert ('+5%' in feedback)==(grade=='PERFECT'),feedback
-        assert not state()['meetBoost']
+        assert not state().get('meetBoost')
 
     def finish(perfect):
         page.evaluate("""perfect=>{
@@ -159,7 +159,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
 
     page.evaluate("""()=>{
         const s=JSON.parse(localStorage.getItem('dragDistrictV2'));
-        s.tier=1;s.wins=1;s.meetBoost=true;s.best='invalid';
+        s.tier=1;s.wins=1;s.meetBoost=true;s.notoriety=72;s.best='invalid';
         s.stripBests={celica:{quarter:'INVALID',half:-1}};
         localStorage.setItem('dragDistrictV2',JSON.stringify(s));
     }""")
@@ -176,18 +176,18 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     page.reload()
     replay()
     baseline=state()
-    assert baseline['cash']==1700 and baseline['meetBoost'] and not baseline['losses']
+    assert baseline['cash']==1700 and not baseline.get('meetBoost') and not baseline['losses']
     green(pause=True)
-    assert state()['meetBoost']
+    assert state()['notoriety']==72
     start('PERFECT')
     finish(True)
     saved=state()
     assert saved['cash']==1700 + 425 // 10 and saved['wins']==2 and saved['tier']==1
-    assert not saved['meetBoost'] and 'Replay won' in page.locator('.result').inner_text()
+    assert saved['notoriety']==72 and not saved.get('meetBoost') and 'Replay won' in page.locator('.result').inner_text()
     quarter=saved['stripBests']['celica']['quarter']
     assert 12<quarter<18
 
-    # Strip times exclude reaction. Repeat with the same car, crowd boost
+    # Strip times exclude reaction. Repeat with the same car, notoriety
     # and shifts to measure the extra acceleration separately from timing.
     page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',baseline)
     page.reload()
@@ -208,7 +208,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     light('green')
     advance(1)
     light('late')
-    assert state()['meetBoost']
+    assert state()['notoriety']==72
     start('LATE')
     finish(True)
     assert state()['stripBests']['celica']['quarter']>clean

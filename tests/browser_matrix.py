@@ -79,6 +79,13 @@ def trial(browser, engine, url, dimensions, output, entry, full):
     if engine != "firefox":
         kwargs["is_mobile"] = mobile
     page = browser.new_page(**kwargs)
+    # The independent quiet and noisy patrol cases live in meet_gifts.py.
+    def no_patrol(route):
+        response = route.fetch()
+        source = response.text()
+        assert "const patrol = policePatrol();" in source
+        route.fulfill(response=response, body=source.replace("const patrol = policePatrol();", "const patrol = policePatrol(1);"))
+    page.route("**/meet.js?dd=*", no_patrol)
     page.set_default_timeout(30000)
     page.add_init_script(AUDIO)
     errors = entry["errors"]
@@ -224,7 +231,8 @@ def trial(browser, engine, url, dimensions, output, entry, full):
             assert save()['wins']==1 and save()['cash']==cash+425
             act('[data-meet=join]')
             page.wait_for_selector('#rev:enabled',timeout=40000)
-            assert page.locator('#zone,#round').count()==0
+            assert page.locator('#zone,#round,#tips,.hypeLane').count()==0
+            assert page.locator('#points').inner_text()=='+0'
             shot("meet",True)
             page.locator('#rev').hover()
             page.mouse.down()
@@ -233,12 +241,15 @@ def trial(browser, engine, url, dimensions, output, entry, full):
             entry["audio"] = "running"
             shot("redline")
             page.mouse.up()
+            earned = int(page.locator('#points').inner_text())
+            assert 0 < earned <= 100
             act('#leave')
             page.wait_for_selector('#carview canvas, .showingGift #leave:visible')
             if page.locator('.showingGift #leave').is_visible():
                 act('#leave')
             page.wait_for_selector('#carview canvas')
-            assert save()['meets']==1 and save()['cash']>cash+425
+            assert save()['meets']==1 and save()['cash']==cash+425
+            assert save()['notoriety']==earned and not save().get('meetBoost')
         print(engine, "screens",len(shots), "issues",len(errors), flush=True)
     except Exception:
         errors.append(traceback.format_exc())

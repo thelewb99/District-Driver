@@ -288,7 +288,7 @@ function torqueAt(curve, fraction) {
     i = Math.min(4, Math.floor(x));
   return curve[i] + (curve[i + 1] - curve[i]) * (x - i);
 }
-export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
+export function drivetrain(id, stockHp, mods = {}) {
   const [kg, axle, front, cdA, radius, finalDrive, gears, curve] = chassis[id];
   const spec = engineSpec({ id, mods }),
     hp = ratedPower(id, stockHp, mods);
@@ -322,7 +322,6 @@ export function drivetrain(id, stockHp, mods = {}, crowdBoost = false) {
     front,
     mass,
     mods,
-    crowdBoost,
     aero: cdA * (1 + (mods.fenders || 0) * 0.004 + (mods.spoiler || 0) * 0.001),
     radius:
       radius *
@@ -496,8 +495,7 @@ export function advance(d, dt = step) {
     gearing *
     d.efficiency *
     induction *
-    nitro *
-    (d.crowdBoost ? 1.05 : 1);
+    nitro;
   const launchAid = m.launch || 0;
   const transfer =
     clamp(d.accel / 9.81, -0.35, 1.6) * (0.192 - 0.004 * (m.suspension || 0));

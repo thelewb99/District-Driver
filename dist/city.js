@@ -186,11 +186,8 @@ export function startCity(api) {
     base(id = S.carId) {
       return drivetrain(id, getCar(id)[4], build(id).parts);
     },
-    stats(id = S.carId, weather = "dry", tune) {
-      const s = stats(ctx, id, weather, tune);
-      if (run?.crowd && id === S.carId && route === "run")
-        return { ...s, hp: s.hp * 1.05, torque: s.torque * 1.05 };
-      return s;
+    stats(id = S.carId, weather = "dry") {
+      return stats(ctx, id, weather);
     },
     buildStats(id, body, fleet) {
       return stats(
@@ -207,11 +204,7 @@ export function startCity(api) {
     benefits: () => benefits(ctx),
     space: () => space(ctx),
     forecast(e) {
-      const s = ctx.stats(S.carId, e.weather);
-      return forecast(
-        S.meetBoost ? { ...s, hp: s.hp * 1.05, torque: s.torque * 1.05 } : s,
-        e,
-      );
+      return forecast(ctx.stats(S.carId, e.weather), e);
     },
     event: (e) => go("event", e),
     equip(id) {
@@ -448,8 +441,7 @@ export function startCity(api) {
     }
     S.cash -= num(e.fee);
     city.runs++;
-    run = { e, seq: city.runs, crowd: !!S.meetBoost, car: S.carId };
-    S.meetBoost = false;
+    run = { e, seq: city.runs, car: S.carId };
     S.invite = null;
     save();
     parents = [];
@@ -489,7 +481,7 @@ export function startCity(api) {
       S.invite = Math.min(11, e.district);
       city.nextInvite = city.wins + 2 + Math.floor(Math.random() * 3);
       city.host = e.opponent;
-      log(e.opponent + " invited you to C2. Drop by before your next race.");
+      log(e.opponent + " invited you to C2 before your next race. Hang out or rev for the sponsors.");
     }
     save();
     draw("slip", { e, r, earned, notes, bonus, car, opened });

@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 24.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 24.1.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Use **Before** to switch between the preview and the fitted part. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,7 +10,7 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=24&release=24&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=24) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=24&release=24.1&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=24.1) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
 ## Your first race
 
@@ -91,13 +91,15 @@ Menu music starts after an interaction. It fades out for engine previews, races 
 
 Beat a rival to get your first invitation to C2. After that you’ll get another invitation every two to four wins. Join from the results or garage before the next launch.
 
-Two rivals rev alongside you under the neon lights. Each car has its own sound, RPM and hype score. Your paint and fitted parts draw more fans. Tap to blip the throttle or hold **Rev** or Space. Judging ends when you leave or reach £30 in tips. Finish ahead of both rivals and leave safely for 5% more drive force on your next launch. Quitting that race still uses the boost.
+You can park and listen to the other cars, or blip the throttle with **Hold to rev** or Space. Lift off at higher revs for exhaust pops and flames. The camera button shows the fitted exhaust outlets up close. Turn on **Particles** to see the flames. They work even when muted.
 
-Watch **Noise complaints** above the throttle. Your first second on the limiter raises it to 60%. Two seconds puts it at 80% and three at 100%. Lifting off or dropping below the redline lets it cool by 12 percentage points per second. A quick lift between bursts leaves most of the risk in place. Only your car counts. At 100% the police shut down C2, cancel this visit’s rewards and deduct £250 or your remaining balance if lower.
+Revving draws a crowd and earns up to 100 notoriety per visit. **Leave meet** saves that notoriety to your driver record. There is no ranking, prize money or race boost. A quiet visit earns no notoriety. More attention increases the chance that a sponsor notices your car. A modified build and your career notoriety help you get noticed sooner.
 
-Tap **Leave meet** to bank your tips and finish the battle. The results show any sponsor gifts or thefts. Each visit has a 35% chance for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in that price range, there’s no gift. Each offered part has a 10% chance of being stolen. Your result is saved when you finish. Choose **View gift** and **Fit free** to install a new part.
+A police patrol can arrive at any point, even while everyone is parked. Only holding your own car at the limiter raises the noise meter. Lifting off lets it cool. More noise increases the odds of a shutdown. A full meter means maximum risk. If police arrive, you lose the unbanked notoriety and sponsor opportunity for this visit, and pay £250 or your remaining cash if lower.
 
-[Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=24) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+At full attention the sponsor chance is 41.25%. The draw includes 35% for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in the chosen price range there’s no gift. Each offered part has a 10% chance of being stolen. Choose **View gift** and **Fit free** to install a new part.
+
+[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=241) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=24.1) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 67% of that amount, rounded to the nearest pound. Test drives keep all progress temporary.
 
@@ -111,7 +113,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=24&release=24&fresh=1). Use `/meet-test.html?car=mustang&sponsor=24` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=24&release=24.1&fresh=1). Use `/meet-test.html?car=mustang&sponsor=24.1` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `race-view.js` draws the overhead race and `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
@@ -140,7 +142,7 @@ Run `python tests/body_fit.py` to compare each body option, full kit and bumper 
 
 Use Node 22+, Python Playwright, NumPy and installed browser engines for regression tests. Set CHROMIUM to select a custom Chromium executable. The GitHub workflow runs the core checks. Additional checks include `python3 tests/browser_matrix.py --out /tmp/drag-checks`, `python3 tests/lighthouse.py` with the Lighthouse CLI installed, and `blender -b -t 2 -P tests/blender_assets.py`. Browser emulation cannot verify physical iPhone performance. Regenerate stock cards with `python3 tests/render_cards.py` after changing a body. Run `sh prepare-render.sh` before committing changes. Update the cache version in sw.js for each release.
 
-Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for the gift odds, rev scoring and complaint timing. Run `python tests/race_controls.py` for race inputs and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and simultaneous race voices are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
+Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for sponsor odds, ambient revs and random patrols. Run `python tests/c2_ignition.py` for pops and flames. Run `python tests/race_controls.py` for race inputs and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and simultaneous race voices are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
 
 Run `node tests/journey.mjs` for the nine starters and legacy C2 and XK8 builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 

@@ -3190,7 +3190,7 @@ function build(config, base) {
       for (const x of tips) {
         const offset = Math.max(.018, inset - Math.min(.022,reach*.6));
         const end = face(x) - offset - (n===6 ? .054 : 0);
-        body.userData.tips.push({x,y,z:end});
+        body.userData.tips.push({x,y,z:end,radius:r});
         const sleeve = (k,rad,len,from,open) => {
           const tip = add(new T.CylinderGeometry(rad,rad,len,28,1,open),
             k,x,y,end+from+len*.5);
@@ -3742,9 +3742,11 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
       build({ ...c, night: true }, await vehicleSource(c.id)),
     ),
   );
-  const exhaust = tailFX(driver.body, driver.body.userData.tips);
+  const exhaust = tailFX(driver.body, driver.body.userData.tips, reduced);
   const scene = driver.scene;
   const rig = new T.Group();
+  // Back into the middle bay so all three cars and the exhaust are visible.
+  rig.rotation.y = PI - .145;
   for (const child of [...scene.children])
     if (child.isMesh || child.isGroup) rig.add(child);
   scene.add(rig);
@@ -3788,7 +3790,8 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
   return {
     prepare,
     draw(t, count, rev, flash = 0, rear = false, leftRev = 0, rightRev = 0, playerRev = 0, raid = -1) {
-      if (raid>=0 && !response) {
+      // A quiet patrol may arrive before its mesh has downloaded.
+      if (raid>=0 && !response && shell) {
         const model=build({...policeBuild,night:true,colors:{...policeBuild.colors,body:"#f4f7ff"}},shell);
         response=patrol(park,model,reduced);
         last=-1;
@@ -3816,26 +3819,25 @@ export async function meetStage(canvas, builds, carpark, addCrowd, policeBuild, 
         canvas.width = w;
         canvas.height = h;
       }
-      const a = Math.min(t / 3.6, 1),
-        left = (1 - a) ** 2;
-      rig.position.z = 5.2 * left;
-      rig.position.x = -1.45 * left ** 2;
-      rig.rotation.y = -0.355 * left;
-      rig.rotation.x = -0.009 * Math.sin(PI * a);
-      driver.body.rotation.z = 0.004 * rev * Math.sin(72 * t);
-      for (const wheel of driver.rotors)
-        wheel.rotation.x = rig.position.z / driver.R;
+      driver.body.rotation.z = reduced ? 0 : 0.004 * rev * Math.sin(72 * t);
       for (let i = 0; i < parked.length; i++) {
         const pull = i ? rightRev : leftRev;
         parked[i].body.rotation.z = pull * (0.005 * Math.sin((54 + i * 8) * t) - 0.007);
         for (const lamp of glows[i]) lamp.material.opacity = 0.4 + pull * 0.4;
       }
-      update(t, raid < 0 ? count : Math.max(0,count-Math.ceil(raid*12)), rev);
+      // In inspection the nearest spectators stand between the lens and
+      // the driver's exhaust. Keep their arrival times when returning wide.
+      update(t, rear ? 0 : raid < 0 ? count : Math.max(0,count-Math.ceil(raid*12)), rev);
       cam.aspect = w / h;
       cam.fov = (360 / PI) * Math.atan(0.557 / Math.min(1.87, cam.aspect));
-      cam.position.set(-0.94 * left, 1.24 + 0.26 * left, 9.65 + 3.3 * left);
-      cam.lookAt(rig.position.x * 0.8, 1.42 - 0.25 * left, rig.position.z);
+      cam.position.set(0, 1.39, 9.65);
+      cam.lookAt(0, 1.42, 0);
       exhaust(t, flash, rear, cam);
+      if (rear) {
+        // The inspection lens is positioned relative to the fitted outlets.
+        cam.position.applyQuaternion(rig.quaternion);
+        cam.quaternion.premultiply(rig.quaternion);
+      }
       response?.move(raid,cam);
       cam.updateProjectionMatrix();
       sizeRenderer(w, h);

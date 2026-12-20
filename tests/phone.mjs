@@ -21,7 +21,9 @@ const make = (origin = "Japan") => {
   const S = {
     carId: "car",
     cash: 0,
-    meetWins: 0,
+    meets: 0,
+    notoriety: 0,
+    sponsorGifts: 0,
     parts: {},
     owned: { decal: [0] },
     paint: { body: "#ffffff" },
@@ -232,6 +234,28 @@ for (const show of shows) {
   }
   assert(ctx.city.phone.pins.Untouchable);
   assert.equal(ctx.S.cash, 0);
+
+  // Visiting C2 is optional. A quiet visit counts, a rev earns only
+  // notoriety, and the badge never changes the race or sponsor ledger.
+  const xp = ctx.city.xp;
+  ctx.S.meets = 1;
+  phoneScreen(host, ctx, "stats")();
+  assert.match(host.innerHTML, /Meets attended<\/span><b>1<\/b>/);
+  assert.match(host.innerHTML, /Lifetime notoriety<\/span><b>0<\/b>/);
+  assert.doesNotMatch(host.innerHTML, /C2 wins|data-pulse="meet"/);
+  assert(!ctx.city.phone.pins["Crowd pleaser"]);
+  Object.assign(ctx.S, { invite: 0, meets: 3, notoriety: 1234, sponsorGifts: 2 });
+  phoneScreen(host, ctx, "stats")();
+  assert.match(host.innerHTML, /Lifetime notoriety<\/span><b>1,234<\/b>/);
+  assert.match(host.innerHTML, /Sponsor gifts<\/span><b>2<\/b>/);
+  assert.match(host.innerHTML, /data-pulse="meet"/);
+  assert(ctx.city.phone.pins["Crowd pleaser"]);
+  phoneScreen(host, ctx, "achievements")();
+  assert.match(host.innerHTML, /Earn notoriety at C2/);
+  assert.equal(ctx.city.inbox.filter(({ text }) => text.includes("Crowd pleaser")).length, 1);
+  assert.equal(ctx.S.cash, 0);
+  assert.equal(ctx.city.xp, xp);
+  assert.equal(ctx.city.phone.sponsorIncome, 0);
 }
 console.log(
   "Phone, 9 sponsors and 10 shows passed, including reload, duplicate settlements, eligibility, rewards and teardown.",

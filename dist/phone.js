@@ -583,7 +583,7 @@ function facts(ctx) {
       "Meet all sponsor targets",
     ],
     ["Car collector", count(p.seen), 5, "Own five different models"],
-    ["Crowd pleaser", s.meetWins, 1, "Win a C2 meet"],
+    ["Crowd pleaser", num(s.notoriety), 1, "Earn notoriety at C2"],
     ["On display", count(p.trophies), 1, "Win a show"],
     ["Best in class", count(p.trophies), shows.length, "Win every show"],
     [
@@ -809,8 +809,15 @@ function stats(ctx) {
         line("Models collected", count(p.seen) + " / " + ctx.vehicles.length) +
         line("Cars in garage", garage.cars.length) +
         line("Garage build value", ctx.money(garage.total)) +
-        line("Show trophies", count(p.trophies) + " / 10") +
-        line("C2 wins", s.meetWins),
+        line("Show trophies", count(p.trophies) + " / 10"),
+    ) +
+    block(
+      "C2 underground meets",
+      line("Meets attended", fmt(s.meets)) +
+        line("Lifetime notoriety", fmt(s.notoriety)) +
+        line("Sponsor gifts", fmt(s.sponsorGifts)) +
+        sub("Hang out or rev to draw a crowd and get noticed by sponsors.") +
+        (Number.isInteger(s.invite) ? btn("meet", "Join at C2") : ""),
     ) +
     block(
       "District progress",

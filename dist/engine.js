@@ -671,12 +671,34 @@ const headerColours = Object.freeze([
   [393, 4.7, 1040, 6.0, 670, -5.9],
 ]);
 
+// C2 has a show throttle. A short blip makes one small pop and a hard
+// lift burns off the remaining charge in a decaying series. Keep this
+// separate from the on-road overrun map and the garage's exhaust preview.
+// With audio off the tailpipe renderer uses exactly the same event shapes.
+function c2Burst(spec, rev, limiter, random, fire) {
+  if (spec.electric || rev < .3) return 0;
+  const load = clamp((rev - .3) / .64);
+  const tune = clamp(.7 * spec.overrun + .3 * spec.pipe);
+  const count = limiter ? 1 :
+    1 + Math.floor(load * (1.18 + 2 * tune + .27 * random()));
+  const strength = (.34 + .33 * load + .33 * tune) *
+    (.93 + .07 * clamp(spec.litres / 4)) * (limiter ? .79 : 1);
+  let delay = limiter ? .008 : .024 + .015 * random();
+  for (let i = 0; i < count; i++) {
+    const size = strength * (.9 + .1 * random()) / (1 + .34 * i);
+    fire(delay, size);
+    delay += (.067 + random() * .049 + i * .009) * (spec.antiLag ? .78 : 1);
+  }
+  return count;
+}
+
 export function createVoice(
   ctx,
   spec,
   random = Math.random,
   {
     track = false,
+    c2 = false,
     dyno = false,
     preview = false,
     live = false,
@@ -1166,6 +1188,27 @@ export function createVoice(
     if (energy > 0.38 && spec.overrun > 0.54)
       flash(at - ctx.currentTime, energy);
   }
+  // Keep the attack audible over the sustained engine on a phone speaker.
+  // Like the gear linkage, it follows the engine fader and peak ceiling.
+  const crack = c2 && ctx.createGain();
+  if (crack) {
+    crack.gain.value = mixer.engine;
+    crack.connect(master);
+  }
+  function meetIgnition(delay, size) {
+    const at = ctx.currentTime + delay;
+    // Fast pressure crack and lower resonant bark through the garage wall
+    // reflections. Collector tone follows the fitted engine.
+    const edge = (1620 + 3.4 * resonance + random() * 640) *
+      (.73 + .27 * sound.crackle) * (spec.turbo ? .86 : 1);
+    const bark = 254 + spec.tone * 1.46;
+    const level = size * (.87 + .27 * spec.pipe);
+    shot(pop, at, level * 2.6, edge, 1.04, 1.54 + .28 * random(), crack);
+    shot(pop, at + .002, level * 3.6, bark, 2.7, .83 + .2 * random());
+    note(ctx, engine, at + .003, spec.tone * 1.34, spec.tone * .55,
+      .084 + .059 * size, level * (.58 + .22 * cylinderSize));
+    flash(delay, size);
+  }
   // A filtered airbox transient, independent of ECU crackles and the
   // turbo bypass valve. Naturally aspirated engines also inhale on shifts.
   function shiftAir(t, rev, phase) {
@@ -1195,7 +1238,7 @@ export function createVoice(
   }
   let lastBurst = -1;
   function lift(rev, releaseSpeed=1, shift=false) {
-    if (rev < 0.32 || ctx.currentTime - lastBurst < 0.24) return 0;
+    if (rev < (c2 ? .3 : .32) || ctx.currentTime - lastBurst < .24) return 0;
     const t = (lastBurst = ctx.currentTime);
     if (spec.turbo && rev > 0.48 && pressure > 0.035) {
       // Dump valve hiss followed by decaying compressor flutter.
@@ -1223,6 +1266,7 @@ export function createVoice(
       shot(pop,t+.041,.49*weight,124+spec.tone*.73,2.24,.49+random()*.15);
       if(random()<.54) shot(pop,t+.128+.057*random(),.31*weight,110+spec.tone*.59,1.8,.43);
     }
+    if (c2) return c2Burst(spec, rev, false, random, meetIgnition);
     const sizeFactor=.87+.13*clamp(spec.litres/3);
     const energy=spec.overrun*clamp((rev-.28)/.58)*sizeFactor*heat*
       (.27+.73*impulse)*(shift && !spec.antiLag ? .91 : 1);
@@ -1590,7 +1634,11 @@ export function createVoice(
         : .021 + .012*spec.pipe + .042*spec.turboSize + .008*spec.airflow;
       target(whistle.gain, drive * whistleLevel * (1+variation), lag);
     }
-    if (
+    if (c2 && !silent && firingCut && !wasCut && pedal > 0 && t - lastCut > .36) {
+      c2Burst(spec, rev, true, random, meetIgnition);
+      lastCut = t;
+    } else if (
+      !c2 &&
       !silent &&
       firingCut &&
       !wasCut &&
@@ -1688,6 +1736,8 @@ export function battleMix(ctx, spec, options) {
     } else level.connect(engines);
     const voice = createVoice(ctx, other, Math.random, {
       preview: true, distant: true, track: !!options.track,
+      // A friend can rev with you. Keep the two ambient cars in the background.
+      c2: !!options.social && !!options.c2,
       flash: options.track ? triggerFlame("rival") : undefined, destination: level,
     });
     return { level, voice };
@@ -1736,6 +1786,11 @@ export function meetAudio(spec, options = {}) {
     closed = false,
     busted = false,
     releaseMusic;
+  // A muted meet may have no AudioContext at all. Keep visual ignition
+  // timing on the animation clock without waking or creating an audio graph.
+  let mutedCut = false, lastMutedCut = -1, lastMutedLift = -1;
+  const visualBurst = (rev, limiter) =>
+    c2Burst(spec, rev, limiter, Math.random, options.flash ?? (() => {}));
   function startVoices() {
     if (options.social && !options.rivals?.length) return;
     voice = options.rivals?.length
@@ -1798,6 +1853,17 @@ export function meetAudio(spec, options = {}) {
       if (!paused) voice?.failure();
     },
     update(...args) {
+      if (options.c2 && !closed && !busted) {
+        const [, rev, pressed, cut, silent] = args;
+        if ((paused || !voice || silent) && cut && !mutedCut && pressed) {
+          const now = performance.now() / 1000;
+          if (now - lastMutedCut > .36) {
+            visualBurst(rev, true);
+            lastMutedCut = now;
+          }
+        }
+        mutedCut = cut;
+      }
       if (!paused && !busted) voice?.update(...args);
     },
     audience(...args) {
@@ -1837,6 +1903,13 @@ export function meetAudio(spec, options = {}) {
       if (!paused) voice?.rivalLift(...args);
     },
     lift(rev, speed=1) {
+      if (closed || busted) return 0;
+      if (options.c2 && (paused || !voice)) {
+        const now = performance.now() / 1000;
+        if (rev < .3 || now - lastMutedLift < .24) return 0;
+        lastMutedLift = now;
+        return visualBurst(rev, false);
+      }
       return paused ? 0 : voice?.lift(rev,speed) || 0;
     },
     close() {

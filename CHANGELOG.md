@@ -1,3 +1,10 @@
+## Revline 24.1 — C2 car meets
+
+- Hang out at C2 or rev to draw a crowd. Leave to save up to 100 notoriety per visit. The leaderboard, cash tips and next-race boost are gone.
+- Sponsor chances rise with attention. The Driver hub records career notoriety, attendance and sponsor gifts.
+- Lift off at high revs to hear pops and bangs. Flames come from the fitted exhausts, visible from the wide camera or the exhaust close-up.
+- A patrol can shut down the meet even at idle. Noise increases the risk continuously. A shutdown costs up to £250 and forfeits this visit’s notoriety and sponsor offer.
+
 ## Revline 24 — Underground gangs
 
 - All 12 Career disciplines run automatically in a top-down view. Watch the gap, protect worn parts, stop for a repair or retire. A broken driveshaft or warped clutch ends the race. Drag keeps its manual launch and shifts.

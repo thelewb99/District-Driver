@@ -20,6 +20,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
+    # The independent quiet and noisy patrol cases live in meet_gifts.py.
+    def no_patrol(route):
+        response = route.fetch()
+        source = response.text()
+        assert "const patrol = policePatrol();" in source
+        route.fulfill(response=response, body=source.replace("const patrol = policePatrol();", "const patrol = policePatrol(1);"))
+    page.route("**/meet.js?dd=*", no_patrol)
     page.set_default_timeout(45000)
     page.add_init_script("""window.voices=[];
         window.AudioContext=class extends AudioContext {constructor(){super();voices.push(this)}};
@@ -83,13 +90,20 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200
             && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<30""")
         page.keyboard.down("Space")
-        page.wait_for_function("""() => document.querySelector('#tips').textContent==='+£30' ||
+        page.wait_for_function("""() => document.querySelector('#points').textContent==='+100' ||
             parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4500""")
         assert throttle.get_attribute("aria-pressed")=="true"
         page.keyboard.up("Space")
-        if page.locator("#tips").inner_text()=="+£30":
+        if page.locator("#points").inner_text()=="+100":
             break
-    assert page.locator("#tips").inner_text()=="+£30"
+    assert page.locator("#points").inner_text()=="+100"
+    # High complaints increase the chance of police, but even 100% noise
+    # cannot force a shutdown on a visit where the patrol never passes.
+    page.keyboard.down("Space")
+    page.wait_for_selector('#noiseMeter[aria-valuenow="100"]')
+    page.wait_for_timeout(300)
+    page.keyboard.up("Space")
+    assert page.locator("#points").inner_text()=="+100"
     assert not page.locator(".busted").count()
     assert not page.locator("#viewGift").is_visible()
     page.locator("#leave").tap()
@@ -99,8 +113,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.wait_for_function("voices[0].state==='closed'")
     page.locator("[data-meet=join]").first.tap()
     page.wait_for_selector("#rev:enabled")
-    assert page.locator("#tips").inner_text()=="+£0"
-    assert page.locator("#points").inner_text()=="0 pts"
+    assert not page.locator("#tips").count()
+    assert page.locator("#points").inner_text()=="+0"
+    assert page.locator("#interestMeter").get_attribute("aria-valuenow")=="0"
     assert throttle.get_attribute("aria-pressed")=="false"
     assert meter.get_attribute("aria-valuenow")=="0"
     page.locator("#leave").tap()
@@ -112,4 +127,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert not errors,errors
     browser.close()
     server.shutdown()
-    print("Passed redline, interruption, assistive blip, mute, payout cap, camera and repeat visits")
+    print("Passed redline, interruption, assistive blip, mute, notoriety cap, maximum noise without police, camera and repeat visits")

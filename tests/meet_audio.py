@@ -66,6 +66,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script(MONITOR)
 
+    def patrol_fixture(route):
+        # Exercise the real hazard clock without random sirens interrupting
+        # the crowd recording or an unusually long wait in the police tests.
+        response = route.fetch()
+        source = response.text()
+        draw = "const patrol = policePatrol();"
+        assert draw in source
+        route.fulfill(response=response, body=source.replace(
+            draw, "const patrol = policePatrol(window.patrolDraw ?? .5);"))
+
+    page.route("**/meet.js?dd=*", patrol_fixture)
+
     def tap(selector):
         page.locator(selector).first.tap()
 
@@ -96,11 +108,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap(".device [type=submit]")
     levels = page.evaluate("JSON.parse(localStorage.dragDistrictVolumes1)")
     assert levels["music"] == .27 and levels["crowd"] == .33
+    page.evaluate("window.patrolDraw=1")
     tap("[data-meet=join]")
     context("beat", "suspended")
     signal("chatter", .045)
     assert page.evaluate("samples.chatter.loop")
     page.wait_for_selector("#rev:enabled")
+    assert page.locator("#points").inner_text() == "+0"
     assert not page.locator("#skipGift").is_visible()
     assert not page.locator("#viewGift").is_visible()
     assert not page.evaluate("counts.cheer")
@@ -120,8 +134,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
             break
     signal("cheer", .05)
     assert page.evaluate("!samples.cheer.loop && samples.chatter.ctx===samples.cheer.ctx")
+    notoriety = int(page.locator("#points").inner_text())
+    assert 0 < notoriety <= 100
     tap("#leave")
     page.wait_for_selector(".handover[data-shot=received]")
+    assert f"+{notoriety} notoriety" in page.locator(".handoverHead span").text_content()
     assert page.locator("#rev").is_disabled()
     context("beat", "suspended")
     page.wait_for_selector("#viewGift")
@@ -130,6 +147,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     signal("beat", .10)
 
     # Force a shutdown in the same demo. There must be no part handover.
+    page.evaluate("window.patrolDraw=.5")
     tap("[data-meet=join]")
     page.wait_for_selector("#rev:enabled")
     context("beat", "suspended")
@@ -153,13 +171,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert page.evaluate("counts.beat===1 && counts.chatter===2 && counts.cheer>=1")
     assert page.evaluate("localStorage.getItem('dragDistrictV2')") is None
     # In a separate, muted career, the fine caps at the player's cash.
-    # Charge on arrival only, retain any earlier boost and ignore pending tips.
+    # Charge on arrival only. Preserve banked notoriety and remove the old boost.
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     tap('[data-starter="350z"]')
     page.wait_for_selector("#carview canvas")
     page.evaluate("""()=>{
       const s=JSON.parse(localStorage.dragDistrictV2);
-      Object.assign(s,{cash:73,invite:0,meetBoost:true});
+      Object.assign(s,{cash:73,invite:0,meetBoost:true,notoriety:48});
       localStorage.dragDistrictV2=JSON.stringify(s);
       localStorage.dragDistrictDevice1=JSON.stringify({sound:false});
     }""")
@@ -179,8 +197,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.reload()
     page.wait_for_selector("#carview canvas")
     saved=page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
-    assert saved["cash"] == saved["meetBest"] == saved["meetWins"] == 0
-    assert saved["meetBoost"] and saved["invite"] is None
+    assert saved["cash"] == saved["sponsorGifts"] == 0
+    assert saved["notoriety"] == 48 and saved["invite"] is None
+    assert not saved.get("meetBoost") and not saved.get("meetWins")
     assert not errors, errors
     browser.close()
     server.shutdown()

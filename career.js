@@ -52,14 +52,15 @@ export function repairStripBests(rec) {
 }
 export function repairCareer(s, vehicles, bots) {
   s.schemaVersion = 4;
-  for (const k of ["tier", "wins", "losses", "meets", "meetWins", "meetBest"])
+  for (const k of ["tier", "wins", "losses", "meets", "notoriety", "sponsorGifts"])
     if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0;
   s.tier = Math.min(s.tier, bots.length);
   if (!(Number.isFinite(s.best) && s.best > 0)) s.best = null;
   if (!Number.isInteger(s.invite) || !bots[s.invite]) s.invite = null;
   if (!Number.isInteger(s.lastInvite) || s.lastInvite > s.wins)
     s.lastInvite = -1;
-  s.meetBoost = s.meetBoost === true;
+  // Old rev-battle results stay in existing saves as history only.
+  delete s.meetBoost;
   if (!plain(s.builds)) s.builds = null;
   s.stripBests = Object.fromEntries(
     vehicles.map(([id]) => [id, repairStripBests(s.stripBests?.[id])]),
@@ -102,7 +103,7 @@ export function milestones(s, vehicles) {
   const records = s.stripBests[s.carId] || {};
   const entries = [
     ["First win", s.wins, 1],
-    ["Crowd favourite", s.meetWins, 1],
+    ["Crowd favourite", s.notoriety, 100],
     ["Collector", owned.length, 5],
     ["District champion", s.tier, 12],
   ];

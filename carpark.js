@@ -251,17 +251,18 @@ export function carpark(scene) {
   // Subdivide the ground close to the exhaust camera. The CPU fallback
   // discards each triangle crossing the near plane, even on a wide floor.
   const cuts = [
-    -12, -4.8, -4, -3.6, -3.2, -2.8, -2.35, -1.6, -0.5, 1, 3, 5, 7, 9,
+    -12, -4.8, -4, -3.6, -3.2, -2.8, -2.35, -1.6, -0.5, 1, 1.7, 2.3, 2.8, 3.2, 3.6, 4, 4.4, 5, 7, 9,
   ];
   for (let j = 1; j < cuts.length; j++) {
     const z = cuts[j],
       back = cuts[j - 1],
       v = (12 - z) / 24,
       w = (12 - back) / 24;
-    for (let x = -12; x < 12; x += 2) {
+    const width = z > 1.6 && z <= 4.4 ? .5 : 2;
+    for (let x = -12; x < 12; x += width) {
       const u = (x + 12) / 24,
-        r = u + 2 / 24;
-      face(floor, [x, 0, z], [x + 2, 0, z], [x + 2, 0, back], [x, 0, back]);
+        r = u + width / 24;
+      face(floor, [x, 0, z], [x + width, 0, z], [x + width, 0, back], [x, 0, back]);
       batches.get(floor).uv.splice(-8, 8, u, v, r, v, r, w, u, w);
     }
   }
@@ -339,71 +340,102 @@ export function carpark(scene) {
   }
 }
 
-// Exhaust pulses share the actual tip centres after aftermarket fitment.
-// Keep the rear lens just inside the wall, clear of both side bays.
-export function tailFX(body, tips = []) {
-  const rearZ = Math.min(-1.8, ...tips.map((t) => t.z));
-  const effects = tips.map(({ x, y, z }, i) => {
-    const jet = new T.Group();
-    jet.position.set(x, y, z - 0.007);
-    jet.visible = false;
-    body.add(jet);
-    // Two tapered shells and a white-hot core. All meshes are owned by
-    // the vehicle, and are released with the stage.
-    for (const [h, r, tint, alpha] of [
-      [0.42, 0.063, 0xff5b13, 0.52],
-      [0.269, 0.042, 0xffca54, 0.9],
-      [0.14, 0.031, 0xfff5e1, 0.99],
-    ]) {
-      const mat = new T.MeshBasicMaterial({
-        color: tint,
-        toneMapped: false,
-        transparent: true,
-        opacity: alpha,
-        depthWrite: false,
-      });
-      const layer = new T.Mesh(
-        new T.CylinderGeometry(0.001, r, h, 9, 1, false),
-        mat,
-      );
-      layer.position.z = -h / 2;
-      layer.rotation.x = -Math.PI / 2;
-      jet.add(layer);
+// One shared flame texture for all fitted outlets. Short blue cores burn into
+// a warmer turbulent plume. Crossed faces keep the plume visible off-axis.
+let plumeMap, shineMap;
+function exhaustMaps() {
+  if (plumeMap) return;
+  const sheet = document.createElement("canvas");
+  sheet.width = 192;
+  sheet.height = 96;
+  const g = sheet.getContext("2d");
+  const heat = g.createLinearGradient(0, 0, sheet.width, 0);
+  heat.addColorStop(0, "#75aeff");
+  heat.addColorStop(0.14, "#fffbec");
+  heat.addColorStop(0.33, "#ffde6c");
+  heat.addColorStop(0.62, "#ff7518");
+  heat.addColorStop(1, "#ff3805");
+  g.fillStyle = heat;
+  g.fillRect(0, 0, sheet.width, sheet.height);
+  const pixels = g.getImageData(0, 0, sheet.width, sheet.height);
+  for (let i = 0; i < sheet.width; i++) {
+    const u = i / (sheet.width - 1);
+    const width = 13 + Math.sin(Math.PI * u) * 13 - u * 10;
+    const centre = 48 + u * (Math.sin(u * 29) * 4 + Math.sin(u * 16) * 6);
+    for (let j = 0; j < sheet.height; j++) {
+      const fringe = 1 + u * (.23 * Math.sin(.54 * j + .21 * i) + .17 * Math.sin(.92 * j - .33 * i));
+      const r = (j - centre) / (width * fringe);
+      pixels.data[4 * (i + sheet.width * j) + 3] = 255 * (1 - u ** 2) * Math.exp(-1.65 * r * r);
     }
-    const wash = new T.Mesh(
-      new T.SphereGeometry(1, 14, 6),
-      new T.MeshBasicMaterial({
-        color: 0xff8f2e,
-        transparent: true,
-        opacity: 0.25,
-        toneMapped: false,
-        depthWrite: false,
-      }),
-    );
-    wash.position.set(x, 0.012 - body.position.y, z - 0.16);
-    wash.scale.set(0.35, 0.007, 0.44);
-    wash.visible = false;
-    body.add(wash);
-    return { jet, wash, i };
+  }
+  g.putImageData(pixels, 0, 0);
+  plumeMap = new T.CanvasTexture(sheet);
+  const glow = document.createElement("canvas");
+  glow.width = glow.height = 96;
+  const light = glow.getContext("2d");
+  const halo = light.createRadialGradient(48, 48, 0, 48, 48, 48);
+  halo.addColorStop(0, "#fffee8ff");
+  halo.addColorStop(.13, "#ffb535dd");
+  halo.addColorStop(.36, "#ff5e1666");
+  halo.addColorStop(1, "#fc400000");
+  light.fillStyle = halo;
+  light.fillRect(0, 0, 96, 96);
+  shineMap = new T.CanvasTexture(glow);
+  plumeMap.colorSpace = shineMap.colorSpace = T.SRGBColorSpace;
+}
+
+// Exhaust pulses follow the actual tips and move with the sprung body.
+// A soft reflection on the concrete lights up under each pipe.
+export function tailFX(body, tips = [], reduced = false) {
+  exhaustMaps();
+  function face(map) {
+    const panel = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
+      map, side: T.DoubleSide, transparent: true, toneMapped: false,
+      depthWrite: false, blending: T.AdditiveBlending,
+    }));
+    panel.material.forceSinglePass = true;
+    return panel;
+  }
+  const rearZ = Math.min(-1.8, ...tips.map(t => t.z));
+  const effects = tips.map(({ x, y, z, radius = .043 }, i) => {
+    const jet = new T.Group();
+    jet.position.set(x, y, z - .006);
+    const sheets = [face(plumeMap), face(plumeMap)];
+    for (const [j, plume] of sheets.entries()) {
+      plume.position.z = -.5;
+      plume.rotation.set(0, Math.PI / 2, j * Math.PI / 2, "ZYX");
+      jet.add(plume);
+    }
+    const mouth = face(shineMap), wash = face(shineMap);
+    mouth.position.set(x, y, z - .026);
+    wash.position.set(x, .012 - body.position.y, z - .26);
+    wash.rotation.x = -Math.PI / 2;
+    wash.scale.set(1.1, 1.44, 1);
+    jet.visible = mouth.visible = wash.visible = false;
+    body.add(wash, mouth, jet);
+    return { i, radius, jet, sheets, mouth, wash };
   });
   return (time, flash, rear, camera) => {
     if (rear) {
-      camera.fov =
-        (2 * Math.atan(0.52 / Math.min(1.6, camera.aspect)) * 180) / Math.PI;
-      camera.position.set(1.39, 0.76, -4.58);
-      camera.lookAt(0.02, 0.62, rearZ + 0.23);
+      camera.fov = 360 / Math.PI * Math.atan(.437 / Math.min(1.85, camera.aspect));
+      camera.position.set(1.68, .71, rearZ - 2.05);
+      camera.lookAt(.1, .48, rearZ);
     }
-    for (const { jet, wash, i } of effects) {
-      jet.visible = wash.visible = flash > 0.018;
+    const level = Math.sqrt(Math.max(0, Math.min(1, flash)));
+    for (const { i, radius, jet, sheets, mouth, wash } of effects) {
+      jet.visible = mouth.visible = wash.visible = level > .08;
       if (!jet.visible) continue;
-      const flutter = 1 + 0.21 * Math.sin(119 * time + 2.2 * i);
-      jet.scale.set(
-        0.69 + flash * 0.45,
-        0.69 + flash * 0.45,
-        flash * flutter * 1.28,
-      );
-      jet.rotation.x = 0.11 + Math.cos(87 * time + i) * 0.11;
-      wash.material.opacity = 0.36 * flash;
+      const phase = reduced ? 0 : 43 * time + 2.2 * i;
+      const width = radius * (5.6 + 2 * level);
+      const length = (.1 + level * .63) * (1 + .12 * Math.sin(phase));
+      jet.scale.set(width, width, length);
+      jet.rotation.x = reduced ? .05 : .055 + .048 * Math.cos(phase * 1.3);
+      jet.rotation.z = reduced ? 0 : .3 * Math.sin(phase * 1.73);
+      const gain = level * (reduced ? .55 : 1);
+      for (const plume of sheets) plume.material.opacity = gain;
+      mouth.scale.setScalar(width * (rear ? 1.1 : 1.65));
+      mouth.material.opacity = gain;
+      wash.material.opacity = .73 * gain;
     }
   };
 }

@@ -34,7 +34,7 @@ export function openFriends(api) {
   const build={id,colors,fin,mods:{...mods,tune:{limiter,boost}}};
   const title=key=>api.vehicles.find(v=>v[0]===key)[2];
   const local=engineSpec(api.car), drive=motor(local);
-  const sound=meetAudio(local,{social:true,flash:(delay,size)=>{
+  const sound=meetAudio(local,{social:true,c2:true,flash:(delay,size)=>{
     if(settings().particles) pulses.push({at:performance.now()+delay*1000,size});
   }});
   const dialog=document.createElement("dialog");
@@ -114,7 +114,7 @@ export function openFriends(api) {
     if(!input)return;
     input=null;
     rev.setAttribute("aria-pressed","false");
-    if(!muted)sound.lift(drive.rev);
+    sound.lift(drive.rev);
     sendRev();
   }
   function clearStage(){
@@ -172,10 +172,8 @@ export function openFriends(api) {
     if(now-latest>850){peer.down=false;peer.cut=false;peer.target=0;}
     peer.rev+=(peer.target-peer.rev)*(1-Math.exp(-dt*23));
     peer.rpm=Math.round(other.spec.idle+peer.rev*(other.spec.limit-other.spec.idle));
-    if(!muted){
-      sound.update(drive.rpm,drive.rev,!!input,drive.cut,false);
-      sound.rival(0,peer,peer.down,drive.rev);
-    }
+    sound.update(drive.rpm,drive.rev,!!input,drive.cut,muted);
+    if(!muted)sound.rival(0,peer,peer.down,drive.rev);
     for(let k=0;k<2;k++)sparks[k]*=Math.exp(-dt*18);
     while(pulses.length && pulses[0].at<=now)sparks[0]=pulses.shift().size;
     stage.draw(now*.001,view,[drive.rev,peer.rev],sparks);

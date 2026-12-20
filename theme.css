@@ -692,30 +692,27 @@ button.primary,
   min-width: 0;
 }
 
-/* The three bays stay in the same order as the cars in the front camera. */
-#app .hypeTitle, #app .meetActions {
+/* C2 is a drop-in meet. Only the player's attention meter changes. */
+#app .meetActions, .c2Numbers, .c2Details {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
 }
-#app .hypeTitle {
-  font-size:11px; color:#b8b9cd; font-weight:700;
-  letter-spacing:.11em; text-transform:uppercase; margin-bottom:7px;
+#app .meetHead button {min-height:44px}
+#app #fans {
+  position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;
+  background:#080a14dc;border:1px solid #ffffff30;border-radius:20px;
+  font:700 11px/1.1 var(--body, sans-serif);color:white;padding:6px 10px;pointer-events:none;
 }
-#hypeLead {color:#fff;letter-spacing:.02em;text-align:right}
-#app .board {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#app .hypeLane {
-  --lane:#50d7ff; --wash:#102331;
-  background:var(--wash); padding:7px 6px; border:1px solid transparent;
-  border-radius:10px; position:relative; font-variant-numeric:tabular-nums;
-}
-#app .hypeLane:nth-child(2) {--lane:#ff5267;--wash:#351820}
-#app .hypeLane:nth-child(3) {--lane:#ff85ce;--wash:#2b192e}
-#app .hypeLane.leading {border-color:var(--lane)}
-.hypeTag {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--lane)}
-#app .hypeLane strong {font-size:19px;line-height:1.35}
-#app .hypeRail {height:6px;overflow:hidden;border-radius:4px;background:#ffffff24;margin:3px 2px}
-.hypeRail i {display:block;height:100%;background:var(--lane);transform-origin:left}
-.bayRPM {display:block;color:#acb0c4;font-size:10px;line-height:1.4}
-.onGas .bayRPM {color:white;font-weight:700}
+#fans::before {content:"";width:6px;height:6px;border-radius:50%;background:#f35d83;box-shadow:0 0 7px #ff345a}
+.c2Interest {padding:0 1px 10px}
+.c2Numbers small {display:block;color:#cccddd;font:700 11px/1.4 var(--body,sans-serif);text-transform:uppercase;letter-spacing:.07em}
+.c2Numbers strong {display:block;font:italic 700 30px/1.1 var(--display);font-variant-numeric:tabular-nums;color:#ff5a72}
+.c2Sponsor {text-align:right}
+.c2Sponsor strong {color:#82e1ff}
+#interestMeter {height:6px;overflow:hidden;border-radius:5px;background:#2b2d40;margin:7px 0}
+#interestMeter i {display:block;height:100%;background:linear-gradient(90deg,#f82448,#ff668e 58%,#82e1ff);transform-origin:left;transform:scaleX(0)}
+.c2Details {font-size:11px;color:#b6b9cb;line-height:1.4;font-variant-numeric:tabular-nums}
+#scout {color:#a4e8ff}
+#app .showingGift #fans {display:none}
 #app .meetActions {margin-top:9px}
 #app .meetActions button {margin:0;flex:1;min-width:0;min-height:44px;padding:9px 2px;font-size:13px}
 #app #viewGift {border-radius:10px;font-weight:700;background:#37222a;color:#fff;border:1px solid #fa5469}
@@ -742,18 +739,18 @@ button.primary,
 .noise[data-risk=danger] #noiseMeter {box-shadow:0 0 10px #ff334f66}
 #app .basement .noise[data-risk=danger] + #call.policeWarning {color:#ff7489}
 @media(prefers-reduced-motion:no-preference) {
-  .hypeRail i {transition:transform 90ms linear}
+  #interestMeter i {transition:transform 90ms linear}
 }
 @media(max-height:730px),(orientation:landscape) and (max-height:560px) {
   #app .meetBody {padding:7px 8px}
-  #app .hypeLane {padding:4px 2px}
-  #app .hypeLane strong {font-size:15px}
+  #app .c2Interest {padding-bottom:5px}
+  #app .c2Numbers strong {font-size:23px}
+  #interestMeter {margin:4px 0}
   #app .meetLine {margin:6px 0}
   #app .meetActions {margin-top:5px}
   #app #call {font-size:12px;margin:4px 0;min-height:1.45em}
   #app .noiseHeading {font-size:10px;gap:4px}
   #noiseMeter {margin-top:3px;height:6px}
-  #app .hypeTitle {margin-bottom:4px}
 }
 
 @media(min-width:700px) and (min-height:561px) {
@@ -778,11 +775,10 @@ button.primary,
 @media(orientation:landscape) and (max-height:370px) {
   #app .meetLine {margin:4px 0}
   #app .meetBody {padding-block:4px}
-  #app .hypeLane {padding:2px}
   #app .revReadout small {display:none}
   #app #rev {min-height:44px;padding:8px}
 }
-/* A sponsor visit replaces the throttle after the scores are saved. */
+/* A sponsor visit replaces the throttle after notoriety is saved. */
 #app .showingGift .meetBody > :not(.handover,.meetActions) {display:none}
 #app .handover {padding:4px 0 8px}
 .handoverHead {display:flex;align-items:center;justify-content:space-between;gap:5px}

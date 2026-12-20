@@ -97,7 +97,7 @@ const tests = [
   ["gearbox", 6],
 ];
 const base = timeTrial("celica");
-assert(timeTrial("celica", {}, true).quarter < base.quarter);
+assert.equal(timeTrial("celica", {}, true).quarter, base.quarter, "A legacy C2 crowd boost cannot improve launch times");
 assert(timeTrial("celica", built).spun);
 for (const [key, n] of tests)
   assert.notEqual(timeTrial("celica", { [key]: n }).half, base.half, key);
