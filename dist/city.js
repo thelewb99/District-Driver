@@ -1,4 +1,4 @@
-import { updateBadges } from "./notifications.js";
+import { initBadges } from "./notifications.js";
 import { suggestFit } from "./race-fit.js";
 import { initGuide, guideScreen } from "./guide.js";
 // The existing garage owns the active build. Only per-car condition and
@@ -261,6 +261,7 @@ export function startCity(api) {
   attachCollection(ctx);
   ctx.firstRace = () => ctx.event(eventsFor(ctx, 0)[0]);
   initGuide(ctx, api.existing);
+  ctx.badges = initBadges(ctx);
   // A reload with a pink slip outstanding forfeits only the staked vehicle.
   const pending = city.stake;
   if (pending) {
@@ -370,7 +371,6 @@ export function startCity(api) {
         : `<div class="city-top"><button aria-label="Back" data-ct="back">‹</button><strong>${titles[to]}</strong><span id="ct-cash">${money(S.cash)}</span>${to === "guide" ? "" : ctx.guideButton()}</div>`) +
       '<div class="city-host"></div>' +
       (arena ? "" : api.nav(to));
-    if (!arena) updateBadges(ctx, to, arg);
     page = app.querySelector(".city-host");
     if (!arena)
       app.querySelector(".city-top").onclick = (ev) => {
@@ -386,6 +386,7 @@ export function startCity(api) {
     if (arena) page.setAttribute("data-gameplay", "");
     if (to === "slip") {
       report(page, arg);
+      ctx.badges(to, arg);
       return;
     }
     const own = epoch;
@@ -448,7 +449,7 @@ export function startCity(api) {
         tools.innerHTML = `<button data-gangs>
           <span><small>${affiliated ? escape(terms.name) + " · Gang" : "Underground gangs"}</small>
           <b>${!affiliated ? "Compare offers" : next ? escape(next.title) : "Gang messages"}</b></span>
-          ${next ? '<i aria-label="Unread message"></i>' : ""}<strong>›</strong></button>
+          <strong>›</strong></button>
           <button data-health class="${health.lowest < 40 ? "critical" : ""}">
           <span><small>Car condition</small><b>${health.broken ? "Repair needed" : Math.floor(health.lowest) + "% · Check"}</b></span><strong>›</strong></button>`;
         tools.querySelector("[data-gangs]").onclick = () => go("story", {
@@ -458,6 +459,7 @@ export function startCity(api) {
         page.prepend(tools);
       }
       if (to !== "phone" || !arg || arg === "home") ctx.openTip(page, to);
+      if (!arena && !["workshop", "market", "auction"].includes(to)) ctx.badges(to, arg);
     } else if (typeof stop === "function") stop();
   }
   function begin(e) {
@@ -624,17 +626,17 @@ export function startCity(api) {
       if (message) {
         notify(message);
         save();
-      }
+      } else ctx.badges();
     },
     get route() {
       return route;
     },
-    badges: to => updateBadges(ctx, to),
+    badges: ctx.badges,
     rank: () => rank(city.xp),
     update() {
       const el = document.getElementById("ct-cash");
       if (el) el.textContent = money(S.cash);
-      updateBadges(ctx);
+      ctx.badges();
     },
   };
 }

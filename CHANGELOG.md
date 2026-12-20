@@ -1,3 +1,14 @@
+## Revline 35 · Workshop alerts and race sound
+
+- Follow counts from the bottom bar to unread messages, workshop jobs, restoration updates, new parts, cars, races and rewards.
+- Listen for your fitted engine and exhaust, gear changes, nearby rivals and tyres in Career simulations.
+- A two-note warning plays once for each mechanical problem, including race-ending failures.
+
+## Revline 34 · First drive
+
+- New drivers get a guided practice tour. Replay it from Guide at any time.
+- Bottom tabs show counts for new activity.
+
 ## Revline 33 · Driver hub
 
 - The Driver tab opens the hub from every main screen. Driver stats keeps the existing Drag records, personal bests and C2 progress together. Career stats stays separate.

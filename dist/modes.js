@@ -599,7 +599,7 @@ export function simulation(stats, event, rng = Math.random) {
       ? "Weakest tyre at " + pct(tyre / 100)
       : names[key] + " at " + pct(health[key] / 100);
     sim.issue = {
-      title: copy[0], choices,
+      title: copy[0], choices, mechanical,
       text: copy[1] + " " + status
         + (mechanical && !repair ? ". No trackside fix." : "."),
     };

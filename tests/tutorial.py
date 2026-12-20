@@ -81,7 +81,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         }""")
 
     try:
-        page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1&career=34")
+        page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1&career=35")
         tour.locator("[data-tour-skip]").tap()
         check_start()
         page.reload()

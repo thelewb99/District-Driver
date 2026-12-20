@@ -499,7 +499,7 @@ function electricMotor(ctx, inverter) {
   }
   return { buf, base: (600 * ctx.sampleRate) / length };
 }
-function combustion(ctx, spec, inlet, timbre, head) {
+function combustion(ctx, spec, inlet, timbre, head, random) {
   if (spec.electric) return electricMotor(ctx, inlet);
   const [resonance, width, balance, roughness] = timbre;
   const { sound } = spec;
@@ -555,14 +555,14 @@ function combustion(ctx, spec, inlet, timbre, head) {
     // independent timing error of each ignition. Neither changes firing order.
     const cycle = Math.floor(j / count);
     const breathing = Math.sin(2*Math.PI*cycle*3/cycles) + .57*Math.cos(2*Math.PI*cycle*7/cycles);
-    const jitter = ((Math.random() - .5)*.027 + .004*breathing)*roughness;
+    const jitter = ((random() - .5)*.027 + .004*breathing)*roughness;
     const center = Math.round(
       (j + 0.1 + delay + stagger + jitter + (inlet ? 0.39 : 0)) * gap,
     );
     const strength =
       (1 +
         head[3] * Math.sin(cylinder * 2.3) + .021*roughness*breathing +
-        (Math.random() - 0.5) * 0.21 * roughness) *
+        (random() - 0.5) * 0.21 * roughness) *
       (far ? otherBank : 1);
     // Keep both banks present in a mono downmix on small speakers.
     const pan = bank ? (far ? 0.23 : -0.23 * otherBank) : 0;
@@ -570,7 +570,7 @@ function combustion(ctx, spec, inlet, timbre, head) {
     for (let i = 0; i < pressure.length; ++i) {
       if (pos === left.length) pos = 0;
       const sample =
-        strength * (pressure[i] + texture[i] * (Math.random() - 0.5));
+        strength * (pressure[i] + texture[i] * (random() - 0.5));
       left[pos] += (1 - pan) * sample;
       if (right) right[pos] += (1 + pan) * sample;
       ++pos;
@@ -785,6 +785,10 @@ export function createVoice(
     distant = false,
     weather = "dry",
     flash = () => {},
+    // A shared race bus can own the faders and keep audio noise off the
+    // simulation's random stream. Existing standalone voices retain their mix.
+    channels = mixer,
+    noiseRandom = Math.random,
     destination = ctx.destination,
   } = {},
 ) {
@@ -800,7 +804,7 @@ export function createVoice(
   compressor.release.value = 0.12;
   const channel = (key) => {
     const gain = ctx.createGain();
-    gain.gain.value = mixer[key] * (distant && key !== "engine" ? .16 : 1);
+    gain.gain.value = channels[key] * (distant && key !== "engine" ? .16 : 1);
     gain.connect(bus);
     return gain;
   };
@@ -822,7 +826,7 @@ export function createVoice(
     b.Q.value = q;
     return b;
   };
-  const noise = (seconds, decay = 0, rand = Math.random) => {
+  const noise = (seconds, decay = 0, rand = noiseRandom) => {
     const b = ctx.createBuffer(
       1,
       Math.floor(ctx.sampleRate * seconds),
@@ -926,7 +930,7 @@ export function createVoice(
   // restores engine orders where road-mic resonances would mask them.
   let recorded = originalVq ? originalVq35Motor(ctx,spec) : fleetProfile ? fleetMotor(ctx,spec,fleetProfile) : recordedMotor(ctx,spec,{track});
   if (showroom && fleetProfile) recorded = texturedMotor(ctx, spec, recorded);
-  const induction = recorded ? null : combustion(ctx, spec, true, timbre, head);
+  const induction = recorded ? null : combustion(ctx, spec, true, timbre, head, noiseRandom);
   const highPass = filter("highpass", 38);
   const feed = ctx.createGain(), tail = ctx.createGain();
   // Different collectors reinforce or suppress different engine orders.
@@ -1028,7 +1032,7 @@ export function createVoice(
     const overlap=sound.peak ? Math.min(head[1],sound.peak)/Math.max(head[1],sound.peak) : 0;
     const trimDB=.68*Math.max(0,sound.bass)+(.19+.54*overlap**3)*Math.max(0,sound.rasp);
     pipeTrim=10**(-trimDB/20);
-    outputTrim=1-(.3*(1-spec.pipe)+.016*trimDB)*mixer.engine;
+    outputTrim=1-(.3*(1-spec.pipe)+.016*trimDB)*channels.engine;
     if (recorded) {
       // Loaded turbo-backs have a pronounced mid-range note. A small
       // restrictive can attenuates that band even with hot gases.
@@ -1079,7 +1083,7 @@ export function createVoice(
     const key=JSON.stringify([sound,spec.manifold,spec.pipe]);
     exhaust=systems.get(key);
     if(!exhaust) {
-      exhaust=combustion(ctx,spec,false,timbre,head);
+      exhaust=combustion(ctx,spec,false,timbre,head,noiseRandom);
       if(systems.size>=3) systems.delete(systems.keys().next().value);
       systems.set(key,exhaust);
     }
@@ -1159,7 +1163,7 @@ export function createVoice(
   // Garage ventilation gives way to road air and tyre noise at speed.
   // A race or meet has one acoustic environment. Rivals share the main
   // backdrop rather than generating and filtering more room noise.
-  const roomFilter = !distant && mixer.ambience && filter("bandpass", track ? 318 : 185, 0.72),
+  const roomFilter = !distant && channels.ambience && filter("bandpass", track ? 318 : 185, 0.72),
     room = roomFilter && run(noise(2.15), ambience, roomFilter);
   const skidFilter = track && !distant && filter("bandpass", 1550, 13);
   const skid = track && !distant && run(noise(0.94), effects, skidFilter);
@@ -1167,7 +1171,7 @@ export function createVoice(
   const rain = !distant &&
     ({ rain: 0.055, heavy: 0.1, snow: 0.025, wet: 0.05 }[weather] || 0);
   const sprayRoad =
-    rain && mixer.ambience &&
+    rain && channels.ambience &&
     run(
       noise(2.81),
       ambience,
@@ -1178,7 +1182,7 @@ export function createVoice(
   const crowd =
     !preview &&
     !dyno &&
-    !live && mixer.ambience &&
+    !live && channels.ambience &&
     run(
       noise(1.87),
       ambience,
@@ -1218,7 +1222,7 @@ export function createVoice(
   // lifecycle fade/mute and the same final output peak limiter.
   const shiftBus = syncImpact && ctx.createGain();
   if (shiftBus) {
-    shiftBus.gain.value = mixer.engine * 2.3;
+    shiftBus.gain.value = channels.engine * 2.3;
     shiftBus.connect(master);
   }
   function shiftImpulse(buffer, at, length, level, hz, endHz, q) {
@@ -1279,7 +1283,7 @@ export function createVoice(
   // Like the gear linkage, it follows the engine fader and peak ceiling.
   const crack = c2 && ctx.createGain();
   if (crack) {
-    crack.gain.value = mixer.engine;
+    crack.gain.value = channels.engine;
     crack.connect(master);
   }
   function meetIgnition(delay, size) {

@@ -179,7 +179,7 @@ function radio(mode, e, sim) {
 export function raceScreen(host, ctx, e) {
   const stats = ctx.stats(ctx.S.carId, e.weather);
   const sim = simulation(stats, e);
-  const audio = streetAudio(ctx.sound, e, sim);
+  const audio = streetAudio(ctx.sound, e, sim, stats);
   sim.racers[0].colour = paint(ctx.S.paint?.body);
   const root = document.createElement("section");
   root.className = "md-screen";
@@ -294,6 +294,8 @@ export function raceScreen(host, ctx, e) {
   function resume() {
     if (closed) return;
     if (sim.result) {
+      // Voluntary retirement can still carry an earlier, minor incident.
+      if (sim.result.dnf && sim.result.incident?.severity === 1) audio?.warning();
       cleanup();
       ctx.finish(sim.result);
       return;
@@ -317,6 +319,9 @@ export function raceScreen(host, ctx, e) {
     previous = now;
     sim.step(dt * sim.rate);
     draw(dt);
+    // Only the advancing clock can raise a new fault. Reopening the same
+    // decision after cancelling retirement must not play it again.
+    if (sim.issue?.mechanical) audio?.warning();
     if (sim.result || sim.issue) return resume();
     audio?.update(scene);
     raf = requestAnimationFrame(frame);

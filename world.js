@@ -1774,6 +1774,7 @@ export function mapScreen(host, ctx, param) {
       });
     }
     deck.innerHTML = content(d, ctx, filter, stats);
+    if (ready) ctx.badges?.();
     if (refocus) centreMap(ready);
     else camera();
     ready = true;

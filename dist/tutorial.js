@@ -33,7 +33,7 @@ const stops = [
 
   ["Cars", "dealer", ".tabs [data-tab=dealer]", "Shop for cars", "Filter by country and test any model. Some cars unlock by beating Drag rivals. Check the price and your parking space."],
   ["Cars", "dealer", "[data-cityto=collection]", "Keep several builds", "Open My builds to rename or switch cars. Buy another copy to keep separate builds for street races and the strip."],
-  ["Cars", "dealer", "[data-cityto=workshop]", "Earn in the workshop", "Take customer jobs for extra cash. Upgrade Property for more parking and Equipment for bigger jobs."],
+  ["Cars", "dealer", "[data-cityto=workshop]", "Earn in the workshop", "Follow the numbers to finished jobs and payouts. Upgrade Property for parking and Equipment for bigger jobs."],
   ["Cars", "dealer", "[data-cityto=market]", "Hunt for a project", "Used cars open at 15 XP. Two Career wins unlock your first barn find. Use My cars to repair or sell a build."],
   ["Cars", "dealer", "[data-cityto=auction]", "Bid with care", "Auctions open at 120 XP. Inspect a lot before bidding. Your cash is held until you win or someone outbids you."],
 
@@ -45,7 +45,7 @@ const stops = [
   ["Driver", "phone", "[data-pulse=shows]", "Enter a car show", "Shows open at 60 XP. Pick a class that suits your build. Collect trophies and cash, then visit Rewards for exclusive colours."],
   ["Driver", "phone", "[data-pulse=profile]", "Check your records", "Open Driver stats for Drag and C2 records. Check Career stats for street results or Badges for your next milestone."],
   ["Driver", "phone", "[data-pulse=bank]", "Follow the money", "Bank shows your balance, earnings from sponsors and shows, and how much each of your builds is worth."],
-  ["Driver", "phone", "[data-pulse=audio]", "Balance the sound", "Adjust the engine, road and crowd volume. Play a preview to hear the mix before your next race."],
+  ["Driver", "phone", "[data-pulse=audio]", "Balance the sound", "Adjust engine and exhaust volume. Mechanical effects control tyre squeal and the double chime for race faults."],
   ["Guide", "phone", ".city-top [data-cityto=guide]", "Ready to drive", "Guide shows your XP, unlocks and menu shortcuts. You can replay this tour there at any time."],
 ];
 

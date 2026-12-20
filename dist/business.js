@@ -36,7 +36,7 @@ const employees = {
   manager: ['Workshop manager', 950, 48, 'One more job slot'],
 };
 // Work order, base seconds, margin before payroll, specialist equipment.
-const jobs = [
+export const jobs = [
   ['Oil change', 45, 90],
   ['Brake replacement', 105, 185, 'lift'],
   ['Turbo installation', 185, 340, 'lift'],
@@ -350,7 +350,7 @@ function crew(b) {
   }
   return { wages, takings, net: takings - wages };
 }
-function jobInfo(b, i) {
+export function jobInfo(b, i) {
   const [name, time, reward, tool] = jobs[i];
   const ready = !tool || !!b.gear[tool] || (tool === 'ecu' && !!b.staff.tuner);
   const skill = Object.values(b.staff).reduce((s, x) => s + (x.level || 0), 0);
@@ -512,6 +512,10 @@ function settle(ctx, t) {
   b.jobs = b.jobs.filter((j) => {
     if (j.due > now) return true;
     cashIn(ctx, j.reward);
+    // The queue is consumed on settlement. Keep just the last completed
+    // booking per job type so its card can still be found after a reload.
+    if (!record(b.jobNews)) b.jobNews = {};
+    b.jobNews[j.index] = { due: j.due, reward: j.reward };
     notes.push(jobs[j.index][0] + ' +' + ctx.money(j.reward));
     for (const person of Object.values(b.staff)) {
       person.xp++;
@@ -534,6 +538,7 @@ function settle(ctx, t) {
     }
     if (now >= o.due) {
       complete(ctx, b, id, o.stage);
+      f.used.completedTicket = o.ticket;
       delete b.orders[id];
       notes.push('Restoration complete · ' + ctx.getCar(id)[2]);
     }
@@ -1229,6 +1234,7 @@ function screen(host, ctx, route, initial) {
       if (open.includes(el.dataset.history)) el.open = true;
     host.scrollTop = reset ? 0 : pos;
     clockTick(now);
+    ctx.badges?.(route, view);
     const wallet = document.getElementById('ct-cash');
     if (wallet) wallet.textContent = ctx.money(ctx.S.cash);
   }

@@ -64,3 +64,57 @@
   color: #d6cdd1;
   font-weight: 400;
 }
+
+/* Counts live inside their existing controls. A chip never steals taps. */
+#app .rl-item-count,
+#app .rl-new-message {
+  display: inline-grid;
+  vertical-align: 1px;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin: 0 0 0 6px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  color: white;
+  background: #d51a36;
+  font: 700 10px/1 var(--dd-font);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-indent: 0;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px #ff8c983b inset;
+}
+#app .rl-new-message {
+  padding: 0 7px;
+}
+#app :is(.sw-pin b, .subtabs button, .sw-switch button, [data-sheet=allParts], .meetBadge):has(.rl-item-count) {
+  position: relative;
+}
+#app :is(.sw-pin b, .subtabs button, .sw-switch button, [data-sheet=allParts], .meetBadge) > .rl-item-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 14px;
+  height: 14px;
+  padding-inline: 3px;
+  font-size: 9px;
+}
+#app .sw-pin b > .rl-item-count {
+  top: -6px;
+  right: -6px;
+  box-shadow: 0 0 0 1px #111119;
+}
+#app .ct-hub span.rl-item-count { display: inline-grid; font-size: 10px; }
+#app .meetBadge > .rl-item-count { top: -5px; right: -4px; }
+@media (max-width: 370px) {
+  #app .carTitle:has(.meetBadge) .fr-open { font-size: 0; min-width: 36px; gap: 0; }
+  #app .carTitle:has(.meetBadge) .fr-open svg { display: block; }
+}
+#app .bz .rl-completion { color: #77e8b4; font-size: 13px; font-weight: 700; margin: 6px 0; }
+#app .bz-tabs .primary .rl-item-count { background: #fff; color: #bc102c; }
+#app .ct-rail button:has(.rl-item-count) { padding-inline: 2px; }
+#app .ct-rail .rl-item-count { margin-left: 4px; }

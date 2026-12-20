@@ -37,6 +37,6 @@ jobs:
           for test in physics drag race_fit coachwork business world phone engineering modes dyno hub exhaust journey; do
             node tests/$test.mjs
           done
-          for test in tutorial notifications import_shell audio exhaust_audio device dealership smoke meet_career race_career race_fit graphics city guide systems phone_flow collection crown; do
+          for test in tutorial notifications race_audio import_shell audio exhaust_audio device dealership smoke meet_career race_career race_fit graphics city guide systems phone_flow collection crown; do
             python tests/$test.py
           done

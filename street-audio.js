@@ -1,13 +1,13 @@
 // The broadcast follows the player's lane. Road, airflow, passing tyres and
 // the crowd use the existing mixer independently of engine and exhaust audio.
-import { levels } from "./engine.js";
+import { createVoice, engineSpec, levels, safetyCurve } from "./engine.js";
 import { sample, takeFocus } from "./soundtrack.js";
 
 const unit = x => Math.max(0, Math.min(1, x));
 
-export function streetAudio(enabled, event, sim) {
+export function streetAudio(enabled, event, sim, stats) {
   const mix = levels();
-  if (!enabled || !(mix.ambience || mix.effects || mix.crowd)) return;
+  if (!enabled || !(mix.engine || mix.ambience || mix.effects || mix.crowd)) return;
   let ctx, release;
   try {
     // Unlock inside the start tap. Loading the six models can outlast the
@@ -15,17 +15,74 @@ export function streetAudio(enabled, event, sim) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume().catch(() => {});
     release = takeFocus();
-    return build(ctx, release, event, sim);
+    return build(ctx, release, event, sim, stats);
   } catch {
     ctx?.close().catch(() => {});
     release?.();
   }
 }
 
-function build(ctx, release, event, sim) {
+// Two detailed voices suffice on mobile. The camera follows the fitted
+// player car, with the headline rival moving between lanes and fading by
+// actual separation. Tyre pass-bys still cover all five competitors.
+function motors(ctx, bus, sim, stats, random) {
+  const fader = ctx.createGain();
+  fader.gain.value = 0;
+  fader.connect(bus);
+  const other = sim.racers[1];
+  const spec = stats?.spec || engineSpec({ id: sim.racers[0].car, mods: stats?.mods });
+  const rival = engineSpec({ id: other.car });
+  // Use the calibrated track voices with the extra asymmetric microphone
+  // texture from the showroom. Do not mix a second set of road sounds.
+  const config = {
+    track: true, preview: true, noiseRandom: random,
+    channels: { engine: 1, effects: .76, ambience: 0 },
+  };
+  const main = createVoice(ctx, spec, random, { ...config, showroom: true, destination: fader });
+  const distance = ctx.createGain(), pan = ctx.createStereoPanner?.();
+  distance.gain.value = 0;
+  if (pan) distance.connect(pan).connect(fader);
+  else distance.connect(fader);
+  const chase = createVoice(ctx, rival, random, { ...config, distant: true, destination: distance });
+  let prevGear = 0, liftUntil = 0, shiftUntil = 0;
+  return (scene, volume, braking) => {
+    const t = ctx.currentTime;
+    fader.gain.setTargetAtTime(volume * (sim.stop ? .36 : 1.15), t, .022);
+    if (!volume) return;
+    const gear = sim.stop ? 0 : sim.gear;
+    const rpm = sim.stop ? spec.idle : Math.min(spec.limit, Math.max(spec.idle, sim.rpm));
+    const rev = unit((rpm - spec.idle) / (spec.limit - spec.idle));
+    // Speed is quantised to whole mph. Hold a detected lift across the
+    // intervening frames to avoid retriggering the exhaust on every tick.
+    if (braking >= .24) liftUntil = t + .13;
+    if (prevGear && gear > prevGear)
+      shiftUntil = t + Math.min(.105, (stats?.shiftDelay || .21) * .29);
+    prevGear = gear;
+    const shift = Math.max(0, shiftUntil - t);
+    const pedal = sim.stop ? 0 : shift ? .14 : t < liftUntil ? .06 :
+      sim.power * (1 - .38 * unit(Math.abs(sim.turn)));
+    main.update(rpm, rev, pedal, false, false, {
+      gear, shift, speed: sim.mph / 2.237, nitrous: sim.spraying, boost: rev * rev * pedal,
+    });
+    const gap = Math.abs(other.progress - sim.progress) * sim.total;
+    const gain = other.finished ? 0 : (.42 - .15 * pedal) / (1 + (gap / 14) ** 2);
+    distance.gain.setTargetAtTime(gain, t, .07);
+    if (gain < .005) return;
+    if (pan) pan.pan.setTargetAtTime(Math.tanh((scene.lane(1) - scene.lane(0)) / 4), t, .09);
+    const rivalRpm = Math.max(rival.idle, Math.min(rival.limit, sim.rivalRpm));
+    const rivalRev = unit((rivalRpm - rival.idle) / (rival.limit - rival.idle));
+    chase.update(rivalRpm, rivalRev, 1 - .54 * unit(Math.abs(sim.rivalTurn)), false, false,
+      { gear: sim.rivalGear, speed: sim.rivalMph / 2.237 });
+  };
+}
+
+function build(ctx, release, event, sim, stats) {
+  const output = ctx.createWaveShaper();
+  output.curve = safetyCurve;
+  output.connect(ctx.destination);
   const bus = ctx.createGain();
   bus.gain.value = 0;
-  bus.connect(ctx.destination);
+  bus.connect(output);
   const wet = event.weather === "heavy" ? 1 : event.weather === "rain" ? .63 : 0;
   const loose = event.weather === "street" || event.weather === "snow";
   const drifting = event.mode === "drift";
@@ -35,10 +92,9 @@ function build(ctx, release, event, sim) {
   const texture = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
   const data = texture.getChannelData(0);
   let seed = 1783;
-  for (let i = 0; i < data.length; i++) {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    data[i] = seed / 2147483648 - 1;
-  }
+  const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
+  let drive = levels().engine && motors(ctx, bus, sim, stats, random);
   function layer(offset, q, stereo = false) {
     const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
     const level = ctx.createGain();
@@ -96,7 +152,7 @@ function build(ctx, release, event, sim) {
     if (!playing || t - last < .025) return;
     const dt = last < 0 ? .03 : t - last;
     last = t;
-    const { ambience, effects, crowd } = levels();
+    const { engine, ambience, effects, crowd } = levels();
     const mph = sim.stop ? 0 : sim.mph;
     const speed = unit(mph / 135);
     const motion = unit(mph / 19);
@@ -104,6 +160,8 @@ function build(ctx, release, event, sim) {
     const turn = sim.turn;
     braking = sim.stop ? 0 : Math.max(braking * Math.exp(-dt * 6), unit((prevMph - mph) / 4));
     prevMph = mph;
+    if (engine && !drive) drive = motors(ctx, bus, sim, stats, random);
+    if (drive) drive(scene, engine, braking);
     // Speed-dependent tread texture, with bumps at irregular road joints.
     const bumps = Math.pow(Math.max(0, Math.cos(metres * .52 + Math.sin(metres * .19))), 12);
     const load = unit(Math.abs(turn) * (mph / 33) ** 2 + braking * .62);
@@ -169,7 +227,30 @@ function build(ctx, release, event, sim) {
       applause.start();
     }
   }
+  // A descending pair of dashboard chimes bypasses the road fade when
+  // the decision opens. Keep the same context just until the tail clears.
+  let alertEnd = 0;
+  const tail = ms => Math.max(ms, (alertEnd - ctx.currentTime) * 1000 + 35);
+  function warning() {
+    const volume = levels().effects;
+    if (closed || !volume || ctx.currentTime < alertEnd) return;
+    const start = ctx.currentTime + .008;
+    alertEnd = start + .425;
+    for (const [at, hz] of [[start, 720], [start + .19, 540]]) {
+      for (const [multiple, strength, duration] of [[1, .21, .235], [2.15, .057, .10]]) {
+        const tone = ctx.createOscillator(), envelope = ctx.createGain();
+        tone.frequency.value = hz * multiple;
+        envelope.gain.setValueAtTime(0, at);
+        envelope.gain.linearRampToValueAtTime(strength * volume, at + .008);
+        envelope.gain.exponentialRampToValueAtTime(.00001, at + duration);
+        tone.connect(envelope).connect(output);
+        tone.start(at);
+        tone.stop(at + duration);
+      }
+    }
+  }
   return {
+    warning,
     update,
     resume() {
       if (closed || playing) return;
@@ -186,7 +267,7 @@ function build(ctx, release, event, sim) {
       set(bus.gain, 0, .012);
       timer = setTimeout(() => {
         if (!playing && !closed) ctx.suspend().catch(() => {});
-      }, 95);
+      }, tail(95));
     },
     close() {
       if (closed) return;
@@ -194,7 +275,7 @@ function build(ctx, release, event, sim) {
       clearTimeout(timer);
       set(bus.gain, 0, .008);
       release();
-      if (ctx.state === "running") setTimeout(() => ctx.close().catch(() => {}), 58);
+      if (ctx.state === "running") setTimeout(() => ctx.close().catch(() => {}), tail(58));
       else ctx.close().catch(() => {});
     },
   };

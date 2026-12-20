@@ -629,7 +629,6 @@ function updates(ctx) {
 }
 function home(ctx) {
   const p = state(ctx), c = ctx.city;
-  const unread = c.inbox.filter((x) => num(x.at) > p.opened).length;
   const deal = p.contract && byId(p.contract.id);
   const unlock = (key, note) => {
     const level = ctx.locked?.(key);
@@ -645,7 +644,7 @@ function home(ctx) {
   return (
     '<div class="ph-hub">' +
     group("Career", [
-      ["messages", unread ? unread + " unread" : "All caught up"],
+      ["messages", c.inbox.some(x => num(x.at) > p.opened) ? "Unread" : "All caught up"],
       ["contacts", districts[c.unlocked]?.boss || ""],
       ["invites", districts[c.unlocked]?.name || ""],
       ...(Number.isInteger(ctx.S.invite) ? [["meet", "Join at C2"]] : []),
@@ -844,6 +843,7 @@ function stats(ctx) {
 function inbox(ctx, delivery) {
   const c = ctx.city,
     p = state(ctx);
+  const lastRead = p.opened;
   if (!delivery) {
     p.opened = Date.now();
     c.read = c.inbox.length;
@@ -871,6 +871,7 @@ function inbox(ctx, delivery) {
         (x) =>
           '<article class="ph-card">' +
           lead(time(x.at)) +
+          (num(x.at) > lastRead ? '<span class="rl-new-message">New</span>' : "") +
           sub(x.text) +
           "</article>",
       )
