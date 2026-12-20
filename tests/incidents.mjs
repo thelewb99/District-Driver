@@ -63,6 +63,14 @@ for (const mode of ["sprint","trap","drift","endurance"]) {
   }
 }
 
+// Both low-risk choices still tell the driver what preserving the car saves.
+const lightWear = start({ ...starter, condition: {clutch:96} }, { ...first, level:2 });
+for (const id of ["push","ease"]) {
+  const choice = option(lightWear,id);
+  assert(choice.dnf < .01);
+  assert(choice.hint.includes(choice.wear.toFixed(1) + "%"));
+}
+
 // A real fault means a choice between speed, a lower probability of a
 // breakdown and a timed repair. Sudden pace changes cannot reset exposure.
 const worn = { ...starter, condition:{radiator:34} };

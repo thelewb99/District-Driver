@@ -79,6 +79,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         tap(pick)
         assert page.locator(pick).get_attribute("aria-pressed") == "true"
         assert page.locator("[data-world-start]").is_disabled()
+        assert "hp needed" in page.locator(".sw-grade").inner_text().lower()
         targets.append(forecast())
     assert len(set(targets)) == 3
     tip = page.evaluate("ddCity.ctx.powerTip(290)")

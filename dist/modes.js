@@ -658,7 +658,11 @@ export function simulation(stats, event, rng = Math.random) {
       const id = safe ? "ease" : "push";
       const dnf = remainingRisk(section, safe);
       const wear = wearRate(section, key, safe) * section.length;
-      const outcome = dnf ? pct(dnf) + " DNF risk" : names[key] + " −" + wear.toFixed(1) + "%";
+      // On a healthy car the two breakdown odds may both round below 1%.
+      // The extra wear still matters when deciding whether to defend a lead.
+      const loss = names[key] + " −" + wear.toFixed(1) + "%";
+      const risk = pct(dnf) + " DNF risk";
+      const outcome = !dnf ? loss : dnf < .01 ? loss + " · " + risk : risk;
       const hint = (safe ? pct(lowPower) + " power · " + change(id) : "Full power") + " · " + outcome;
       return { id, label: safe ? easeLabel : "Push on", hint, risk: dnf >= .1,
         dnf, wear, estimate: estimate(id) };

@@ -569,7 +569,7 @@ export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
         ? 0
         : Math.round(d.low + (d.high - d.low) * (i < 3 ? base : base ** 1.45));
     // A fourth or later replay can pay as little as 0.5 × 0.25. Limit
-    // the stake to 90% of the smallest purse so a win covers its entry.
+    // the stake to 80% of the smallest purse so a win covers its entry.
     const replay = replayMultiplier({ repeated, priorWins, boss }),
       entry = d.low * (n > 8 ? 0.32 : 0.14),
       maxEntry = reward * replay * 0.5 * 0.8;
@@ -686,7 +686,7 @@ export function replayMultiplier(e) {
 function quote(ctx, e) {
   const f = ctx.forecast(e);
   const chance = clamp(Number(f.chance) || 0, 0, 1);
-  const [, name, cash, xp] = e.boss
+  const [, , cash, xp] = e.boss
     ? [0, "Boss", 10, 15]
     : difficulties.find(([threshold]) => chance >= threshold);
   const level = levelIndex(e.level);
@@ -1245,7 +1245,7 @@ export function eventScreen(host, ctx, incoming) {
     recent.classes?.[classIndex];
   const value = (id) => ctx.getCar(id)?.[5] || 0;
   host.innerHTML = `<section class="ct-page sw-event" style="--zone:${d.color}">
- <div class="ct-row"><button class="sw-return" data-return>‹ ${d.name}</button><b class="sw-grade">${q.name} · ${Math.round(q.chance * 100)}% chance</b></div>
+ <div class="ct-row"><button class="sw-return" data-return>‹ ${d.name}</button><b class="sw-grade">${q.name} · ${block ? entryStatus(ctx, e, stats) : Math.round(q.chance * 100) + "% chance"}</b></div>
  <h2>${e.hidden ? "Hidden race" : esc(e.name)}</h2>
  <p class="sw-meta">${labels[e.mode]} &nbsp; / &nbsp; ${distance(e, false)} &nbsp; / &nbsp; ${conditions[e.weather]}</p>
  ${levelPicker(c, e)}
@@ -1260,7 +1260,7 @@ export function eventScreen(host, ctx, incoming) {
   <div><small>Your build</small><strong>${esc(stats.name || lookup(ctx, ctx.S.carId))}</strong><span>${hp} hp · ${Math.round(stats.weight)} kg</span><span>${esc(stats.drive)} · ${Math.round(stats.topSpeed)} mph</span></div>
   <div><small>${e.boss || pink || e.tour ? "Champion" : "Rival"} · ${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
  </div>
- <div class="ct-row"><strong>Estimated win chance</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
+ <div class="ct-row"><strong>${block ? "Current build forecast" : "Estimated win chance"}</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
  ${bar(q.chance, d.color)}
  <p>Forecast ${target(f.estimate, f.unit)} · Target ${target(f.target, f.unit)}</p>
  <div class="ct-row"><b>Risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${risk > 0 && risk < .005 ? "&lt;1" : Math.round(risk * 100)}%</strong></div>

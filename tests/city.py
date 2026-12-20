@@ -97,8 +97,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     serviced=state()
     assert serviced["cash"] < receipt["cash"]
     assert all(v==100 for v in serviced["city"]["fleet"]["350z"]["condition"].values())
-    tap('[data-return]')
-    tap('[data-next=event]')
+    # From a race report, Back to race now skips the redundant results screen.
+    assert page.locator('.sv-actions [data-return]').inner_text().strip().lower() == 'back to race'
+    tap('.sv-actions [data-return]')
+    page.wait_for_selector('.sw-event')
+    assert 'first light' in page.locator('.sw-event h2').inner_text().lower()
+    assert page.locator('[data-difficulty="0"]').get_attribute('aria-pressed')=='true'
+    assert state()['cash'] == serviced['cash']
     tap('[data-world-start]')
     tap('[data-md=retire]')
     tap('[data-md=confirm]')
