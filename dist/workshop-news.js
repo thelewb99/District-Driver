@@ -12,6 +12,9 @@ export function workshopNews(ctx, now = Date.now()) {
   const time = Math.max(now, valid(b.last) ? b.last : 0);
   const period = Math.floor(time / hour);
   news.nextAt = (period + 1) * hour;
+  const shift = ctx.city.courier;
+  if (valid(shift?.total) && shift.total && valid(shift.last))
+    news.jobs.push({ id: "courier:" + shift.total, index: "courier", kind: "done", reward: shift.last });
   const queue = Array.isArray(b.jobs) ? b.jobs : [];
   for (let index = 0; index < jobs.length; index++) {
     const booking = queue.find(j => j?.index === index && valid(j.due));

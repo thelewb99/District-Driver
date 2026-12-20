@@ -64,7 +64,7 @@ export function ladder(state, bots, ids, getCar, money, pay) {
     <div class="kicker">${done ? "LADDER COMPLETE" : "QUARTER &amp; HALF MILE"}</div>
     <h2>Drag ladder</h2>
     <div class="dragSummary"><span><b>${state.tier} / ${bots.length}</b> Rivals beaten</span><span><b>${wins}</b> Career event${wins === 1 ? "" : "s"} won</span></div>
-    <p>${done ? "" : "Win different Career events and beat each rival in order. "}Target times include reaction. Replays pay 10%.</p>
+    <p>${done ? "" : "Win different Career events and beat each rival in order. "}Targets include reaction. Aim for blue. Late or early shifts slip the clutch. Replays pay 10%.</p>
     <div class="oppgrid">${rows.join("")}</div></div>`;
 }
 

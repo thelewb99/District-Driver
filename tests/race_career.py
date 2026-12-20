@@ -188,6 +188,18 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     replay()
     baseline=state()
     assert baseline['cash']==1700 and not baseline.get('meetBoost') and not baseline['losses']
+    # The stock Celica can no longer walk past Rookie even with perfect
+    # shifts. Rebuild the same replay fixture with a modest £1,250 setup.
+    green()
+    start('PERFECT')
+    finish(True)
+    assert state()['losses']==1 and state()['wins']==1
+    assert state()['cash']==1700 and state()['tier']==1
+    assert 'DEFEAT' in page.locator('.result').inner_text()
+    baseline['builds']['celica']['parts'].update(tyres=4, engine=2)
+    page.evaluate('s=>localStorage.dragDistrictV2=JSON.stringify(s)',baseline)
+    page.reload()
+    replay()
     green(pause=True)
     assert state()['notoriety']==72
     start('PERFECT')

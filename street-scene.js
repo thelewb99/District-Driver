@@ -41,6 +41,47 @@ function texture(){
   }
   return buf;
 }
+// The broadcast camera foreshortens large gaps. The map and race clock
+// continue to use the full distance travelled by each driver.
+export function positionField(views, sim, dt) {
+  const {total}=sim, player=sim.progress*total;
+  const step=max(0,player-(views[0]?.raw ?? player));
+  const sorted=sim.racers.slice().sort((a,b)=>a.place-b.place);
+  const target=[];
+  let along=0;
+  for(let i=0;i<sorted.length;i++){
+    const r=sorted[i], raw=r.progress*total;
+    if(i){
+      const metres=max(0,target[i-1].raw-raw);
+      along-=1.1+6.9*Math.tanh(metres/7.2);
+      if(i>1)along=min(along,target[i-2].s-6.6);
+    }
+    target.push({r,s:along,raw});
+  }
+  const offset=player-target.find(d=>!d.r.id).s;
+  const ease=1-Math.exp(-dt*11);
+  let front=player, back=player;
+  for(const [i,{r,s,raw}] of target.entries()){
+    const v=views[r.id] ??= {raw,d:s+offset,lane:(i%2?1:-1)*2.7};
+    // A pass can move the desired grid slot back a whole row in one
+    // frame. Advance from this car's own odometer, then blend towards
+    // that slot without running backwards or stalling at the lights.
+    const travel=max(0,raw-v.raw);
+    if(!r.id) v.d=player;
+    else if(travel || r.finished){
+      const delta=mix(travel,s+offset-v.d,ease);
+      // Keep the moving field visible during a stationary repair.
+      v.d+=clamp(delta,min(travel,step+dt*2)*.55,max(travel,step)*1.45);
+    }
+    front=max(front,v.d);
+    back=min(back,v.d);
+    v.raw=raw;
+    v.r=r;
+  }
+  // Pan with the visible cars so a place change cannot jerk the road.
+  return {target,focus:mix(front,back,.43)};
+}
+
 export function streetScene(canvas, _state, e, sim, configs) {
   const cars = configs && streetCars(configs);
   const c=canvas.getContext('2d',{alpha:false}), route=streetRoute(e);
@@ -112,33 +153,14 @@ export function streetScene(canvas, _state, e, sim, configs) {
     c.fillStyle=g;c.fillRect(p.x-r,p.y-r,2*r,2*r);
   }
   function movingField(dt){
-    // Preserve order and every pass. A broadcast view foreshortens large
-    // splits, while the route inset and clocks show uncompressed distances.
-    const sorted=sim.racers.slice().sort((a,b)=>a.place-b.place);
-    const target=[];
-    let along=0;
-    for(let i=0;i<sorted.length;i++){
-      const r=sorted[i], raw=r.progress*total;
-      if(i){
-        const metres=max(0,sorted[i-1].progress*total-raw);
-        along-=1.1+6.9*Math.tanh(metres/7.2);
-        if(i>1)along=min(along,target[i-2].s-6.6);
-      }
-      target.push({r,s:along});
-    }
-    const offset=sim.progress*total-target.find(d=>!d.r.id).s;
-    const focus=offset+along*.43;
+    const {target,focus}=positionField(views,sim,dt);
     const alpha=1-Math.exp(-dt*6);
     look=moved===null?focus-sim.progress*total:mix(look,focus-sim.progress*total,alpha);
     moved=sim.progress*total+look;
     const minimum=min(sim.progress*total,21);
     const spacing=clamp(minimum/21,0,1);
     for(let i=0;i<6;i++){
-      const {r,s}=target[i],id=r.id;
-      const v=views[id]||{offset:s+offset-sim.progress*total,lane:(i%2?1:-1)*2.7};
-      v.r=r;
-      v.offset=mix(v.offset,s+offset-sim.progress*total,1-Math.exp(-dt*11));
-      v.d=sim.progress*total+v.offset;
+      const {r}=target[i],id=r.id,v=views[id];
       v.p=point(v.d);
       const preferred=([-2.15,2.4,3.75,-3.75,.7,-.6][id])+.44*sin(v.d*.082+id*2.4);
       // Keep two abreast on the grid. On the move, drivers hold their lane
@@ -158,7 +180,6 @@ export function streetScene(canvas, _state, e, sim, configs) {
       v.lateral=clamp(v.lane+v.apex,-5.65,5.65);
       if(r.mph<(speed.get(id)??0))v.braking=clock+.19;
       speed.set(id,r.mph);
-      views[id]=v;
     }
     // An overtake can change two places in one update. Keep cars already
     // alongside each other on their own side, even during that transition.

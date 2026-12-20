@@ -375,9 +375,16 @@ body[data-screen="meet"] #city-toast {
   font-size: 13px;
   padding: 8px 10px;
 }
-.coll .coll-buy {
+.coll .coll-buy,
+.coll .coll-sell {
   width: 100%;
   font-size: 13px;
+}
+#app .coll-list .coll-sell {
+  margin-top: 9px;
+  color: #ff9da7;
+  border-color: #714049;
+  font-variant-numeric: tabular-nums;
 }
 .coll .ct-grid button {
   padding: 10px 5px;

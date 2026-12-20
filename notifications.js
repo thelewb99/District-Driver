@@ -203,6 +203,7 @@ function decorate(app, counts, opened, money) {
   each("[data-preview]", b => mark(b.querySelector("b") || b, "option:" + b.dataset.preview));
   each(".ph-card h3", h => mark(h, "badge:" + h.textContent));
   each(".bz-tabs button, [data-trade=go]", b => mark(b, b.dataset.key));
+  each(".bz-courier h3", h => mark(h, "job:courier"));
   each("[data-trade=job], [data-trade=service]", b => {
     const key = b.dataset.key;
     const job = b.dataset.trade === "job";

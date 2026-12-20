@@ -29,11 +29,11 @@ const stops = [
   ["Drag", "opponents", ".tabs [data-tab=opponents]", "Climb the ladder", "You control the launch and shifts here. Beat Rookie first. Later rivals also need wins in different Career events."],
   ["Drag", "opponents", ".opp.active .dragPace", "Beat the clock", "The target time includes your reaction. The final four races run half a mile. Replays pay less than your first win."],
   ["Drag", "grid", "#tap", "Launch on green", "Tap Launch when the bottom lights turn green. Jumping the start costs £50. This practice grid is frozen, so take your time."],
-  ["Drag", "shift", "#shiftUI", "Catch the blue band", "Tap Shift as the needle enters the blue band. Shifting early or late slows you down. The needle moves faster against tougher rivals."],
+  ["Drag", "shift", "#shiftUI", "Catch the blue band", "Tap Shift as the needle enters the blue band. Early or late shifts make the clutch slip. The needle moves faster against tougher rivals."],
 
   ["Cars", "dealer", ".tabs [data-tab=dealer]", "Shop for cars", "Filter by country and test any model. Some cars unlock by beating Drag rivals. Check the price and your parking space."],
-  ["Cars", "dealer", "[data-cityto=collection]", "Keep several builds", "Open My builds to rename or switch cars. Buy another copy to keep separate builds for street races and the strip."],
-  ["Cars", "dealer", "[data-cityto=workshop]", "Earn in the workshop", "Follow the numbers to finished jobs and payouts. Upgrade Property for parking and Equipment for bigger jobs."],
+  ["Cars", "dealer", "[data-cityto=collection]", "Keep several builds", "Open My builds to switch cars, sell a parked car or buy another copy. Check the car number before selling."],
+  ["Cars", "dealer", "[data-cityto=workshop]", "Earn in the workshop", "The parts courier earns £15 an hour while you’re away. Check Jobs for payments. Property adds parking and Equipment unlocks bigger jobs."],
   ["Cars", "dealer", "[data-cityto=market]", "Hunt for a project", "Used cars open at 15 XP. Two Career wins unlock your first barn find. Use My cars to repair or sell a build."],
   ["Cars", "dealer", "[data-cityto=auction]", "Bid with care", "Auctions open at 120 XP. Inspect a lot before bidding. Your cash is held until you win or someone outbids you."],
 

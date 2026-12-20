@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { canRace, careerProgress, careerRequired, nextDrag, rivalTime } from "../drag.js";
-import { advance, drivetrain, ladderShiftTuning, stage, step } from "../physics.js";
+import { advance, drivetrain, ladderShiftTuning, rivalBuild, shift, stage, step } from "../physics.js";
 
 const records = { fake: {wins:1}, "d0-0": {wins:0}, "d0-1":{attempts:3} };
 const state = { tier: 0, wins: 500, city: { wins: 0, xp: 50000, records } };
@@ -28,14 +28,49 @@ for (let i=0;i<12;i++) assert(canRace({tier:12},i), "Existing ladder replay " + 
 const rivals = ["celica","mini","e46","mustang","350z","camaro","challenger","m3","r33","corvette","alpine","vantage"];
 const stock = [189,178,231,225,276,505,250,414,280,430,252,380];
 const targets = rivals.map((id, i) => rivalTime(i,id,stock[i]));
-assert(targets[0] < 15.55 && targets[7] < 11 && targets[11] < 14.7);
+const previousTargets = [15.447, 14.550, 13.704, 13.000, 12.339, 11.852, 11.422, 10.918, 16.651, 15.953, 15.278, 14.616];
+for (const [i, target] of targets.entries())
+  assert(target + .30 < previousTargets[i], "Faster rival for " + rivals[i]);
 for (let i=1; i<12; ++i) if (i!==8) assert(targets[i] < targets[i-1]);
+
+// Run the player's actual clutch and shift window against each rival with
+// matching hardware. A precise 125 ms launch and clean shifts must be enough
+// for every build. Leaving every shift to the safety override must lose.
+function playerTime(i, id, hp, mods, grade, reaction = .125) {
+  const d = drivetrain(id, hp, mods);
+  const timing = ladderShiftTuning(i), split = i < 8 ? "quarter" : "half";
+  d.shiftRate = timing.rate;
+  d.perfectStart = true;
+  stage(d, 4);
+  while (!d.times[split] && d.clock < 45) {
+    if (d.progress >= 100 || d.over >= timing.limiterGrace) shift(d, "red", true, true);
+    else if (d.progress >= { green: 76, amber: 66, red: 54, missed: Infinity }[grade])
+      shift(d, grade);
+    advance(d);
+  }
+  return d.times[split] + reaction;
+}
+for (const [i, id] of rivals.entries()) {
+  const {mods} = rivalBuild(i, id, stock[i]);
+  const drive = grade => playerTime(i, id, stock[i], mods, grade);
+  const clean = drive("green"), good = drive("amber"), bad = drive("red"), missed = drive("missed");
+  assert(clean < targets[i] && missed > targets[i], "Timing matters for " + id);
+  assert(clean < good && good < bad && bad < missed, "Distinct shift grades for " + id);
+  assert(bad - clean > .25, "Bad shifts cost acceleration on " + id);
+}
+// No starter wins on an unattended launch, even with a perfect reaction.
+for (const [id, hp] of Object.entries({celica:189, mini:178, e46:231, mustang:225,
+  "350z":276, camaro:505, challenger:250, escort:105, tt:200}))
+  assert(playerTime(0, id, hp, {}, "missed", 0) > targets[0], "Hands-off " + id);
+assert(playerTime(0, "350z", 276, {}, "green") < targets[0]);
+assert(playerTime(0, "350z", 276, {}, "red") > targets[0]);
 
 // Same car and same shift point. Measure actual seconds of needle travel.
 let previous = Infinity;
 for (let i=0; i<12; i++) {
   const d = drivetrain("350z", 276);
   const {rate, greenHalf} = ladderShiftTuning(i);
+  assert(rate > 1 + i * .10 + Math.max(0, i - 3) * .05);
   d.shiftRate = rate;
   stage(d,4);
   let visible = 0, green = 0;
@@ -49,4 +84,4 @@ for (let i=0; i<12; i++) {
   if (i === 11) assert(visible < .55);
   previous = visible;
 }
-console.log("Drag unlocks, legacy replays, rival targets and 12 increasing shift speeds passed.");
+console.log("Drag unlocks, legacy replays, 12 rival targets, matched builds and shift penalties passed.");

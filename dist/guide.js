@@ -35,7 +35,7 @@ export const paths = [
     "collection",
     0,
     "My builds",
-    "Name each build and switch between them. Buy another to start with a stock car.",
+    "Name, drive or sell a parked build. Check the car number and price before confirming a sale.",
   ],
   [
     "story",
@@ -59,7 +59,7 @@ export const paths = [
     "workshop",
     0,
     "Workshop",
-    "Take customer jobs to earn cash. Property adds parking. Equipment and staff improve the workshop.",
+    "Take customer jobs and upgrade parking or equipment. The parts courier earns £15 an hour automatically while you’re away.",
   ],
   [
     "market",

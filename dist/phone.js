@@ -898,6 +898,7 @@ function bank(ctx) {
         esc(ctx.money(s.cash)) +
         "</strong>" +
         line("City earnings", ctx.money(c.earned)) +
+        line("Parts courier", ctx.money(num(c.courier?.total))) +
         line("From sponsors", ctx.money(p.sponsorIncome)) +
         line("From shows", ctx.money(p.showIncome)),
     ) +
@@ -1305,9 +1306,16 @@ function hubScreen(host, ctx, app, region = ctx.city.unlocked) {
     }
     draw();
   }
+  const resume = () => {
+    if (["home", "bank", "messages"].includes(app)) draw(false);
+  };
   host.addEventListener("click", click);
+  host.addEventListener("resume-trade", resume);
   draw();
-  return () => host.removeEventListener("click", click);
+  return () => {
+    host.removeEventListener("click", click);
+    host.removeEventListener("resume-trade", resume);
+  };
 }
 export function phoneScreen(host, ctx, param) {
   const [name, zone] = String(param || "").split(":");

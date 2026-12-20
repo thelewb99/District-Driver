@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     Thread(target=srv.serve_forever,daemon=True).start()
     engine = os.getenv('ENGINE','chromium')
-    opts = {'executable_path': os.getenv('CHROMIUM'), 'args':['--enable-unsafe-swiftshader','--use-angle=swiftshader']} if engine=='chromium' else {}
+    opts = {'executable_path': os.getenv('CHROMIUM'), 'args':['--enable-unsafe-swiftshader','--use-angle=swiftshader']} if engine=='chromium' else {'executable_path': os.getenv('WEBKIT')}
     browser = getattr(pw, engine).launch(**opts)
     p=browser.new_page(is_mobile=True,has_touch=True,viewport={'width':390,'height':844})
     p.set_default_timeout(18000)
@@ -113,6 +113,70 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     p.reload()
     ready()
     assert state()['city']['losses']==1 and not errors,errors
-    print(engine,'Passed independent builds, cancellation, selection, paint, timing, service, sales, capacity and pink slip recovery')
+
+    # Sell a duplicate by chassis without equipping it, even if a *different*
+    # copy is being restored. Preserve the driving car and the pending order.
+    spare, first, second = p.evaluate("""()=>{
+        const c=ddCity.ctx, now=Date.now();
+        const spare=c.deliver('celica',null,{nickname:'Track spare'});
+        const first=c.deliver('350z'), second=c.deliver('350z',null,{nickname:'Daily'});
+        c.city.fleet.celica.used={ticket:77, paid:1200, miles:74000};
+        c.city.business.orders.celica={ticket:77,stage:3,arrival:now+90000,due:now+120000};
+        c.city.parked.find(row=>row.fleet.serial===second.serial).best={quarter:11.5};
+        c.save();
+        return [spare.serial,first.serial,second.serial];
+    }""")
+    builds()
+    def sell(serial):
+        return p.locator(f'[data-chassis="{serial}"] [data-col=sell]')
+    def quote(serial):
+        return int(sell(serial).get_attribute('data-price'))
+    def accept(serial):
+        p.once('dialog',lambda d:d.accept())
+        sell(serial).tap()
+    assert sell(3).count()==0
+    before=state()
+    price=quote(spare)
+    prompt=[]
+    def decline(d):
+        prompt.append(d.message)
+        d.dismiss()
+    p.once('dialog',decline)
+    sell(spare).tap()
+    assert 'Track spare' in prompt[0] and f'#{spare:02d}' in prompt[0] and f'£{price:,}' in prompt[0]
+    assert state()['cash']==before['cash'] and sell(spare).is_visible()
+    shot('parked-sale')
+    accept(spare)
+    s=state()
+    assert s['cash']==before['cash']+price and not sell(spare).count()
+    assert s['city']['business']['orders']['celica']['ticket']==77
+    assert s['city']['fleet']['celica']==before['city']['fleet']['celica']
+    assert s['builds']['celica']==before['builds']['celica']
+    assert p.locator('[data-bays]').inner_text()=='3 / 50 bays'
+    # A changed offer needs a fresh confirmation. Selling the primary of an
+    # inactive model promotes its other chassis with its own timing records.
+    old=quote(first)
+    p.evaluate("ddCity.ctx.city.fleet['350z'].condition={engine:12,clutch:40,tyres:20}")
+    accept(first)
+    assert quote(first)<old and state()['cash']==s['cash']
+    price=quote(first)
+    accept(first)
+    sold=state()
+    assert sold['cash']==s['cash']+price and sold['carId']=='celica'
+    assert sold['city']['fleet']['350z']['serial']==second
+    assert sold['stripBests']['350z']=={'quarter':11.5}
+    # A repeated sale must not sell the remaining chassis by model ID.
+    p.evaluate("""async ([serial,price])=>{
+        const {trade}=await import('./business.js');
+        trade(ddCity.ctx,'sell-build',{id:'350z',serial,price});
+    }""",[first,price])
+    assert state()['cash']==sold['cash'] and state()['city']['fleet']['350z']['serial']==second
+    price=quote(second)
+    accept(second)
+    p.reload()
+    ready()
+    assert state()['cash']==sold['cash']+price and list(state()['builds'])==['celica']
+    assert state()['city']['fleet']['celica']['serial']==3 and not errors,errors
+    print(engine,'Passed independent builds, cancellation, selection, paint, timing, service, numbered sales, capacity and pink slip recovery')
     browser.close()
     srv.shutdown()

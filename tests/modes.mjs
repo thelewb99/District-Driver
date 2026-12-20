@@ -6,6 +6,7 @@ import { streetRoute } from "../street-route.js";
 import { eventsFor } from "../world.js";
 import { stats, wear, workOrder } from "../engineering.js";
 import { drivetrain } from "../physics.js";
+import { suggestFit } from "../race-fit.js";
 
 const parts = {
   engine: 8, gearbox: 6, turbo: 6, differential: 3, suspension: 6, brakes: 7,
@@ -105,6 +106,23 @@ for (let district = 0; district < 8; district++) {
     if (event.mode === "roll") assert.equal(simulation(s, event).mph, event.from);
     seen.add(event.mode);
     if (r.win) wins.add(event.mode);
+    // Also check each event with a legal build, including the capped
+    // races. Give the same 350Z the same rivals and prepare its chassis.
+    const fitted = { ...parts, nitrous: 3 };
+    const garage = { ...ctx, build: () => ({ parts: fitted }) };
+    const fit = suggestFit(garage, event);
+    if (fit) Object.assign(fitted, fit.parts);
+    const ready = stats(garage, id, event.weather);
+    assert(!event.cap || ready.hp <= event.cap);
+    assert(!event.noNitrous || !ready.nitrous);
+    const launch = ["drag", "trap"].includes(event.mode);
+    const wet = ["rain","heavy","snow"].includes(event.weather);
+    ready.setup = {
+      ...ready.setup, height: event.weather === "street" ? 20 : -20,
+      camber: launch ? 0 : wet ? -1 : -2, rear: launch && !wet ? 40 : 0,
+    };
+    assert([.73, .5].some(draw => drive(ready, event, "push", draw, 500).win),
+      event.id + " should be winnable with a legal tune");
     count++;
   }
 }
@@ -113,9 +131,17 @@ assert.deepEqual(seen, wins);
 assert.equal(count, 152);
 console.log(count + " career starts completed. All twelve disciplines are winnable.");
 
+// The same stock 350Z could previously sweep this whole district by
+// always pushing. The opener remains competitive. Later races need work.
+const standard = { ...ctx, build: () => ({ parts: {} }) };
+const openers = eventsFor(ctx, 0).slice(0, 12);
+const stock = openers.map(e => drive(stats(standard, id, e.weather), e, "push", .73, 500));
+assert(stock[0].win && stock.filter(r => r.win).length <= 6);
+assert(stock.every(r => !r.dnf), "Challenge should come from pace, not breakdowns");
+
 // The race is genuinely paused at the decision, even across long frames.
 // A driver can back off at any point without changing the rival's build.
-const build = { hp: 230, drive: "RWD", weight: 1200, grip: 1.25 };
+const build = { hp: 370, drive: "RWD", weight: 1200, grip: 1.4 };
 const close = { mode: "drag", hp: 370, opponentTier: 4 };
 const sim = simulation(build, close, () => .5);
 assert(sim.act("safe") && sim.power < 1);
@@ -133,6 +159,7 @@ assert(sim.result.dnf && !sim.result.win && sim.result.time === time);
 const fast = drive(build, close, "push", .5);
 const safe = drive(build, close, "ease", .5);
 assert(fast.win && !safe.win && safe.time > fast.time);
+assert(!drive({ ...build, hp: 230, grip: 1.25 }, close, "push", .5).win);
 const rivalTimes = r => r.standings.filter(d => d.id).map(d => [d.id, d.time]);
 assert.deepEqual(rivalTimes(fast), rivalTimes(safe));
 assert(!fast.conserved && safe.conserved);

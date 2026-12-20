@@ -319,7 +319,7 @@ const descriptions = {
   drift: "Score the most points through the bends. A fast drift earns more points.",
   hill: "Beat the field on the climb. Protect your tyres through the hairpins.",
   circuit: "First to the flag wins. Watch tyre wear as the laps go by.",
-  bracket: "Slower cars get a head start. First across the line wins.",
+  bracket: "Everyone starts together. Rivals run at a pace matched to your build. First across the line wins.",
   pink: "Finish first out of six to take the champion’s car. Any other result costs you yours.",
 };
 const classes = [
@@ -867,7 +867,7 @@ export function settle(ctx, event, r) {
     perk(!r.incident, "Clean run", 5);
     perk(pb, "Personal best", 10);
     perk(c.streak % 5 === 0, "Five-win streak", 20);
-    // A staggered bracket start already compensates for the weaker car.
+    // Handicap pacing already compensates for the weaker car.
     if (e.mode !== "bracket") {
       const hp = ctx.stats().hp;
       perk(hp < e.hp, "Underdog", 25);

@@ -282,7 +282,14 @@ export function startCity(api) {
       "Three gangs want a driver. Compare their offers in Career, or enter the Backstreets on your own. Manual races are in Drag.",
     );
   }
-  const summary = offline(ctx);
+  function collectAway() {
+    const pay = ctx.courier?.arrive(ctx);
+    // Do not resume a paused race or touch a live meet or its wagers.
+    const playing = route === "run" || ["race", "meet"].includes(api.current?.());
+    const business = playing ? "" : offline(ctx);
+    return [pay, business].filter(Boolean).join(" · ");
+  }
+  const summary = collectAway();
   if (summary) notify(summary);
   // Write the migrated save once. Subsequent idle visits should not replace a good backup.
   if (summary || api.upgraded) save();
@@ -620,8 +627,9 @@ export function startCity(api) {
     ctx,
     release,
     resume() {
-      const message = offline(ctx);
-      if (page && ["market", "workshop", "auction", "service"].includes(route))
+      const message = collectAway();
+      if (page && (["market", "workshop", "auction", "service"].includes(route) ||
+                   (message && ["phone", "collection"].includes(route))))
         page.dispatchEvent(new Event("resume-trade"));
       if (message) {
         notify(message);
@@ -634,7 +642,7 @@ export function startCity(api) {
     badges: ctx.badges,
     rank: () => rank(city.xp),
     update() {
-      const el = document.getElementById("ct-cash");
+      const el = document.querySelector("#ct-cash, .top .wallet strong");
       if (el) el.textContent = money(S.cash);
       ctx.badges();
     },

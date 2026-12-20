@@ -240,3 +240,22 @@
     flex-wrap: wrap;
   }
 }
+
+/* The courier works outside the customer bays. */
+#app .bz .bz-courier {
+  background: linear-gradient(112deg, #162929, #161921 78%);
+  border-color: #34514c;
+}
+#app .bz-courier .ct-price, #app .bz-courier .bz-pay b {
+  color: #82e5bc;
+}
+#app .bz-courier .ct-muted { margin-bottom: 0; }
+#app .bz-courier .bz-pay {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #394347;
+  flex-wrap: wrap;
+  color: #c2ced3;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

@@ -238,24 +238,30 @@ function sample(trace, key, value) {
   };
 }
 
-function opponent(e) {
-  const rank = e.opponentTier ?? e.district ?? 0;
+// Dry-road grip rises with the field's equipment. Beyond the AWD
+// districts, most of the extra pace comes from power and quicker shifts.
+const rivalGrip = [.97, 1.055, 1.135, 1.17, 1.193, 1.209, 1.222, 1.233];
+function opponent(e, rank, first, championship) {
   const weather = surface[e.weather] || 1;
   const hp = e.hp || 140;
-  // The rival runs a dry-biased track compound. In the rain its AWD
-  // advantage narrows against a car on proper wet-weather rubber.
-  const tyres = ["rain", "heavy", "snow"].includes(e.weather) ? .88 : 1;
+  // Later districts fit track suspension, brakes and tyres. The opening
+  // field still runs road equipment. A prepared wet build retains an edge.
+  const wet = ["rain", "heavy", "snow"].includes(e.weather);
+  const grip = first ? .94 + .042 * rank : rivalGrip[rank] + (championship ? .01 : 0);
+  const tyres = wet ? .915 : 1;
   return {
     hp,
     weight: 1210 + 45 * rank,
     topSpeed: Math.cbrt(hp * 1530) * 2.13,
     drive: rank >= 4 ? "AWD" : "RWD",
-    grip: weather * (.91 + .042 * rank) * tyres,
-    handling: Math.sqrt(weather) * (.9 + .032 * rank),
-    braking: weather * (.88 + .035 * rank),
-    shiftDelay: .35 - .021 * rank,
+    grip: weather * grip * tyres,
+    handling: Math.sqrt(weather) * (grip - .01 - .01 * rank),
+    braking: weather * (grip - .03 - .007 * rank),
+    shiftDelay: .30 - .021 * rank,
     finalDrive: 3.93 - rank * .22,
     redline: 7000 + 130 * rank,
+    compound: e.mode === "drift" ? "drift" : "",
+    mods: { differential: Math.min(3, rank) },
   };
 }
 
@@ -282,30 +288,30 @@ function riskAt(s, e, health, prep) {
 
 // Fixed driver tendencies. A quicker launch can cost pace in the bends.
 // Each driver has their own acceleration, top speed, braking and lap times.
-// No part of the field adapts to an upgrade or a player pit stop.
+// The field never adapts to player decisions after the start.
 const profiles = [
   // power, tyres, braking, cornering, reaction time, shift time
   [1, 1, 1, 1, 0, 1],
-  [.91, 1.035, .93, .94, -.29, 1.05],
-  [.96, .89, 1.035, 1.025, .23, 1.14],
-  [.84, 1.02, 1.01, .91, -.12, .97],
-  [.89, .97, .9, .98, .37, 1.12],
+  [.955, 1.025, .965, .96, -.085, 1.05],
+  [.98, .945, 1.035, 1.03, .055, 1.08],
+  [.93, 1.02, 1.01, .93, -.04, .97],
+  [.96, .98, .95, .985, .09, 1.10],
 ];
 function rivals(road, e, variation) {
-  const rival = opponent(e);
   const first = e.id === "d0-0";
-  const tier = e.opponentTier ?? e.district ?? 0;
-  const pace = (first ? .95 : .78 + tier * .018) + (e.boss || e.tour ? .04 : 0)
-    - (e.mode === "roll" ? .043 : 0);
-  const delay = first ? .35 : Math.max(.07, .48 - tier * .06);
+  const tier = Math.trunc(clamp(e.opponentTier ?? e.district ?? 0, 0, rivalGrip.length - 1));
+  const championship = e.boss || e.tour || e.mode === "pink";
+  const rival = opponent(e, tier, first, championship);
+  const pace = first ? .986 : .93 + tier * .005 + (championship ? .016 : 0);
+  const delay = first ? .175 : .245 - tier * .018;
   return profiles.map(([power, tyres, brake, turn, reaction, shift], i) => {
     const scatter = i ? Math.sin(variation * 5 + i * 2.7) : variation;
     const car = vehicle({
       ...rival, grip: rival.grip * tyres, braking: rival.braking * brake,
       handling: rival.handling * turn, shiftDelay: rival.shiftDelay * shift,
     }, healthOf(rival));
-    const throttle = clamp((pace + scatter * (first ? .025 : i ? .045 : .085)) * power, .46, 1);
-    const t = Math.max(0, delay + reaction + i * .014);
+    const throttle = clamp((pace + scatter * (first ? .014 : i ? .035 : .055)) * power, .46, 1);
+    const t = clamp(delay + reaction, .04, .35);
     const trace = trajectory(road, car, throttle, {x: 0, t, v: road.start, score: 0, gas: 0});
     return { car, trace };
   });
@@ -323,7 +329,7 @@ function grid(stats, e, variation, live) {
   const health = healthOf(stats);
   const prep = preparation(stats, e);
   const us = playerCar(stats, health, prep);
-  const player = trajectory(road, us, 1, {x: 0, v: road.start, t: e.id === "d0-0" ? .45 : .24, score: 0, gas: us.gas});
+  const player = trajectory(road, us, 1, {x: 0, v: road.start, t: .24, score: 0, gas: us.gas});
   const unit = e.mode === "drift" ? "pts" : e.mode === "trap" ? "mph" : "s";
   const key = [e.id, e.mode, road.total, road.laps, road.start, e.hp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
   const cached = !live && benchmarks.get(key);
@@ -334,12 +340,24 @@ function grid(stats, e, variation, live) {
     if (benchmarks.size >= 192) benchmarks.delete(benchmarks.keys().next().value);
     benchmarks.set(key, best);
   }
-  const startGap = e.mode === "bracket" ? (player.at(-1).t - best.t) * .82 : 0;
-  if (startGap < 0) for (const step of player) step.t -= startGap;
-  const wait = Math.max(0, startGap);
-  const estimate = metric(unit, player.at(-1)), target = metric(unit, best) + wait;
-  const opponentTime = best.t + wait;
-  if (live && wait) for (const { trace } of field) for (const step of trace) step.t += wait;
+  // Handicap closes 82% of the projected gap. Apply it once to rival
+  // pace so all six cars launch together. A pit stop or change of power
+  // must still cost the player the full time lost on the road.
+  const handicap = e.mode === "bracket" ? (player.at(-1).t - best.t) * .82 : 0;
+  const estimate = metric(unit, player.at(-1)), target = metric(unit, best) + handicap;
+  const opponentTime = best.t + handicap;
+  if (live && e.mode === "bracket") {
+    const launch = player[0].t;
+    for (const { trace } of field) {
+      const start = trace[0].t, end = trace.at(-1).t;
+      const scale = (end + handicap - launch) / (end - start);
+      for (const step of trace) {
+        step.t = launch + (step.t - start) * scale;
+        step.v /= scale;
+      }
+      trace.at(-1).t = end + handicap;
+    }
+  }
   const ratio = unit === "s" ? target / estimate : estimate / target;
   const risk = riskAt(stats, e, health, prep);
   const chance = risk === 1 ? 0 : clamp((1 - risk) / (1 + Math.exp(-39 * (ratio - 1))), .01, .99);
@@ -460,7 +478,7 @@ export function simulation(stats, event, rng = Math.random) {
     rate: Math.max(.4, Math.round(match.player.at(-1).t / (road.laps > 1 ? 43 : 26) * 10) / 10),
     condition: health, unit: prediction.unit, target: prediction.target,
     power: 1, pace: "full", limit: 1, boosted: hasBoost(stats), spraying: false,
-    risk: prediction.risk, notice: event.mode === "bracket" ? "Staggered start" : "",
+    risk: prediction.risk, notice: event.mode === "bracket" ? "Handicap · matched pace" : "",
     stop: 0, issue: null, result: null, step, act,
   };
   let path = match.player;

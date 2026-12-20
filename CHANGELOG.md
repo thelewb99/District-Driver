@@ -1,3 +1,10 @@
+## Revline 36 · Grid starts, tougher rivals and parked cars
+
+- All six cars launch together in Handicap events. Early overtakes no longer pull the Audi or other cars backwards.
+- Career opponents take corners faster and use stronger setups. All 12 Drag rivals have quicker targets and tighter shift windows.
+- Sell individual parked builds from My builds, including duplicates, with a quote for the exact car.
+- Earn £15 an hour as a parts courier while away. Workshop shows your last shift and Bank tracks total courier earnings.
+
 ## Revline 35 · Workshop alerts and race sound
 
 - Follow counts from the bottom bar to unread messages, workshop jobs, restoration updates, new parts, cars, races and rewards.

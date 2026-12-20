@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { starters } from "../roster.js";
 import { migrateCity } from "../city.js";
 import { drivetrain } from "../physics.js";
-import { stats, wear, workOrder } from "../engineering.js";
+import { stats, wear, workOrder, applySetup } from "../engineering.js";
 import { eventsFor, settle, districts } from "../world.js";
 import { simulation, forecast } from "../modes.js";
 import { benefits } from "../business.js";
@@ -233,6 +233,17 @@ function journey(row) {
       assert(!e.locked);
       buy("service");
       prepare(districts[7], e);
+      // The Crown field runs a prepared chassis. Use the same free service
+      // controls available to the player and keep every purchase and retry.
+      const drive = ctx.stats().drive;
+      const wet = ["rain", "heavy", "snow"].includes(e.weather);
+      const launch = ["drag", "trap"].includes(e.mode);
+      assert(applySetup(ctx, {
+        camber: launch ? 0 : wet ? -1 : -2,
+        height: e.weather === "street" ? 20 : -20,
+        rear: drive === "RWD" && !wet && launch ? 40 : 0,
+        split: drive === "AWD" ? wet ? 70 : 30 : 50,
+      }));
       let won = false;
       for (let attempt = 0; attempt < 5 && !won; attempt++) { buy("service"); won = race(e); }
       assert(won, "Stalled in season " + season + " at " + e.name);

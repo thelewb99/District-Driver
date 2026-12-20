@@ -69,7 +69,7 @@ assert(forecast(slide, drift).estimate > forecast(stable, drift).estimate);
 assert(run(slide, drift).score > run(stable, drift).score);
 
 // Demonstrate a position change with the same competitors and decisions.
-const close = { ...circuit, opponentTier: 4, hp: 300 };
+const close = { ...circuit, opponentTier: 1, hp: 260 };
 const [win, loss] = faster(z, close, {camber: -3, height: -20}, {});
 assert(win.win && !loss.win);
 console.log("Launch, cornering, clearance, rear width, drift, AWD split and race result passed.");

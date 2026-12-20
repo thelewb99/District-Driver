@@ -1,3 +1,4 @@
+import { hourlyRate } from "./courier.js";
 import { fleetSpecs } from "./fleet.js";
 import { fittedValue } from "./engineering.js";
 import { acquirePart, resaleValue } from "./career.js";
@@ -241,10 +242,14 @@ function value(ctx, id, t, f, parts) {
 }
 const owned = (ctx, id) => Object.hasOwn(ctx.S.builds, id) && !!ctx.S.builds[id];
 export function appraisal(ctx, id, t = Date.now()) {
+  return buildAppraisal(ctx, { id, fleet: data(ctx, id), build: ctx.S.builds[id] }, t);
+}
+// A parked duplicate can have a different engine, condition and mileage
+// from the primary build of the same model. Quote the actual chassis.
+export function buildAppraisal(ctx, { id, fleet: f, build }, t = Date.now()) {
   const b = state(ctx);
-  const f = data(ctx, id);
   const hardware = fittedValue(id, f) * 0.22 * (health(f)/100);
-  const worth = value(ctx, id, t, f, ctx.S.builds[id].parts) + hardware;
+  const worth = value(ctx, id, Math.max(t, b.last || 0), f, build.parts) + hardware;
   return round(worth * (0.9 + (b.gear.display ? 0.02 : 0) + level(b, 'paint') * 0.006));
 }
 function order(ctx, t, kind, id) {
@@ -687,14 +692,20 @@ function execute(ctx, cmd, key, t) {
     };
     return 'Parts ordered';
   }
-  if (cmd === 'sell' || cmd === 'consign') {
-    if (!owned(ctx, key) || (ctx.countCars?.() ?? Object.keys(S.builds).length) < 2) return 'Keep at least one car';
-    if (b.orders[key]) return 'Finish repairs first';
-    const base = appraisal(ctx, key, t),
-      name = ctx.getCar(key)[2];
-    if (!ctx.remove(key)) return 'Cannot transfer vehicle';
-    if (!S.builds[key]) delete ctx.city.fleet[key];
-    if (cmd === 'sell') {
+  if (cmd === 'sell' || cmd === 'consign' || cmd === 'sell-build') {
+    const specific = cmd === 'sell-build';
+    const id = specific ? key?.id : key;
+    if (!owned(ctx, id) || (ctx.countCars?.() ?? Object.keys(S.builds).length) < 2) return 'Keep at least one car';
+    const row = specific && ctx.entries().find(x => x.serial === key.serial && x.id === id);
+    if (specific && (!row || row.serial === ctx.city.fleet[S.carId].serial || ctx.city.stake))
+      return 'This build is unavailable';
+    if (b.orders[id] && (!row || ctx.city.fleet[id].serial === row.serial)) return 'Finish repairs first';
+    const base = row ? buildAppraisal(ctx, row, t) : appraisal(ctx, id, t);
+    if (row && key.price !== base) return 'Offer changed. Check the new price before selling.';
+    const name = ctx.getCar(id)[2] + (row ? ' #' + String(row.serial).padStart(2, '0') : '');
+    if (!ctx.remove(id, row?.serial)) return 'Cannot transfer vehicle';
+    if (!S.builds[id]) delete ctx.city.fleet[id];
+    if (cmd !== 'consign') {
       cashIn(ctx, base);
       return 'Sold ' + name + ' · ' + ctx.money(base);
     }
@@ -916,8 +927,8 @@ function myCars(ctx, b, t, auction) {
   const { S, money } = ctx,
     ids = Object.keys(S.builds), total = ctx.countCars?.() ?? ids.length;
   return (
-    (total > ids.length ? controls(button('Switch parked builds', 'go', 'collection')) +
-       muted('Select the build to sell or restore in My builds. Each quote applies to the numbered car below.') : '') +
+    (total > ids.length ? controls(button('View parked builds', 'go', 'collection')) +
+       muted('Sell a parked car directly in My builds. Switch to it first for restoration or auction.') : '') +
     (total === 1
       ? muted('Keep one car to race. Acquire another before selling.')
       : muted(
@@ -985,7 +996,14 @@ function jobsScreen(ctx, b, t) {
   const { money } = ctx,
     net = crew(b).net;
   const feature = Math.floor(t / hour) % jobs.length;
+  const shift = ctx.city.courier;
   let content = card(
+    title('Parts courier', money(hourlyRate) + '/h') +
+    muted('Earn £1 every 4 minutes while Revline is closed or in the background. No bay needed.') +
+    (shift?.last ? '<div class="ct-row bz-pay"><b>Last shift +' + money(shift.last) +
+      '</b><span>' + money(shift.total) + ' earned</span></div>' : ''),
+    'bz-courier',
+  ) + card(
     title('Customer bays', b.jobs.length + ' / ' + benefits(ctx).slots) +
       muted(
         'Jobs finish automatically, including while away. Staff income is capped at eight hours per visit. You can race while the crew works.',

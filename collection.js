@@ -1,5 +1,6 @@
 import { carButton } from "./carlisten.js";
 import { repairStripBests } from "./career.js";
+import { buildAppraisal, trade } from "./business.js";
 // Keep one ready-to-drive build per model in the original save slots. Other
 // chassis have an independent build, workshop history and timing records.
 const record = (x) => x && typeof x === "object" && !Array.isArray(x);
@@ -99,8 +100,17 @@ export function attachCollection(ctx) {
     ctx.equipCar(id, id === S.carId);
     return true;
   }
-  function remove(id) {
-    if (!S.builds[id] || countCars() < 2 || waiting(id)) return false;
+  function remove(id, serial) {
+    if (!S.builds[id] || countCars() < 2) return false;
+    // A numbered sale must never fall back to a different copy of the
+    // model. Workshop orders stay attached to the primary chassis.
+    if (serial != null && serial !== city.fleet[id].serial) {
+      const i = parked.findIndex(p => p.id === id && p.fleet.serial === serial);
+      if (i < 0) return false;
+      parked.splice(i, 1);
+      return true;
+    }
+    if (waiting(id) || (serial != null && id === S.carId)) return false;
     const i = parked.findIndex((p) => p.id === id);
     if (i >= 0) {
       place(parked.splice(i, 1)[0]);
@@ -142,15 +152,15 @@ export function collectionScreen(host, ctx) {
         hp: ctx.buildStats(id, build, fleet).hp,
       };
     });
-  const all = rows();
-  const bySerial = new Map(all.map((row) => [row.serial, row]));
+  let all = rows();
+  const bySerial = new Map();
   const here = all.find(active);
   const paint = (row) =>
     /^#[0-9a-f]{6}$/i.test(row.build.paint?.body)
       ? row.build.paint.body
       : "#999";
   host.innerHTML = `<div class="ct-page coll">
-    <div class="ct-row"><div class="ct-tag">PRIVATE COLLECTION</div><strong>${all.length} / ${ctx.benefits().capacity} bays</strong></div>
+    <div class="ct-row"><div class="ct-tag">PRIVATE COLLECTION</div><strong data-bays></strong></div>
     <div class="coll-feature">
       <div class="coll-stage"></div>
       <div class="coll-active"><span class="ct-tag">DRIVING · ${num(here.serial)}</span>
@@ -167,6 +177,9 @@ export function collectionScreen(host, ctx) {
   const input = host.querySelector("input"),
     select = host.querySelector("select");
   function draw() {
+    bySerial.clear();
+    for (const row of all) bySerial.set(row.serial, row);
+    host.querySelector("[data-bays]").textContent = all.length + " / " + ctx.benefits().capacity + " bays";
     const hasRoom = ctx.space() > 0;
     const order = {
       active: (a, b) => Number(active(b)) - Number(active(a)),
@@ -184,13 +197,15 @@ export function collectionScreen(host, ctx) {
         .sort(order[sort])
         .map((row) => {
           const { id, serial, car, hp, fleet, best } = row;
-          const repairing =
-            city.business.orders?.[id] && city.fleet[id].serial !== serial;
+          const primary = city.fleet[id].serial === serial;
+          const repairing = city.business.orders?.[id] && !primary;
+          const inService = city.business.orders?.[id] && primary;
           const engine =
             { k20: "K20", jz: "2JZ", ls: "LS3", s85: "S85" }[
               fleet.swap
             ] || "Original engine";
           const isHere = active(row);
+          const price = isHere || inService ? null : buildAppraisal(ctx, row);
           const canBuy =
             Math.max(S.tier, city.unlocked * 2) >= car[6] &&
             hasRoom &&
@@ -204,9 +219,11 @@ export function collectionScreen(host, ctx) {
           <div class="ct-grid"><button class="secondary" data-col="engine" ${repairing ? "disabled" : ""}>Engine swaps</button>
             <button class="primary" data-col="drive" ${repairing ? "disabled" : ""}>${isHere ? "Customise" : "Drive"}</button></div>
           ${repairing ? "<p>Finish the repair on the other car before switching.</p>" : ""}
+          ${!isHere && inService ? "<p>Finish repairs on this build before selling.</p>" : ""}
+          ${price === null ? "" : `<button class="secondary coll-sell" data-col="sell" data-price="${price}">Sell car · ${money(price)}</button>`}
           ${
             !ctx.retired?.has(id) &&
-            city.fleet[id].serial === serial &&
+            primary &&
             Math.max(S.tier, city.unlocked * 2) >= car[6]
               ? `<button class="secondary coll-buy" data-col="new" ${canBuy ? "" : "disabled"}>Buy another · ${money(car[5])}${hasRoom ? "" : " · No space"}</button>`
               : ""
@@ -242,6 +259,19 @@ export function collectionScreen(host, ctx) {
     const serial = Number(b.closest("[data-chassis]")?.dataset.chassis);
     const row = bySerial.get(serial);
     if (!row) return;
+    if (action === "sell") {
+      if (active(row)) return;
+      const price = Number(b.dataset.price);
+      const name = nickname(row.fleet.nickname);
+      const car = row.car[2] + " " + num(serial) + (name ? " (“" + name + "”)" : "");
+      if (!confirm("Sell " + car + " and all its parts for " + money(price) + "? This cannot be undone.")) return;
+      const message = trade(ctx, "sell-build", { id: row.id, serial, price });
+      all = rows();
+      draw();
+      ctx.badges?.();
+      ctx.notify(message);
+      return;
+    }
     if (action === "name") {
       const name = prompt(
         "Name this build (24 characters). Leave empty to use the model name.",
@@ -287,6 +317,14 @@ export function collectionScreen(host, ctx) {
     ctx.save();
     ctx.go(action === "engine" ? "swaps" : "garage");
   };
+  const resume = () => {
+    all = rows();
+    draw();
+  };
   host.addEventListener("click", click);
-  return () => host.removeEventListener("click", click);
+  host.addEventListener("resume-trade", resume);
+  return () => {
+    host.removeEventListener("click", click);
+    host.removeEventListener("resume-trade", resume);
+  };
 }

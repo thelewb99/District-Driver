@@ -312,11 +312,11 @@ export const mile = 1609.344,
 export const distanceFor = (tier) => (tier < 8 ? mile / 4 : mile / 2);
 export const ladderShiftTuning = (tier) => {
   const advanced = clamp(tier - 4, 0, 7);
-  const rate = 1 + tier * 0.10 + Math.max(0, tier - 3) * 0.05;
+  const rate = 1.1 + tier * 0.13 + Math.max(0, tier - 3) * 0.05;
   return {
     rate,
-    greenHalf: 7.5 - tier * 0.28 - advanced * 0.1,
-    amberHalf: 17 - advanced * 0.45,
+    greenHalf: 6.5 - tier * 0.20,
+    amberHalf: 15 - tier * 0.30,
     limiterGrace: (0.38 - advanced * 0.01) / rate,
   };
 };
@@ -416,6 +416,7 @@ export function drivetrain(id, stockHp, mods = {}) {
     launch: true,
     shift: 0,
     shiftCut: 0,
+    clutchSlip: 0,
     shiftDuration: 0,
     accel: 0,
     nitrous: false,
@@ -480,9 +481,14 @@ export function shift(d, grade, responsive = true, automatic = false) {
   const base = automatic ? Math.max(0.06, d.shiftDelay * .70)
     : responsive ? playerShiftTime(d.shiftDelay) : d.shiftDelay;
   const penalty = responsive
-    ? { green: 0, amber: 0.10, red: 0.30 }[grade]
+    ? { green: 0, amber: 0.10, red: automatic ? 0.65 : 0.30 }[grade]
     : { green: 0, amber: 0.16, red: 0.5 }[grade];
   startShiftRecovery(d, base + penalty, base, responsive, automatic);
+  // An untidy shift slips the clutch under load. The gear engages straight
+  // away, but acceleration suffers until the clutch bites. Missing the tap
+  // entirely takes longest to recover. The timing slip needs no added fines.
+  d.clutchSlip = !responsive || grade === "green" ? 0 :
+    automatic ? 1 : grade === "red" ? .68 : .28;
   d.gate = d.progress = d.over = 0;
 }
 const speeds = [
@@ -594,7 +600,10 @@ export function advance(d, dt = step) {
     drive,
     limit * (1 - (0.22 - 0.15 * d.launchCharge) * d.spin),
   );
-  d.accel = (force * launchFactor(d.perfectStart, d.clock) - resistance) / (d.mass * 1.04);
+  const delivered = force * (1 - d.clutchSlip);
+  if (d.clutchSlip && !shifting)
+    d.clutchSlip = Math.max(0, d.clutchSlip - dt * (d.missedAutoShift ? .85 : 1.35));
+  d.accel = (delivered * launchFactor(d.perfectStart, d.clock) - resistance) / (d.mass * 1.04);
   d.speed = Math.max(0, v + d.accel * dt);
   d.distance = x + (v + d.speed) * 0.5 * dt;
   timing(d, v, x, dt);
@@ -619,28 +628,28 @@ export function advance(d, dt = step) {
 
 // The ladder races fixed builds on the same physics as the player. No rubber-banding.
 const rivalTunes = [
-  // Engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous, launch, diff, intake, induction
-  [1, 1, 0, 0, .355, 0, 0, 0, 0, 0, 0, 0], // Celica
-  [1, 2, 1, 6, .350, 0, 0, 0, 0, 0, 0, 0], // MINI
-  [4, 2, 2, 4, .320, 1, 0, 0, 0, 0, 0, 0], // 330Ci
-  [6, 3, 2, 1, .290, 1, 1, 0, 0, 0, 0, 0], // Mustang
-  [4, 4, 3, 6, .270, 1, 1, 0, 0, 0, 0, 0], // 350Z
-  [0, 4, 3, 4, .250, 1, 1, 0, 0, 0, 0, 0], // Z/28
-  [6, 5, 5, 5, .230, 2, 3, 3, 2, 3, 2, 1], // Challenger
-  [4, 5, 5, 6, .210, 2, 2, 2, 2, 2, 0, 0], // M3
-  [6, 5, 5, 6, .190, 2, 3, 2, 2, 2, 2, 0], // Skyline
-  [3, 5, 5, 6, .170, 2, 2, 2, 2, 2, 0, 0], // Corvette
-  [6, 5, 6, 5, .150, 3, 3, 3, 2, 3, 2, 1], // Alpine
-  [7, 5, 6, 4, .130, 3, 2, 2, 2, 3, 0, 0], // Vantage
+  // Engine, tyres, gearbox, flow, reaction, clutch, weight, nitrous, launch, diff, intake, induction, extras
+  [2, 3, 1, 1, .275, 0, 0, 0, 0, 0, 0, 0], // Celica
+  [2, 3, 2, 6, .250, 1, 1, 0, 0, 1, 0, 0], // MINI
+  [4, 3, 3, 4, .225, 1, 1, 0, 1, 1, 0, 0], // 330Ci
+  [6, 4, 3, 2, .200, 1, 2, 0, 1, 1, 0, 0], // Mustang
+  [4, 5, 4, 6, .190, 1, 2, 0, 1, 1, 0, 0], // 350Z
+  [1, 5, 4, 4, .180, 2, 2, 0, 2, 2, 0, 0], // Z/28
+  [7, 5, 5, 1, .170, 2, 2, 1, 2, 2, 0, 0], // Challenger
+  [6, 5, 5, 6, .160, 2, 3, 3, 2, 3, 2, 1], // M3
+  [6, 5, 6, 6, .150, 3, 3, 3, 2, 3, 2, 0, { ecu: 3 }], // Skyline
+  [3, 5, 6, 6, .140, 3, 2, 3, 2, 3, 2, 0, { ecu: 1 }], // Corvette
+  [6, 5, 6, 6, .130, 3, 3, 3, 2, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3 }], // Alpine
+  [7, 5, 6, 6, .120, 2, 2, 3, 2, 3, 2, 1], // Vantage
 ];
 export function rivalBuild(tier, id, stockHp) {
   const [engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous,
-    launch, differential, intake, compressor] = rivalTunes[tier];
+    launch, differential, intake, compressor, extras] = rivalTunes[tier];
   const d = drivetrain(id, stockHp, { engine, tyres, gearbox, turbo, clutch,
-    weight, nitrous, launch, differential, intake, compressor });
+    weight, nitrous, launch, differential, intake, compressor, ...extras });
   stage(d, 4);
   d.reaction = reaction;
-  d.grade = tier < 3 ? "amber" : "green";
+  d.grade = "green";
   d.perfectStart = launchGrade(reaction) === "Perfect";
   return d;
 }
