@@ -47,6 +47,7 @@ jobs:
               done
               ROUTE=advice node tests/economy.mjs
               NORMAL_ONLY=1 ROUTE=advice SEED=67 node tests/economy.mjs
+              FOLLOW=1 NORMAL_ONLY=1 ROUTE=advice SEED=12 node tests/economy.mjs
               ROUTE=rush node tests/economy.mjs
               exit 0 ;;
             opening) tests="first_drive" ;;

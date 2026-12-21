@@ -8,6 +8,7 @@ import {
   settle,
   replayMultiplier,
   eventScreen,
+  nextRace, recoveryRace,
 } from "../world.js";
 function make(chance = 0.6) {
   return {
@@ -203,3 +204,25 @@ assert.match(preview(1, 12), /Finish repairs first/);
 console.log(
   "Title defences, round-trip save, season records, replay limits, power and spare-car checks passed.",
 );
+
+// Follow an unfinished district on the chosen difficulty, preserve a prepaid
+// series, and never direct a player into a pink slip or a closed race.
+const guided = make();
+guided.city.sportStart = true;
+const firstHard = eventsFor(guided,0,1)[0];
+assert.equal(nextRace(guided,firstHard).level, 1);
+assert.equal(nextRace(guided,firstHard).id, "d0-1");
+run(guided,0,false);
+assert.equal(guided.city.records["d0-0"].levels,0);
+for (let n=0;n<6;n++) run(guided,n);
+const last = eventsFor(guided,0)[5];
+const boss = nextRace(guided,last);
+assert.equal(boss.id, "d0-boss");
+assert(!recoveryRace(guided, boss).e.fee);
+run(guided,13);
+const leg = nextRace(guided,boss);
+assert.equal(leg.round,1);
+assert.equal(leg.fee,0);
+run(guided,13);
+assert.equal(nextRace(guided,leg).id,"d1-0");
+assert.equal(nextRace(guided,eventsFor(guided,0)[12]),null);

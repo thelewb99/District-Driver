@@ -152,7 +152,7 @@ export function powerAdvice(ctx, minimum, cap = 0, entry = 0) {
   // Use the same catalogue, receipts, engine swap and crew prices as
   // the garage. Always prefer a free refit over spending the player's cash.
   for (const [key, title, group, labels, prices] of ctx.catalog(id)) {
-    if (!["engine", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system"].includes(key)) continue;
+    if (!["engine", "compressor", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system"].includes(key)) continue;
     for (let i = 1; i < labels.length; i++) {
       if (S.parts[key] === i) continue;
       const owned = S.owned?.[key]?.includes(i);
@@ -164,12 +164,35 @@ export function powerAdvice(ctx, minimum, cap = 0, entry = 0) {
     }
   }
   const reach = candidates.filter(p => p.hp >= minimum).sort((a,b) => a.cost-b.cost || b.hp-a.hp);
-  const tip = reach[0] || candidates.sort((a,b) => b.hp-a.hp || a.cost-b.cost)[0];
+  // When one big purchase would eat into the repair reserve, price two
+  // smaller changes as well. Never add HP figures from previews together.
+  const reserve = entry + 475;
+  let plan = reach[0];
+  if (!plan || plan.cost > S.cash - reserve || plan.cost >= 20000) {
+    for (const [i,a] of candidates.entries()) {
+      for (let j = i + 1; j < candidates.length; j++) {
+        const b = candidates[j], total = a.cost + b.cost;
+        if (a.part === b.part || total >= (plan?.total ?? plan?.cost ?? Infinity)) continue;
+        const hp = ratedPower(id, stock, { ...S.parts, [a.part]:a.level, [b.part]:b.level, swap });
+        if (hp < minimum || (cap && hp > cap)) continue;
+        // Fit induction first as it changes the names of airflow upgrades.
+        const first = a.part === "compressor" || (b.part !== "compressor" && a.hp >= b.hp) ? a : b;
+        plan = { ...first, total, nextPart: first === a ? b : a, finalHp:hp };
+      }
+    }
+  }
+  const tip = plan || candidates.sort((a,b) => b.hp-a.hp || a.cost-b.cost)[0];
   if (!tip) return null;
-  const short = tip.cost + entry - S.cash;
+  const short = (tip.total ?? tip.cost) + entry - S.cash;
   const extra = short > 0 ? " · Earn " + money(short) + " more" + (entry ? " including entry" : "") : "";
-  tip.text = (reach.length ? "" : "First step · ") + tip.label + " → " + tip.hp +
-    " hp · " + (tip.cost ? money(tip.cost) : "Free refit") + extra;
+  if (tip.nextPart) {
+    const {part, level, label} = tip.nextPart;
+    const after = ctx.catalog(id, { ...S.parts, [tip.part]:tip.level, swap });
+    tip.second = after.find(row => row[0] === part)?.[3]?.[level] || label;
+  }
+  const pair = tip.second ? " · Then " + tip.second + " → " + tip.finalHp + " hp · " + money(tip.total) + " total" : "";
+  tip.text = (plan ? "" : "First step · ") + tip.label + " → " + tip.hp +
+    " hp · " + (tip.cost ? money(tip.cost) : "Free refit") + pair + extra;
   return tip;
 }
 
@@ -177,7 +200,7 @@ const adviceSlots = {
   tyres: "Grip", differential: "Grip", launch: "Grip",
   suspension: "Handling", brakes: "Handling", weight: "Handling",
   clutch: "Handling", gearbox: "Handling", intercooler: "Reliability",
-  engine: "Power", turbo: "Power", intake: "Power", ecu: "Power",
+  engine: "Power", compressor: "Power", turbo: "Power", intake: "Power", ecu: "Power",
 };
 const percent = value => Math.round(value * 100) + "%";
 
@@ -238,7 +261,7 @@ export function raceAdvice(ctx, e) {
   if (service.broken || (service.lowest < 40 && options.length)) return options;
   if (needsPower) {
     options.length = 0;
-    const tip = powerAdvice(ctx, e.minimum, e.cap);
+    const tip = powerAdvice(ctx, e.minimum, e.cap, e.fee);
     if (tip) offer({ ...tip, reason:"Power" }, preview(tip.part, tip.level));
     return options;
   }
@@ -789,8 +812,9 @@ export function startCity(api) {
     const items = hasPowerTip && !quote.broken ? [] : raceAdvice(ctx, event);
     const short = quote.lowest < 40 && quote.price > S.cash;
     const atRisk = event.boss && S.cash - event.fee < 250;
+    const part = hasPowerTip ? ctx.powerTip(event.minimum, event.cap) : items.find(item => item.reason === "Power");
     const needFunds = short || atRisk || S.cash < event.fee ||
-      (hasPowerTip && (ctx.powerTip(event.minimum, event.cap)?.cost || 0) + event.fee > S.cash);
+      (part && (part.total ?? part.cost) + event.fee > S.cash);
     const delivery = needFunds && S.cash < 300 && city.business?.help !== city.wins;
     const free = needFunds && !delivery && !quote.broken && recoveryRace(ctx, event);
     if (!items.length && !delivery && !free) return;
@@ -803,7 +827,7 @@ export function startCity(api) {
       const short = item.cost + (event.fee || 0) - S.cash;
       const cost = item.cost ? money(item.cost) : "Free refit";
       const funding = service && quote.broken && S.cash < item.cost
-        ? "Free patch available in Service" : short > 0
+        ? "Free patch available in Service" : short > 0 && !item.text.includes(" · Earn ")
         ? "Earn " + money(short) + " more" + (event.fee ? " including entry" : "") : "";
       return `<button data-race-tip="${i}" data-suggest="${item.part}" type="button">
         <span><strong>${escape(title)}</strong>

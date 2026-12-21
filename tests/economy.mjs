@@ -3,6 +3,7 @@ import { manage } from "./strategy.mjs";
 // STARTER=350z SEED=123 VERBOSE=1 node tests/economy.mjs
 // ROUTE=rush   tests the old two-part shortcut through district one
 // ROUTE=advice follows the race card's first suggestion
+// FOLLOW=1 takes the suggested route and uses recovery deliveries for repairs
 // NORMAL_ONLY=1 rules out Hard races as a source of extra earnings
 // HARD_FIRST=1 prefers a new Hard win over another local Normal event
 import assert from "node:assert/strict";
@@ -15,14 +16,14 @@ import { starters, retired } from "../roster.js";
 import * as career from "../city.js";
 import { drivetrain } from "../physics.js";
 import { stats, serviceQuote, wear, workOrder } from "../engineering.js";
-import { eventsFor, settle, districts } from "../world.js";
+import { eventsFor, settle, districts, nextRace, recoveryRace } from "../world.js";
 import { simulation, forecast } from "../modes.js";
-import { benefits } from "../business.js";
+import { benefits, trade } from "../business.js";
 import { acquirePart } from "../career.js";
 import { crewPartPrice } from "../crew_story.js";
 import { partLock, levelNames } from "../progression.js";
 
-const { STARTER = "all", ROUTE = "tuned", SEED = "123", NORMAL_ONLY, HARD_FIRST, VERBOSE } = process.env;
+const { STARTER = "all", ROUTE = "tuned", SEED = "123", NORMAL_ONLY, HARD_FIRST, FOLLOW, VERBOSE } = process.env;
 assert(["tuned", "rush", "advice"].includes(ROUTE));
 assert(STARTER === "all" || starters.includes(STARTER));
 assert(Number.isSafeInteger(+SEED) && +SEED > 0);
@@ -46,7 +47,7 @@ const { vehicles, getCar, newBuild, vehicleCatalog, fresh } = runInNewContext([
 const current = vehicles.filter(([id]) => !retired.has(id));
 assert.equal(current.length, 23);
 assert.equal(starters.length, 6);
-for (const [id,,, ,hp] of current) assert(hp >= 200, id);
+for (const [id, , , , hp] of current) assert(hp >= 200, id);
 for (const id of starters) assert(current.some(([model]) => model === id), id);
 
 function garage(id) {
@@ -82,12 +83,19 @@ function play(id) {
   let seed = +SEED;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const log = (...args) => { if (VERBOSE) console.log(id, ...args); };
-  const ledger = { starts:0, losses:0, hard:0, replays:0, back:0, prizes:0, fees:0, parts:0, service:0 };
+  const ledger = { starts:0, losses:0, midfield:0, dnfs:0, hard:0, replays:0, back:0, prizes:0, fees:0, parts:0, service:0 };
   const check = () => {
     ctx.save();
     assert.equal(S.cash, opening + ledger.prizes - ledger.fees - ledger.parts - ledger.service);
   };
   function service() {
+    if (FOLLOW && S.cash < 300 && city.business?.help !== city.wins && serviceQuote(ctx).price > S.cash) {
+      const before = S.cash;
+      trade(ctx, "help", "");
+      assert.equal(S.cash - before, 300);
+      ledger.prizes += 300;
+      log("delivery", 300, "balance", S.cash);
+    }
     const cash = S.cash;
     const ok = workOrder(ctx, "service") || workOrder(ctx, "recovery");
     if (ok) {
@@ -135,6 +143,8 @@ function play(id) {
     }
     assert(sim.result, e.id + " did not finish");
     if (!sim.result.win) ledger.losses++;
+    if (sim.result.dnf) ledger.dnfs++;
+    else if (sim.result.place > 1 && sim.result.place < 6) ledger.midfield++;
     const p = settle(ctx, e, sim.result);
     ledger.prizes += p.cash;
     wear(ctx, e, sim.result);
@@ -221,6 +231,7 @@ function play(id) {
     }
   }
   const results = [];
+  let previous;
   for (const d of districts) {
     const n = d.i, before = { ...ledger }, attempts = {};
     assert.equal(city.unlocked, n);
@@ -230,9 +241,11 @@ function play(id) {
     }
     while (!city.bosses[n] && ledger.starts - before.starts < 45) {
       const events = eventsFor(ctx, n), boss = events[13];
-      const e = !boss.locked ? boss : events.slice(0,12)
+      const suggested = FOLLOW && previous && nextRace(ctx, previous);
+      if (suggested) assert(!suggested.locked && suggested.district === n);
+      const e = suggested || (!boss.locked ? boss : events.slice(0,12)
         .filter(x => !x.locked && !x.repeated && (!x.cap || ctx.stats().hp <= x.cap))
-        .sort((a,b) => (attempts[a.id] || 0) - (attempts[b.id] || 0))[0];
+        .sort((a,b) => (attempts[a.id] || 0) - (attempts[b.id] || 0))[0]);
       if ((e?.boss && !e.round) || Math.min(...Object.values(ctx.stats().condition)) < 89) service();
       if (e) prepare(e);
       let next = e && eligible(e) ? e : null;
@@ -240,7 +253,8 @@ function play(id) {
         if (ROUTE === "rush") break;
         // Prefer unused local races before backtracking or grinding.
         next = (HARD_FIRST && hardClear(n)) ||
-          events.slice(0,12).find(x => !x.repeated && !attempts[x.id] && eligible(x)) || earn(n);
+          events.slice(0,12).find(x => !x.repeated && !attempts[x.id] && eligible(x)) ||
+          (FOLLOW && e && recoveryRace(ctx, e)?.e) || earn(n);
       }
       if (!next) break;
       if (ROUTE === "advice" && next !== e) {
@@ -252,6 +266,7 @@ function play(id) {
       }
       attempts[next.id] = (attempts[next.id] || 0) + 1;
       race(next);
+      previous = next;
     }
     const delta = Object.fromEntries(Object.entries(ledger).map(([k,v]) => [k, v-before[k]]));
     const summary = { district:d.name, ...delta, hp:ctx.stats().hp, cash:S.cash, won:!!city.bosses[n] };

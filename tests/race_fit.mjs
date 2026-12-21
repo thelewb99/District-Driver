@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chassis, drivetrain, ratedPower } from "../physics.js";
 import { stats } from "../engineering.js";
 import { suggestFit } from "../race-fit.js";
-import { raceAdvice } from "../city.js";
+import { raceAdvice, powerAdvice } from "../city.js";
 import { forecast } from "../modes.js";
 import { eventsFor } from "../world.js";
 
@@ -116,3 +116,28 @@ assert.deepEqual(raceAdvice(airfield, { ...trap, minimum:refit.hp + 1 }), []);
 airfield.build().owned.engine = [0,8];
 assert.deepEqual(raceAdvice(airfield, trap), []);
 console.log("Race-only nitrous, grade ownership, swaps, free engine advice and", cases, "power cap fits passed.");
+
+// A turbo conversion is eligible here, but would consume the entire repair
+// budget. A rebuild and filter cover the gap together for far less.
+{
+  const ctx = garage({});
+  Object.assign(ctx.S, { parts:{}, owned:{}, cash:500 });
+  ctx.money = n => "£" + n;
+  ctx.city.unlocked = 1;
+  ctx.stats = () => ({ hp:276 });
+  ctx.catalog = () => [
+    ["compressor","","",["Stock","Turbo conversion"],[0,1820]],
+    ["engine","","",["Stock","Street rebuild"],[0,350]],
+    ["intake","","",["Stock","Panel filter"],[0,125]],
+  ];
+  const combo = powerAdvice(ctx,304,0,40);
+  assert.equal(combo.total,475);
+  assert.equal(combo.second,"Panel filter");
+  assert.match(combo.text,/Earn £15 more including entry/);
+  assert.equal(combo.finalHp,ratedPower("350z",276,{engine:1,intake:1}));
+  assert.equal(ctx.S.cash,500);
+  assert.deepEqual(ctx.S.parts,{});
+  assert.equal(powerAdvice(ctx,335).part,"compressor");
+  ctx.S.owned.compressor = [0,1];
+  assert.equal(powerAdvice(ctx,304).cost,0);
+}

@@ -803,6 +803,7 @@ export function settle(ctx, event, r) {
     name: e.name,
     mode: e.mode,
     wins: 0,
+    levels: e.levels || 0,
     attempts: 0,
   });
   rec.attempts++;
