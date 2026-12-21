@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { canRace, careerProgress, careerRequired, dragPrize, dragWins, recordDragWin, nextDrag, rivalTime } from "../drag.js";
-import { advance, drivetrain, ladderShiftTuning, rivalBuild, shift, stage, step } from "../physics.js";
+import { advance, drivetrain, ladderShiftTuning, rivalBuild, shift, shiftGrade, shiftTarget, showShiftFrame, stage, step } from "../physics.js";
 
 const records = { fake: {wins:1}, "d0-0": {wins:0}, "d0-1":{attempts:3} };
 const state = { tier: 0, wins: 500, city: { wins: 0, xp: 50000, records } };
@@ -75,8 +75,11 @@ function playerTime(i, id, hp, mods, grade, reaction = .125, level = "driver") {
   stage(d, 4);
   while (!d.times[split] && d.clock < 45) {
     if (d.progress >= 100 || d.over >= timing.limiterGrace) shift(d, "red", true, true);
-    else if (d.progress >= { green: 76, amber: 66, red: 54, missed: Infinity }[grade])
-      shift(d, grade);
+    else if (d.progress >= { green: shiftTarget - timing.greenHalf, amber: 66, red: 54, missed: Infinity }[grade]) {
+      const actual = shiftGrade(d.progress, timing);
+      assert.equal(actual, grade, id + " at " + d.progress);
+      shift(d, actual);
+    }
     advance(d);
   }
   return d.times[split] + reaction;
@@ -86,6 +89,7 @@ for (const [i, id] of rivals.entries()) {
   const drive = grade => playerTime(i, id, stock[i], mods, grade);
   const clean = drive("green"), good = drive("amber"), bad = drive("red"), missed = drive("missed");
   assert(clean < targets[i] && missed > targets[i], "Timing matters for " + id);
+  if (i >= 8) assert(good > targets[i], "Early amber shifts lose a matched Driver half-mile on " + id);
   assert(clean < good && good < bad && bad < missed, "Distinct shift grades for " + id);
   assert(bad - clean > .25, "Bad shifts cost acceleration on " + id);
 }
@@ -98,26 +102,74 @@ assert(playerTime(0, "350z", 276, {}, "red") > targets[0]);
 assert(playerTime(0, "celica", 189, {}, "green", .125, "normal") < rivalTime(0,"celica",189));
 assert(playerTime(0, "celica", 189, {}, "green", 0, "driver") > targets[0]);
 
-// Same car and same shift point. Measure actual seconds of needle travel.
-let previous = Infinity;
-for (let i=0; i<12; i++) {
-  const d = drivetrain("350z", 276);
-  const {rate, greenHalf} = ladderShiftTuning(i,"driver");
-  assert(rate > 1 + i * .10 + Math.max(0, i - 3) * .05);
-  d.shiftRate = rate;
-  stage(d,4);
-  let visible = 0, green = 0;
-  while (d.progress <= 76+greenHalf && d.clock < 8) {
-    advance(d);
-    if (d.progress > 0) visible += step;
-    if (Math.abs(d.progress-76) <= greenHalf) green += step;
+// Verify actual perfect and near-miss grades at both edges of the visible
+// window. The blue band is 60% narrower throughout the ladder.
+for (const [level, help] of [["normal",1],["hard",.5],["driver",0]]) {
+  let previous = Infinity;
+  for (let i=0; i<12; i++) {
+    const timing = ladderShiftTuning(i, level);
+    const {greenHalf, amberHalf, rate} = timing;
+    const oldHalf = 6.5 + 3.5 * help - i * .20;
+    assert(Math.abs(greenHalf / oldHalf - .40) < 1e-9);
+    for (const side of [-1,1]) {
+      const grade = offset => shiftGrade(shiftTarget + side * offset, timing);
+      assert.equal(grade(greenHalf), "green");
+      assert.equal(grade(greenHalf + .01), "amber");
+      assert.equal(grade(oldHalf), "amber");
+      assert.equal(grade(amberHalf), "amber");
+      assert.equal(grade(amberHalf + .01), "red");
+    }
+    // Same car and ideal RPM. At 120 Hz the shortest blue window takes
+    // just two simulation ticks. Check the displayed window separately.
+    const d = drivetrain("350z", 276);
+    if (level === "driver") assert(rate > 1 + i * .10 + Math.max(0, i - 3) * .05);
+    d.shiftRate = rate;
+    stage(d,4);
+    let visible = 0, green = 0;
+    while (d.progress <= shiftTarget + greenHalf && d.clock < 8) {
+      advance(d);
+      if (d.progress > 0 && d.progress <= shiftTarget + greenHalf) visible += step;
+      if (shiftGrade(d.progress, timing) === "green") green += step;
+    }
+    assert(green >= 2 * step && visible < previous && visible > .38);
+    if (level === "driver") {
+      if (i === 0) assert(visible > 1.05 && green <= .075);
+      if (i === 11) assert(visible < .41 && green <= .025);
+    }
+    previous = visible;
   }
-  assert(green >= 1/30 && visible < previous && visible > .4);
-  if (i === 0) assert(visible > 1.1);
-  if (i === 11) assert(visible < .55);
-  previous = visible;
 }
-console.log("Drag unlocks, legacy replays, 12 rival targets, matched builds and shift penalties passed.");
+
+// Test the frame rescue used by the live controls. Every upshift must
+// leave at least one visible opportunity, even with an 80 ms frame.
+for (const fps of [12.5, 30, 60]) {
+  for (const [i, id] of rivals.entries()) {
+    const {mods} = rivalBuild(i, id, stock[i]);
+    const d = drivetrain(id, stock[i], mods);
+    const timing = ladderShiftTuning(i, "driver");
+    const split = i < 8 ? "quarter" : "half";
+    d.shiftRate = timing.rate;
+    d.perfectStart = true;
+    stage(d,4);
+    let budget = 0;
+    while (!d.times[split] && d.clock < 45) {
+      const previous = d.progress;
+      budget += 1 / fps;
+      while (budget >= step) {
+        budget -= step;
+        if (d.gear < d.ratios.length) {
+          assert(d.progress < 100 && d.over < timing.limiterGrace, "Skipped blue band " + id);
+        }
+        advance(d);
+        if (d.times[split] || showShiftFrame(previous, d, timing)) break;
+      }
+      const grade = shiftGrade(d.progress, timing);
+      if (grade === "green") shift(d, grade);
+    }
+    assert(d.times[split] && d.times[split] + .125 < targets[i], id + " at " + fps + " fps");
+  }
+}
+console.log("Drag unlocks, matched rivals, exact band edges, shift penalties and 12.5/30/60 fps passed.");
 
 // The factory bracket must allow a clean Normal run, require the player
 // to shift, and keep the next rival ahead on every difficulty.

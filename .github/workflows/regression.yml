@@ -2,7 +2,7 @@ name: Revline checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/revline38, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
+    branches: [main, development/revline39, development/revline38, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
   pull_request:
     branches: [main]
 permissions:
@@ -13,6 +13,10 @@ concurrency:
 jobs:
   browser:
     if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [simulation, meets, garage, racing, career]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -24,21 +28,31 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install browser test tools
+        if: matrix.group != 'simulation'
         run: |
           python -m pip install playwright numpy
           python -m playwright install --with-deps chromium
-          base64 -d icon-192.b64 >icon-192.png
       - name: Check staged assets and behaviour
         env:
+          GROUP: ${{ matrix.group }}
           ENGINE: chromium
         run: |
+          base64 -d icon-192.b64 >icon-192.png
           sh prepare-render.sh
           git diff --exit-code -- dist
-          for test in physics drag shift-pickup race_fit setup_physics audi_launch audi_grid coachwork cosmetics business world phone engineering modes incidents dyno hub exhaust balance journey economy; do
-            node tests/$test.mjs
-          done
-          ROUTE=advice node tests/economy.mjs
-          ROUTE=rush node tests/economy.mjs
-          for test in tutorial notifications courier race_audio import_shell audio exhaust_audio device dealership smoke meet_career race_career race_fit graphics city guide systems phone_flow collection crown; do
+          case "$GROUP" in
+            simulation)
+              for test in physics drag shift-pickup race_fit setup_physics audi_launch audi_grid coachwork cosmetics business world phone engineering modes incidents positions adaptive battle fuel dyno hub exhaust balance journey economy; do
+                node tests/$test.mjs
+              done
+              ROUTE=advice node tests/economy.mjs
+              ROUTE=rush node tests/economy.mjs
+              exit 0 ;;
+            meets) tests="fuel meet_career c2_arrival meet_audio meet_gifts part_sales" ;;
+            garage) tests="tutorial notifications courier audio exhaust_audio device dealership smoke graphics collection" ;;
+            racing) tests="race_audio race_career race_fit crown" ;;
+            career) tests="city guide systems phone_flow" ;;
+          esac
+          for test in $tests; do
             python tests/$test.py
           done

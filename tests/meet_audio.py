@@ -62,21 +62,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     browser = getattr(pw, engine).launch(**opts)
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     errors = []
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.set_default_timeout(45000)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script(MONITOR)
-
-    def patrol_fixture(route):
-        # Exercise the real hazard clock without random sirens interrupting
-        # the crowd recording or an unusually long wait in the police tests.
-        response = route.fetch()
-        source = response.text()
-        draw = "const patrol = policePatrol();"
-        assert draw in source
-        route.fulfill(response=response, body=source.replace(
-            draw, "const patrol = policePatrol(window.patrolDraw ?? .5);"))
-
-    page.route("**/meet.js?dd=*", patrol_fixture)
 
     def tap(selector):
         page.locator(selector).first.tap()
@@ -108,13 +97,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     tap(".device [type=submit]")
     levels = page.evaluate("JSON.parse(localStorage.dragDistrictVolumes1)")
     assert levels["music"] == .27 and levels["crowd"] == .33
-    page.evaluate("window.patrolDraw=1")
     tap("[data-meet=join]")
     context("beat", "suspended")
     signal("chatter", .045)
     assert page.evaluate("samples.chatter.loop")
     page.wait_for_selector("#rev:enabled")
-    assert page.locator("#points").inner_text() == "+0"
+    assert not page.locator("#points, #noiseMeter, #sponsorChance").count()
     assert not page.locator("#skipGift").is_visible()
     assert not page.locator("#viewGift").is_visible()
     assert not page.evaluate("counts.cheer")
@@ -128,17 +116,15 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         page.keyboard.down("Space")
         page.wait_for_function("parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4000")
         page.keyboard.up("Space")
-        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<1700
-            && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<20""")
+        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<1700""")
         if page.evaluate("counts.cheer"):
             break
     signal("cheer", .05)
     assert page.evaluate("!samples.cheer.loop && samples.chatter.ctx===samples.cheer.ctx")
-    notoriety = int(page.locator("#points").inner_text())
-    assert 0 < notoriety <= 100
     tap("#leave")
     page.wait_for_selector(".handover[data-shot=received]")
-    assert f"+{notoriety} notoriety" in page.locator(".handoverHead span").text_content()
+    receipt = page.locator(".handoverHead span").text_content()
+    assert 0 < int(receipt.split("+")[1].split()[0]) <= 100
     assert page.locator("#rev").is_disabled()
     context("beat", "suspended")
     page.wait_for_selector("#viewGift")
@@ -147,14 +133,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     signal("beat", .10)
 
     # Force a shutdown in the same demo. There must be no part handover.
-    page.evaluate("window.patrolDraw=.5")
     tap("[data-meet=join]")
     page.wait_for_selector("#rev:enabled")
     context("beat", "suspended")
     context("chatter", "running")
     page.locator("#rev").focus()
     page.keyboard.down("Space")
-    page.wait_for_selector(".policeWarning")
     page.wait_for_selector(".busted")
     page.keyboard.up("Space")
     assert not page.locator("#skipGift").is_visible()

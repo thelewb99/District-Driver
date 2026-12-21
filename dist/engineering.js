@@ -230,7 +230,7 @@ function assess(ctx, id, weather, f) {
   // on the dyno and in the garage stays at the build’s rated output.
   return {
     id, name: car[2], engine: donor?.name || "Factory " + d.spec.label,
-    spec: d.spec, swap, mods, drive: d.axle, weight, front, hp: d.hp, torque,
+    spec: d.spec, swap, mods, drive: d.axle, weight, front, hp: d.hp, stockHp: car[4], torque,
     curve, idle: d.spec.idle, redline, ratios: d.ratios.map(x => x / finalDrive),
     finalDrive, radius: d.radius, efficiency: d.efficiency,
     boost: d.peakBar, turbo: d.spec.turbo, blower: d.spec.blower,

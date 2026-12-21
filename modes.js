@@ -283,30 +283,68 @@ function weakestTyre(s, health) {
   return Math.min(health.tyres, Math.max(.01, s.weakestTyre + delta * (delta > 0 ? 4 : 1)));
 }
 
-function riskAt(s, e, health, prep) {
+// The same output puts more stress on a small starter than a factory
+// supercar. Keep the absolute load as well, including for legacy builds.
+function loadAt(s, e) {
+  const tune = s.stockHp > 0 ? clamp(Math.log2(Math.max(1, s.hp / s.stockHp)), 0, 3) : 0;
+  const power = clamp((s.hp - 425) / 1650);
+  const heat = e.weather === "heat" ? 1 : 0;
+  const long = e.mode === "endurance" ? 1 : e.mode === "circuit" ? .5 : 0;
+  const cooling = Math.max(.6, s.cooling || 1);
+  return { tune, power, heat, long, cooling };
+}
+
+const protection = .74, release = .70;
+function stressModel(s, e, health) {
+  const { tune, power, heat, long, cooling } = loadAt(s, e);
+  const wear = 1 - Math.min(health.cooling, health.engine, s.oil ?? 100) / 100;
+  return {
+    open: .14 + .09 * heat + .12 * wear,
+    rise: (.21 + .26 * tune + .13 * power + .12 * heat + .21 * long + .16 * wear) / cooling,
+    cool: .92 * cooling,
+  };
+}
+
+// Predict both sides of a thermal limit crossing. Preserve momentum,
+// clock, drift score and remaining nitrous. The same curve drives the
+// race card, the risk/reward preview and the car on the road.
+function runAtPower(road, car, power, start, model, stress = model.open, limited = false) {
+  const initial = limited ? protection * power : power;
+  const path = trajectory(road, car, initial, start);
+  if (limited ? power === 1 : power < 1) return path;
+  const distance = limited ? (stress - release) / model.cool : (1 - stress) / model.rise;
+  const x = start.x + Math.max(0, distance) * road.total;
+  if (x >= road.total) return path;
+  const split = sample(path, "x", x);
+  const rest = trajectory(road, car, limited ? power : protection, split);
+  while (path.length && path.at(-1).x >= x) path.pop();
+  return path.concat(rest);
+}
+
+function riskAt(s, e, health, prep, relieved = 0) {
   const worst = Math.min(...Object.values(health), weakestTyre(s, health));
   // Let a maintained starter learn the controls without a random DNF.
   // A worn or broken car still needs service before the next race.
-  if (e.level===0 && (e.id==="d0-0" || e.id==="d0-1") && worst>=82 && (s.oil ?? 100)>=75) return 0;
+  const { tune, power, heat, long, cooling } = loadAt(s, e);
+  if (e.level===0 && (e.id==="d0-0" || e.id==="d0-1") && tune < .6 && worst>=82 && (s.oil ?? 100)>=75) return 0;
   const wear = clamp((82 - worst) / 75);
-  const excess = clamp((s.hp - 425) / 1650);
-  const heat = e.weather === "heat" ? .035 : 0;
-  const length = e.mode === "endurance" ? .065 : e.mode === "circuit" ? .025 : 0;
   const reliability = Math.max(.7, s.reliability || 1);
-  const load = (excess * .12 + heat + length) / Math.max(.6, s.cooling || 1);
+  // Cooling on a previous leg reduces load, never pre-existing damage.
+  const load = (.105 * tune + .055 * power + .05 * heat + .07 * long) * (1 - .68 * relieved) / cooling;
   return worst <= 0 ? 1 : clamp((.88 * wear ** 1.7 + load + prep.oilRisk) / reliability, 0, .96);
 }
 
-// Fixed driver tendencies. A quicker launch can cost pace in the bends.
-// Each driver has their own acceleration, top speed, braking and lap times.
-// The field never adapts to player decisions after the start.
+// The second car gets away quickly but brakes early. The third has less
+// traction and a better line through the bends. Stretch the rest of the
+// field on real throttle, grip and shift differences, so a lift can cost
+// one or two places without conceding the whole race.
 const profiles = [
   // power, tyres, braking, cornering, reaction time, shift time
   [1, 1, 1, 1, 0, 1],
-  [.955, 1.025, .965, .96, -.085, 1.05],
-  [.98, .945, 1.035, 1.03, .055, 1.08],
-  [.93, 1.02, 1.01, .93, -.04, .97],
-  [.96, .98, .95, .985, .09, 1.10],
+  [.962, 1.011, .965, .977, -.09, 1.08],
+  [.95, .943, 1.018, 1.017, .06, 1.13],
+  [.925, .975, .944, .926, -.04, 1],
+  [.882, .934, .916, .962, .095, 1.17],
 ];
 function rivals(road, e, variation) {
   const first = e.id === "d0-0";
@@ -320,13 +358,15 @@ function rivals(road, e, variation) {
   const roadGrip = [.96, .981, 1][level];
   const delay = first ? .175 : .245 - tier * .018;
   return profiles.map(([power, tyres, brake, turn, reaction, shift], i) => {
-    const scatter = i ? Math.sin(variation * 5 + i * 2.7) : variation;
+    // Adaptive events already vary the leading pace once for the entire
+    // grid. Only the chasing drivers have individual race-day form.
+    const scatter = i ? Math.sin(variation * 5 + i * 2.7) : e.adaptive ? 0 : variation;
     const car = vehicle({
       ...rival, grip: rival.grip * tyres * roadGrip, braking: rival.braking * brake * roadGrip,
       handling: rival.handling * turn * roadGrip, shiftDelay: rival.shiftDelay * shift,
     }, healthOf(rival));
-    const throttle = clamp((pace + scatter * (first ? .014 : i ? .035 : .055)) * power, .46, 1);
-    const t = clamp(delay + reaction, .04, .35);
+    const throttle = clamp((pace + scatter * (first ? .014 : i ? .018 : .055)) * power, .46, 1);
+    const t = e.adaptive && e.mode === "bracket" ? .24 : clamp(delay + reaction, .04, .35);
     const trace = trajectory(road, car, throttle, {x: 0, t, v: road.start, score: 0, gas: 0});
     return { car, trace };
   });
@@ -334,6 +374,63 @@ function rivals(road, e, variation) {
 
 function metric(unit, end) {
   return unit === "pts" ? end.score : unit === "mph" ? end.v * MPH : end.t;
+}
+
+// Enrol stronger cars as the player's engine and licence improve, but
+// don't match horsepower one-for-one. The district still sets a baseline.
+function rivalPower(s, e) {
+  if (!e.adaptive) return e.hp;
+  const {rank, form} = e.adaptive;
+  const level = e.level || 0;
+  const entered = e.cap ? Math.min(s.hp, e.cap) : s.hp;
+  const matched = .40 * e.hp + .60 * entered;
+  return Math.max(50, Math.min(e.cap || Infinity, Math.round(
+    matched * (.965 + .006 * (rank - 1) + .045 * level + .008 * form))));
+}
+
+// Measure the healthy car on this route. Damaged parts, worn oil, heat
+// protection, pit stops and lifting off then cost their full amount. The
+// opposition is fixed on the grid and never reacts to the player's position.
+function seedField(stats, e, road, unit, best, variation, field, estimate) {
+  const {rank, form} = e.adaptive;
+  const level = e.level || 0;
+  const clean = {...stats, setup:{}, oil:100, filter:100, condition:null};
+  const car = playerCar(clean, healthOf(clean), preparation(clean,e));
+  const trace = trajectory(road, car, 1, {x:0,v:road.start,t:.24,score:0,gas:car.gas});
+  const pace = metric(unit, trace.at(-1));
+  const base = metric(unit, best);
+  const sign = unit === "s" ? 1 : -1;
+  const gap = sign * Math.log(base / pace);
+  const spread = unit === "pts" ? .115 : unit === "mph" ? .053 : .065;
+  const first = e.id === "d0-0" || e.id === "d0-1";
+  // Compress a mismatch smoothly without erasing gains from building a
+  // faster car. Newcomers have two free opportunities to learn the controls.
+  const edge = (e.mode === "bracket" ? .17 : .34) * Math.tanh(gap / (spread * 1.65));
+  const tuning = Math.tanh(Math.log(stats.hp / (e.minimum || e.hp))) * .12;
+  const strength = (rank-1) * .018 + form * .077;
+  const margin = [ .43, .12, -.15 ][level] + edge + tuning - strength
+    - (e.boss || e.tour || e.mode === "pink" ? .065 : 0);
+  const centre = first && level === 0
+    ? .65 + .26 * edge - .4 * strength : .86 * Math.tanh(margin / .86);
+  // One uniform draw for meeting pace. Use its exact CDF for the preview,
+  // including any predicted time lost to a heat cut or a tired component.
+  const target = pace * Math.exp(sign * spread * (centre + variation));
+  const winFraction = clamp(.5 + .5 * (centre + sign * Math.log(pace / estimate) / spread));
+  const factor = target / base;
+  const opponentTime = unit === "s" ? target : unit === "mph" ?
+    best.t / factor : best.t;
+  if (field) for (const {trace} of field) {
+    const start = trace[0].t;
+    const end = trace.at(-1);
+    const clock = unit === "pts" ? 1 : unit === "mph" ? 1/factor :
+      (end.t*factor - start) / (end.t - start);
+    for (const p of trace) {
+      p.t = start + (p.t-start)*clock;
+      if (unit === "pts") p.score *= factor;
+      else p.v /= clock;
+    }
+  }
+  return {target, winFraction, opponentTime};
 }
 
 // Menu forecasts need the fastest opponent and their metric only. Reuse
@@ -344,16 +441,24 @@ function grid(stats, e, variation, live) {
   const health = healthOf(stats);
   const prep = preparation(stats, e);
   const us = playerCar(stats, health, prep);
-  const player = trajectory(road, us, 1, {x: 0, v: road.start, t: .24, score: 0, gas: us.gas});
+  const thermal = stressModel(stats, e, health);
+  const player = runAtPower(road, us, 1, {x: 0, v: road.start, t: .24, score: 0, gas: us.gas}, thermal);
   const unit = e.mode === "drift" ? "pts" : e.mode === "trap" ? "mph" : "s";
-  const key = [e.id, e.level, e.mode, road.total, road.laps, road.start, e.hp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
+  const rivalHp = rivalPower(stats, e);
+  const key = [e.id, e.level, e.mode, road.total, road.laps, road.start, !!e.adaptive, rivalHp, e.district, e.opponentTier, e.weather, e.boss, e.tour].join("/");
   const cached = !live && benchmarks.get(key);
-  const field = cached ? null : rivals(road, e, variation);
+  const field = cached ? null : rivals(road, { ...e, hp:rivalHp }, variation);
   const best = cached || field.map(({trace}) => trace.at(-1)).reduce((a, b) =>
     (metric(unit, a) - metric(unit, b)) * (unit === "s" ? 1 : -1) < 0 ? a : b);
   if (!live && !cached) {
     if (benchmarks.size >= 192) benchmarks.delete(benchmarks.keys().next().value);
-    benchmarks.set(key, best);
+    benchmarks.set(key, {...best});
+  }
+  if (e.adaptive) {
+    const estimate = metric(unit, player.at(-1)), risk = riskAt(stats,e,health,prep);
+    const {target, opponentTime, winFraction} = seedField(stats,e,road,unit,best,variation,live ? field : null,estimate);
+    const chance = winFraction * (1-risk);
+    return {road, health, prep, us, player, field, prediction:{unit, estimate, target, chance, risk, opponentTime, rivalHp, stress:clamp(thermal.open+thermal.rise)}};
   }
   // Handicap closes 82% of the projected gap. Apply it once to rival
   // pace so all six cars launch together. A pit stop or change of power
@@ -425,7 +530,7 @@ function warning(s, e, health, gate, repaired, rng, risk, previous) {
   }
   // High load makes a real fault more likely. Healthy cars can still face
   // strategic choices without inventing a breakdown every few hundred metres.
-  if (risk > .01 && rng() < Math.min(.6, .06 + 1.8 * risk)) {
+  if (risk > .01 && rng() < Math.min(.36, .045 + .92 * risk)) {
     const repairable = ["cooling", "tyres", "engine"].filter(k => !repaired.has(k));
     const key = repairable[Math.min(repairable.length - 1, Math.floor(rng() * repairable.length))];
     return { key, mechanical: true, copy: faults[key] };
@@ -491,13 +596,14 @@ export function simulation(stats, event, rng = Math.random) {
   const history = [];
   const { car: them, trace: rivalTrace } = field[0];
   const losses = consumption(stats, event, road, prep);
+  const thermal = stressModel(stats, event, health);
   const sim = {
     racers, laps: road.laps, place: 1,
     elapsed: 0, progress: 0, rival: 0, gap: 0, total: road.total,
     // Keep the same race clock and physics at every playback speed.
     rate: Math.max(.4, Math.round(match.player.at(-1).t / (road.laps > 1 ? 43 : 26) * 10) / 10),
     condition: health, unit: prediction.unit, target: prediction.target,
-    power: 1, pace: "full", limit: 1, boosted: hasBoost(stats), spraying: false,
+    power: 1, pace: "full", limit: 1, stress: thermal.open, boosted: hasBoost(stats), spraying: false,
     risk: prediction.risk, notice: event.mode === "bracket" ? "Handicap · matched pace" : "",
     stop: 0, issue: null, result: null, step, act,
   };
@@ -512,8 +618,41 @@ export function simulation(stats, event, rng = Math.random) {
   let lowPower = .84;
   const boosted = sim.boosted;
   const easeLabel = boosted ? "Reduce boost" : "Ease off";
-  const flatRisk = () => riskAt(stats, event, health, prep);
-  const partRisk = (rate) => 1 - (1 - rate) ** (1 / gates.length);
+  function flatRisk() {
+    const expected = clamp(thermal.open + thermal.rise * sim.progress);
+    return riskAt(stats, event, health, prep, clamp((expected - sim.stress) / .45));
+  }
+  // Weight later calls more heavily. For an unchanged car, surviving
+  // every push has exactly the all-out probability shown on the card.
+  const partRisk = rate => 1 - (1 - rate) ** (2 * leg / (gates.length * (gates.length + 1)));
+
+  function projectStress(distance, safe, start = sim.stress) {
+    return clamp(start + distance * (safe ? -thermal.cool : thermal.rise));
+  }
+  function heatUp(distance, safe) {
+    sim.stress = projectStress(distance, safe);
+    if (sim.limit === 1 && sim.stress >= 1 - 1e-9) {
+      sim.limit = protection;
+      sim.notice = "Overheating · " + pct(protection) + " power until stress drops to " + pct(release);
+      log.push(["Overheating", pct(protection) + " power limit"]);
+    } else if (sim.limit < 1 && sim.stress <= release + 1e-9) {
+      sim.limit = 1;
+      sim.notice = "Cooled down · full power available";
+    }
+    sim.power = sim.limit * (safe ? lowPower : 1);
+  }
+
+  // An interval to the next car is more useful when deciding whether to
+  // lift than the deficit to a runaway leader. Compare times at the same
+  // point on the road, even when the car ahead has since pitted or lifted.
+  function interval(ahead, behind) {
+    if (sim.unit !== "s") return ahead.value - behind.value;
+    const x = behind.progress * road.total;
+    const route = ahead.id === 0 && x < path[0].x ? history : traces[ahead.id];
+    const crossing = sample(route, "x", x).t;
+    const now = behind.finished ? behind.time : sim.elapsed;
+    return Math.max(0, now - crossing);
+  }
 
   function positions(main) {
     for (const driver of racers) {
@@ -524,21 +663,20 @@ export function simulation(stats, event, rng = Math.random) {
       driver.turn = road.turns[Math.round(road.count * driver.progress)];
       driver.finished = driver.progress === 1;
       driver.time = p.t;
+      driver.value = metric(sim.unit, p);
     }
-    order.sort((a, b) => b.progress - a.progress || a.time - b.time || a.id - b.id);
-    const leader = order[0];
+    // Provisional drift and trap rankings use live points and speed.
+    // Keep the physical positions on the road independent of that order.
+    order.sort((a, b) => (sim.unit === "s" ? 0 : b.value - a.value)
+      || b.progress - a.progress || a.time - b.time || a.id - b.id);
     for (const [index, driver] of order.entries()) {
       driver.place = index + 1;
-      const x = driver.progress * road.total;
-      // Compute real splits at the same point on the road. If the leader
-      // has changed pace, keep the splits driven before the replan.
-      const route = leader.id === 0 && x < path[0].x ? history : traces[leader.id];
-      const crossing = sample(route, "x", x).t;
-      const now = driver.finished ? driver.time : sim.elapsed;
-      driver.gap = index === 0 ? 0 : Math.max(0, now - crossing);
+      driver.gap = index ? interval(order[0], driver) : 0;
     }
     sim.place = racers[0].place;
     sim.gap = sim.place === 1 ? order[1].gap : -racers[0].gap;
+    sim.ahead = sim.place > 1 ? interval(order[sim.place - 2], racers[0]) : null;
+    sim.behind = sim.place < order.length ? interval(racers[0], order[sim.place]) : null;
   }
 
   function update() {
@@ -553,7 +691,6 @@ export function simulation(stats, event, rng = Math.random) {
   function finish(reason, dnf = false) {
     if (sim.result) return;
     const value = sim.unit === "pts" ? point.score : sim.unit === "mph" ? point.v * MPH : sim.elapsed;
-    const margin = sim.unit === "s" ? sim.target - value : value - sim.target;
     // Rivals keep driving to their own finish times, even if the player
     // retires or crosses the line before them. Trap and drift use their
     // own discipline metric, with time breaking a tie between rivals.
@@ -573,7 +710,9 @@ export function simulation(stats, event, rng = Math.random) {
     }
     sim.place = racers[0].place;
     const win = sim.place === 1;
-    const line = v => sim.unit === "s" ? time(v) : Math.round(v) + " " + sim.unit;
+    const rival = standings[win ? 1 : 0];
+    const margin = sim.unit === "s" ? rival.value - value : value - rival.value;
+    const line = v => sim.unit === "s" ? time(v) : v.toFixed(sim.unit === "mph" ? 1 : 0) + " " + sim.unit;
     const details = [
       ["Distance", Math.round(point.x) + " m"],
       ["Race time", time(sim.elapsed)],
@@ -581,10 +720,13 @@ export function simulation(stats, event, rng = Math.random) {
       ...log,
     ];
     if (!dnf) {
-      details.unshift(["You", line(value)], [standings[win ? 1 : 0].name, line(sim.target)]);
-      const small = Math.abs(margin) < (sim.unit === "s" ? .01 : 1);
-      const gap = small ? (sim.unit === "s" ? "under 0.01 s" : "under 1 " + sim.unit) : line(Math.abs(margin));
-      reason = (win ? "Won by " : "Lost by ") + gap + ".";
+      details.unshift(["You", line(value)], [rival.name, line(rival.value)]);
+      const precision = sim.unit === "s" ? .01 : sim.unit === "mph" ? .1 : 1;
+      const gap = n => n < precision ? "under " + precision + " " + sim.unit : line(n);
+      const next = standings[sim.place - 2];
+      reason = win ? "Won by " + gap(margin) + "."
+        : next.name + " took P" + next.place + " by " + gap(Math.abs(next.value - value)) + ".";
+      if (sim.place > 2) details.push(["Gap to first", gap(Math.abs(margin))]);
     }
     const condition = Object.fromEntries(parts.map(k => [savedKey(k), Math.round(health[k] * 100) / 100]));
     sim.issue = null;
@@ -593,7 +735,7 @@ export function simulation(stats, event, rng = Math.random) {
       progress: sim.progress, reduced: clamp(reduced, 0, sim.progress),
       time: sim.elapsed, speed: point.v * MPH, score: sim.score,
       conserved: reduced >= .4, repaired: repairedParts.size > 0, usedNitrous: point.gas < us.gas,
-      medal: win ? (margin / sim.target > .07 ? "gold" : margin / sim.target > .025 ? "silver" : "bronze") : "",
+      medal: win ? (margin / rival.value > .07 ? "gold" : margin / rival.value > .025 ? "silver" : "bronze") : "",
     };
     return sim.result;
   }
@@ -626,7 +768,8 @@ export function simulation(stats, event, rng = Math.random) {
       v: delay ? 0 : point.v,
     };
     const adjusted = work ? { ...health, [work.key]: work.value } : health;
-    return trajectory(road, playerCar(stats, adjusted, prep), power, start);
+    return runAtPower(road, playerCar(stats, adjusted, prep), power, start, thermal,
+      work ? 0 : sim.stress, !work && sim.limit < 1);
   }
 
   function prompt() {
@@ -635,12 +778,12 @@ export function simulation(stats, event, rng = Math.random) {
     const { key, mechanical, copy } = alert;
     const end = gates[++leg] || 1;
     const section = {
-      key, risk: partRisk(fullRisk), extra: mechanical ? 4 : 1.8,
+      key, risk: partRisk(fullRisk), extra: (mechanical ? 4 : 1.8) + 2 * clamp((sim.stress - .7) / .3),
       length: end - sim.progress, end, spent: 0,
     };
     // A tactical lift protects the car without conceding the whole race.
     // A slipping clutch or a leaking hose needs a larger power reduction.
-    lowPower = mechanical ? .68 : event.level === 0 ? .9 : .84;
+    lowPower = mechanical && health[key] < 74 ? .68 : mechanical ? .82 : event.level === 0 ? .9 : .84;
     const repair = mechanical && repairs[key];
     const work = repair && { key, value: Math.min(100, health[key] + 8) };
     const plans = { push: plan(1), ease: plan(lowPower) };
@@ -663,9 +806,13 @@ export function simulation(stats, event, rng = Math.random) {
       const loss = names[key] + " −" + wear.toFixed(1) + "%";
       const risk = pct(dnf) + " DNF risk";
       const outcome = !dnf ? loss : dnf < .01 ? loss + " · " + risk : risk;
-      const hint = (safe ? pct(lowPower) + " power · " + change(id) : "Full power") + " · " + outcome;
-      return { id, label: safe ? easeLabel : "Push on", hint, risk: dnf >= .1,
-        dnf, wear, estimate: estimate(id) };
+      const stress = projectStress(section.length, safe);
+      const power = safe ? pct(sim.limit * lowPower) + " power · " + change(id)
+        : sim.limit < 1 ? pct(sim.limit) + " cap" : "Full power";
+      const effect = stress >= 1 ? pct(protection) + " power limit" : pct(stress) + " stress";
+      const hint = power + " · " + outcome + (sim.limit < 1 && !safe ? "" : " · " + effect);
+      return { id, label: safe ? easeLabel : "Push on", hint, risk: dnf >= .1 || stress >= 1,
+        dnf, wear, stress, estimate: estimate(id) };
     }
     const choices = [
       drivingChoice(false), drivingChoice(true),
@@ -673,9 +820,10 @@ export function simulation(stats, event, rng = Math.random) {
     sim.risk = choices[0].dnf;
     if (repair) {
       const fails = parts.some(k => (k===key ? work.value : health[k]) - losses[k]*section.length <= .005);
+      const stress = projectStress(section.length, false, 0);
       choices.push({ id: "repair", label: repair[0],
-        hint: repair[1] + " s stop · " + change("repair") + (fails ? " · 100% DNF risk" : " · clear fault"),
-        risk: fails, dnf: fails ? 1 : 0, estimate: estimate("repair") });
+        hint: repair[1] + " s stop · " + change("repair") + (fails ? " · 100% DNF risk" : " · fix and cool"),
+        risk: fails, dnf: fails ? 1 : 0, stress, estimate: estimate("repair") });
     }
     choices.push({ id: "retire", label: "Retire", hint: "Save the car · DNF", risk: false });
     warningNow = { key, mechanical, copy, section, repair, work, plans };
@@ -688,20 +836,22 @@ export function simulation(stats, event, rng = Math.random) {
     sim.issue = {
       title: copy[0], choices, mechanical, metres: Math.round(section.length * road.total),
       toFinish: end===1,
-      text: copy[1] + " " + status
-        + (mechanical && !repair ? ". No trackside fix." : "."),
+      text: copy[1] + " " + status + " · " + pct(sim.stress) + " stress."
+        + (sim.limit < 1 ? " Ease off to " + pct(release) + " stress to restore power."
+          : choices[0].stress >= 1 ? " Push and the engine will hit its thermal limit."
+          : mechanical && !repair ? " No trackside fix." : ""),
     };
   }
 
   function setPace(pace, route) {
     sim.pace = pace;
-    sim.power = Math.min(sim.limit, pace === "safe" ? lowPower : 1);
+    sim.power = sim.limit * (pace === "safe" ? lowPower : 1);
     for (const step of path) {
       if (step.x >= point.x) break;
       if (!history.length || step.x > history.at(-1).x) history.push(step);
     }
     if (!history.length || point.x > history.at(-1).x) history.push(point);
-    path = route || plan(sim.power);
+    path = route || plan(pace === "safe" ? lowPower : 1);
     traces[0] = path;
     update();
     if (exposure) sim.risk = remainingRisk(exposure, pace==="safe");
@@ -737,7 +887,7 @@ export function simulation(stats, event, rng = Math.random) {
       // immediately switching back to full does not evade the risk.
       exposure = { ...section, roll: rng() };
       const easing = id === "ease";
-      sim.notice = easing ? "Holding " + pct(lowPower) + " power · less wear" : names[key] + " under load";
+      sim.notice = easing ? "Cooling down · less wear" : names[key] + " under load";
       setPace(easing ? "safe" : "full", plans[id]);
     }
     return true;
@@ -753,6 +903,8 @@ export function simulation(stats, event, rng = Math.random) {
       health[key] = value;
       repairedParts.add(key);
       pendingRepair = null;
+      sim.stress = 0;
+      sim.limit = sim.power = 1;
       if (incident?.key === savedKey(key)) incident = null;
       sim.notice = "Fault cleared · rejoining at full power";
     }
@@ -775,6 +927,7 @@ export function simulation(stats, event, rng = Math.random) {
     }
     sim.elapsed = broken ? sample(path, "x", (old + distance) * road.total).t : t;
     update();
+    heatUp(distance, safe);
     if (safe) reduced += distance;
     for (const key of parts) health[key] -= rate(key) * distance;
     if (exposure) {

@@ -13,11 +13,10 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def sponsor_draw(route):
-    # Fix the patrol, offer and theft rolls only. C2 selects and awards the part.
+    # Fix the offer and theft rolls only. C2 selects and awards the part.
     response = route.fetch()
     source = response.text()
     for original, fixed in [
-        ("const patrol = policePatrol();", "const patrol = policePatrol(1);"),
         ("sponsorDemo ? 0 : Math.random()", "0"),
         ("sponsorOutcome(gift, sponsorDemo)", "sponsorOutcome(gift, sponsorDemo, () => 0.5)"),
     ]:
@@ -33,6 +32,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     browser = getattr(pw, engine).launch(**opts)
     page = browser.new_page(viewport={"width": 375, "height": 667}, is_mobile=True,
                             has_touch=True, reduced_motion="reduce")
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.set_default_timeout(20000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -111,7 +111,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.wait_for_selector("#rev:enabled")
     page.locator("#rev").focus()
     page.keyboard.down("Space")
-    page.wait_for_function("Number(document.querySelector('#points').textContent) > 0")
+    page.wait_for_function("parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>2800")
     page.keyboard.up("Space")
     tap("#leave")
     page.wait_for_selector(".handover[data-shot=received]")

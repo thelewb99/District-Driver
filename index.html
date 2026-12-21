@@ -17,8 +17,8 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
-    <title>Revline 38 · Street Racing</title>
-    <meta name="revline-release" content="38" />
+    <title>Revline 39 · Street Racing</title>
+    <meta name="revline-release" content="39" />
     <style>
       * {
         box-sizing: border-box;
@@ -602,8 +602,6 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        left: 27%;
-        right: 27%;
         background: #dca941;
       }
       .meter .greenzone {
@@ -611,17 +609,16 @@
         top: 0;
         bottom: 0;
         background: #6fc9ff;
-        left: 44%;
-        right: 44%;
+        box-shadow: inset 0 0 0 1px #bde6ff;
       }
       .needle {
         position: absolute;
         top: 0;
         bottom: 0;
-        width: 4px;
+        width: 2px;
         background: white;
         left: 0;
-        box-shadow: 0 0 6px #000;
+        box-shadow: 0 0 0 1px #07121cbf;
         z-index: 3;
         transform: translateX(-50%);
       }
@@ -1289,16 +1286,6 @@
         opacity: var(--finish);
         width: 16px;
       }
-      .meter .amberzone {
-        left: 35%;
-        right: 35%;
-      }
-      .meter .greenzone {
-        box-shadow: 0 0 9px #6fc9ff;
-      }
-      .meter .needle {
-        width: 3px;
-      }
       @media (max-width: 600px) {
         .track .racer {
           bottom: -5px;
@@ -1581,22 +1568,22 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=380">
-<link rel="stylesheet" href="./settings.css?dd=380">
-<link rel="stylesheet" href="./city.css?dd=380">
-<link rel="stylesheet" href="./service.css?dd=380">
-<link rel="stylesheet" href="./crew_story.css?dd=380">
-<link rel="stylesheet" href="./business.css?dd=380">
-<link rel="stylesheet" href="./engineering.css?dd=380">
-<link rel="stylesheet" href="./world.css?dd=380">
-<link rel="stylesheet" href="./modes.css?dd=380">
-<link rel="stylesheet" href="./dyno.css?dd=380">
-<link rel="stylesheet" href="./phone.css?dd=380">
-<link rel="stylesheet" href="./theme.css?dd=380">
-<link rel="stylesheet" href="./drag.css?dd=380">
-<link rel="stylesheet" href="./friends.css?dd=380">
-<link rel="stylesheet" href="./tutorial.css?dd=380">
-<link rel="stylesheet" href="./notifications.css?dd=380">
+<link rel="stylesheet" href="./menu.css?dd=390">
+<link rel="stylesheet" href="./settings.css?dd=390">
+<link rel="stylesheet" href="./city.css?dd=390">
+<link rel="stylesheet" href="./service.css?dd=390">
+<link rel="stylesheet" href="./crew_story.css?dd=390">
+<link rel="stylesheet" href="./business.css?dd=390">
+<link rel="stylesheet" href="./engineering.css?dd=390">
+<link rel="stylesheet" href="./world.css?dd=390">
+<link rel="stylesheet" href="./modes.css?dd=390">
+<link rel="stylesheet" href="./dyno.css?dd=390">
+<link rel="stylesheet" href="./phone.css?dd=390">
+<link rel="stylesheet" href="./theme.css?dd=390">
+<link rel="stylesheet" href="./drag.css?dd=390">
+<link rel="stylesheet" href="./friends.css?dd=390">
+<link rel="stylesheet" href="./tutorial.css?dd=390">
+<link rel="stylesheet" href="./notifications.css?dd=390">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1618,74 +1605,75 @@
     <script type="importmap">
 {
   "imports": {
-    "./progression.js": "./progression.js?dd=380",
-    "./tutorial.js": "./tutorial.js?dd=380",
-    "./workshop-news.js": "./workshop-news.js?dd=380",
-    "./notifications.js": "./notifications.js?dd=380",
-    "./race-fit.js": "./race-fit.js?dd=380",
-    "./drag.js": "./drag.js?dd=380",
-    "./service.js": "./service.js?dd=380",
-    "./city.js": "./city.js?dd=380",
-    "./crew_story.js": "./crew_story.js?dd=380",
-    "./roster.js": "./roster.js?dd=380",
-    "./guide.js": "./guide.js?dd=380",
-    "./collection.js": "./collection.js?dd=380",
-    "./business.js": "./business.js?dd=380",
-    "./engineering.js": "./engineering.js?dd=380",
-    "./world.js": "./world.js?dd=380",
-    "./street-audio.js": "./street-audio.js?dd=380",
-    "./race-view.js": "./race-view.js?dd=380",
-    "./street-route.js": "./street-route.js?dd=380",
-    "./street-cars.js": "./street-cars.js?dd=380",
-    "./street-scene.js": "./street-scene.js?dd=380",
-    "./modes.js": "./modes.js?dd=380",
-    "./dyno.js": "./dyno.js?dd=380",
-    "./phone.js": "./phone.js?dd=380",
-    "./listen.js": "./listen.js?dd=380",
-    "./headers.js": "./headers.js?dd=380",
-    "./exhaust.js": "./exhaust.js?dd=380",
-    "./staging.js": "./staging.js?dd=380",
-    "./start.js": "./start.js?dd=380",
-    "./recorded.js": "./recorded.js?dd=380",
-    "./audio/engines.js": "./audio/engines.js?dd=380",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=380",
-    "./engine.js": "./engine.js?dd=380",
-    "./vq35-dsp.js": "./vq35-dsp.js?dd=380",
-    "./fleet-dsp.js": "./fleet-dsp.js?dd=380",
-    "./fleet-profiles.js": "./fleet-profiles.js?dd=380",
-    "./eu-profiles.js": "./eu-profiles.js?dd=380",
-    "./jp-profiles.js": "./jp-profiles.js?dd=380",
-    "./us-profiles.js": "./us-profiles.js?dd=380",
-    "./preview-texture.js": "./preview-texture.js?dd=380",
-    "./audio/takes.js": "./audio/takes.js?dd=380",
-    "./carlisten.js": "./carlisten.js?dd=380",
-    "./soundtrack.js": "./soundtrack.js?dd=380",
-    "./battle.js": "./battle.js?dd=380",
-    "./friends.js": "./friends.js?dd=380",
-    "./meet.js": "./meet.js?dd=380",
-    "./carpark.js": "./carpark.js?dd=380",
-    "./crowd.js": "./crowd.js?dd=380",
-    "./inspection.js": "./inspection.js?dd=380",
-    "./software.js": "./software.js?dd=380",
-    "./aero.js": "./aero.js?dd=380",
-    "./studio.js": "./studio.js?dd=380",
-    "./three.js": "./three.js?dd=380",
-    "./fleet.js": "./fleet.js?dd=380",
-    "./real-kits.js": "./real-kits.js?dd=380",
-    "./fitted-aero.js": "./fitted-aero.js?dd=380",
-    "./cabin.js": "./cabin.js?dd=380",
-    "./models.js": "./models.js?dd=380",
-    "./courier.js": "./courier.js?dd=380",
-    "./career.js": "./career.js?dd=380",
-    "./showroom.js": "./showroom.js?dd=380",
-    "./physics.js": "./physics.js?dd=380",
-    "./settings.js": "./settings.js?dd=380",
-    "./custom.js": "./custom.js?dd=380",
-    "./menu.js": "./menu.js?dd=380",
-    "./coachwork.js": "./coachwork.js?dd=380",
-    "./british.js": "./british.js?dd=380",
-    "./sport.js": "./sport.js?dd=380",
-    "./sculpt.js": "./sculpt.js?dd=380"
+    "./progression.js": "./progression.js?dd=390",
+    "./tutorial.js": "./tutorial.js?dd=390",
+    "./workshop-news.js": "./workshop-news.js?dd=390",
+    "./notifications.js": "./notifications.js?dd=390",
+    "./race-fit.js": "./race-fit.js?dd=390",
+    "./drag.js": "./drag.js?dd=390",
+    "./service.js": "./service.js?dd=390",
+    "./city.js": "./city.js?dd=390",
+    "./crew_story.js": "./crew_story.js?dd=390",
+    "./roster.js": "./roster.js?dd=390",
+    "./guide.js": "./guide.js?dd=390",
+    "./collection.js": "./collection.js?dd=390",
+    "./business.js": "./business.js?dd=390",
+    "./engineering.js": "./engineering.js?dd=390",
+    "./world.js": "./world.js?dd=390",
+    "./street-audio.js": "./street-audio.js?dd=390",
+    "./race-view.js": "./race-view.js?dd=390",
+    "./street-route.js": "./street-route.js?dd=390",
+    "./street-cars.js": "./street-cars.js?dd=390",
+    "./street-scene.js": "./street-scene.js?dd=390",
+    "./modes.js": "./modes.js?dd=390",
+    "./dyno.js": "./dyno.js?dd=390",
+    "./phone.js": "./phone.js?dd=390",
+    "./listen.js": "./listen.js?dd=390",
+    "./headers.js": "./headers.js?dd=390",
+    "./exhaust.js": "./exhaust.js?dd=390",
+    "./staging.js": "./staging.js?dd=390",
+    "./start.js": "./start.js?dd=390",
+    "./recorded.js": "./recorded.js?dd=390",
+    "./audio/engines.js": "./audio/engines.js?dd=390",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=390",
+    "./engine.js": "./engine.js?dd=390",
+    "./vq35-dsp.js": "./vq35-dsp.js?dd=390",
+    "./fleet-dsp.js": "./fleet-dsp.js?dd=390",
+    "./fleet-profiles.js": "./fleet-profiles.js?dd=390",
+    "./eu-profiles.js": "./eu-profiles.js?dd=390",
+    "./jp-profiles.js": "./jp-profiles.js?dd=390",
+    "./us-profiles.js": "./us-profiles.js?dd=390",
+    "./preview-texture.js": "./preview-texture.js?dd=390",
+    "./audio/takes.js": "./audio/takes.js?dd=390",
+    "./carlisten.js": "./carlisten.js?dd=390",
+    "./soundtrack.js": "./soundtrack.js?dd=390",
+    "./battle.js": "./battle.js?dd=390",
+    "./friends.js": "./friends.js?dd=390",
+    "./meet.js": "./meet.js?dd=390",
+    "./carpark.js": "./carpark.js?dd=390",
+    "./crowd.js": "./crowd.js?dd=390",
+    "./inspection.js": "./inspection.js?dd=390",
+    "./software.js": "./software.js?dd=390",
+    "./aero.js": "./aero.js?dd=390",
+    "./studio.js": "./studio.js?dd=390",
+    "./three.js": "./three.js?dd=390",
+    "./fleet.js": "./fleet.js?dd=390",
+    "./real-kits.js": "./real-kits.js?dd=390",
+    "./fitted-aero.js": "./fitted-aero.js?dd=390",
+    "./cabin.js": "./cabin.js?dd=390",
+    "./models.js": "./models.js?dd=390",
+    "./courier.js": "./courier.js?dd=390",
+    "./career.js": "./career.js?dd=390",
+    "./fuel.js": "./fuel.js?dd=390",
+    "./showroom.js": "./showroom.js?dd=390",
+    "./physics.js": "./physics.js?dd=390",
+    "./settings.js": "./settings.js?dd=390",
+    "./custom.js": "./custom.js?dd=390",
+    "./menu.js": "./menu.js?dd=390",
+    "./coachwork.js": "./coachwork.js?dd=390",
+    "./british.js": "./british.js?dd=390",
+    "./sport.js": "./sport.js?dd=390",
+    "./sculpt.js": "./sculpt.js?dd=390"
   }
 }
     </script>
@@ -1703,11 +1691,12 @@
       import { canRace, dragLevels, dragPrize, ladder, nextDrag, recordDragWin, rivalTime } from "./drag.js";
       import { polish, icon, garageWins } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
-      import { advance, distanceFor, drivetrain, ladderShiftTuning, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
+      import { advance, distanceFor, drivetrain, ladderShiftTuning, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, shiftGrade, shiftTarget, showShiftFrame, stage, step, stripTelemetry } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
       import { raceAudio, installMenuAudio } from "./engine.js";
       import { openFriends } from "./friends.js";
       import { startMeet, styleScore } from "./meet.js";
+      import { flameControls, fuelLevel, showFuelStop } from "./fuel.js";
       import { fleetRows, fleetSpecs, fleetBody, seatPart } from "./fleet.js";
       import { attribution } from "./models.js";
       import { labels, mount, preset, roll } from "./showroom.js";
@@ -1864,6 +1853,14 @@
           ],
         ];
         catalog.push(
+          [
+            "flameKit",
+            "Flame kit",
+            "performance",
+            "No flame kit|C2 flame kit",
+            "0,350",
+            0,
+          ],
           [
             "rimSize",
             "Rim diameter",
@@ -2550,7 +2547,7 @@
           ...fleetRows,
         ];
         // Keep the catalogue indices stable for parts bought in older versions.
-        const tuningOrder = {system:0, manifold:1, compressor:2, turbo:3, engine:4, intake:5, ecu:6, gearbox:7, clutch:8, tyres:9, brakes:10, suspension:11, wheels:12, rimSize:13};
+        const tuningOrder = {system:0, manifold:1, flameKit:1.5, compressor:2, turbo:3, engine:4, intake:5, ecu:6, gearbox:7, clutch:8, tyres:9, brakes:10, suspension:11, wheels:12, rimSize:13};
         const studioParts = {
           front: ["Street bumper", "Circuit bumper"],
           rear: ["Street valance", "Circuit valance"],
@@ -2941,6 +2938,7 @@
               ]),
             ),
             inductionVersion: 1,
+            fuelPct: 100,
             paint: { ...basePaint, body: v[9] },
             partReceipts: {},
             paintOwned: [],
@@ -2949,7 +2947,7 @@
           };
         }
         function snapshot() {
-          return { inductionVersion: S.inductionVersion || 0, ...Object.fromEntries(
+          return { fuelPct: fuelLevel(S), inductionVersion: S.inductionVersion || 0, ...Object.fromEntries(
             [
               "parts",
               "owned",
@@ -3912,7 +3910,7 @@
               {
                 ...config($("#carview"), "garage", S.carId, S),
                 ...(compareBuild && preview ? {} : previewConfig()),
-                focus: inspect ? (sub==="interior" ? "interior" : detailKey()==="system" ? "exhaust" : detailKey()) : null,
+                focus: inspect ? (sub==="interior" ? "interior" : ["system","flameKit"].includes(detailKey()) ? "exhaust" : detailKey()) : null,
               },
             ]);
           if (tab === "race") {
@@ -3965,9 +3963,10 @@
           })];
           // Keep each catalogue index intact. The gift draw only accepts
           // finite prices, so it cannot bypass a career unlock.
-          const giftCatalogue = parts.map(([key, name, group, options, prices]) =>
+          const giftCatalogue = parts.filter(([key]) => key !== "flameKit").map(([key, name, group, options, prices]) =>
             [key, name, group, options, prices.map((price, i) => shopLock(key, i) ? null : price)]);
           startMeet({host:$("#app"),builds,style:styleScore(S,newBuild(S.carId)),
+            ...flameControls(S, save),
             catalogue:giftCatalogue, inventory:S,
             policeBuild:config(null,"meet","e46",newBuild("e46")),
             onReady(){
@@ -4118,6 +4117,10 @@
             $('[data-tab="map"]')?.remove();
             $(".top").insertAdjacentHTML("afterend",'<button class="secondary" onclick="location.reload()">City unavailable · Retry</button>');
           }
+          showFuelStop(S, money, tab, price => {
+            save();
+            showNotice("Tank full · " + (price ? money(price) : "Crew refill"));
+          });
           const ready = updateModel();
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
@@ -4209,6 +4212,15 @@
         }
         async function startRace(index = Math.min(S.tier, 11), practiceScene) {
           if ((tab === "race" && !race?.failed) || !canRace(S, index, demo)) return;
+          if (fuelLevel(S) < 100) {
+            if (!document.querySelector("[data-refuel]")) {
+              tab = "garage";
+              expanded = false;
+              render();
+            }
+            document.querySelector("[data-refuel]")?.focus();
+            return;
+          }
           cancelAnimationFrame(raf);
           preview = null;
           notice = "";
@@ -4245,7 +4257,7 @@
             if (practiceScene === "shift") {
               launch(.042);
               race.player.gate = true;
-              race.player.progress = 76;
+              race.player.progress = shiftTarget;
             }
             updateRaceUI();
             return;
@@ -4293,8 +4305,6 @@
             <h2 id="raceTitle">PREPARING GRID</h2><p id="raceHint">Tap Launch as the bottom lights come on.</p>
             <div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>BLUE = PERFECT SHIFT</span></div></div><button class="tap" id="tap" aria-describedby="raceHint">LAUNCH</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
         }
-        const greenHalf = () => race.timing.greenHalf;
-        const amberHalf = () => race.timing.amberHalf;
         function falseStart() {
           if (race.phase !== "countdown" || race.failed) return;
           // End this attempt before touching the wallet. Retry builds a new
@@ -4328,10 +4338,11 @@
             save();
           }
           $("#shiftUI").classList.remove("hidden");
-          for (const [selector,half] of [["#greenZone",greenHalf()],[".amberzone",amberHalf()]]) {
+          const {greenHalf, amberHalf} = race.timing;
+          for (const [selector,half] of [["#greenZone",greenHalf],[".amberzone",amberHalf]]) {
             const band=$(selector);
-            band.style.left=76-half+"%";
-            band.style.right=24-half+"%";
+            band.style.left=shiftTarget-half+"%";
+            band.style.right=100-shiftTarget-half+"%";
           }
         }
         function tap() {
@@ -4345,8 +4356,7 @@
             launch(reaction);
           } else {
             if(!race.player.gate || race.player.progress <= 0)return;
-            const error=Math.abs(race.player.progress-76);
-            grade(error<=greenHalf()?"green":error<=amberHalf()?"amber":"red");
+            grade(shiftGrade(race.player.progress, race.timing));
           }
           updateRaceUI();
         }
@@ -4403,11 +4413,7 @@
               race.budget-=step;
               simulate();
               if(race.finish)return;
-              // Slow devices must display at least one frame in the perfect zone.
-              if(previous<76-greenHalf() && d.progress>=76) {
-                d.progress=76;
-                break;
-              }
+              if (showShiftFrame(previous, d, race.timing)) break;
             }
             race.speed=d.speed/58.333;
             race.aiSpeed=race.rival.speed/58.333;
@@ -4500,7 +4506,7 @@
           const active=!!d.gate && d.progress > 0;
           q("#phase",`${dragLevels[race.level].label} · GEAR ${d.gear} OF ${d.ratios.length}`);
           q("#raceTitle",active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(playerState.rpm)} RPM`);
-          q("#raceHint",active?"Shift in the blue band.":
+          q("#raceHint",active?"Aim for the centre of the blue band.":
             d.gear===d.ratios.length?"Top gear":d.nitrous?"Nitrous flowing":`Redline ${d.spec.limit.toLocaleString("en-GB")} rpm`);
           $("#meter").classList.toggle("waiting", !active);
           $("#needle").style.left=d.progress+"%";
@@ -4620,7 +4626,7 @@
             return;
           }
           if (d.careerhome) {
-            location.assign("./?career=38");
+            location.assign("./?career=39");
             return;
           }
           if (d.browse) {

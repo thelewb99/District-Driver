@@ -1,3 +1,4 @@
+import { manage } from "./strategy.mjs";
 // node tests/economy.mjs                       all starters, Normal career
 // STARTER=350z SEED=123 VERBOSE=1 node tests/economy.mjs
 // ROUTE=rush   tests the old two-part shortcut through district one
@@ -123,7 +124,7 @@ function play(id) {
     const s = ctx.stats(id, e.weather);
     const sim = simulation(s, e, random);
     for (let frame = 0; !sim.result && frame < 8000; frame++) {
-      if (sim.issue) sim.act("push");
+      if (sim.issue) sim.act(manage(sim));
       sim.step(.25);
     }
     assert(sim.result, e.id + " did not finish");
@@ -226,7 +227,7 @@ function play(id) {
       const e = !boss.locked ? boss : events.slice(0,12)
         .filter(x => !x.locked && !x.repeated && (!x.cap || ctx.stats().hp <= x.cap))
         .sort((a,b) => (attempts[a.id] || 0) - (attempts[b.id] || 0))[0];
-      if ((e?.boss && !e.round) || Math.min(...Object.values(ctx.stats().condition)) < 76) service();
+      if ((e?.boss && !e.round) || Math.min(...Object.values(ctx.stats().condition)) < 89) service();
       if (e) prepare(e);
       let next = e && eligible(e) ? e : null;
       if (!next) {

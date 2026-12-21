@@ -98,29 +98,12 @@ export function rivalDriver(build, side) {
   };
 }
 
-// Only the player's throttle counts. The motor bounces between .943 and
-// 1 on the fuel cut. Up to 60% the meter fills in one second, then takes
-// two more to reach 100%. Integrate the point where the rate changes so
-// frame frequency and repeated tiny releases can't reset the warning.
-export const noiseWarning = 50, noiseDanger = 80, policeFine = 250;
-export const redlineFraction = .94;
-
-// Draw once per visit. A patrol can pass a quiet meet, but sustained noise
-// raises the arrival rate from 0.002 to 0.6 per second. Lifting slows the
-// accumulation without resetting it. Pass only time spent in the live meet.
-export function policePatrol(draw = Math.random()) {
-  const threshold = -Math.log1p(-draw);
-  let exposure = 0;
-  return (seconds, noise) => {
-    if (!Number.isFinite(seconds) || seconds <= 0 || draw === 1) return false;
-    exposure += seconds * (.002 + .598 * fraction(noise, 100) ** 3);
-    return exposure + 1e-12 >= threshold;
-  };
-}
-
-export function complaintLevel(level, seconds, onLimiter) {
-  if (!onLimiter) return Math.max(0, level - 12 * seconds);
-  const fast = Math.min(seconds, Math.max(0, (60 - level) / 60));
-  const next = level + fast * 60 + (seconds - fast) * 20;
-  return next >= 100 - 1e-8 ? 100 : next;
+// Only sustained noise from the player's car can end a C2 visit. Work in
+// seconds, so waiting at idle is safe forever and brief lifts don't wipe out
+// a long pull. A second of quiet cancels two seconds of noise.
+export const policeFine = 250, redlineFraction = .94, complaintLimit = 12;
+export function complaintLevel(level, seconds, loud) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return level;
+  const next = level + seconds * (loud ? 1 : -2);
+  return next >= complaintLimit - 1e-8 ? complaintLimit : Math.max(0, next);
 }

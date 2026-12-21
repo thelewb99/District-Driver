@@ -19,13 +19,6 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
-    # The independent quiet and noisy patrol cases live in meet_gifts.py.
-    def no_patrol(route):
-        response = route.fetch()
-        source = response.text()
-        assert "const patrol = policePatrol();" in source
-        route.fulfill(response=response, body=source.replace("const patrol = policePatrol();", "const patrol = policePatrol(1);"))
-    page.route("**/meet.js?dd=*", no_patrol)
     page.set_default_timeout(45000)
     page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
@@ -50,32 +43,24 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     page.reload()
     page.locator('[data-meet=join]').first.click()
     page.wait_for_selector('#rev:enabled')
-    assert page.locator('#points').inner_text()=='+0'
-    assert not page.locator('#tips, .hypeLane').count()
-    assert 'Rev battle' not in page.locator('.basement').inner_text()
-    assert int(page.locator('#fans').inner_text().split()[0]) > 1
-    # Follow the actual revs on slow CI renderers. Short pulls and proper
-    # lifts can still draw attention without saturating the noise meter.
+    assert not page.locator('#tips, .hypeLane, #points, #fans, #flame, #noiseMeter, #sponsorChance, #interestMeter').count()
+    assert '%' not in page.locator('.basement').inner_text()
+    assert page.locator(".c2Tach").is_visible()
+    # Pull to a repeatable RPM and lift. A dozen blips bank a full visit
+    # with no reliance on a visible sponsor or police meter.
     page.locator("#rev").focus()
-    assert page.locator("#noiseMeter").get_attribute("aria-valuenow") == "0"
-    for _ in range(25):
+    for _ in range(12):
         page.keyboard.down("Space")
-        page.wait_for_function("""() => document.querySelector('#points').textContent==='+100' ||
-            parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4500""")
+        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4500""")
         page.keyboard.up("Space")
         assert not page.locator(".busted").count()
-        if page.locator("#points").inner_text()=="+100":
-            break
-        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200
-            && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<30""")
-    assert page.locator("#points").inner_text()=="+100"
-    assert page.locator('#interestMeter').get_attribute('aria-valuenow')=='100'
+        page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200""")
     assert state()['meets']==1 and state()['cash']==opening_cash
     fitted = state()['parts']
     assert state()['notoriety']==0
     page.locator('#leave').click()
     # An offer or theft may add a receipt. All outcomes bank exactly the
-    # notoriety shown, and a gift never changes the fitted build on its own.
+    # notoriety earned, and a gift never changes the fitted build on its own.
     outcome = '.handover[data-shot=received]:visible, .handover[data-shot=stolen]:visible'
     page.wait_for_selector(f'#carview canvas, {outcome}')
     if page.locator(outcome).count():

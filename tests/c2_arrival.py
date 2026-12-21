@@ -22,6 +22,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         options = {"executable_path": os.getenv("CHROMIUM"), "args": flags}
     browser = getattr(pw, engine).launch(**options)
     page = browser.new_page(viewport={"width":390, "height":844}, is_mobile=True, has_touch=True)
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.set_default_timeout(35000)
     errors = []
     page.on("pageerror", lambda e: errors.append(e.stack or str(e)))
@@ -54,11 +55,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     def control(route):
         response = route.fetch()
         code = response.text()
-        assert "requestAnimationFrame(frame)" in code and "const patrol = policePatrol();" in code
+        assert "requestAnimationFrame(frame)" in code
         code = code.replace("requestAnimationFrame(frame)", "window.queueC2(frame,last)")
         code = code.replace("cancelAnimationFrame(raf)", "window.nextC2=null")
-        code = code.replace("const patrol = policePatrol();",
-                            "const patrol = policePatrol(location.search.includes('raid') ? .001 : 1);")
         route.fulfill(response=response, body=code)
 
     def inspect(route):
@@ -127,8 +126,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert final["wheel"]!=first["wheel"]
     assert page.evaluate("stepC2(2)")["wheel"]==final["wheel"]
     assert page.evaluate("poses.every(p => p.inFrame.every(n=>Math.abs(n)<=1))")
-    assert page.locator("#points").inner_text()=="+0"
-    assert page.locator("#noiseMeter").get_attribute("aria-valuenow")=="0"
+    assert not page.locator("#points, #noiseMeter, #sponsorChance, #flame").count()
     page.locator("#leave").tap()
     page.wait_for_selector("#carview canvas")
     print(engine, "front approach, rotating wheels, two-second cut and wide parking passed",flush=True)
@@ -151,9 +149,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.keyboard.up("Space")
     wide(skip)
     parked(skip)
-    assert int(page.locator("#points").inner_text())>0
+    assert page.evaluate("parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>1500")
     enter(mode="raid")
-    page.evaluate("stepC2(4)")
+    # Longer than the response threshold at idle must be safe, even
+    # with both adjacent engines revving. A long pull then triggers once.
+    page.evaluate("stepC2(58)")
+    assert not page.locator(".busted").count()
+    page.locator("#rev").focus()
+    page.keyboard.down("Space")
+    page.evaluate("stepC2(46)")
+    assert not page.locator(".busted").count()
+    page.evaluate("stepC2(9)")
+    page.keyboard.up("Space")
     assert page.locator(".busted").is_visible()
     parked(page.evaluate("poses.at(-1)"))
     assert page.evaluate("JSON.parse(localStorage.dragDistrictV2).cash")==1550

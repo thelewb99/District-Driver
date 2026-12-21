@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { pickGift, rivalDriver, sponsorChance, sponsorTicket, sponsorOutcome, complaintLevel, noiseWarning, noiseDanger, redlineFraction, policePatrol } from "../battle.js";
+import { pickGift, rivalDriver, sponsorChance, sponsorTicket, sponsorOutcome, complaintLevel, complaintLimit, redlineFraction } from "../battle.js";
 
 const stock = { parts: { x:0 }, owned:{ x:[0] } };
 const prices = [0,200,500,1000,4200];
@@ -83,54 +83,27 @@ assert.deepEqual(sponsorOutcome(null,false,()=>assert.fail()),{stolen:false,rewa
 assert.equal(sponsorOutcome(gift,"18").reward,gift);
 assert.equal(sponsorOutcome(gift,"theft").reward,null);
 assert.equal(redlineFraction, .94);
-assert.equal(noiseWarning, 50);
-assert.equal(noiseDanger, 80);
+assert.equal(complaintLimit, 12);
 for (const hz of [4, 15, 30, 60, 120]) {
   let noise = 0;
-  for (let i=1; i<=3*hz; i++) {
-    noise = complaintLevel(noise,1/hz,true);
-    if(i===hz || i===2*hz) assert(Math.abs(noise - (40 + 20*i/hz)) < 1e-7);
-    if(i<3*hz) assert(noise < 100);
+  // Nobody arrives during idle, regardless of the time spent at the meet.
+  assert.equal(complaintLevel(0, 1e10, false), 0);
+  for (let i=1; i<=complaintLimit*hz; i++) {
+    noise = complaintLevel(noise, 1/hz, true);
+    if (i < complaintLimit*hz) assert(noise < complaintLimit);
   }
-  assert.equal(noise,100);
+  assert.equal(noise, complaintLimit);
 }
-assert.equal(complaintLevel(0,1,false),0);
-assert.equal(complaintLevel(0,3.1,true),100);
-assert.equal(complaintLevel(60,5,false),0);
-assert.equal(complaintLevel(30,10,false),0);
-const lifted = complaintLevel(complaintLevel(0,1,true),.25,false);
-assert.equal(lifted,57);
-assert(complaintLevel(lifted,.5,true)>noiseWarning);
+assert.equal(complaintLevel(0, 0, true), 0);
+assert.equal(complaintLevel(8, 1.25, false), 5.5);
+assert.equal(complaintLevel(9, 1e10, false), 0);
 let repeated = 0;
-for(let i=0;i<5;i++){
-  repeated = complaintLevel(repeated,.8,true);
-  if (repeated===100) break;
-  repeated = complaintLevel(repeated,.2,false);
+for (let i=0; i<100; i++) {
+  repeated = complaintLevel(repeated, 3, true);
+  repeated = complaintLevel(repeated, 2, false);
 }
-assert.equal(repeated,100);
-console.log("10% theft, cumulative complaints, cooling and 3s complaint limit at 4–120 Hz passed");
-
-const earlyPatrol = policePatrol(0);
-assert.equal(earlyPatrol(0, 100), false);
-assert.equal(earlyPatrol(-1, 100), false);
-assert.equal(earlyPatrol(1/120, 0), true);
-const noPatrol = policePatrol(1);
-assert.equal(noPatrol(1e10, 100), false);
-const quietPatrol = policePatrol(-Math.expm1(-.002 * 30));
-assert.equal(quietPatrol(29.99, 0), false);
-assert.equal(quietPatrol(.01, 0), true);
-// Complaint levels can cool between bursts but the same patrol is still due.
-const mixedPatrol = policePatrol(-Math.expm1(-.602));
-assert.equal(mixedPatrol(.5, 100), false);
-assert.equal(mixedPatrol(1, 0), false);
-assert.equal(mixedPatrol(.5, 100), true);
-for (const hz of [15, 30, 60, 120]) {
-  for (const [noise, rate] of [[0, .002], [50, .07675], [100, .6]]) {
-    const patrol = policePatrol(.5);
-    const due = Math.ceil(Math.log(2) / rate * hz);
-    for (let frame = 1; frame <= due; frame++) {
-      assert.equal(patrol(1/hz, noise), frame === due);
-    }
-  }
-}
-console.log("Random patrols passed at idle, half and full noise from 15 to 120 Hz");
+assert.equal(repeated, 0);
+const lifted = complaintLevel(complaintLevel(0, 9, true), .25, false);
+assert.equal(complaintLevel(lifted, 3, true), 11.5);
+assert.equal(complaintLevel(lifted, 3.5, true), complaintLimit);
+console.log("10% theft, safe idle, sustained complaints and quiet recovery at 4–120 Hz passed");

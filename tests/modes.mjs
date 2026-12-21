@@ -7,6 +7,7 @@ import { eventsFor } from "../world.js";
 import { stats, wear, workOrder } from "../engineering.js";
 import { drivetrain } from "../physics.js";
 import { suggestFit } from "../race-fit.js";
+import { manage } from "./strategy.mjs";
 
 const parts = {
   engine: 8, gearbox: 6, turbo: 6, differential: 3, suspension: 6, brakes: 7,
@@ -38,7 +39,8 @@ function drive(s, event, choice = "push", roll = .73, dt = .25) {
   for (let n = 0; !sim.result && n < 50000; n++) {
     if (sim.issue) {
       issues++;
-      assert(sim.act(choice), event.mode + " should accept " + choice);
+      const action = typeof choice === "function" ? choice(sim) : choice;
+      assert(sim.act(action), event.mode + " should accept " + action);
     }
     const old = sim.progress, rival = sim.rival;
     sim.step(dt);
@@ -53,7 +55,7 @@ function drive(s, event, choice = "push", roll = .73, dt = .25) {
       places |= 1 << driver.place;
     }
     assert.equal(places, 0b1111110);
-    for (const key of ["elapsed", "rpm", "rivalRpm", "mph", "rivalMph", "gear", "rivalGear", "turn", "gap", "risk"])
+    for (const key of ["elapsed", "rpm", "rivalRpm", "mph", "rivalMph", "gear", "rivalGear", "turn", "gap", "risk", "stress"])
       assert(Number.isFinite(sim[key]), key);
   }
   assert(sim.result, event.mode + " never finished");
@@ -121,7 +123,9 @@ for (let district = 0; district < 8; district++) {
       ...ready.setup, height: event.weather === "street" ? 20 : -20,
       camber: launch ? 0 : wet ? -1 : -2, rear: launch && !wet ? 40 : 0,
     };
-    assert([.73, .5].some(draw => drive(ready, event, "push", draw, 500).win),
+    // Read the same two estimates the player gets. Pushing a big tune
+    // into thermal protection can cost several mph at a speed trap.
+    assert([.73, .5].some(draw => drive(ready, event, manage, draw, 500).win),
       event.id + " should be winnable with a legal tune");
     count++;
   }
@@ -132,15 +136,20 @@ assert.equal(count, 152);
 console.log(count + " career starts completed. All twelve disciplines are winnable.");
 
 // Normal gives a stock car two ways to earn money before power gates.
-// Driver retains the original challenge even without the entry checks.
+// Test a range of meeting paces rather than only a single slow grid.
 const standard = { ...ctx, build: () => ({ parts: {} }) };
 const openers = eventsFor(ctx, 0).slice(0, 12);
 const stock = openers.map(e => drive(stats(standard, id, e.weather), e, "push", .73, 500));
 assert(stock[0].win && stock[1].win);
 assert.deepEqual(openers.filter(e => !e.locked && e.minimum <= 276).map(e => e.id), ["d0-0", "d0-1"]);
-const hardest = eventsFor(ctx, 0, 2).slice(0, 12);
-const driverWins = hardest.filter(e => drive(stats(standard, id, e.weather), e, "push", .73, 500).win).length;
-assert(driverWins <= 6 && driverWins < stock.filter(r => r.win).length);
+const draws = Array.from({length:10}, (_,n) => (n+.5)/10);
+const [normalWins, hardWins, driverWins] = [0,1,2].map(level =>
+  eventsFor(ctx, 0, level).slice(0,12).reduce((wins, event) => {
+    const car = stats(standard, id, event.weather);
+    return wins + draws.filter(draw => drive(car, event, "push", draw, 500).win).length;
+  }, 0));
+assert(driverWins > 0 && driverWins <= 6 * draws.length);
+assert(driverWins < hardWins && hardWins < normalWins);
 const preview = [0,1,2].map(level => forecast(stats(standard, id, "dry"), eventsFor(ctx, 0, level)[0]));
 assert(preview[0].target > preview[1].target && preview[1].target > preview[2].target);
 assert(stock.every(r => !r.dnf), "Challenge should come from pace, not breakdowns");

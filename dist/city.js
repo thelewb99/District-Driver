@@ -2,6 +2,7 @@ import { mastered, partLock, medals, levelIndex, levelNames } from "./progressio
 import { crewPartPrice } from "./crew_story.js";
 import { ratedPower } from "./physics.js";
 import { initBadges } from "./notifications.js";
+import { fuelButton, fuelLevel } from "./fuel.js";
 import { suggestFit } from "./race-fit.js";
 import { initGuide, guideScreen } from "./guide.js";
 // The existing garage owns the active build. Only per-car condition and
@@ -584,6 +585,17 @@ export function startCity(api) {
     const stop = screens[to](page, screen, arg);
     if (own === epoch) {
       dispose = stop;
+      if (to === "event" && fuelLevel(S) < 100) {
+        const start = page.querySelector("[data-world-start]");
+        start.disabled = start.hidden = true;
+        start.before(fuelButton(S, money, price => {
+          save();
+          const y = window.scrollY;
+          draw("event", arg);
+          window.scrollTo(0, y);
+          notify("Tank full · " + (price ? money(price) : "Crew refill"));
+        }, arg.fee));
+      }
       if (to === "event" && !eventFit && !api.touring && !arg.locked) {
         const anchor = page.querySelector(".sw-power") || page.querySelector(".sw-prize");
         // Entry power already has its own recommendation and garage link.
@@ -626,6 +638,10 @@ export function startCity(api) {
       return;
     // A delayed click from a previous difficulty must never buy entry.
     if (param.level !== e.level || param.locked || param.round !== e.round) return;
+    if (fuelLevel(S) < 100) {
+      page.querySelector("[data-refuel]")?.focus();
+      return;
+    }
     const entryStats = ctx.stats(S.carId, param.weather);
     if (entryStats.hp < param.minimum) {
       notify("Fit " + (param.minimum - entryStats.hp) + " more hp before entering.");
@@ -778,6 +794,8 @@ export function startCity(api) {
   }
   function report(el, result) {
     const { e, r, earned, notes, bonus, car, opened } = result;
+    const position = [,, "Second place", "Third place", "Fourth place", "Fifth place", "Sixth place"][r.place];
+    const headline = earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : position || "Defeat");
     const nextCrew = availableCrewChapter(city);
     const list = (items) =>
       items
@@ -788,7 +806,7 @@ export function startCity(api) {
         )
         .join("");
     el.innerHTML = `<div class="ct-page ct-results"><div class="ct-tag">${levelNames[e.level]} · ${escape(e.name)} · ${escape(getCar(car)[2])}</div>
-   <h1>${escape(earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : "Defeat"))}</h1><p>${escape(r.reason)}</p>
+   <h1>${escape(headline)}</h1><p>${escape(r.reason)}</p>
    ${standings(r, car)}
    <div class="ct-card ct-payout"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}

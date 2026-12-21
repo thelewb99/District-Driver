@@ -18,17 +18,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
     errors = []
     page.on("pageerror", lambda e:errors.append(e.stack or str(e)))
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.set_default_timeout(35000)
     home = f"http://127.0.0.1:{server.server_port}/"
-    # Fix the patrol draw independently of the two sponsor rolls. Leave the
-    # dedicated unsaved sponsor demo in charge of its own gift and theft.
-    draw, risk, patrol = 0.0, 0.5, 1
+    # Control sponsor and theft draws in career only. Use the visit's
+    # actual score in this test while leaving it out of the player HUD.
+    draw, risk = 0.0, 0.5
     def fixture(route):
         response = route.fetch()
         code = response.text()
-        check = "const patrol = policePatrol();"
-        assert check in code, "Patrol fixture no longer matches the game"
-        code = code.replace(check, f"const patrol = policePatrol({patrol});")
+        score = "pts = Math.floor(attention);"
+        assert score in code
+        code = code.replace(score, score+" window.earnedC2 = pts;")
         if "/dist/" not in route.request.url:
             offer_roll = "sponsorDemo ? 0 : Math.random()"
             theft_roll = "sponsorOutcome(gift, sponsorDemo)"
@@ -51,25 +52,20 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         page.wait_for_selector("#rev:enabled")
         assert not page.locator(".handover").is_visible()
         assert not page.locator("#viewGift").is_visible()
-        assert page.locator("#noiseMeter").get_attribute("aria-valuenow") == "0"
-        assert page.locator("#sponsorChance").inner_text()=="0%"
-        assert page.locator("#lifetime").inner_text().endswith(f"{save()['notoriety']:,}")
+        assert not page.locator("#points, #noiseMeter, #sponsorChance, #interestMeter").count()
 
     def rev_to(target):
         # Follow engine speed rather than assuming a particular frame rate.
         # Lift before the limiter, then wait for the revs and complaints to fall.
         page.locator("#rev").focus()
         for _ in range(25):
-            page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200
-                && Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow'))<30""")
+            page.wait_for_function("""() => parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2200""")
             page.keyboard.down("Space")
-            page.wait_for_function("""target => Number(document.querySelector('#points').textContent)>=target ||
+            page.wait_for_function("""target => window.earnedC2>=target ||
                 parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))>=4500""", arg=target)
             page.keyboard.up("Space")
-            earned = int(page.locator("#points").inner_text())
+            earned = page.evaluate("window.earnedC2")
             if earned >= target:
-                chance = float(page.locator("#sponsorChance").inner_text().rstrip("%"))
-                assert chance==41.25 if earned==100 else 0 < chance < 41.25
                 return earned
         raise AssertionError(f"Did not reach {target} notoriety")
 
@@ -91,8 +87,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     # sitting back still leaves the car, bank and reputation untouched.
     page.wait_for_timeout(1250)
     assert not page.locator(".hypeLane, #tips").count()
-    assert page.locator("#points").inner_text()=="+0"
-    assert page.locator("#interestMeter").get_attribute("aria-valuenow")=="0"
+    assert page.evaluate("window.earnedC2")==0
     tap("#leave")
     page.wait_for_selector("#carview canvas")
     quiet=save()
@@ -146,48 +141,23 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert save()["owned"]==saved["owned"] and save()["cash"]==saved["cash"]
     assert save()["notoriety"]==saved["notoriety"]+gained and save()["sponsorGifts"]==1
     saved=save()
-    # A passing patrol can also shut down a completely quiet meet. Check
-    # that exactly one charge is recorded and the garage remains untouched.
-    patrol=.002
+    # Only sustained revving can cause a shutdown. Check a brief noisy
+    # pull, a cooling pause, then an uninterrupted pull with a single fine.
+    risk=.1
     invite()
-    page.wait_for_selector(".busted")
-    # The first police frame may precede the patrol car model download.
-    # Check that a quiet arrival cannot crash the car park renderer.
-    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
-    assert not errors, errors
-    assert page.locator("#noiseMeter").get_attribute("aria-valuenow")=="0"
-    assert page.locator("#points").inner_text()=="+0"
-    assert "Police" in page.locator(".handoverHead span").text_content()
-    assert "£250" in page.locator("#sceneLine").inner_text()
-    assert not page.locator("#viewGift").is_visible()
-    assert save()["cash"]==saved["cash"]-250
-    tap("#leave")
-    page.reload()
-    page.wait_for_selector("#carview canvas")
-    quiet_raid=save()
-    assert quiet_raid["cash"]==saved["cash"]-250 and quiet_raid["invite"] is None
-    for k in ("parts","owned","notoriety","sponsorGifts","wins","losses"):
-        assert quiet_raid[k]==saved[k], k
-    saved=quiet_raid
-    # A noisy shutdown forfeits the sponsor and unbanked reputation.
-    risk,patrol=.1,.5
-    invite()
-    assert not page.locator("#viewGift").is_visible()
+    page.locator("#rev").focus()
     page.keyboard.down("Space")
-    page.wait_for_selector("#call.policeWarning")
+    page.wait_for_selector("#rpm.redline")
     page.keyboard.up("Space")
-    charge = int(page.locator("#noiseMeter").get_attribute("aria-valuenow"))
-    assert 40 < charge < 100
-    page.wait_for_function("Number(document.querySelector('#noiseMeter').getAttribute('aria-valuenow')) < " + str(charge-3))
-    assert int(page.locator("#noiseMeter").get_attribute("aria-valuenow"))>0
-    assert int(page.locator("#points").inner_text())>0
+    page.wait_for_function("parseInt(document.querySelector('#rpm').textContent.replace(/[^0-9]/g,''))<2000")
+    assert not page.locator(".busted, .policeWarning").count()
+    assert page.evaluate("window.earnedC2") > 0
     page.keyboard.down("Space")
     page.wait_for_selector(".busted")
     page.keyboard.up("Space")
     assert save()["cash"]==saved["cash"]-250
     assert not page.locator("#skipGift").is_visible()
     assert "Police" in page.locator(".handoverHead span").text_content()
-    assert int(page.locator("#noiseMeter").get_attribute("aria-valuenow")) >= 50
     assert not page.locator("#viewGift").is_visible()
     for k in ("parts","owned","notoriety","sponsorGifts","wins","losses"):
         assert save()[k]==saved[k], k
@@ -197,7 +167,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert save()["cash"]==saved["cash"]-250 and save()["invite"] is None
     # The immediate receipt is also used with reduced motion.
     page.emulate_media(reduced_motion="reduce")
-    risk,patrol=.01,1
+    risk=.01
     invite()
     rev_to(8)
     tap("#leave")
@@ -218,4 +188,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert save()==saved and not errors, errors
     browser.close()
     server.shutdown()
-    print(engine,"idle visit, notoriety, rare gift, free fit, reload, no offer, theft, quiet and noisy patrols, fines, reduced motion and demo isolation passed")
+    print(engine,"idle visit, notoriety, rare gift, free fit, reload, no offer, theft, quiet visits and noisy shutdowns, fines, reduced motion and demo isolation passed")

@@ -34,15 +34,16 @@ const icons = {
 const icon = (name) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${name === "pause" ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[name]}"/></svg>`;
 const read = (key) => `<b data-read="${key}"></b>`;
 const paint = (value) => /^#[0-9a-f]{6}$/i.test(value) ? value : "#e7eaf0";
-const gapSeconds = sim => Math.abs(sim.gap).toFixed(2) + " s";
-const interval = r => r.finished ? "Finished" : r.place === 1 ? "Leader" : "+" + r.gap.toFixed(2) + " s";
+const seconds = t => t.toFixed(2) + " s";
+const interval = (r, unit) => unit !== "s" ? r.value.toFixed(unit === "mph" ? 1 : 0) + " " + unit
+  : r.finished ? "Finished" : r.place === 1 ? "Leader" : "+" + seconds(r.gap);
 const nextView = { follow: "wide", wide: "close", close: "follow" };
 
 function runningOrder(sim) {
   return `<ol class="md-order">${[...sim.racers].sort((a, b) => a.place - b.place).map(r =>
     `<li${r.id === 0 ? ' class="md-me"' : ""}><strong>${r.place}</strong>
       <i style="background:${paint(r.colour)}"></i><b>${escape(r.name)}</b>
-      <span>${interval(r)}</span></li>`).join("")}</ol>`;
+      <span>${interval(r, sim.unit)}</span></li>`).join("")}</ol>`;
 }
 
 function cockpit(e, sim) {
@@ -85,7 +86,8 @@ function cockpit(e, sim) {
     <div class="md-line">
       <b class="md-speed"><span data-read="speed"></span> <small>mph</small></b>
       <span>${sim.unit === "pts" ? read("score") + " pts" : read("progress") + " done"}</span>
-      <span>Failure risk ${read("risk")}</span>
+      <span class="md-stress">Stress ${read("stress")}</span>
+      <span title="Risk of failing to finish">DNF<span class="md-risk-label"> risk</span> ${read("risk")}</span>
     </div>
     <div class="md-health" aria-label="Car condition">${Object.entries(parts).map(([part, label]) =>
       `<div><span>${label}</span>${read(part)}<i></i></div>`).join("")}</div>
@@ -135,7 +137,7 @@ function timingMap(svg, e, sim, standings) {
           row.children[1].style.background = paint(r.colour);
           row.children[2].textContent = r.name;
         }
-        const gap = interval(r);
+        const gap = interval(r, sim.unit);
         if (row.lastElementChild.textContent !== gap) row.lastElementChild.textContent = gap;
       }
     }
@@ -149,7 +151,7 @@ function radio(mode, e, sim) {
   if (mode === "order") {
     return `<small>Race paused · Lap ${Math.min(sim.laps, Math.floor(sim.progress * sim.laps) + 1)}/${sim.laps}</small>
       <h2 id="md-dialog-title">Running order</h2>
-      <p id="md-description">${sim.unit === "s" ? "Gaps to the leader" : sim.unit === "mph" ? "Track position now. Fastest speed at the finish wins." : "Track position now. Highest drift score wins."}</p>
+      <p id="md-description">${sim.unit === "s" ? "Gaps to the leader" : sim.unit === "mph" ? "Ranked by current speed. Fastest speed at the finish wins." : "Ranked by drift points so far. Highest final score wins."}</p>
       ${runningOrder(sim)}
       <button data-md="resume">Resume race</button>`;
   }
@@ -160,7 +162,7 @@ function radio(mode, e, sim) {
     <button data-md="confirm" class="md-danger">${pink ? "Forfeit my car" : "Retire now"}</button>`;
   if (mode === "pause") return `
     <small>Race paused · ${sim.rate}× playback</small><h2 id="md-dialog-title">${escape(e.name)}</h2>
-    <p id="md-description">The car drives itself. ${sim.boosted ? "Low boost" : "Easing off"} reduces the risk of a failure but costs speed. ${pink ? "Retiring forfeits your car." : ""}</p>
+    <p id="md-description">The car drives itself. ${sim.boosted ? "Low boost" : "Easing off"} relieves stress and reduces failure risk at the cost of speed. Watch the gap to the car behind before lifting. ${pink ? "Retiring forfeits your car." : ""}</p>
     <button data-md="resume">Resume race</button>${quit}`;
   const issue = sim.issue;
   const choices = issue.choices.filter(({ id }) => id !== "retire").map(({ id, label, hint, risk }) =>
@@ -169,12 +171,14 @@ function radio(mode, e, sim) {
       <span>${escape(label)}<em>${escape(hint || "")}</em></span>
     </button>`).join("");
   const gap = sim.unit === "s"
-    ? gapSeconds(sim) + (sim.place === 1 ? " ahead" : " behind")
-    : "Target " + Math.round(sim.target) + " " + sim.unit;
+    ? (sim.ahead == null ? "Leading" : seconds(sim.ahead) + " to P" + (sim.place - 1))
+    : "Target " + sim.target.toFixed(sim.unit === "mph" ? 1 : 0) + " " + sim.unit;
+  const defence = sim.unit === "s" && sim.behind != null
+    ? " P" + (sim.place + 1) + " is " + seconds(sim.behind) + " behind." : "";
   const span = issue.toFinish ? issue.metres + " m to the finish" : "the next " + issue.metres + " m";
   return `<small>${icon("alert")} Race paused · P${sim.place} · ${gap}</small>
     <h2 id="md-dialog-title">${escape(issue.title)}</h2>
-    <p id="md-description">${escape(issue.text)} Estimates cover ${span}.</p>
+    <p id="md-description">${escape(issue.text)}${defence} Estimates cover ${span}.</p>
     ${choices}${quit}`;
 }
 export function raceScreen(host, ctx, e) {
@@ -237,11 +241,16 @@ export function raceScreen(host, ctx, e) {
     set("lap", Math.min(laps, Math.floor(sim.progress * laps) + 1) + "/" + laps);
     set("speed", Math.round(sim.mph));
     set("place", "P" + sim.place);
-    set("gapLabel", sim.unit === "s" ? (sim.place === 1 ? "Lead" : "Behind") : "Target");
-    set("gap", sim.unit === "s" ? gapSeconds(sim) : Math.round(sim.target) + " " + sim.unit);
+    set("gapLabel", sim.unit === "s" ? (sim.place === 1 ? "Lead" : "To P" + (sim.place - 1)) : "Target");
+    set("gap", sim.unit === "s" ? seconds(sim.ahead ?? sim.behind) : sim.target.toFixed(sim.unit === "mph" ? 1 : 0) + " " + sim.unit);
     if (sim.unit === "pts") set("score", Math.floor(sim.score));
     else set("progress", Math.floor(sim.progress * 100) + "%");
     distance.style.transform = "scaleX(" + clamp(sim.progress).toFixed(4) + ")";
+    const stress = clamp(sim.stress ?? 0);
+    set("stress", Math.floor(stress * 100) + "%");
+    const meter = fields.stress.parentElement;
+    meter.style.setProperty("--load", pct(stress));
+    meter.style.setProperty("--heat", stress >= 1 ? "#ff647a" : stress >= .7 ? "#ffd17f" : "#64e5bf");
     set("risk", sim.risk > 0 && sim.risk < .005 ? "<1%" : pct(sim.risk));
     fields.risk.style.color = sim.risk >= .4 ? "#ff647a" : sim.risk >= .15 ? "#ffd17f" : "#64e5bf";
     for (const part in parts) {

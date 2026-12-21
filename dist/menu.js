@@ -90,6 +90,7 @@ function effect(key, index, current, id) {
       "Shortest gears",
     ][index];
   return {
+    flameKit: "Flame button at C2 · 10% fuel per burst",
     brakes: "Stopping power",
     pads: "Braking under load",
     tyres: "Launch and corner grip",
@@ -548,6 +549,12 @@ export function polish({
         ? crew.name + " · " + Math.round(Math.abs(crew.parts - 1) * 100) +
           (crew.parts < 1 ? "% off" : "% markup") + " included"
         : "One setup at a time. Your tuning grades carry over to matching parts.";
+      list.prepend(note);
+    }
+    if (selected === "flameKit") {
+      const note = document.createElement("div");
+      note.className = "shopTerms";
+      note.textContent = "Use Flames at C2 meets. Each burst burns 10% of your tank. Refuel for £6 per burst before racing.";
       list.prepend(note);
     }
     const sourced = sub === "body" && kits?.some(kit => kit[4]);

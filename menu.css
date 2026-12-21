@@ -1640,3 +1640,27 @@ body[data-screen="garage"] #app:has(.tabs) {
   color: var(--muted);
   padding: 5px 9px 9px;
 }
+
+/* C2 fuel stops share one thumb-sized control on race cards and in the garage. */
+#app .fuelStop {
+  width: 100%;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  margin: 5px 0 9px;
+  border: 1px solid #65462f;
+  border-radius: 12px;
+  background: #281f1c;
+  color: #ffbd78;
+  text-align: left;
+  line-height: 1.25;
+}
+.fuelStop svg { flex: none; }
+.fuelStop span { min-width: 0; flex: 1; }
+.fuelStop b, .fuelStop small { display: block; }
+.fuelStop b { font-size: 14px; }
+.fuelStop small { margin-top: 2px; color: #e4cdbd; font-size: 12px; }
+.fuelStop strong { color: white; font-size: 13px; white-space: nowrap; }
+#app .opp button[data-rival]:disabled { opacity: .55; }

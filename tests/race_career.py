@@ -142,12 +142,15 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         advance(1)
         assert light('green')==button
 
-    def start(grade):
+    def start(grade, expected_width=8):
         page.locator('#tap').tap()
         feedback=page.locator('#feedback').inner_text().upper()
         assert grade+' LAUNCH' in feedback,feedback
         assert ('+5%' in feedback)==(grade=='PERFECT'),feedback
         assert not state().get('meetBoost')
+        width=page.locator('#greenZone').evaluate(
+            'el => 100 * el.getBoundingClientRect().width / el.parentElement.clientWidth')
+        assert abs(width-expected_width)<.05,(width,expected_width)
 
     def finish(perfect):
         page.evaluate("""perfect=>{
@@ -163,6 +166,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
         }""",perfect)
         page.wait_for_selector(".result")
         assert not errors,errors
+        if perfect:
+            counts=page.locator('.result > .scoregrid .stat b').all_inner_texts()
+            assert int(counts[2])>0 and counts[3:5]==['0','0'],counts
         page.locator('.stripSlip summary').click()
         assert '0–60 mph' in page.locator('.stripSlip').inner_text().lower()
 
@@ -194,7 +200,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     # On Driver the stock Celica cannot walk past Rookie even with perfect
     # shifts. Rebuild the same replay fixture with a modest £1,250 setup.
     green()
-    start('PERFECT')
+    start('PERFECT',5.2)
     finish(True)
     assert state()['losses']==1 and state()['wins']==1
     assert state()['cash']==1700 and state()['tier']==1
@@ -269,7 +275,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server,sync_playwright() as p
     page.reload()
     king()
     green()
-    start('PERFECT')
+    start('PERFECT',6.24)
     finish(True)
     assert state()['tier']==12 and state()['cash']==saved['cash']+2735
     assert state()["city"]["dragLevels"]["11"] == 1

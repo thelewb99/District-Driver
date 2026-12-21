@@ -41,6 +41,7 @@ export const labels = {
   mirror: "Door mirror",
   glass: "Windows",
   exhaust: "Tailpipes",
+  flameKit: "Tailpipes · C2 only",
   system: "Exhaust system",
 };
 

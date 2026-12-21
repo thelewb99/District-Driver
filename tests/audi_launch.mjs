@@ -33,7 +33,14 @@ for (const [id, hp] of Object.entries(cars)) {
         const regular = forecast(s, { ...e, mode: "drag" });
         const handicap = forecast(s, e);
         near(handicap.estimate, regular.estimate);
-        near(handicap.target - handicap.estimate, .18 * (regular.target - regular.estimate));
+        // A career handicap now matches the healthy build before the
+        // draw. The neutral field should stay close, even with upgrades.
+        assert(e.adaptive);
+        assert(Math.abs(handicap.target / handicap.estimate - 1) < .05);
+        // Standalone events retain the original 82% gap adjustment.
+        const fixed = forecast(s, { ...e, adaptive: null });
+        const fixedDrag = forecast(s, { ...e, mode: "drag", adaptive: null });
+        near(fixed.target - fixed.estimate, .18 * (fixedDrag.target - fixedDrag.estimate));
         near(sim.target, handicap.target);
       }
       sim.step(.6);

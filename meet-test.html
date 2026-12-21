@@ -18,7 +18,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <title>Revline · Street Racing</title>
-    <meta name="revline-release" content="38" />
+    <meta name="revline-release" content="39" />
     <style>
       * {
         box-sizing: border-box;
@@ -602,8 +602,6 @@
         position: absolute;
         top: 0;
         bottom: 0;
-        left: 27%;
-        right: 27%;
         background: #dca941;
       }
       .meter .greenzone {
@@ -611,17 +609,16 @@
         top: 0;
         bottom: 0;
         background: #6fc9ff;
-        left: 44%;
-        right: 44%;
+        box-shadow: inset 0 0 0 1px #bde6ff;
       }
       .needle {
         position: absolute;
         top: 0;
         bottom: 0;
-        width: 4px;
+        width: 2px;
         background: white;
         left: 0;
-        box-shadow: 0 0 6px #000;
+        box-shadow: 0 0 0 1px #07121cbf;
         z-index: 3;
         transform: translateX(-50%);
       }
@@ -1289,16 +1286,6 @@
         opacity: var(--finish);
         width: 16px;
       }
-      .meter .amberzone {
-        left: 35%;
-        right: 35%;
-      }
-      .meter .greenzone {
-        box-shadow: 0 0 9px #6fc9ff;
-      }
-      .meter .needle {
-        width: 3px;
-      }
       @media (max-width: 600px) {
         .track .racer {
           bottom: -5px;
@@ -1581,10 +1568,10 @@
 #rev{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:18px}
 #leave{width:100%;margin-top:10px}
 </style>
-<link rel="stylesheet" href="./menu.css?dd=380">
-<link rel="stylesheet" href="./settings.css?dd=380">
-<link rel="stylesheet" href="./theme.css?dd=380">
-<link rel="stylesheet" href="./friends.css?dd=380">
+<link rel="stylesheet" href="./menu.css?dd=390">
+<link rel="stylesheet" href="./settings.css?dd=390">
+<link rel="stylesheet" href="./theme.css?dd=390">
+<link rel="stylesheet" href="./friends.css?dd=390">
   </head>
   <body>
     <main class="wrap" id="app">
@@ -1605,52 +1592,53 @@
     <script type="importmap">
 {
   "imports": {
-    "./roster.js": "./roster.js?dd=380",
-    "./listen.js": "./listen.js?dd=380",
-    "./headers.js": "./headers.js?dd=380",
-    "./exhaust.js": "./exhaust.js?dd=380",
-    "./staging.js": "./staging.js?dd=380",
-    "./start.js": "./start.js?dd=380",
-    "./recorded.js": "./recorded.js?dd=380",
-    "./audio/engines.js": "./audio/engines.js?dd=380",
-    "./audio/goodwood.js": "./audio/goodwood.js?dd=380",
-    "./engine.js": "./engine.js?dd=380",
-    "./vq35-dsp.js": "./vq35-dsp.js?dd=380",
-    "./fleet-dsp.js": "./fleet-dsp.js?dd=380",
-    "./fleet-profiles.js": "./fleet-profiles.js?dd=380",
-    "./eu-profiles.js": "./eu-profiles.js?dd=380",
-    "./jp-profiles.js": "./jp-profiles.js?dd=380",
-    "./us-profiles.js": "./us-profiles.js?dd=380",
-    "./preview-texture.js": "./preview-texture.js?dd=380",
-    "./audio/takes.js": "./audio/takes.js?dd=380",
-    "./carlisten.js": "./carlisten.js?dd=380",
-    "./soundtrack.js": "./soundtrack.js?dd=380",
-    "./crew_story.js": "./crew_story.js?dd=380",
-    "./battle.js": "./battle.js?dd=380",
-    "./friends.js": "./friends.js?dd=380",
-    "./meet.js": "./meet.js?dd=380",
-    "./carpark.js": "./carpark.js?dd=380",
-    "./crowd.js": "./crowd.js?dd=380",
-    "./inspection.js": "./inspection.js?dd=380",
-    "./software.js": "./software.js?dd=380",
-    "./aero.js": "./aero.js?dd=380",
-    "./studio.js": "./studio.js?dd=380",
-    "./three.js": "./three.js?dd=380",
-    "./fleet.js": "./fleet.js?dd=380",
-    "./real-kits.js": "./real-kits.js?dd=380",
-    "./fitted-aero.js": "./fitted-aero.js?dd=380",
-    "./cabin.js": "./cabin.js?dd=380",
-    "./models.js": "./models.js?dd=380",
-    "./career.js": "./career.js?dd=380",
-    "./showroom.js": "./showroom.js?dd=380",
-    "./physics.js": "./physics.js?dd=380",
-    "./settings.js": "./settings.js?dd=380",
-    "./custom.js": "./custom.js?dd=380",
-    "./menu.js": "./menu.js?dd=380",
-    "./coachwork.js": "./coachwork.js?dd=380",
-    "./british.js": "./british.js?dd=380",
-    "./sport.js": "./sport.js?dd=380",
-    "./sculpt.js": "./sculpt.js?dd=380"
+    "./roster.js": "./roster.js?dd=390",
+    "./listen.js": "./listen.js?dd=390",
+    "./headers.js": "./headers.js?dd=390",
+    "./exhaust.js": "./exhaust.js?dd=390",
+    "./staging.js": "./staging.js?dd=390",
+    "./start.js": "./start.js?dd=390",
+    "./recorded.js": "./recorded.js?dd=390",
+    "./audio/engines.js": "./audio/engines.js?dd=390",
+    "./audio/goodwood.js": "./audio/goodwood.js?dd=390",
+    "./engine.js": "./engine.js?dd=390",
+    "./vq35-dsp.js": "./vq35-dsp.js?dd=390",
+    "./fleet-dsp.js": "./fleet-dsp.js?dd=390",
+    "./fleet-profiles.js": "./fleet-profiles.js?dd=390",
+    "./eu-profiles.js": "./eu-profiles.js?dd=390",
+    "./jp-profiles.js": "./jp-profiles.js?dd=390",
+    "./us-profiles.js": "./us-profiles.js?dd=390",
+    "./preview-texture.js": "./preview-texture.js?dd=390",
+    "./audio/takes.js": "./audio/takes.js?dd=390",
+    "./carlisten.js": "./carlisten.js?dd=390",
+    "./soundtrack.js": "./soundtrack.js?dd=390",
+    "./crew_story.js": "./crew_story.js?dd=390",
+    "./battle.js": "./battle.js?dd=390",
+    "./friends.js": "./friends.js?dd=390",
+    "./meet.js": "./meet.js?dd=390",
+    "./carpark.js": "./carpark.js?dd=390",
+    "./crowd.js": "./crowd.js?dd=390",
+    "./inspection.js": "./inspection.js?dd=390",
+    "./software.js": "./software.js?dd=390",
+    "./aero.js": "./aero.js?dd=390",
+    "./studio.js": "./studio.js?dd=390",
+    "./three.js": "./three.js?dd=390",
+    "./fleet.js": "./fleet.js?dd=390",
+    "./real-kits.js": "./real-kits.js?dd=390",
+    "./fitted-aero.js": "./fitted-aero.js?dd=390",
+    "./cabin.js": "./cabin.js?dd=390",
+    "./models.js": "./models.js?dd=390",
+    "./career.js": "./career.js?dd=390",
+    "./fuel.js": "./fuel.js?dd=390",
+    "./showroom.js": "./showroom.js?dd=390",
+    "./physics.js": "./physics.js?dd=390",
+    "./settings.js": "./settings.js?dd=390",
+    "./custom.js": "./custom.js?dd=390",
+    "./menu.js": "./menu.js?dd=390",
+    "./coachwork.js": "./coachwork.js?dd=390",
+    "./british.js": "./british.js?dd=390",
+    "./sport.js": "./sport.js?dd=390",
+    "./sculpt.js": "./sculpt.js?dd=390"
   }
 }
     </script>
@@ -1661,14 +1649,15 @@
       import { bindCarSounds } from "./carlisten.js";
       import { installSettings } from "./settings.js";
       import { milestones, loadCareer, storeCareer, repairCareer, repairPaint, repairReceipts, acquirePart } from "./career.js";
-      import { retired } from "./roster.js?dd=380";
+      import { retired } from "./roster.js?dd=390";
       import { polish, garageWins } from "./menu.js";
       import { startingTree, showTree } from "./start.js";
-      import { advance, distanceFor, drivetrain, ladderShiftTuning, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, stage, step, stripTelemetry } from "./physics.js";
+      import { advance, distanceFor, drivetrain, ladderShiftTuning, launchControl, launchFine, launchGrade, ratedPower, rivalBuild, rivalStep, shift, shiftGrade, shiftTarget, showShiftFrame, stage, step, stripTelemetry } from "./physics.js";
       import { settings as raceSettings } from "./settings.js";
       import { raceAudio, installMenuAudio } from "./engine.js";
       import { openFriends } from "./friends.js";
       import { startMeet, styleScore } from "./meet.js";
+      import { flameControls, fuelLevel, showFuelStop } from "./fuel.js";
       import { fleetRows, fleetSpecs, fleetBody, seatPart } from "./fleet.js";
       import { attribution } from "./models.js";
       import { labels, mount, preset, roll } from "./showroom.js";
@@ -1825,6 +1814,14 @@
           ],
         ];
         catalog.push(
+          [
+            "flameKit",
+            "Flame kit",
+            "performance",
+            "No flame kit|C2 flame kit",
+            "0,350",
+            0,
+          ],
           [
             "rimSize",
             "Rim diameter",
@@ -2511,7 +2508,7 @@
           ...fleetRows,
         ];
         // Keep the catalogue indices stable for parts bought in older versions.
-        const tuningOrder = {system:0, manifold:1, compressor:2, turbo:3, engine:4, intake:5, ecu:6, gearbox:7, clutch:8, tyres:9, brakes:10, suspension:11, wheels:12, rimSize:13};
+        const tuningOrder = {system:0, manifold:1, flameKit:1.5, compressor:2, turbo:3, engine:4, intake:5, ecu:6, gearbox:7, clutch:8, tyres:9, brakes:10, suspension:11, wheels:12, rimSize:13};
         const studioParts = {
           front: ["Street bumper", "Circuit bumper"],
           rear: ["Street valance", "Circuit valance"],
@@ -2877,6 +2874,7 @@
               ]),
             ),
             inductionVersion: 1,
+            fuelPct: 100,
             paint: { ...basePaint, body: v[9] },
             partReceipts: {},
             paintOwned: [],
@@ -2885,7 +2883,7 @@
           };
         }
         function snapshot() {
-          return { inductionVersion: S.inductionVersion || 0, ...Object.fromEntries(
+          return { fuelPct: fuelLevel(S), inductionVersion: S.inductionVersion || 0, ...Object.fromEntries(
             [
               "parts",
               "owned",
@@ -3726,7 +3724,7 @@
               {
                 ...config($("#carview"), "garage", S.carId, S),
                 ...(compareBuild && preview ? {} : previewConfig()),
-                focus: inspect ? (sub==="interior" ? "interior" : detailKey()==="system" ? "exhaust" : detailKey()) : null,
+                focus: inspect ? (sub==="interior" ? "interior" : ["system","flameKit"].includes(detailKey()) ? "exhaust" : detailKey()) : null,
               },
             ]);
           if (tab === "race") {
@@ -3777,7 +3775,8 @@
             return config(null,"meet",id,other)
           })];
           startMeet({host:$("#app"),builds,style:styleScore(S,newBuild(S.carId)),
-            catalogue:parts, inventory:S,
+            ...flameControls(S, save),
+            catalogue:parts.filter(([key]) => key !== "flameKit"), inventory:S,
             policeBuild:config(null,"meet","e46",newBuild("e46")),
             sponsorDemo:demo && demoOffer,
             onReady(){
@@ -3912,6 +3911,10 @@
           }
           if (tab === "race") updateRaceUI();
           polish({tab,S,sub,selected,kits,inspect,activeMods:tab==="garage" ? S.parts : null,paintSelected,preview,expanded,compare:compareBuild,mode:paintMode,prev,parts,money,horsepower,kitPrice,partCost,materials,matCost,stockBuild:tab==="garage"?newBuild(S.carId):null,onSale,projected:tab==="garage"&&Math.round(horsepower(previewConfig().mods))});
+          showFuelStop(S, money, tab, price => {
+            save();
+            showNotice("Tank full · " + (price ? money(price) : "Crew refill"));
+          });
           const ready = updateModel();
           const activeCountry = $(".countryrow .active");
           if (activeCountry) {
@@ -3922,6 +3925,15 @@
         }
         async function startRace(index = Math.min(S.tier, 11)) {
           if ((tab === "race" && !race?.failed) || !Number.isInteger(index) || !bots[index] || index > S.tier) return;
+          if (fuelLevel(S) < 100) {
+            if (!document.querySelector("[data-refuel]")) {
+              tab = "garage";
+              expanded = false;
+              render();
+            }
+            document.querySelector("[data-refuel]")?.focus();
+            return;
+          }
           cancelAnimationFrame(raf);
           preview = null;
           notice = "";
@@ -3991,7 +4003,6 @@
             <h2 id="raceTitle">PREPARING GRID</h2><p id="raceHint">Tap Launch as the bottom lights come on.</p>
             <div id="shiftUI" class="hidden"><div class="meter waiting" id="meter"><div class="amberzone"></div><div class="greenzone" id="greenZone"></div><div class="needle" id="needle"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span>EARLY / LATE = SLOW</span><span>BLUE = PERFECT SHIFT</span></div></div><button class="tap" id="tap" aria-describedby="raceHint">LAUNCH</button><div class="feedback" id="feedback" aria-live="polite">${race.feedback}</div><div class="progress"><div><small>YOU <span id="percent">0%</span></small><div class="bar"><i id="playerbar" style="width:0%"></i></div></div><div class="ai"><small>${race.bot.name.toUpperCase()} <span id="aipercent">0%</span></small><div class="bar"><i id="aibar" style="width:0%"></i></div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:13px"><small style="color:var(--muted)">Tap button or press SPACE</small><button class="secondary" style="padding:7px 10px;font-size:11px" data-action="quit">Quit race</button></div></div></div>`;
         }
-        const greenHalf = () => race.timing.greenHalf;
         function falseStart() {
           if (race.phase !== "countdown" || race.failed) return;
           // End this attempt before touching the wallet. Retry builds a new
@@ -4025,10 +4036,11 @@
             save();
           }
           $("#shiftUI").classList.remove("hidden");
-          for (const [selector,half] of [["#greenZone",greenHalf()],[".amberzone",race.timing.amberHalf]]) {
+          const {greenHalf, amberHalf} = race.timing;
+          for (const [selector,half] of [["#greenZone",greenHalf],[".amberzone",amberHalf]]) {
             const band=$(selector);
-            band.style.left=76-half+"%";
-            band.style.right=24-half+"%";
+            band.style.left=shiftTarget-half+"%";
+            band.style.right=100-shiftTarget-half+"%";
           }
         }
         function tap() {
@@ -4042,8 +4054,7 @@
             launch(reaction);
           } else {
             if(!race.player.gate || race.player.progress <= 0)return;
-            const error=Math.abs(race.player.progress-76);
-            grade(error<=greenHalf()?"green":error<=race.timing.amberHalf?"amber":"red");
+            grade(shiftGrade(race.player.progress, race.timing));
           }
           updateRaceUI();
         }
@@ -4101,11 +4112,7 @@
               race.budget-=step;
               simulate();
               if(race.finish)return;
-              // Slow devices must display at least one frame in the perfect zone.
-              if(previous<76-greenHalf() && d.progress>=76) {
-                d.progress=76;
-                break;
-              }
+              if (showShiftFrame(previous, d, race.timing)) break;
             }
             race.speed=d.speed/58.333;
             race.aiSpeed=race.rival.speed/58.333;
@@ -4198,7 +4205,7 @@
           const active=!!d.gate && d.progress > 0;
           q("#phase",`02 / GEAR ${d.gear} OF ${d.ratios.length}`);
           q("#raceTitle",active?"TIME YOUR SHIFT":d.shift>0?"SHIFTING":`${Math.round(playerState.rpm)} RPM`);
-          q("#raceHint",active?"Shift in the blue band.":
+          q("#raceHint",active?"Aim for the centre of the blue band.":
             d.gear===d.ratios.length?"Top gear":d.nitrous?"Nitrous flowing":`Redline ${d.spec.limit.toLocaleString("en-GB")} rpm`);
           $("#meter").classList.toggle("waiting", !active);
           $("#needle").style.left=d.progress+"%";
@@ -4302,7 +4309,7 @@
           if(d.meet==="join"){enterMeet();return}
           if(d.meet==="skip"){S.invite=null;save();render();return}
           if (d.exit) {
-            location.replace(location.pathname.endsWith("/meet/") ? "../?career=38" : "./?career=38");
+            location.replace(location.pathname.endsWith("/meet/") ? "../?career=39" : "./?career=39");
             return;
           }
           if (d.browse) {
@@ -4698,7 +4705,7 @@
             }
           }
         }else if(location.pathname.endsWith("/meet/")){
-          location.replace("../?career=38");
+          location.replace("../?career=39");
           return;
         }
         if (demo && trialParams.get("friends")==="1") {

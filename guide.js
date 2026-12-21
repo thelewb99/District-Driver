@@ -17,7 +17,7 @@ export const paths = [
     "opponents",
     0,
     "Drag",
-    "Beat Rookie, then win different Career events to unlock tougher rivals. Launch on green and shift in the marked band. Jumping the lights costs £50.",
+    "Beat Rookie, then win different Career events to unlock tougher rivals. Launch on green and shift in the narrow blue band. Amber gives a good shift. Jumping the lights costs £50.",
   ],
   [
     "dealer",
@@ -99,13 +99,13 @@ const tutorial = {
     "profile",
     0,
     "Driver stats",
-    "Check Drag records and C2 progress. Tap Driver to return to the hub.",
+    "Check Drag records and C2 progress. Fit a flame kit in Garage → Tuning for C2. Each burst uses 10% of a tank.",
   ],
   event: [
     "event",
     0,
     "Before you race",
-    "Check the HP target before entering. Tap a shortfall for a part suggestion. Service lets you fix wear and adjust your setup.",
+    "Rivals match your rank, power and recent form before the start. Lift to cool the engine and limit wear. Tap an HP shortfall for a part suggestion.",
   ],
   audio: [
     "audio",

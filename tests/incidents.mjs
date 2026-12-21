@@ -114,3 +114,66 @@ for (const action of ["push","ease","repair"]) {
   assert.deepEqual(normal.condition,skipped.condition);
 }
 console.log("Variable race calls, safe openers, pace estimates, remaining risk and pit stops passed.");
+
+// Holding the same output on a less stressed engine reduces the chance
+// of a failure. An intercooler also helps without costing wheel power.
+const tuned = { ...starter, stockHp:250, hp:500, boost:2 };
+const dryRisk = forecast(tuned, sprint).risk;
+assert(dryRisk >= .10 && dryRisk < .20);
+assert(forecast({ ...tuned, stockHp:500 }, sprint).risk < dryRisk);
+assert(forecast({ ...tuned, cooling:1.2 }, sprint).risk < dryRisk);
+assert(forecast(tuned, { ...sprint, weather:"heat" }).risk > dryRisk);
+
+const hot = { ...tuned, hp:1800, weight:1400, cooling:1.01 };
+const marathon = { id:"d6-9", district:6, mode:"endurance", hp:1270, level:0,
+  weather:"heat", adaptive:{rank:9, form:0} };
+function manageHeat(mode, plan, dt = 10000) {
+  const event = { ...marathon, mode };
+  const sim = start(hot, event, .87);
+  const calls = [];
+  while (sim.issue) {
+    const push = option(sim, "push"), ease = option(sim, "ease");
+    assert(push.stress > ease.stress && push.dnf > ease.dnf);
+    const decision = plan[calls.length] === "E" ? ease : push;
+    calls.push({push, ease});
+    assert(sim.act(decision.id));
+    for (let i=0; i<10000 && !sim.result && !sim.issue; i++) sim.step(dt);
+    assert(sim.result || sim.issue);
+    near(sim.stress, decision.stress);
+    near(sim.unit === "s" ? sim.elapsed : sim.result.speed, decision.estimate);
+  }
+  assert(!sim.result.dnf);
+  return { sim, calls };
+}
+const flat = manageHeat("endurance", "PPP");
+const paced = manageHeat("endurance", "EPP");
+const gentle = manageHeat("endurance", "EEE");
+assert(flat.sim.limit < 1 && paced.sim.limit === 1);
+assert(flat.calls[1].push.dnf > 2 * paced.calls[1].push.dnf);
+assert(paced.sim.elapsed < flat.sim.elapsed && paced.sim.elapsed < gentle.sim.elapsed);
+assert(flat.sim.result.details.some(([label]) => label === "Overheating"));
+assert(!paced.sim.result.details.some(([label]) => label === "Overheating"));
+assert(flat.sim.result.condition.radiator < paced.sim.result.condition.radiator);
+const stepped = manageHeat("endurance", "PPP", .05);
+near(stepped.sim.elapsed, flat.sim.elapsed);
+assert.deepEqual(stepped.sim.result.condition, flat.sim.result.condition);
+const trapped = manageHeat("trap", "P"), lifted = manageHeat("trap", "E");
+assert(trapped.sim.result.speed < lifted.sim.result.speed);
+assert.match(trapped.calls[0].push.hint, /power limit/);
+assert.match(lifted.calls[0].ease.hint, /\+\d+ mph/);
+
+// Blipping the lift button cannot clear an existing protection cut.
+const capped = start(hot, marathon, .87);
+assert(capped.act("push"));
+capped.step(10000);
+assert(capped.act("push"));
+while (!capped.issue && capped.limit === 1) capped.step(.05);
+assert(capped.limit < 1 && !capped.issue);
+assert(capped.act("safe") && capped.act("full") && capped.power < 1);
+assert(capped.act("safe"));
+while (!capped.result && capped.limit < 1) {
+  if (capped.issue) assert(capped.act("ease"));
+  capped.step(.05);
+}
+assert(capped.stress <= .70 && capped.limit === 1);
+console.log("Thermal protection, lift timing, stress recovery and full-power risk passed.");

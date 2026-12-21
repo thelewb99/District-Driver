@@ -523,6 +523,13 @@ function titleRace(ctx, d) {
   };
 }
 
+// Keep the rating per difficulty. A stint on Normal shouldn't change
+// a Driver rematch. Abandoning a race cannot buy an easier next field.
+function adaptive(c, level) {
+  const value = c.paceForm?.[level];
+  return { rank: rank(c.xp).level,
+    form: Number.isFinite(value) ? clamp(value, -3, 3) : 0 };
+}
 export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
   const c = ctx.city,
     i = clamp(Math.trunc(+index || 0), 0, 7),
@@ -650,6 +657,7 @@ export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
         ? Math.round((90 + 65 * i) * 15)
         : Math.round((60 + i * 48) * (1 + base * 0.65)),
       minimum, level, levels, levelLocked,
+      adaptive: adaptive(c, level),
       restriction: n === 9
           ? "No nitrous fitted"
           : n === 10
@@ -663,7 +671,7 @@ export function eventsFor(ctx, index = ctx.city.unlocked, difficulty = 0) {
   }
   if (champion(c)) {
     const event = titleRace(ctx, d);
-    result.push({ ...event, level:levelIndex(difficulty), levels:medals(c.records[event.id]), minimum:0 });
+    result.push({ ...event, adaptive:adaptive(c, levelIndex(difficulty)), level:levelIndex(difficulty), levels:medals(c.records[event.id]), minimum:0 });
   }
   return result;
 }
@@ -761,6 +769,11 @@ export function settle(ctx, event, r) {
     attempts: 0,
   });
   rec.attempts++;
+  if (!r.dnf && Number.isInteger(r.place) && r.place >= 1 && r.place <= 6) {
+    const form = e.adaptive.form;
+    if (!Array.isArray(c.paceForm)) c.paceForm = [0,0,0];
+    c.paceForm[e.level] = clamp(form + (win ? 1 : r.place <= 3 ? -1 : -2), -3, 3);
+  }
   if (e.tour) {
     c.defence = tourState(c);
     c.defence.starts++;
@@ -847,6 +860,17 @@ export function settle(ctx, event, r) {
     } else
       m = "Best of three · Next up, " + labels[d.series[s.wins + s.losses]];
   }
+  // Only a classified finish in an ordinary race earns place money.
+  // Use the frozen purse. No XP, medals, boss progress or sponsor victory.
+  if (!win && !r.dnf && !e.boss && !e.tour && e.mode !== "pink" &&
+      Number.isInteger(r.place) && r.place >= 2 && r.place <= 5) {
+    const share = [0, 0, .36, .23, .13, .06][r.place];
+    const cash = Math.round(q.cash * share);
+    S.cash += cash;
+    c.earned += cash;
+    lines.push("P" + r.place + " finish · " + ctx.money(cash));
+    return { cash, xp: 0, lines, message: "Finish first to earn the win and XP." };
+  }
   if (!win || !complete) return { cash: 0, xp: 0, message: m, lines };
   first = !rec.wins;
   rec.wins++;
@@ -898,8 +922,9 @@ export function settle(ctx, event, r) {
     // Handicap pacing already compensates for the weaker car.
     if (e.mode !== "bracket") {
       const hp = ctx.stats().hp;
-      perk(hp < e.hp, "Underdog", 25);
-      perk(tierFor(hp, c) < tierFor(e.hp, c), "Lower class", 30);
+      const rivalHp = q.forecast.rivalHp || e.hp;
+      perk(hp < rivalHp, "Underdog", 25);
+      perk(tierFor(hp, c) < tierFor(rivalHp, c), "Lower class", 30);
     }
     if (bonus > bonusLimit) lines.push("Bonuses capped at " + bonusLimit + "%");
   }
@@ -1239,6 +1264,7 @@ export function eventScreen(host, ctx, incoming) {
       : e.boss || e.tour
         ? "Special event"
         : "First win bonus +15%";
+  const rivalHp = f.rivalHp || e.hp;
   const recent = c.records[e.id];
   const classIndex = tierFor(hp, c);
   const classBest = recent?.courseVersion === courseVersion && f.unit === "s" &&
@@ -1254,23 +1280,26 @@ export function eventScreen(host, ctx, incoming) {
  ${q.cash && crewTerms(c).payout !== 1 ? '<p class="sw-term">'+esc(purseLabel(c))+'</p>' : ""}
  ${fieldPreview(ctx, e)}
  <p>${e.from ? e.from + " mph start. " : ""}${descriptions[e.mode]}</p>
- ${e.boss || pink ? bossDetails(ctx, e, d) : ""}
+ ${e.boss || pink ? bossDetails(ctx, { ...e, hp:rivalHp }, d) : ""}
  ${e.tour ? '<div class="sw-story"><b>Crown Tour · Season ' + e.tour + "</b><p>Defeat all eight champions in any order to earn " + price(tourPrize) + ". Your progress survives a loss. Win in the fewest starts you can.</p></div>" : ""}
  <div class="sw-match">
   <div><small>Your build</small><strong>${esc(stats.name || lookup(ctx, ctx.S.carId))}</strong><span>${hp} hp · ${Math.round(stats.weight)} kg</span><span>${esc(stats.drive)} · ${Math.round(stats.topSpeed)} mph</span></div>
-  <div><small>${e.boss || pink || e.tour ? "Champion" : "Rival"} · ${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${e.hp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(e.hp * 1530) * 2.13)} mph</span></div>
+  <div><small>${e.boss || pink || e.tour ? "Champion" : "Rival"} · ${esc(e.opponent)}</small><strong>${esc(e.car)}</strong><span>${rivalHp} hp · ${1210 + 45 * (e.opponentTier ?? d.i)} kg</span><span>${(e.opponentTier ?? d.i) >= 4 ? "AWD" : "RWD"} · ${Math.round(Math.cbrt(rivalHp * 1530) * 2.13)} mph</span></div>
  </div>
- <div class="ct-row"><strong>${block ? "Current build forecast" : "Estimated win chance"}</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
+ <div class="ct-row"><strong>${block ? "Full power forecast" : "Win chance at full power"}</strong><b class="sw-highlight">${Math.round(q.chance * 100)}%</b></div>
  ${bar(q.chance, d.color)}
  <p>Forecast ${target(f.estimate, f.unit)} · Target ${target(f.target, f.unit)}</p>
- <div class="ct-row"><b>Risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${risk > 0 && risk < .005 ? "&lt;1" : Math.round(risk * 100)}%</strong></div>
+ <p class="sw-adaptive">Lv ${e.adaptive.rank} · ${e.adaptive.form > 0 ? "Faster field after wins" : e.adaptive.form < 0 ? "Field eased after losses" : "Field matched to your power"} · Pace set at the start</p>
+ <div class="ct-row"><b>Breakdown risk at full power</b><strong style="color:${risk > .3 ? "#ff947e" : "#e6eefb"}">${risk > 0 && risk < .005 ? "&lt;1" : Math.round(risk * 100)}%</strong></div>
  ${bar(risk, risk > .3 ? "#ff806f" : "#82aacd")}
+ ${f.stress >= 1 ? '<p class="sw-warn"><strong>Overheating forecast</strong> · Flat out, you’ll hit a 74% power limit. Lift before the heat peaks, then push for the line.</p>' : ""}
  <button class="sw-service" data-advice aria-label="Service">
    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 5.5a6 6 0 0 1-7 7.7l-7.7 7.6a2.25 2.25 0 0 1-3.2-3.2l7.7-7.7A6 6 0 0 1 18.5 3l-4 4 2.5 2.5z"/></svg>
    <span><strong>Service</strong><small>${condition} · Race setup</small></span><b>›</b>
  </button>
  <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || (e.minimum ? "Minimum " + fmt(e.minimum) + " hp" : "Open class")} · ${prizeRule}</p>
+ ${!pink && !e.boss && !e.tour ? '<p>Place money · 2nd ' + price(Math.round(q.cash*.36)) + ' · 3rd ' + price(Math.round(q.cash*.23)) + ' · paid down to 5th</p>' : ""}
  ${entryOptions(ctx, e, stats)}
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}
@@ -1650,7 +1679,7 @@ function tourCard(ctx, region) {
       )
       .join("")}</div>
     <small>${fmt(t.starts)} starts${t.best ? " · Best season " + fmt(t.best) : ""} · ${ctx.money(tourPrize)} for all eight</small>
-    <button data-defence="${next.i}"><span>${next.landmark} · ${race.opponent}<small>${labels[race.mode]} · ${conditions[race.weather]} · ${fmt(race.hp)} hp</small></span>→</button>
+    <button data-defence="${next.i}"><span>${next.landmark} · ${race.opponent}<small>${labels[race.mode]} · ${conditions[race.weather]} · ${fmt(race.hp)} hp base</small></span>→</button>
   </div>`;
 }
 function content(d, ctx, filter, stats) {
@@ -1680,7 +1709,7 @@ function content(d, ctx, filter, stats) {
         : ""
     }
     <div class="sw-info"><div class="ct-row"><b class="sw-index">${pad(d.i + 1)} / 08</b><b>${t.percent}% complete</b></div><h2>${d.name}</h2>
-    <div class="ct-row"><span>${d.min}–${d.max} hp</span><span>${t.count} / 12 wins · ${ctx.city.bosses[d.i] ? "Crowned" : d.boss}</span></div>
+    <div class="ct-row"><span>${d.min}–${d.max} hp base</span><span>${t.count} / 12 wins · ${ctx.city.bosses[d.i] ? "Crowned" : d.boss}</span></div>
     ${bar(t.percent / 100, d.color)}
     <div class="sw-key"><span>Normal · Hard · Driver</span><b>${events.filter(e => levelCount(e) === 3).length} won on all three</b></div>
     ${d.i > ctx.city.unlocked ? '<p class="sw-warn">Defeat ' + districts[d.i - 1].boss + " in " + districts[d.i - 1].name + " to unlock.</p>" : ""}

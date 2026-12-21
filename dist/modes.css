@@ -260,7 +260,17 @@
   white-space: nowrap;
 }
 .md-line .md-speed small { display: inline; font-size: 14px; letter-spacing: .02em; }
-.md-line [data-read=risk] { margin-left: 3px; }
+.md-line > span { white-space: nowrap; }
+.md-line .md-stress { position: relative; }
+.md-stress [data-read=stress] { color: var(--heat); }
+.md-stress::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--heat) var(--load), #414452 var(--load));
+}
 .md-line [data-read=progress], .md-line [data-read=score] { color: white; }
 .md-health {
   margin: var(--gutter) 0 calc(var(--gutter) * 1.2);
@@ -428,6 +438,7 @@
   .md-controls svg { width: 15px; height: 15px; }
   .md-line, .md-strip, .md-health span { font-size: 11px; }
   .md-health b { font-size: 14px; }
+  .md-risk-label { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .md-grid strong { font-size: 23px; }

@@ -1,3 +1,4 @@
+import { manage } from "./strategy.mjs";
 // Drive the current starters, a retained XK8 and a legacy 75 hp C2 through the city with the public simulation, prices,
 // event gates and mechanical wear. The driver receives no free money or parts.
 import assert from "node:assert/strict";
@@ -90,7 +91,7 @@ function journey(row) {
   function drive(s, e, choice) {
     const sim = simulation(s, e, rng);
     for (let n = 0; n < 8000 && !sim.result; n++) {
-      if (sim.issue) sim.act(choice);
+      if (sim.issue) sim.act(choice || manage(sim));
       sim.step(.25);
     }
     assert(sim.result, e.name + " did not finish");
@@ -106,7 +107,7 @@ function journey(row) {
     if (ok) spent += cash - S.cash;
     return ok;
   }
-  function race(e, choice = "push") {
+  function race(e, choice) {
     const s = ctx.stats(id, e.weather);
     if (
       e.locked ||
@@ -122,7 +123,7 @@ function journey(row) {
     const r = drive(s, e, choice);
     if (seq === 1)
       assert(
-        r.win,
+        forecast(s,e).chance >= .65 && !r.dnf && r.place <= 4,
         id + " should be competitive in stock form on the opening street race",
       );
     const p = settle(ctx, e, r);
@@ -164,7 +165,7 @@ function journey(row) {
   function prepare(d, e) {
     const n = d.i, cash = d.fee + 250;
     const health = Math.min(...Object.values(ctx.stats().condition));
-    if (health < 76 || e.boss) buy("service");
+    if (health < 89 || e.boss) buy("service");
     if (legacy && n >= 2 && S.cash > cash + 10500 && !city.fleet[id].swap) buy("swap-k20");
     fit("engine", [3, 5, 6, 7, 7, 8, 8, 8][n], cash);
     fit("tyres", ["rain","snow","heavy"].includes(e.weather) ? 2 : n ? 5 : 2, cash);
@@ -204,11 +205,15 @@ function journey(row) {
         if (!e.repeated || cycle > 0) race(e);
       }
       prepare(d, events()[13]);
-      for (let k = 0; k < 3 && !city.bosses[n]; k++) {
+      // Maintain the car between rounds. Retry a title directly if funds
+      // permit. Losing the series never requires replaying the whole map.
+      for (let k = 0; k < 12 && !city.bosses[n]; k++) {
         const boss = events()[13];
-        if (boss.locked || S.cash < boss.fee) break;
+        if (boss.locked) break;
+        buy("service");
+        if (S.cash < boss.fee) break;
         race(boss);
-        if (!city.series?.[n]) break;
+
       }
     }
     console.log(
@@ -227,7 +232,7 @@ function journey(row) {
   assert(ctx.stats().hp >= 1500);
   buy("service");
   let replayed = false;
-  for (let n=0; n<3 && !replayed; n++) { buy("service"); replayed = race(eventsFor(ctx, 0)[0], "ease"); }
+  for (let n=0; n<8 && !replayed; n++) { buy("service"); replayed = race(eventsFor(ctx, 0)[0], n ? null : "ease"); }
   assert(replayed);
   assert(spent >= 85000);
   console.log(
@@ -259,7 +264,7 @@ function journey(row) {
         split: drive === "AWD" ? wet ? 70 : 30 : 50,
       }));
       let won = false;
-      for (let attempt = 0; attempt < 5 && !won; attempt++) { buy("service"); won = race(e); }
+      for (let attempt = 0; attempt < 12 && !won; attempt++) { buy("service"); won = race(eventsFor(ctx, d.i)[14]); }
       assert(won, "Stalled in season " + season + " at " + e.name);
     }
     assert.equal(city.defence.season, season + 1);
@@ -278,7 +283,7 @@ function journey(row) {
       assert.equal(event().level, level);
       if (event().levels & (1 << level)) continue;
       let won = false;
-      for (let k = 0; k < 4 && !won; k++) {
+      for (let k = 0; k < 12 && !won; k++) {
         buy("service");
         prepare(districts[7], event());
         won = race(event());

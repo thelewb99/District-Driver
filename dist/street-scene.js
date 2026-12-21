@@ -46,7 +46,9 @@ function texture(){
 export function positionField(views, sim, dt) {
   const {total}=sim, player=sim.progress*total;
   const step=max(0,player-(views[0]?.raw ?? player));
-  const sorted=sim.racers.slice().sort((a,b)=>a.place-b.place);
+  // Speed trap and drift standings can change in a corner without
+  // anyone overtaking. Keep the camera and lane offsets on road order.
+  const sorted=sim.racers.slice().sort((a,b)=>b.progress-a.progress||a.time-b.time||a.id-b.id);
   const target=[];
   let along=0;
   for(let i=0;i<sorted.length;i++){

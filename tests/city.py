@@ -59,6 +59,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
         "els => els.map(e => Number(e.dataset.driver))")
     assert sorted(grid)==list(range(6)),grid
     snap("preview")
+    # A favourable grid draw for this payout/invite fixture.
+    page.evaluate("Math.random=()=>.73")
     tap('[data-world-start]')
     page.wait_for_selector('.md-scene canvas')
     assert not page.locator('[data-md=start],[data-md=drive]').count()

@@ -310,6 +310,8 @@ export const mile = 1609.344,
   step = 1 / 120,
   mph = 1 / 0.44704;
 export const distanceFor = (tier) => (tier < 8 ? mile / 4 : mile / 2);
+// Needle position (% of the strip) at the ideal upshift RPM.
+export const shiftTarget = 76;
 export const ladderShiftTuning = (tier, level = "normal") => {
   const advanced = clamp(tier - 4, 0, 7);
   // The target RPM stays the same. Easier levels give the driver more
@@ -318,11 +320,27 @@ export const ladderShiftTuning = (tier, level = "normal") => {
   const rate = 1.1 - .1 * help + (tier * .13 + Math.max(0, tier - 3) * .05) * (1 - .45 * help);
   return {
     rate,
-    greenHalf: 6.5 + 3.5 * help - tier * .20,
+    // Perfect spans 8% on Rookie Normal, down to 3.44% on King Driver.
+    // The wider Good zone still catches a near miss with some clutch slip.
+    greenHalf: 2.6 + 1.4 * help - tier * .08,
     amberHalf: 15 + 5 * help - tier * .30,
     limiterGrace: (0.38 - advanced * 0.01) / rate,
   };
 };
+export function shiftGrade(progress, { greenHalf, amberHalf }) {
+  if (progress >= shiftTarget - greenHalf && progress <= shiftTarget + greenHalf) return "green";
+  if (progress >= shiftTarget - amberHalf && progress <= shiftTarget + amberHalf) return "amber";
+  return "red";
+}
+// On a slow frame the needle can skip the entire band. Let the renderer
+// show the centre once, then work off the remaining ticks next frame.
+export function showShiftFrame(previous, d, { greenHalf }) {
+  if (previous < shiftTarget - greenHalf && d.progress >= shiftTarget) {
+    d.progress = shiftTarget;
+    return true;
+  }
+  return false;
+}
 // These are stock donor ratings. A swap replaces the chassis engine before
 // upgrades or condition are applied, including during the garage preview.
 export const donorPower = Object.freeze({ k20: 315, jz: 385, ls: 472, s85: 525 });
@@ -491,7 +509,7 @@ export function shift(d, grade, responsive = true, automatic = false) {
   // away, but acceleration suffers until the clutch bites. Missing the tap
   // entirely takes longest to recover. The timing slip needs no added fines.
   d.clutchSlip = !responsive || grade === "green" ? 0 :
-    automatic ? 1 : grade === "red" ? .68 : .28;
+    automatic ? 1 : grade === "red" ? .68 : .34;
   d.gate = d.progress = d.over = 0;
 }
 const speeds = [
@@ -623,8 +641,8 @@ export function advance(d, dt = step) {
     if (d.gate) {
       // Compress the approach and overrun around the same ideal shaft RPM.
       // Only manual ladder cars carry a rate. The opponent keeps its tune.
-      const position = 76 * (d.shaftRPM - d.gate) / (near - d.gate) + d.over * 60;
-      d.progress = clamp(76 + (position - 76) * (d.shiftRate || 1), 0, 100);
+      const position = shiftTarget * (d.shaftRPM - d.gate) / (near - d.gate) + d.over * 60;
+      d.progress = clamp(shiftTarget + (position - shiftTarget) * (d.shiftRate || 1), 0, 100);
     }
   }
 }
@@ -705,6 +723,6 @@ export function stripTelemetry(d, coast = 0) {
   };
 }
 export function rivalStep(d) {
-  if (d.progress >= (d.grade === "red" ? 95 : 76)) shift(d, d.grade, false);
+  if (d.progress >= (d.grade === "red" ? 95 : shiftTarget)) shift(d, d.grade, false);
   advance(d);
 }

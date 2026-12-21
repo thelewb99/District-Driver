@@ -21,7 +21,8 @@ const build = (ctx, event, setup) => ({
   ...stats(ctx, ctx.S.carId, event.weather), setup: { ...standardSetup, ...setup },
 });
 function run(s, e, action = "push", dt = 500) {
-  const sim = simulation(s, e, () => .8);
+  // Draw the median field. Both setups must face exactly the same rivals.
+  const sim = simulation(s, e, () => .5);
   for (let i = 0; !sim.result && i < 5000; i++) {
     if (sim.issue) assert(sim.act(action));
     sim.step(dt);
@@ -44,6 +45,10 @@ function faster(ctx, event, expected, other) {
 }
 
 const original = build(z, circuit);
+// The first preview must never cache a benchmark that has already been
+// scaled for this driver. Previewing the car twice must give the same odds.
+const card = forecast(original, circuit);
+assert.deepEqual(forecast(original, circuit), card);
 const legacy = { ...original };
 for (const key of ["setup", "oil", "filter"]) delete legacy[key];
 assert.deepEqual(forecast(original, circuit), forecast(legacy, circuit));

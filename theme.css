@@ -721,91 +721,72 @@ button.primary,
   min-width: 0;
 }
 
-/* C2 is a drop-in meet. Only the player's attention meter changes. */
-#app .meetActions, .c2Numbers, .c2Details {
+/* C2 only shows engine speed while the player is on the throttle. */
+#app .meetActions {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:10px;
 }
 #app .meetHead button {min-height:44px}
-#app #fans {
-  position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;
-  background:#080a14dc;border:1px solid #ffffff30;border-radius:20px;
-  font:700 11px/1.1 var(--body, sans-serif);color:white;padding:6px 10px;pointer-events:none;
-}
-#fans::before {content:"";width:6px;height:6px;border-radius:50%;background:#f35d83;box-shadow:0 0 7px #ff345a}
-.c2Interest {padding:0 1px 10px}
-.c2Numbers small {display:block;color:#cccddd;font:700 11px/1.4 var(--body,sans-serif);text-transform:uppercase;letter-spacing:.07em}
-.c2Numbers strong {display:block;font:italic 700 30px/1.1 var(--display);font-variant-numeric:tabular-nums;color:#ff5a72}
-.c2Sponsor {text-align:right}
-.c2Sponsor strong {color:#82e1ff}
-#interestMeter {height:6px;overflow:hidden;border-radius:5px;background:#2b2d40;margin:7px 0}
-#interestMeter i {display:block;height:100%;background:linear-gradient(90deg,#f82448,#ff668e 58%,#82e1ff);transform-origin:left;transform:scaleX(0)}
-.c2Details {font-size:11px;color:#b6b9cb;line-height:1.4;font-variant-numeric:tabular-nums}
-#scout {color:#a4e8ff}
-#app .showingGift #fans {display:none}
-#app .meetActions {margin-top:9px}
 #app .meetActions button {margin:0;flex:1;min-width:0;min-height:44px;padding:9px 2px;font-size:13px}
 #app #viewGift {border-radius:10px;font-weight:700;background:#37222a;color:#fff;border:1px solid #fa5469}
 #app .basement [hidden] {display:none!important}
-#app .revReadout {margin:8px 0}
-#app #call {min-height:1.35em;margin:8px 0}
-.noise {--signal:#b3bbd1; --light:#818ba5}
-.noise[data-risk=rising] {--signal:#ffc77d; --light:#f6ac55}
-.noise[data-risk=warning] {--signal:#ffac6f; --light:#ff813e}
-.noise[data-risk=danger] {--signal:#ff7489; --light:#ff334f}
-.noiseHeading {
-  display:flex;align-items:center;gap:6px;color:var(--signal);
-  text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.055em;
+#app .basement #play {border:0}
+#app .revReadout {margin:0 0 10px}
+#app .revReadout small {font-size:11px;font-variant-numeric:tabular-nums}
+#app .revReadout #rpm {
+  font:italic 700 clamp(30px,8.75vw,38px)/1 var(--display);
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;
 }
-.noiseHeading span {color:#f1f1fc}
-#risk {margin-left:auto;font-weight:700}
-#noiseValue {font-variant-numeric:tabular-nums;text-align:right;min-width:3.5ch}
-#noiseMeter {height:8px;position:relative;overflow:hidden;border-radius:3px;background:#303244;margin-top:5px}
-#noiseMeter i {display:block;height:100%;background:var(--light);transform:scaleX(0);transform-origin:left}
-#noiseMeter::after {
+.c2Tach {
+  position:relative;height:10px;overflow:hidden;margin:0 2px 15px;
+  background:linear-gradient(to right,#343642 0 94%,#742535 94% 100%);
+  transform:skewX(-12deg);border-radius:1px;
+}
+.c2Tach i {
+  display:block;height:100%;background:#f4f6ff;transform-origin:left;
+}
+.c2Tach::after {
   content:"";position:absolute;inset:0;
-  background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#11111c 0 5%);
+  background:repeating-linear-gradient(to right,transparent 0 calc(2.5% - 2px),var(--panel) 0 2.5%);
 }
-.noise[data-risk=danger] #noiseMeter {box-shadow:0 0 10px #ff334f66}
-#app .basement .noise[data-risk=danger] + #call.policeWarning {color:#ff7489}
-@media(prefers-reduced-motion:no-preference) {
-  #interestMeter i {transition:transform 90ms linear}
+.revReadout:has(.redline) + .c2Tach i {background:#ff384c}
+.c2Pedals {display:flex;gap:9px}
+#app .basement #rev {
+  flex:1;min-width:0;min-height:60px;margin:0;padding:12px 6px;font-size:16px;
 }
+#app #flame {
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:8px 10px;min-width:34%;border-radius:12px;
+  font-size:13px;font-weight:800;letter-spacing:.015em;
+  border:1px solid #e2763a;background:#392018;color:#ffb37e;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#app #flame svg {pointer-events:none;flex:none}
+#app #flame[aria-pressed=true] {color:#301506;background:#ffae60;box-shadow:0 0 20px #ff843b4f}
+#app #flame:disabled {color:#bbb9c2;border-color:#524f59;background:#292832}
 @media(max-height:730px),(orientation:landscape) and (max-height:560px) {
-  #app .meetBody {padding:7px 8px}
-  #app .c2Interest {padding-bottom:5px}
-  #app .c2Numbers strong {font-size:23px}
-  #interestMeter {margin:4px 0}
-  #app .meetLine {margin:6px 0}
-  #app .meetActions {margin-top:5px}
-  #app #call {font-size:12px;margin:4px 0;min-height:1.45em}
-  #app .noiseHeading {font-size:10px;gap:4px}
-  #noiseMeter {margin-top:3px;height:6px}
+  #app .meetBody {padding:8px}
+  #app .meetActions {margin-top:7px}
+  #app .revReadout {margin-bottom:8px}
+  #app .c2Tach {margin-bottom:10px;height:8px}
+  #app .basement #rev {min-height:50px;font-size:15px}
 }
-
+@media(orientation:landscape) and (max-height:560px) {
+  #app .basement .meetBody {align-self:center}
+}
 @media(min-width:700px) and (min-height:561px) {
-  #app .meetView canvas {width:min(100%,max(260px,calc((100dvh - 492px)*1.62)))}
+  #app .meetView canvas {width:min(100%,max(260px,calc((100dvh - 330px)*1.62)))}
 }
-@media(orientation:portrait) and (min-height:731px) and (max-height:800px) {
-  #app .meetLine {margin:8px 0}
-  #app .meetBody {padding:10px 12px}
-  #app .meetView canvas {max-height:calc(100dvh - 485px - env(safe-area-inset-top) - var(--btm))}
-}
-
 @media(orientation:portrait) and (max-width:699px) {
   #app .basement:not(.showingGift) .meetView canvas {
-    max-height:max(119px,calc(100dvh - 507px - env(safe-area-inset-top) - var(--btm)));
+    height:clamp(130px,calc(100dvh - 322px - env(safe-area-inset-top) - var(--btm)),115vw);
+    aspect-ratio:auto;
   }
 }
 @media(orientation:portrait) and (max-height:730px) {
   #app .basement:not(.showingGift) .meetView canvas {
-    max-height:max(115px,calc(100dvh - 410px - env(safe-area-inset-top) - var(--btm)));
+    height:clamp(116px,calc(100dvh - 264px - env(safe-area-inset-top) - var(--btm)),110vw);
   }
-}
-@media(orientation:landscape) and (max-height:370px) {
-  #app .meetLine {margin:4px 0}
-  #app .meetBody {padding-block:4px}
-  #app .revReadout small {display:none}
-  #app #rev {min-height:44px;padding:8px}
 }
 /* A sponsor visit replaces the throttle after notoriety is saved. */
 #app .showingGift .meetBody > :not(.handover,.meetActions) {display:none}
@@ -822,7 +803,6 @@ button.primary,
 @media (min-width:700px) and (min-height:561px) {
   #app .showingGift .meetView canvas {width:min(100%,max(310px,calc((100dvh - 344px)*1.62)))}
 }
-#app #call.policeWarning {color:#ffb06b;font-weight:800}
 #app .busted .handoverHead span {color:#80b9ff}
 #app .busted #sceneLine {color:#ff778a}
 #app .busted #leave {background:#ba1736;color:white;font-weight:700}

@@ -1803,7 +1803,15 @@ export function createVoice(
     }
     master.gain.setTargetAtTime(0,t,stopMotor ? .038 : .008);
   }
-  return { update, setSpec, lift, start, countdown, failure, fadeOut };
+  // An installed C2 kit ignites a measured charge independently of a lift.
+  // Use the car's existing collector tone, exhaust and engine mixer channel.
+  function flame() {
+    if (!c2 || spec.electric) return;
+    meetIgnition(0, .98);
+    meetIgnition(.095, .64);
+    meetIgnition(.23, .46);
+  }
+  return { update, setSpec, lift, start, countdown, failure, fadeOut, flame };
 }
 
 // Share the mobile audio context and one final peak limiter across all bays.
@@ -1992,6 +2000,9 @@ export function meetAudio(spec, options = {}) {
     },
     rivalLift(...args) {
       if (!paused) voice?.rivalLift(...args);
+    },
+    flame() {
+      if (options.c2 && !closed && !paused && !busted) voice?.flame();
     },
     lift(rev, speed=1) {
       if (closed || busted) return 0;

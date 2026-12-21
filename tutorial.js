@@ -4,7 +4,7 @@ const introduction = [
   ["Start", "start", "[data-starter]", "Choose a free car", "Try any starter. After this preview, choose one to keep and spend your £1,800 on parts."],
   ["Career", "map", '[data-world-event="d0-0"]', "Race Orchard Row", "Your first race is free. Replay it for cash or win different events to challenge the district boss."],
   ["Career", "event", ".sw-levels", "Start on Normal", "Hard and Driver pay more. Win the same event on all three to unlock the carbon clutch."],
-  ["Career", "event", "[data-world-start]", "Manage the race", "Your car drives itself. Push to catch a rival or ease off to protect worn parts. For manual shifts, try Drag."],
+  ["Career", "event", "[data-world-start]", "Manage the race", "Your car drives itself. Lift to cool the engine before a power cut. Push again when the stress drops. For manual shifts, try Drag."],
   ["Garage", "tuning", "[data-sub=performance]", "Build for the next race", "Short on horsepower? Tap the race’s HP target for a part suggestion. Preview it in Tuning, then tap Fit. Guide has the full tour."],
 ];
 const reference = [
@@ -33,12 +33,12 @@ const reference = [
   ["Career", "event", ".sw-match", "Check the opposition", "Check the horsepower target. Tap a shortfall to preview a part, or replay a win to earn more cash. You keep any parts removed to meet a limit."],
   ["Career", "event", "[data-advice]", "Visit Service", "Racing wears out your car. Pay to renew the clutch, change oil and filters or replace one tyre without losing upgrades."],
   ["Career", "service", "[data-service-tab=setup]", "Tune for the road", "Set camber, ride height and rear tyre width for the event. On all-wheel-drive cars you can also shift power between axles."],
-  ["Career", "event", "[data-world-start]", "Manage the race", "All six cars drive themselves. Push to catch a rival or ease off to protect worn parts. Repair faults when you can or retire."],
+  ["Career", "event", "[data-world-start]", "Manage the race", "All six cars drive themselves. Lift to cool the engine before a power cut. Push again when the stress drops. Repair faults when you can or retire."],
 
   ["Drag", "opponents", ".tabs [data-tab=opponents]", "Climb the ladder", "You control the launch and shifts here. Beat Rookie first. Later rivals also need wins in different Career events."],
   ["Drag", "opponents", ".opp.active .dragPace", "Beat the clock", "The target time includes your reaction. The final four races run half a mile. Replays pay less than your first win."],
   ["Drag", "grid", "#tap", "Launch on green", "Tap Launch when the bottom lights turn green. Jumping the start costs £50. This practice grid is frozen, so take your time."],
-  ["Drag", "shift", "#shiftUI", "Catch the blue band", "Tap Shift as the needle enters the blue band. Early or late shifts make the clutch slip. The needle moves faster against tougher rivals."],
+  ["Drag", "shift", "#shiftUI", "Catch the blue band", "Tap Shift in the narrow blue band for a perfect change. Amber is good but slips the clutch. Tougher rivals mean a smaller target and faster needle."],
 
   ["Cars", "dealer", ".tabs [data-tab=dealer]", "Shop for cars", "Filter by country and test any model. Check the Career and Drag goals on each card. Check the price and your parking space."],
   ["Cars", "dealer", "[data-cityto=collection]", "Keep several builds", "Open My builds to switch cars, sell a parked car or buy another copy. Check the car number before selling."],
@@ -49,7 +49,7 @@ const reference = [
   ["Driver", "phone", ".tabs [data-tab=profile]", "Your Driver hub", "Tap Driver to open this hub. Check Messages for deliveries and Rivals for conversations with district bosses."],
   ["Driver", "phone", "[data-pulse=messages]", "Read your messages", "New messages count towards the number on Driver. Opening Messages marks them as read."],
   ["Driver", "phone", "[data-pulse=invites]", "Check the weather", "Open Race invites to see available events. Check the conditions first so you can set the car up for rain or heat."],
-  ["Driver", "phone", "[data-pulse=meet]", "Join a C2 meet", "Use an invite before your next race. Rev for notoriety and sponsor attention. Police can shut the meet down at any time."],
+  ["Driver", "phone", "[data-pulse=meet]", "Join a C2 meet", "Use an invite before your next race. Rev for notoriety and sponsor attention. Avoid holding the limiter too long. Fit a flame kit in Tuning to fire bursts at C2."],
   ["Driver", "phone", "[data-pulse=sponsors]", "Land a sponsor", "At 75 XP, pick a contract. Reach new districts and win all three difficulties to attract more sponsors."],
   ["Driver", "phone", "[data-pulse=shows]", "Enter a car show", "Shows open at 60 XP. Pick a class that suits your build. Collect trophies and cash, then visit Rewards for exclusive colours."],
   ["Driver", "phone", "[data-pulse=profile]", "Check your records", "Open Driver stats for Drag and C2 records. Check Career stats for street results or Badges for your next milestone."],
