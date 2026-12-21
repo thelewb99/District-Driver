@@ -41,7 +41,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         page.locator(selector).first.tap()
 
     def state():
-        return page.evaluate("JSON.parse(localStorage.dragDistrictV2)")
+        return page.evaluate("JSON.parse(localStorage.getItem('dragDistrictV2'))")
 
     def trace(*items):
         print("DRIVE", *items, flush=True)
