@@ -203,6 +203,9 @@ export function raceAdvice(ctx, e) {
     const pace = (estimate - now.estimate) * (now.unit === "s" ? -1 : 1) /
       Math.max(1, now.estimate);
     const gain = chance - now.chance, safer = now.risk - risk;
+    // An extra few horsepower can be a poor trade if the hotter engine
+    // loses more races. Retain required upgrades and useful reliability work.
+    if (!needsPower && !service.broken && gain < -.005 && safer <= 0) return;
     const effect = gain + Math.min(.25, pace * 1.5) + safer;
     if (!needsPower && !service.broken &&
         (effect < .025 || (gain < .01 && pace < .01 && safer < .01))) return;
@@ -219,7 +222,9 @@ export function raceAdvice(ctx, e) {
     offer({ part:"service", reason:"Service", label:"Full service", cost:service.price },
       { ...current, condition, oil:100, filter:100, weakestTyre:100 });
   }
-  if (service.broken) return options;
+  // A roadside patch gets the car moving. Spend the next earnings on
+  // repairing that component before suggesting more power or slicks.
+  if (service.broken || (service.lowest < 40 && options.length)) return options;
   if (needsPower) {
     options.length = 0;
     const tip = powerAdvice(ctx, e.minimum, e.cap);
@@ -239,6 +244,9 @@ export function raceAdvice(ctx, e) {
       if (!owned && partLock(city, part, level)) continue;
       const cost = owned ? 0 : crewPartPrice(city, part, prices[level]);
       if (!Number.isFinite(cost)) continue;
+      // Don't recommend spending the repair money on an optional part
+      // when the current car can already enter and compete.
+      if (cost && cost > budget - 250 && now.chance >= .40) continue;
       const candidate = preview(part, level);
       if (candidate.hp < e.minimum || (e.cap && candidate.hp > e.cap)) continue;
       offer({ part, level, label:labels[level], reason, cost }, candidate);
@@ -783,6 +791,19 @@ export function startCity(api) {
         <small>${escape(item.text)}</small>${funding ? "<small>" + escape(funding) + "</small>" : ""}</span>
         <b>${escape(cost)} ›</b></button>`;
     }).join("");
+    const quote = serviceQuote(ctx);
+    if (quote.lowest < 40 && quote.price > S.cash) {
+      const job = S.cash < 300 && city.business?.help !== city.wins;
+      if (job || (!quote.broken && event.id !== "d0-0")) {
+        const earn = document.createElement("button");
+        earn.type = "button";
+        earn.innerHTML = job
+          ? "<span><strong>Cover repairs</strong><small>Deliver parts in Workshop</small></span><b>£300 ›</b>"
+          : "<span><strong>Earn repair money</strong><small>First light · No entry fee</small></span><b>Race ›</b>";
+        earn.onclick = () => job ? go("workshop") : ctx.firstRace();
+        block.append(earn);
+      }
+    }
     block.onclick = ev => {
       const button = ev.target.closest("[data-race-tip]");
       if (!button || !block.isConnected) return;

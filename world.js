@@ -739,6 +739,8 @@ const bar = (p, color) =>
   '"></i></span>';
 const pick = (ctx, e) =>
   eventsFor(ctx, e.district, e.level).find((a) => a.id === e.id) || e;
+const placeMoney = (purse, place) =>
+  Math.round(purse * ([0, 0, .36, .23, .13, .06][place] || 0));
 export function settle(ctx, event, r) {
   const { S, city: c } = ctx,
     d = districts[event.district];
@@ -864,8 +866,7 @@ export function settle(ctx, event, r) {
   // Use the frozen purse. No XP, medals, boss progress or sponsor victory.
   if (!win && !r.dnf && !e.boss && !e.tour && e.mode !== "pink" &&
       Number.isInteger(r.place) && r.place >= 2 && r.place <= 5) {
-    const share = [0, 0, .36, .23, .13, .06][r.place];
-    const cash = Math.round(q.cash * share);
+    const cash = placeMoney(q.cash, r.place);
     S.cash += cash;
     c.earned += cash;
     lines.push("P" + r.place + " finish · " + ctx.money(cash));
@@ -922,7 +923,7 @@ export function settle(ctx, event, r) {
     // Handicap pacing already compensates for the weaker car.
     if (e.mode !== "bracket") {
       const hp = ctx.stats().hp;
-      const rivalHp = q.forecast.rivalHp || e.hp;
+      const rivalHp = q.forecast?.rivalHp || e.hp;
       perk(hp < rivalHp, "Underdog", 25);
       perk(tierFor(hp, c) < tierFor(rivalHp, c), "Lower class", 30);
     }
@@ -1299,7 +1300,7 @@ export function eventScreen(host, ctx, incoming) {
  </button>
  <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || (e.minimum ? "Minimum " + fmt(e.minimum) + " hp" : "Open class")} · ${prizeRule}</p>
- ${!pink && !e.boss && !e.tour ? '<p>Place money · 2nd ' + price(Math.round(q.cash*.36)) + ' · 3rd ' + price(Math.round(q.cash*.23)) + ' · paid down to 5th</p>' : ""}
+ ${!pink && !e.boss && !e.tour ? '<p>Place money · 2nd ' + price(placeMoney(q.cash,2)) + ' · 3rd ' + price(placeMoney(q.cash,3)) + ' · paid down to 5th</p>' : ""}
  ${entryOptions(ctx, e, stats)}
  ${pink ? '<div class="sw-risk"><strong>Permanent transfer</strong><p>Win the ' + esc(e.car) + " (" + price(value(e.carId)) + " list). Lose, quit or reload and your " + esc(stats.name) + " (" + price(value(ctx.S.carId)) + " list) is gone, including its upgrades.</p></div>" : ""}
  <div class="sw-commit">${block ? '<p class="sw-warn">' + esc(block) + "</p>" : ""}

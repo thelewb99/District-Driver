@@ -12,6 +12,14 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 [Start a career](https://district-driver.onrender.com/?career=39&release=39&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
 
+## Revline 39 · Race the field
+
+- Career rivals scale with your rank, horsepower and recent finishes on the selected difficulty. Once the grid is set, their pace stays fixed. Collect place money down to fifth in regular races.
+- Check the full-power forecast, heat warning and live stress gauge. Lift before the engine reaches its limit, then push when it cools.
+- At C2 the rev counter is the only gauge. Sponsors still notice your car. Police respond to sustained noise and leave quiet meets alone.
+- Fit the £350 Flame kit in Garage → Tuning. Hold Flames at C2 for repeated bursts. Each uses 10% of a tank. Refill for £6 per burst before your next race.
+- The blue Perfect band in Drag is 60% narrower. The amber Good zone still catches near misses.
+
 ## Revline 38 · Build for the next race
 
 The five-step introduction can be skipped. For a longer walk-through, open **Guide → Full menu tour**. In **Career**, win two different Backstreets events for the sport rebuild and four for forged pistons. For the first championship a 350Z needs 424 hp on Normal. Revisit a favourite on Hard or try a new route to fund the next part.
@@ -117,6 +125,10 @@ Kling sold the same place on the grid three times. **Career → Compare offers**
 
 ## Race decisions
 
+The race card shows your estimated chance of winning at full power. The three difficulties track form separately. A completed loss eases the field. Retiring leaves the rating alone. Your setup, weather and wear affect your chances. At 100% stress the engine cuts to 74% power. Ease off until stress falls to 70% to restore full output. Watch the time or speed difference on the decision buttons. In a hot speed trap, lifting can actually raise your speed at the line.
+
+Second to fifth in an ordinary event earn 36%, 23%, 13% and 6% of the displayed base purse. Only wins count towards championships, mastery and race XP. Retirements, special events and title rounds do not pay place money.
+
 All six cars use the garage models. You race the car you have selected, including its fitted wheels, bodywork, exhaust, paint and finishes. Each rival has a separate build, even when you both drive the same model. The race clock waits for the entire grid. Open an event while connected to cache its cars for offline use. If a model fails to load, retry or go back to the event to recover your entry fee.
 
 Follow six cars round the streets from an angled camera. Tap the camera to cycle through **Follow**, **Wide** and **Close**. Two taps from Follow give you a closer look at your fitted car. Tap **Order** on the route map to pause and compare all six gaps. The camera compresses large gaps to keep the field in shot. The map and split times show actual progress. Drift rewards the highest score and Speed Trap rewards the highest speed at the line. Other events use finish order.
@@ -177,17 +189,17 @@ Menu music starts after an interaction. It fades out for engine previews, races 
 
 ## Underground meets
 
-Beat a rival to get your first invitation to C2. Watch the front of your car on arrival, then see it pull into the middle bay. Rev or open the exhaust camera to skip the entrance. Reduced motion starts you parked. A patrol can arrive during the drive in. After that you’ll get another invitation every two to four wins. Join from the results or garage before the next launch.
+Beat a rival to get your first invitation to C2. Watch the front of your car on arrival, then see it pull into the middle bay. Rev or open the exhaust camera to skip the entrance. Reduced motion starts you parked. After that you’ll get another invitation every two to four wins. Join from the results or garage before the next launch.
 
-You can park and listen to the other cars, or blip the throttle with **Hold to rev** or Space. Lift off at higher revs for exhaust pops and flames. The camera button shows the fitted exhaust outlets up close. Turn on **Particles** to see the flames. They work even when muted.
+You can park and listen to the other cars, or blip the throttle with **Hold to rev** or Space. Lift off at higher revs for exhaust pops. For flames, buy and fit the **Flame kit** in **Garage → Tuning**. Tap **Flames** or press **F** for one burst. Hold for more. The exhaust camera shows the fitted outlets up close, even with audio or particles off. Your car needs a full tank before entering Career or Drag again. Tap **Refuel** in the garage, on the race card or in the Drag ladder. If you cannot afford fuel, the crew provides an emergency refill.
 
 Revving draws a crowd and earns up to 100 notoriety per visit. **Leave meet** saves that notoriety to your driver record. There is no ranking, prize money or race boost. A quiet visit earns no notoriety. More attention increases the chance that a sponsor notices your car. A modified build and your career notoriety help you get noticed sooner.
 
-A police patrol can arrive at any point, even while everyone is parked. Only holding your own car at the limiter raises the noise meter. Lifting off lets it cool. More noise increases the odds of a shutdown. A full meter means maximum risk. If police arrive, you lose the unbanked notoriety and sponsor opportunity for this visit, and pay £250 or your remaining cash if lower.
+Police only respond to sustained noise from your car. Short bursts with quiet breaks let the complaint die away. There is no patrol timer or visible warning. If police arrive, you lose the unbanked notoriety and sponsor opportunity for this visit, and pay £250 or your remaining cash if lower.
 
-At full attention the sponsor chance is 41.25%. The draw includes 35% for a part worth up to £200, 5% for £201–£500, 1% for £501–£1,000 and 0.25% above £1,000. If you own everything in the chosen price range there’s no gift. Each offered part has a 10% chance of being stolen. Choose **View gift** and **Fit free** to install a new part.
+Sponsorship runs behind the scenes. If you own everything in the chosen price range there’s no gift. A part can be stolen during the handover. Choose **View gift** and **Fit free** to install a new part.
 
-[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=360) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, hold the throttle until the meter fills. Both demos leave your career untouched.
+[Try an unsaved 350Z meet](https://district-driver.onrender.com/meet/?car=350z&v=360) and tap **C2 meet**. [Try a sponsor visit](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) or [see the theft](https://district-driver.onrender.com/meet/?car=mustang&sponsor=theft). Tap **C2 meet**, then tap **Leave meet**. To test the police response instead, keep the engine on the limiter. Both demos leave your career untouched.
 
 A new rival pays £425 plus £210 per ladder step. Replays pay 10% of that amount, rounded down to whole pounds. Test drives keep all progress temporary.
 
@@ -235,7 +247,7 @@ Run `node tests/service.mjs` for service costs and wear, `node tests/setup_physi
 
 Run `python tests/car_previews.py` to check all 26 dealership previews, fitted parts, swaps and playback interruptions. Run `node tests/recordings.mjs` to check the complete catalogue, including legacy saves. To rebuild previews, place the originals listed in `tools/takes.json` in one directory and run `python tools/pack_takes.py SOURCE_DIR` with ffmpeg and NumPy installed.
 
-Run `node tests/street_builds.mjs` and `python tests/street_models.py` to check all six builds, on-track meshes, loading and entry refunds. Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for sponsor odds, ambient revs and random patrols. Run `python tests/c2_arrival.py` for the parking sequence and `python tests/c2_ignition.py` for pops and flames. Run `python tests/race_controls.py` for six-driver grids, both cameras, race decisions and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/part_sales.py` to check selling a fitted upgrade and a sponsor gift across reloads. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and manual race voices, Career engines and fault warnings are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
+Run `node tests/street_builds.mjs` and `python tests/street_models.py` to check all six builds, on-track meshes, loading and entry refunds. Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for sponsor odds, ambient revs and sustained noise. Run `python tests/c2_arrival.py` for the parking sequence and `python tests/c2_ignition.py` for pops and flames. Run `python tests/race_controls.py` for six-driver grids, both cameras, race decisions and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/part_sales.py` to check selling a fitted upgrade and a sponsor gift across reloads. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and manual race voices, Career engines and fault warnings are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
 
 Run `node tests/journey.mjs` for the nine starters and legacy C2 and XK8 builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 

@@ -1,3 +1,11 @@
+## Revline 39 · Race the field
+
+- Career rivals scale with your rank, horsepower and recent finishes on the selected difficulty. Once the grid is set, their pace stays fixed. Collect place money down to fifth in regular races.
+- Check the full-power forecast, heat warning and live stress gauge. Lift before the engine reaches its limit, then push when it cools.
+- At C2 the rev counter is the only gauge. Sponsors still notice your car. Police respond to sustained noise and leave quiet meets alone.
+- Fit the £350 Flame kit in Garage → Tuning. Hold Flames at C2 for repeated bursts. Each uses 10% of a tank. Refill for £6 per burst before your next race.
+- The blue Perfect band in Drag is 60% narrower. The amber Good zone still catches near misses.
+
 ## Revline 38 · Playtest fixes
 
 - Win two and four different Backstreets races to open new engine and airflow grades. Rebalanced entry targets, district payouts and free race earnings. Normal still covers the full career.

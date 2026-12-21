@@ -23,7 +23,7 @@ function prediction(stats, event, draft) {
   const value = f.estimate.toFixed(places);
   return `<div class="sv-forecast" aria-live="polite" aria-atomic="true">
     <div><small>${metric}</small><b>${value} ${unit}</b></div>
-    <div><small>Win chance</small><b>${pct(f.chance)}</b></div>
+    <div><small>Win at full power</small><b>${pct(f.chance)}</b></div>
     <div><small>DNF risk</small><b>${pct(f.risk)}</b></div>
     ${preview ? `<span class="${!delta ? "" : better ? "good" : "bad"}">${delta ? sign(delta) + " " + unit : "No change in " + metric.toLowerCase()} vs saved setup</span>` : ""}
   </div>`;

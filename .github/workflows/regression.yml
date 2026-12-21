@@ -46,6 +46,7 @@ jobs:
                 node tests/$test.mjs
               done
               ROUTE=advice node tests/economy.mjs
+              NORMAL_ONLY=1 ROUTE=advice SEED=67 node tests/economy.mjs
               ROUTE=rush node tests/economy.mjs
               exit 0 ;;
             meets) tests="fuel meet_career c2_arrival meet_audio meet_gifts part_sales" ;;
