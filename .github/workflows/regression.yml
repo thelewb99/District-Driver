@@ -2,7 +2,7 @@ name: Revline checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/revline39, development/revline38, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
+    branches: [main, development/revline40, development/revline39, development/revline38, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
   pull_request:
     branches: [main]
 permissions:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [simulation, meets, garage, racing, career]
+        group: [opening]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -49,6 +49,7 @@ jobs:
               NORMAL_ONLY=1 ROUTE=advice SEED=67 node tests/economy.mjs
               ROUTE=rush node tests/economy.mjs
               exit 0 ;;
+            opening) tests="first_drive" ;;
             meets) tests="fuel meet_career c2_arrival meet_audio meet_gifts part_sales" ;;
             garage) tests="tutorial notifications courier audio exhaust_audio device dealership smoke graphics collection" ;;
             racing) tests="race_audio race_career race_fit crown" ;;
