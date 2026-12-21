@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { gridRoster } from "../modes.js";
 import { retired, starters } from "../roster.js";
 import {
   districts,
@@ -56,7 +57,7 @@ function run(ctx, index, win = true) {
 const sports = make();
 sports.city.sportStart = true;
 sports.city.unlocked = 7;
-assert.equal(eventsFor(sports, 0)[0].hp, 150);
+assert.equal(eventsFor(sports, 0)[0].hp, 200);
 assert.equal(eventsFor(make(), 0)[0].hp, 80);
 const field = new Set();
 for (const d of districts) {
@@ -67,6 +68,7 @@ for (const d of districts) {
   assert.equal(events[12].carId, events[13].carId);
   for (const e of events) {
     assert(!retired.has(e.carId), "Retired opponent at " + e.id);
+    for (const {car} of gridRoster(e).slice(1)) assert(!retired.has(car), e.id + " · " + car);
     field.add(e.carId);
   }
 }

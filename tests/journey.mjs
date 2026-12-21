@@ -1,8 +1,8 @@
 import { manage } from "./strategy.mjs";
-// Drive the current starters, a retained XK8 and a legacy 75 hp C2 through the city with the public simulation, prices,
+// Drive the current starters, legacy builds including the 75 hp C2 through the city with the public simulation, prices,
 // event gates and mechanical wear. The driver receives no free money or parts.
 import assert from "node:assert/strict";
-import { starters } from "../roster.js";
+import { retired, starters } from "../roster.js";
 import { migrateCity } from "../city.js";
 import { drivetrain } from "../physics.js";
 import { stats, wear, workOrder, applySetup } from "../engineering.js";
@@ -55,7 +55,7 @@ const garage = [
   ["c2", "France", "Citroën C2 1.4i", "2004", 75, 1550, 0],
 ];
 assert.deepEqual(
-  new Set(garage.slice(0, -2).map((row) => row[0])),
+  new Set(garage.filter(([id]) => !retired.has(id)).map(([id]) => id)),
   new Set(starters),
 );
 function journey(row) {

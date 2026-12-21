@@ -57,13 +57,13 @@ const crews = [
       3: ["Saff", "We froze Kling’s share of the gate. Night Ferry wants its entry back. Six rookies are still out of pocket. Who gets paid first?"],
       5: ["Saff", [
         "Bo turned up for his refund with a van full of tyres. Said to tell you the other gangs are in.",
-        "All six rookies came back tonight. The one in the rattly Celica? She just took a second off my time.",
+        "All six rookies came back tonight. The one in the silver TT? She just took a second off my time.",
       ]],
       8: ["Mara · Switchyard", "Kling’s been printing slips at our workshop after hours. Same number on every one. Check your books."],
       12: ["Kling", "You can have the square. Just stop asking about slip seventeen."],
       24: ["Saff", [
         "Slip seventeen was the first night we raced together. All three gangs voted you in to run the grid. Kling can queue like everyone else.",
-        "Seventeen was the Celica’s number. She’s taken Kling’s place at the head of the grid. You’d better get some sleep before the rematch.",
+        "Seventeen was the TT’s number. She’s taken Kling’s place at the head of the grid. You’d better get some sleep before the rematch.",
       ]],
     },
   },

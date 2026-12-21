@@ -11,7 +11,7 @@ import { runInNewContext } from "node:vm";
 import * as custom from "../custom.js";
 import * as fleet from "../fleet.js";
 import { exhaustPart } from "../exhaust.js";
-import { starters } from "../roster.js";
+import { starters, retired } from "../roster.js";
 import * as career from "../city.js";
 import { drivetrain } from "../physics.js";
 import { stats, serviceQuote, wear, workOrder } from "../engineering.js";
@@ -42,6 +42,12 @@ const { vehicles, getCar, newBuild, vehicleCatalog, fresh } = runInNewContext([
   section("function newBuild(", "function snapshot("),
   ";({vehicles, getCar, newBuild, vehicleCatalog, fresh})",
 ].join("\n"), { ...custom, ...fleet, exhaustPart });
+
+const current = vehicles.filter(([id]) => !retired.has(id));
+assert.equal(current.length, 23);
+assert.equal(starters.length, 6);
+for (const [id,,, ,hp] of current) assert(hp >= 200, id);
+for (const id of starters) assert(current.some(([model]) => model === id), id);
 
 function garage(id) {
   const build = newBuild(id);

@@ -131,7 +131,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     page.evaluate("()=>{ddCity.ctx.city.bosses[0]=true;ddCity.ctx.city.business.property=2;ddCity.ctx.save()}")
     pending()
     assert page.locator('[data-world-start]').is_disabled()
-    page.evaluate("()=>{ddCity.ctx.add('mini');ddCity.ctx.save()}")
+    page.evaluate("()=>{ddCity.ctx.add('tt');ddCity.ctx.save()}")
     pending()
     page.once('dialog',lambda d:d.dismiss())
     tap('[data-world-start]')
@@ -144,10 +144,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Q) as srv,sync_playwright() as pw:
     page.reload()
     garage()
     lost=state()
-    assert lost['carId']=='mini' and '350z' not in lost['builds'] and 'stake' not in lost['city']
+    assert lost['carId']=='tt' and '350z' not in lost['builds'] and 'stake' not in lost['city']
     page.reload()
     garage()
-    assert state()['city']['losses']==2 and state()['carId']=='mini'
+    assert state()['city']['losses']==2 and state()['carId']=='tt'
     assert not errors,errors
     print("Reload retained gang, service and wear. Last car protected. Confirmed pink transfer settled exactly once.")
     browser.close()

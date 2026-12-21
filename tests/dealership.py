@@ -29,13 +29,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
 
     click('[data-browse=dealer]')
     ids=[]
-    for n in range(6):
+    for n in range(5):
         page.wait_for_selector('[data-card] canvas')
         ids.extend(page.locator('[data-card]').evaluate_all('els=>els.map(el=>el.dataset.card)'))
-        if n!=5:click('[data-dealerpage="1"]')
+        if n!=4:click('[data-dealerpage="1"]')
     print(ids, flush=True)
-    assert len(ids)==len(set(ids))==26
-    assert not {"c2","crz","406","laguna","mgb","rcz","clk","xk8"}.intersection(ids)
+    assert len(ids)==len(set(ids))==23
+    assert not {"c2","crz","406","laguna","mgb","rcz","clk","xk8","celica","mini","escort"}.intersection(ids)
     assert {"r33","alpine","m3","corvette","vantage","f12","812","v12vantage"}.issubset(ids)
     click('[data-dealercountry=UK]')
     assert "N400" in page.locator('[data-card=vantage]').get_attribute("aria-label")

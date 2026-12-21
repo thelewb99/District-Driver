@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { retired, starters } from "../roster.js";
 import { canRace, careerProgress, careerRequired, dragPrize, dragWins, recordDragWin, nextDrag, rivalTime } from "../drag.js";
-import { advance, drivetrain, ladderShiftTuning, rivalBuild, shift, shiftGrade, shiftTarget, showShiftFrame, stage, step } from "../physics.js";
+import { advance, drivetrain, ladderShiftTuning, launchGrade, rivalBuild, shift, shiftGrade, shiftTarget, showShiftFrame, stage, step } from "../physics.js";
 
 const records = { fake: {wins:1}, "d0-0": {wins:0}, "d0-1":{attempts:3} };
 const state = { tier: 0, wins: 500, city: { wins: 0, xp: 50000, records } };
@@ -25,8 +27,18 @@ for (let i = 0; i <= 18; ++i) {
 assert.equal(careerProgress({bosses: {0:true, 1:true}, records: {"d1-boss":{wins:4}}}), 2);
 for (let i=0;i<12;i++) assert(canRace({tier:12},i), "Existing ladder replay " + i);
 
-const rivals = ["celica","mini","e46","mustang","350z","camaro","challenger","m3","r33","corvette","alpine","vantage"];
-const stock = [189,178,231,225,276,505,250,414,280,430,252,380];
+const rivals = ["tt","challenger","e46","mustang","350z","camaro","rs3","m3","r33","corvette","alpine","vantage"];
+const stock = [200,250,231,225,276,505,401,414,280,430,252,380];
+// Both pages must show the same field and only invite current models to C2.
+assert.equal(new Set(rivals).size, 12);
+assert(rivals.every((id, i) => !retired.has(id) && stock[i] >= 200));
+for (const file of ["index.html", "meet-test.html"]) {
+  const html = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+  const ids = html.match(/const opponentsById = (\[[^\]]+\])/)[1];
+  assert.deepEqual(JSON.parse(ids.replace(/,\s*\]/, "]")), rivals, file);
+  const guests = JSON.parse(html.match(/const ids=(\[[^\]]+\])\.filter\(id=>id!==S.carId/)[1]);
+  assert(new Set(guests).size >= 3 && guests.every(id => starters.includes(id)), file);
+}
 const targets = rivals.map((id, i) => rivalTime(i,id,stock[i],"driver"));
 for (const [i, id] of rivals.entries()) {
   const normal = rivalTime(i, id, stock[i]);
@@ -71,7 +83,7 @@ function playerTime(i, id, hp, mods, grade, reaction = .125, level = "driver") {
   const d = drivetrain(id, hp, mods);
   const timing = ladderShiftTuning(i,level), split = i < 8 ? "quarter" : "half";
   d.shiftRate = timing.rate;
-  d.perfectStart = true;
+  d.perfectStart = launchGrade(reaction) === "Perfect";
   stage(d, 4);
   while (!d.times[split] && d.clock < 45) {
     if (d.progress >= 100 || d.over >= timing.limiterGrace) shift(d, "red", true, true);
@@ -93,14 +105,17 @@ for (const [i, id] of rivals.entries()) {
   assert(clean < good && good < bad && bad < missed, "Distinct shift grades for " + id);
   assert(bad - clean > .25, "Bad shifts cost acceleration on " + id);
 }
-// No starter wins on an unattended launch, even with a perfect reaction.
-for (const [id, hp] of Object.entries({celica:189, mini:178, e46:231, mustang:225,
-  "350z":276, camaro:505, challenger:250, escort:105, tt:200}))
-  assert(playerTime(0, id, hp, {}, "missed", 0) > targets[0], "Hands-off " + id);
+// Retired starters can still enter on saves that already own them.
+const entrants = { e46:231, mustang:225, "350z":276, camaro:505, challenger:250, tt:200,
+  celica:189, mini:178, escort:105 };
+assert(starters.every(id => id in entrants));
+const rookie = (id, level) => rivalTime(0,rivals[0],stock[0],level,id);
+for (const [id, hp] of Object.entries(entrants))
+  assert(playerTime(0, id, hp, {}, "missed", 0) > rookie(id, "driver"), "Hands-off " + id);
 assert(playerTime(0, "350z", 276, {}, "green") < targets[0]);
 assert(playerTime(0, "350z", 276, {}, "red") > targets[0]);
-assert(playerTime(0, "celica", 189, {}, "green", .125, "normal") < rivalTime(0,"celica",189));
-assert(playerTime(0, "celica", 189, {}, "green", 0, "driver") > targets[0]);
+assert(playerTime(0, "tt", 200, {}, "green", .125, "normal") < rookie("tt", "normal"));
+assert(playerTime(0, "tt", 200, {}, "green", .275, "driver") > rookie("tt", "driver"));
 
 // Verify actual perfect and near-miss grades at both edges of the visible
 // window. The blue band is 60% narrower throughout the ladder.
@@ -169,21 +184,32 @@ for (const fps of [12.5, 30, 60]) {
     assert(d.times[split] && d.times[split] + .125 < targets[i], id + " at " + fps + " fps");
   }
 }
-console.log("Drag unlocks, matched rivals, exact band edges, shift penalties and 12.5/30/60 fps passed.");
+
 
 // The factory bracket must allow a clean Normal run, require the player
 // to shift, and keep the next rival ahead on every difficulty.
-for (const [id,hp] of Object.entries({celica:189,mini:178,e46:231,mustang:225,
-  "350z":276,camaro:505,challenger:250,escort:105,tt:200})) {
-  const opening = rivalTime(0,"celica",189,"normal",id);
+for (const [id,hp] of Object.entries(entrants)) {
+  const opening = rookie(id, "normal");
   assert(playerTime(0,id,hp,{},"green",.125,"normal") < opening, id);
   assert(playerTime(0,id,hp,{},"missed",.275,"normal") > opening, id);
   for (const level of ["normal","hard","driver"]) {
-    let last = Infinity;
-    for (let i=0;i<4;i++) {
+    let last;
+    for (let i=0;i<8;i++) {
       const time = rivalTime(i,rivals[i],stock[i],level,id);
-      assert(time < last, id + " " + level);
+      if (i > 0) {
+        const gain = last - time;
+        assert(gain > .2 && gain < 1.1, id + " " + level + " step " + i + " = " + gain);
+      }
+      if (i === 7) assert.equal(time, rivalTime(i,rivals[i],stock[i],level), "Shared Nitro field");
       last = time;
     }
   }
+  // A £1,060 starter build and a Good launch with amber shifts should
+  // reach Sidewinder on Normal without carrying the player past Torque.
+  const parts = { engine:1, turbo:1, tyres:1, gearbox:1 };
+  const good = i => playerTime(i,id,hp,parts,"amber",.275,"normal");
+  const target = i => rivalTime(i,rivals[i],stock[i],"normal",id);
+  assert(good(1) < target(1), id + " should beat Sidewinder with street parts");
+  assert(good(3) > target(3), id + " should need better shifts or parts for Torque");
 }
+console.log("Drag and C2 rosters, unlocks, matched rivals, starter upgrades, shift penalties and 12.5/30/60 fps passed.");

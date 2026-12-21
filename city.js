@@ -7,7 +7,7 @@ import { suggestFit } from "./race-fit.js";
 import { initGuide, guideScreen } from "./guide.js";
 // The existing garage owns the active build. Only per-car condition and
 // the city's ledger live alongside it. Changing vehicles always uses equipCar.
-import { mapScreen, eventScreen, eventsFor, settle, rank } from "./world.js";
+import { mapScreen, eventScreen, eventsFor, settle, rank, districts, nextRace, recoveryRace } from "./world.js";
 
 import { raceScreen, forecast, gridRoster } from "./modes.js";
 import { swapsScreen, stats, wear, serviceQuote } from "./engineering.js";
@@ -15,6 +15,7 @@ import { serviceScreen } from "./service.js";
 import {
   marketScreen,
   workshopScreen,
+  trade,
   auctionScreen,
   space,
   benefits,
@@ -187,6 +188,9 @@ export function raceAdvice(ctx, e) {
   const { S, city } = ctx, id = S.carId;
   const current = ctx.stats(id, e.weather), now = forecast(current, e);
   const budget = S.cash - (e.fee || 0);
+  // Budget for a broken engine and the next series entry, even if the
+  // current leg is prepaid. Keep compulsory upgrades and free refits open.
+  const reserve = e.boss ? 475 + (districts[e.district]?.fee || 0) : 250;
   const service = serviceQuote(ctx);
   const needsPower = current.hp < e.minimum;
   if (!needsPower && !service.broken && now.chance >= .80 && now.risk < .12) return [];
@@ -203,13 +207,20 @@ export function raceAdvice(ctx, e) {
     const pace = (estimate - now.estimate) * (now.unit === "s" ? -1 : 1) /
       Math.max(1, now.estimate);
     const gain = chance - now.chance, safer = now.risk - risk;
+    // A cooler build also draws a different grid. Only trade outright pace
+    // for a meaningful win gain and a visible drop in failure risk.
+    const detune = item.reason === "Power" && after.hp < current.hp;
+    if (detune && (item.cost || gain < .04 || safer < .01)) return;
     // An extra few horsepower can be a poor trade if the hotter engine
     // loses more races. Retain required upgrades and useful reliability work.
     if (!needsPower && !service.broken && gain < -.005 && safer <= 0) return;
-    const effect = gain + Math.min(.25, pace * 1.5) + safer;
+    const effect = gain + (detune ? 0 : Math.min(.25, pace * 1.5)) + safer;
     if (!needsPower && !service.broken &&
         (effect < .025 || (gain < .01 && pace < .01 && safer < .01))) return;
-    const text = item.text || (safer > .02
+    const text = item.text || (detune
+      ? after.hp + " hp · Win chance " + percent(now.chance) + " → " + percent(chance) +
+        " · Failure risk " + percent(now.risk) + " → " + percent(risk)
+      : safer > .02
       ? "Failure risk " + percent(now.risk) + " → " + percent(risk)
       : percent(chance) !== percent(now.chance)
         ? "Win chance " + percent(now.chance) + " → " + percent(chance)
@@ -237,16 +248,17 @@ export function raceAdvice(ctx, e) {
     if (!reason) continue;
     for (let level = 0; level < labels.length; level++) {
       if (level === (body.parts[part] || 0)) continue;
-      // A road compound can beat slicks in the rain. Never sell a lower
-      // power grade or suggest buying the same part twice.
-      if (part !== "tyres" && level < (body.parts[part] || 0)) continue;
+      // Keep lower power options to free refits. A road compound can still
+      // be worth buying over slicks in the rain.
       const owned = body.owned?.[part]?.includes(level) || level === 0;
+      if (level < (body.parts[part] || 0) && part !== "tyres" &&
+          !(reason === "Power" && owned)) continue;
       if (!owned && partLock(city, part, level)) continue;
       const cost = owned ? 0 : crewPartPrice(city, part, prices[level]);
       if (!Number.isFinite(cost)) continue;
       // Don't recommend spending the repair money on an optional part
       // when the current car can already enter and compete.
-      if (cost && cost > budget - 250 && now.chance >= .40) continue;
+      if (cost && cost > budget - reserve && (e.boss || now.chance >= .40)) continue;
       const candidate = preview(part, level);
       if (candidate.hp < e.minimum || (e.cap && candidate.hp > e.cap)) continue;
       offer({ part, level, label:labels[level], reason, cost }, candidate);
@@ -607,7 +619,7 @@ export function startCity(api) {
       if (to === "event" && !eventFit && !api.touring && !arg.locked) {
         const anchor = page.querySelector(".sw-power") || page.querySelector(".sw-prize");
         // Entry power already has its own recommendation and garage link.
-        if (!anchor?.classList.contains("short")) showAdvice(anchor, arg);
+        showAdvice(anchor, arg, anchor?.classList.contains("short"));
       }
       if (!api.touring && to === "event" && page.querySelector("[data-world-start]:enabled")) {
         import("./studio.js").then(({ warmStreetModels }) => {
@@ -771,10 +783,17 @@ export function startCity(api) {
       <h3>Race standings <span>${position}</span></h3>${rows}
     </section>`;
   }
-  function showAdvice(anchor, event) {
-    if (!anchor) return;
-    const items = raceAdvice(ctx, event);
-    if (!items.length) return;
+  function showAdvice(anchor, event, hasPowerTip = false) {
+    if (!anchor || !event || event.locked) return;
+    const quote = serviceQuote(ctx);
+    const items = hasPowerTip && !quote.broken ? [] : raceAdvice(ctx, event);
+    const short = quote.lowest < 40 && quote.price > S.cash;
+    const atRisk = event.boss && S.cash - event.fee < 250;
+    const needFunds = short || atRisk || S.cash < event.fee ||
+      (hasPowerTip && (ctx.powerTip(event.minimum, event.cap)?.cost || 0) + event.fee > S.cash);
+    const delivery = needFunds && S.cash < 300 && city.business?.help !== city.wins;
+    const free = needFunds && !delivery && !quote.broken && recoveryRace(ctx, event);
+    if (!items.length && !delivery && !free) return;
     const block = document.createElement("section");
     block.className = "ct-advice";
     block.innerHTML = '<h3>Mechanic’s advice</h3>' + items.map((item, i) => {
@@ -783,7 +802,7 @@ export function startCity(api) {
       const title = service ? label : item.reason + " · " + label;
       const short = item.cost + (event.fee || 0) - S.cash;
       const cost = item.cost ? money(item.cost) : "Free refit";
-      const funding = service && serviceQuote(ctx).broken && S.cash < item.cost
+      const funding = service && quote.broken && S.cash < item.cost
         ? "Free patch available in Service" : short > 0
         ? "Earn " + money(short) + " more" + (event.fee ? " including entry" : "") : "";
       return `<button data-race-tip="${i}" data-suggest="${item.part}" type="button">
@@ -791,18 +810,31 @@ export function startCity(api) {
         <small>${escape(item.text)}</small>${funding ? "<small>" + escape(funding) + "</small>" : ""}</span>
         <b>${escape(cost)} ›</b></button>`;
     }).join("");
-    const quote = serviceQuote(ctx);
-    if (quote.lowest < 40 && quote.price > S.cash) {
-      const job = S.cash < 300 && city.business?.help !== city.wins;
-      if (job || (!quote.broken && event.id !== "d0-0")) {
-        const earn = document.createElement("button");
-        earn.type = "button";
-        earn.innerHTML = job
-          ? "<span><strong>Cover repairs</strong><small>Deliver parts in Workshop</small></span><b>£300 ›</b>"
-          : "<span><strong>Earn repair money</strong><small>First light · No entry fee</small></span><b>Race ›</b>";
-        earn.onclick = () => job ? go("workshop") : ctx.firstRace();
-        block.append(earn);
+    if (delivery || free) {
+      const earn = document.createElement("button");
+      earn.type = "button";
+      if (delivery) {
+        const hint = short ? "Full service costs " + money(quote.price)
+          : atRisk ? "Keep money aside for repairs" : "Earn money towards entry";
+        earn.dataset.delivery = "help";
+        earn.innerHTML = "<span><strong>Deliver parts · +£300</strong><small>" +
+          escape(hint) + "</small></span><b>Deliver ›</b>";
+        earn.onclick = () => {
+          if (!block.isConnected) return;
+          earn.disabled = true;
+          const receipt = trade(ctx, "help", "");
+          if (quote.broken || short) go("service", event);
+          else draw(route, param);
+          notify(receipt);
+        };
+      } else {
+        earn.dataset.freeRace = free.e.id;
+        earn.innerHTML = "<span><strong>" + (short ? "Earn repair money" : "Build your balance") +
+          "</strong><small>" + escape(free.e.name) + " · Normal · Free entry · Win " +
+          escape(money(free.cash)) + "</small></span><b>View ›</b>";
+        earn.onclick = () => ctx.event(free.e);
       }
+      block.querySelector("h3").after(earn);
     }
     block.onclick = ev => {
       const button = ev.target.closest("[data-race-tip]");
@@ -818,6 +850,11 @@ export function startCity(api) {
     const position = [,, "Second place", "Third place", "Fourth place", "Fifth place", "Sixth place"][r.place];
     const headline = earned.headline || (r.dnf ? "Did not finish" : r.win ? "Victory" : position || "Defeat");
     const nextCrew = availableCrewChapter(city);
+    const next = nextRace(ctx, e);
+    const nextLabel = next && (next.boss
+      ? next.round ? "Round " + (next.round + 1) + " · Entry paid" : "Championship unlocked"
+      : next.district !== e.district ? districts[next.district].name : "Next race");
+    const target = next && next.minimum - ctx.stats().hp;
     const list = (items) =>
       items
         .map((v) =>
@@ -832,6 +869,9 @@ export function startCity(api) {
    <div class="ct-card ct-payout"><div class="ct-row"><b class="ct-price">${money(earned.cash + bonus)}</b><b>+${earned.xp} XP</b></div>
    ${list(earned.lines || [])}${bonus ? "<p>Sponsor payment +" + money(bonus) + "</p>" : ""}
    ${e.fee ? "<p>Entry paid " + money(e.fee) + "</p>" : ""}<p>${escape(earned.message)}</p></div>
+   ${next ? `<button class="ct-route" data-next="continue" data-round="${next.id}">
+     <span><small>${escape(nextLabel)} · ${levelNames[next.level]}${target > 0 ? " · +" + target + " hp needed" : ""}</small>
+     <strong>${escape(next.name)}</strong></span><b aria-hidden="true">›</b></button>` : ""}
    ${nextCrew ? '<button class="new-menu" data-next="story">Gangs · ' + escape(nextCrew.title) + ' →</button>' : ""}
    ${opened.map(([key, , name]) => `<button class="new-menu" data-next="${key}">Unlocked · ${name} →</button>`).join("")}
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
@@ -842,6 +882,11 @@ export function startCity(api) {
       showAdvice(el.querySelector(".ct-payout"), eventsFor(ctx, e.district, e.level).find(row => row.id === e.id));
     el.onclick = (ev) => {
       const key = ev.target.closest("button")?.dataset.next;
+      if (key === "continue" && next) {
+        parents = [["map", next.district]];
+        go("event", next, true);
+        return;
+      }
       if (key === "story" && nextCrew) {
         go("story", { id: nextCrew.id, returnTo: "slip", returnArg: result });
         return;

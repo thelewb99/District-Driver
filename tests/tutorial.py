@@ -102,10 +102,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         assert count == 5, count
         check_start()
 
+        next_car = page.locator("[data-choice]").nth(1).get_attribute("data-choice")
+        assert next_car != "350z"
         page.locator('[data-stepcar="1"]').tap()
-        page.locator('[data-starter="celica"]').tap()
+        page.locator(f'[data-starter="{next_car}"]').tap()
         page.wait_for_selector(".sw-map")
-        assert page.evaluate("ddCity.ctx.S.carId") == "celica"
+        assert page.evaluate("ddCity.ctx.S.carId") == next_car
         assert page.evaluate("ddCity.ctx.S.cash") == 1800
         assert page.locator("[data-tutorial=map]").is_visible()
         assert page.evaluate("ddCity.ctx.city.guide.tips")

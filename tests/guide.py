@@ -10,9 +10,9 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-starters = {"camaro", "mustang", "challenger", "350z", "celica", "tt", "e46", "escort", "mini"}
+starters = {"camaro", "mustang", "challenger", "350z", "tt", "e46"}
 later = {"corvette", "r33", "m3", "alpine", "vantage", "golfr", "rs3", "rs4", "lc500", "m3touring", "trackhawk", "trx", "gt3rs", "temerario", "f12", "812", "v12vantage"}
-retired = {"crz", "clk", "406", "laguna", "rcz", "c2", "mgb", "xk8"}
+retired = {"crz", "clk", "406", "laguna", "rcz", "c2", "mgb", "xk8", "celica", "mini", "escort"}
 gates = {"market": 15, "dyno": 30, "shows": 60, "sponsors": 75, "auction": 120}
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as pw:
@@ -40,7 +40,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     assert logo.evaluate("el=>getComputedStyle(el.firstChild).color") == "rgb(255, 53, 75)"
     assert logo.evaluate("el=>getComputedStyle(el).color") == "rgb(255, 255, 255)"
     choices = page.locator("[data-choice]").evaluate_all("els=>els.map(el=>el.dataset.choice)")
-    assert len(choices) == 9 and set(choices) == starters
+    assert len(choices) == 6 and set(choices) == starters
     for chosen in choices:
         assert page.locator("[data-starter]").get_attribute("data-starter") == chosen
         tap('[data-stepcar="1"]')
@@ -96,12 +96,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
     tap("[data-tab=dealer]")
     tap("[data-dealercountry=All]")
     ids = []
-    for i in range(6):
+    for i in range(5):
         page.wait_for_selector("[data-card]")
         ids.extend(page.locator("[data-card]").evaluate_all("els=>els.map(el=>el.dataset.card)"))
-        if i < 5:
+        if i < 4:
             tap('[data-dealerpage="1"]')
-    assert len(ids) == 26 and set(ids) == starters | later, ids
+    assert len(ids) == 23 and set(ids) == starters | later, ids
     assert not errors, errors
-    print(engine, "passed all nine starter choices, five XP unlocks, tip persistence and eight legacy cars with 26 in the dealer.")
+    print(engine, "passed all six starter choices, five XP unlocks, tip persistence and eleven legacy cars with 23 in the dealer.")
     browser.close()

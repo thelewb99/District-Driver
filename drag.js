@@ -97,7 +97,7 @@ export function ladder(state, bots, ids, getCar, money, level = "normal") {
     <div class="kicker">${done ? "LADDER COMPLETE" : "QUARTER &amp; HALF MILE"}</div>
     <h2>Drag ladder</h2>
     <div class="dragSummary"><span><b>${state.tier} / ${bots.length}</b> Rivals beaten</span><span><b>${wins}</b> Career event${wins === 1 ? "" : "s"} won</span></div>
-    <p>Beat each rival on all three levels for a bonus worth half the Normal prize. Repeat wins pay 10%. Targets include reaction. The first three rivals match your stock car, so upgrades give you an edge.</p>
+    <p>Beat each rival on all three levels for a bonus worth half the Normal prize. Repeat wins pay 10%. Targets include reaction. Early rivals match your stock car, so upgrades give you an edge. From Nitro onwards everyone faces the same field.</p>
     <div class="dragLevels" role="group" aria-label="Drag difficulty">${choices.map(([key, { label, percent }]) =>
       `<button data-drag-level="${key}" aria-pressed="${level === key}">${label}<small>${percent === 100 ? "Wider shifts" : "+" + (percent - 100) + "% prize"}</small></button>`).join("")}</div>
     <div class="oppgrid">${rows.join("")}</div></div>`;

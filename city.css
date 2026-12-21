@@ -245,6 +245,22 @@ body[data-screen="city"][data-city="run"] #app {
   width: 100%;
   margin: 0 0 10px;
 }
+#app .ct-results .ct-route {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #813341;
+  border-radius: 12px;
+  background: linear-gradient(110deg,#361923,#211d25);
+  color: #fff;
+  text-align: left;
+  line-height: 1.35;
+  white-space: normal;
+}
+.ct-route small { display: block; color: #ffabb2; font-size: 13px; margin-bottom: 3px; }
+.ct-route b { font-size: 24px; color: #ff7a87; }
 #app .ct-advice {
   margin: 12px 0 16px;
   border: 1px solid #393942;

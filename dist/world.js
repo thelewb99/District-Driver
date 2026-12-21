@@ -14,7 +14,7 @@ const rows = [
     0,
     "Juno",
     "The Night Porter",
-    "celica",
+    "tt",
     155,
     "Hospital courier. Nobody knows the short streets better.",
     "I take my first shift before the lights have cooled.",
@@ -39,7 +39,7 @@ const rows = [
     300,
     "Forge",
     "The Fabricator",
-    "mini",
+    "e46",
     255,
     "A welder who built a turbo kit on the factory night shift.",
     "Hear the wastegate? That's your cue to catch up.",
@@ -263,7 +263,7 @@ export const districts = rows.map(
 // New sports starters use their own opening brackets. Existing
 // garage saves retain the original class caps, power targets and career gates.
 const sportsField = [
-  [150, 280, 245],
+  [200, 280, 245],
   [280, 390, 355],
   [390, 510, 465],
   [510, 650, 605],
@@ -383,13 +383,10 @@ const crew = [
   "Finn",
 ];
 const grid = [
-  "celica",
-  "mini",
   "tt",
   "e46",
   "mustang",
   "camaro",
-  "escort",
   "350z",
   "challenger",
   "m3",
@@ -720,6 +717,44 @@ function quote(ctx, e) {
     xp: Math.round(e.xp * xpRate * replay),
   };
 }
+// After a result, lead to a different local win or the next championship
+// round. Open the race card only. Entry fees, parts and stakes are opt-in.
+export function nextRace(ctx, previous) {
+  if (previous.tour || previous.mode === "pink") return null;
+  const c = ctx.city;
+  let district = previous.district;
+  if (c.bosses[district] && !c.series?.[district]) {
+    if (!previous.boss || previous.repeated || district === 7) return null;
+    district++;
+  }
+  const races = eventsFor(ctx, district, previous.level);
+  const boss = races.find(e => e.boss);
+  if (!boss.locked && (!previous.boss || previous.id !== boss.id || boss.round))
+    return boss;
+  if (previous.boss && district === previous.district) return null;
+  const choices = races.slice(0,12)
+    .filter(e => !e.locked && !e.repeated && e.id !== previous.id);
+  const hp = ctx.stats().hp;
+  // Try an affordable, eligible race first. When a tune is needed, keep
+  // the next target in view instead of sending the player back to the map.
+  const priority = e => (e.cap && hp > e.cap ? 8 : 0) +
+    (e.fee > ctx.S.cash ? 4 : 0) + (e.minimum > hp ? 2 : 0) +
+    (c.records[e.id]?.attempts ? 1 : 0);
+  return choices.sort((a,b) => priority(a) - priority(b))[0] || null;
+}
+
+// Use the actual replay purse and forecast, not a race's headline reward.
+// The opening two events always remain available to a running stock car.
+export function recoveryRace(ctx, current) {
+  for (let i = current.district; i >= 0; i--) {
+    const options = eventsFor(ctx, i, 0).slice(0,4)
+      .filter(e => e.id !== current.id && !e.fee && !blocked(ctx, e, ctx.stats(ctx.S.carId, e.weather)))
+      .map(e => ({e, ...quote(ctx,e)}));
+    const best = options.sort((a,b) => b.chance * b.cash - a.chance * a.cash)[0];
+    if (best?.chance >= .3 || (best && !i)) return best;
+  }
+}
+
 function award(S, d) {
   const owned = S.owned?.[d.part];
   if (Array.isArray(owned) && !owned.includes(d.item)) owned.push(d.item);

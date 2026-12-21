@@ -1,3 +1,11 @@
+## Revline 40 · Pick your next race
+
+- Choose from six free starters and 23 cars with at least 200 hp. The Escort XR3i, Celica T-Sport and MINI Cooper S stay in existing garages. Juno drives an Audi TT and Forge drives a BMW 330Ci.
+- Open the next race or championship round from the results. Check the power gap before visiting Tuning. Entry still needs a separate tap.
+- When a cooler engine you already own gives you better odds, the mechanic shows the change in win chance and breakdown risk. Optional recommendations leave a repair reserve for championships.
+- Short on cash? Deliver parts for £300 directly from the race card when eligible, or try a free race. The delivery pays once per career win while your balance is below £300.
+- Drag rivals get faster in smaller steps across the opening races. Their tunes depend on the car you started with, so the parts you fit still make a difference.
+
 ## Revline 39 · Race the field
 
 - Career rivals scale with your rank, horsepower and recent finishes on the selected difficulty. Once the grid is set, their pace stays fixed. Collect place money down to fifth in regular races.

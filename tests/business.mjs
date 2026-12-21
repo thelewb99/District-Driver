@@ -1,4 +1,5 @@
 import {fleetRows} from "../fleet.js";
+import { retired } from '../roster.js';
 import assert from 'node:assert/strict';
 import { trade, offline, appraisal, barnList, space, benefits, listings } from '../business.js';
 import { acquirePart, partOffers, repairReceipts, sellPart } from '../career.js';
@@ -407,7 +408,7 @@ const act = (c, k, n = '', ms = 0) => trade(c, k, String(n), start + ms);
   act(c, 'watch', rare.uid, 280000);
   assert(c.city.business.lots[rare.uid].history.length > 0);
 }
-// A legacy garage can keep an XK8 but the updated economy must offer the Ford.
+// Exercise the earlier switch from the XK8 to the Escort.
 function useEscorts(c) {
   c.retired = new Set(['mgb', 'xk8']);
   c.vehicles.push(['escort', 'UK', 'Ford Escort XR3i', '1986', 105, 3800, 0]);
@@ -470,10 +471,6 @@ function useEscorts(c) {
   assert.equal(again.S.cash, cash);
   assert(!again.S.builds.xk8);
 }
-console.log(
-  'Workshop, payroll, parking, equipment, recovery, deals, barn finds, auction escrow, reload and offline cap passed.',
-);
-
 // An auction displaced by the larger roster must not consume a pending bid.
 {
   const c = fresh();
@@ -499,3 +496,113 @@ console.log(
     assert(!game.city.business.lots[item.uid]);
   }
 }
+
+// Model the live garage API. Retired rows are still addressable by getCar,
+// but only appear in the city's vehicle list while the player owns a build.
+const discontinued = ['celica', 'mini', 'escort'];
+function market(current, save, expanded = true) {
+  const c = save ? reload(save) : fresh();
+  if (!save) {
+    c.S.carId = '350z';
+    c.S.builds = { '350z': c.newBuild() };
+    c.city.fleet = { '350z': {} };
+    delete c.city.business;
+  }
+  c.vehicles.push(
+    ['tt', 'Germany', 'Audi TT', '2006–2010', 200, 5500, 0],
+    ['mustang', 'USA', 'Ford Mustang', '1965', 225, 10000, 0],
+    ['mini', 'UK', 'MINI Cooper S', '2021–2024', 178, 8800, 0],
+    ['escort', 'UK', 'Ford Escort XR3i', '1986', 105, 3800, 0],
+  );
+  if (expanded) c.vehicles.push(...fleetRows);
+  c.retired = current ? retired : new Set([...retired].filter(id => !discontinued.includes(id)));
+  c.vehicles = c.vehicles.filter(([id]) => !c.retired.has(id) || c.S.builds[id]);
+  if (!save) offline(c, start);
+  return c;
+}
+{
+  const c = market(true);
+  assert.deepEqual(barnList(c).map(x => x.id), ['tt', 'mustang', 'r33', 'vantage']);
+  for (const id of discontinued) assert.equal(act(c, 'recover', id), 'Listing expired');
+  for (const [id, colour] of [['tt', '#235844'], ['mustang', '#6e163e']]) {
+    act(c, 'parking');
+    assert.match(act(c, 'recover', id), /^Delivered/);
+    for (let n = 0; n < 3; n++) act(c, 'rush', id);
+    assert.equal(c.S.builds[id].paint.body, colour);
+    assert.equal(act(c, 'recover', id), 'Listing expired');
+  }
+}
+{
+  // An existing project keeps its place, order and paint after the
+  // transition. Selling it cannot award a replacement project as well.
+  const old = market(false);
+  for (const id of ['celica', 'escort']) {
+    act(old, 'parking');
+    act(old, 'recover', id);
+    act(old, 'rush', id);
+    act(old, 'rush', id);
+    assert.equal(act(old, 'restore', id), 'Parts ordered');
+  }
+  const c = market(true, old);
+  assert.deepEqual(barnList(c).slice(0, 2).map(x => [x.id, x.claimed]),
+    [['celica', true], ['escort', true]]);
+  for (let n = 0; n < 50; n++)
+    for (const kind of ['auction', 'used'])
+      assert(listings(c, start + n * 5 * minute, kind).every(o => !c.retired.has(o.id)));
+  const due = Math.max(...Object.values(c.city.business.orders).map(o => o.due));
+  offline(c, due);
+  assert.equal(c.S.cash, old.S.cash);
+  assert.equal(c.S.builds.celica.paint.body, '#235844');
+  assert.equal(c.S.builds.escort.paint.body, '#6e163e');
+  for (const id of ['celica', 'escort']) {
+    assert(c.city.fleet[id].used.restored);
+    act(c, 'sell', id, due - start);
+    assert(!c.S.builds[id]);
+  }
+  const sold = market(true, c);
+  for (const id of ['tt', 'mustang']) assert.equal(act(sold, 'recover', id, due - start), 'Listing expired');
+}
+{
+  // A valid bid on a model still in production keeps its place in the auction.
+  const old = market(false);
+  act(old, 'parking');
+  const item = listings(old, start, 'auction')[0];
+  act(old, 'bid', item.uid, 299000);
+  assert(old.city.business.lots[item.uid].held);
+  const c = market(true, old);
+  offline(c, start + 300000);
+  assert(c.S.builds[item.id]);
+  assert.equal(c.S.cash, old.S.cash);
+}
+for (const expanded of [false, true]) {
+  for (const id of discontinued) {
+    const old = market(false, null, expanded);
+    act(old, 'parking');
+    const cash = old.S.cash;
+    let item, t = 0;
+    for (; t < 200 * 5 * minute; t += 5 * minute) {
+      item = listings(old, start + t, 'auction').find(x => x.id === id);
+      if (item) break;
+    }
+    assert(item, id);
+    act(old, 'bid', item.uid, t);
+    assert.equal(old.S.cash, cash - item.price);
+    const invalid = market(true, old);
+    const lot = invalid.city.business.lots[item.uid];
+    lot.bid = lot.held = lot.o.estimate = 1000000;
+    offline(invalid, start + t);
+    assert.equal(invalid.S.cash, old.S.cash);
+    const c = market(true, old);
+    offline(c, start + t);
+    assert.equal(c.S.cash, cash);
+    assert(!c.city.business.lots[item.uid]);
+    for (const cmd of ['bid', 'out']) assert.equal(act(c, cmd, item.uid, t), 'Lot closed');
+    const again = market(true, c);
+    offline(again, start + t + 5 * minute);
+    assert.equal(again.S.cash, cash);
+    assert(!again.S.builds[id]);
+  }
+}
+console.log(
+  'Workshop, payroll, parking, equipment, recovery, deals, barn finds, auction escrow, retired cars, reload and offline cap passed.',
+);

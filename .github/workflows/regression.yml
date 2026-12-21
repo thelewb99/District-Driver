@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [opening]
+        group: [simulation, opening, meets, garage, racing, career]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:

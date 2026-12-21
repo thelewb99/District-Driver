@@ -9,21 +9,21 @@ export const retired = new Set([
   "rcz",
   "mgb",
   "xk8",
+  "escort",
+  "mini",
+  "celica",
 ]);
 export const starters = [
   "350z",
-  "celica",
   "camaro",
   "mustang",
   "challenger",
   "e46",
   "tt",
-  "escort",
-  "mini",
 ];
 const badges = {
-  "350z": "350Z", celica: "Celica", camaro: "Z/28", mustang: "Mustang",
-  challenger: "Challenger", e46: "330Ci", tt: "TT", escort: "XR3i", mini: "Cooper S",
+  "350z": "350Z", camaro: "Z/28", mustang: "Mustang",
+  challenger: "Challenger", e46: "330Ci", tt: "TT",
 };
 
 export const card = id => "./models/cards/" + id + ".webp?v=26";

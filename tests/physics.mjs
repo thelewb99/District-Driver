@@ -124,13 +124,13 @@ const tests = [
   ["differential", 3],
   ["gearbox", 6],
 ];
-const base = timeTrial("celica");
-assert.equal(timeTrial("celica", {}, true).quarter, base.quarter, "A legacy C2 crowd boost cannot improve launch times");
-assert(timeTrial("celica", built).spun);
+const base = timeTrial("tt");
+assert.equal(timeTrial("tt", {}, true).quarter, base.quarter, "A legacy C2 crowd boost cannot improve launch times");
+assert(timeTrial("tt", built).spun);
 for (const [key, n] of tests)
-  assert.notEqual(timeTrial("celica", { [key]: n }).half, base.half, key);
+  assert.notEqual(timeTrial("tt", { [key]: n }).half, base.half, key);
 const bots =
-  "celica mini e46 mustang 350z camaro challenger m3 r33 corvette alpine vantage".split(
+  "tt challenger e46 mustang 350z camaro rs3 m3 r33 corvette alpine vantage".split(
     " ",
   );
 let prev = Infinity,
@@ -144,10 +144,10 @@ for (const [tier, id] of bots.entries()) {
   if (tier !== 8) assert(finish < prev, [tier, finish, prev]);
   prev = king = finish;
 }
-assert(timeTrial("celica", built).half > king);
+assert(timeTrial("tt", built).half > king);
 assert(timeTrial("350z", { engine: 8, gearbox: 6, tyres: 5, differential: 3,
   launch: 2, weight: 3, clutch: 3 }).half + 0.25 < king);
-assert(timeTrial("celica").half > king);
+assert(timeTrial("tt").half > king);
 console.log(
   "Passed", Object.keys(stock).length, "drivetrain profiles, strip gate interpolation, 16 build changes and 12 rival times",
 );

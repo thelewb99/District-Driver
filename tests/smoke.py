@@ -29,8 +29,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
 
     page.wait_for_selector('[data-starter="350z"]')
     starters = page.locator("[data-choice]").evaluate_all("rows => rows.map(row => row.dataset.choice)")
-    assert len(starters) == 9 and set(starters) == {
-        "350z","celica","mustang","camaro","challenger","e46","tt","mini","escort",
+    assert len(starters) == 6 and set(starters) == {
+        "350z","mustang","camaro","challenger","e46","tt",
     }
     for model in starters:
         click(f'[data-choice="{model}"]')

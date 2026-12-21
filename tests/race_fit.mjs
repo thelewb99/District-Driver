@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { chassis, drivetrain, ratedPower } from "../physics.js";
 import { stats } from "../engineering.js";
 import { suggestFit } from "../race-fit.js";
+import { raceAdvice } from "../city.js";
+import { forecast } from "../modes.js";
+import { eventsFor } from "../world.js";
 
 function garage(parts, owned = {}, swap = "", id = "350z", stock = 276) {
   const body = { parts, owned, partReceipts: { "engine:6": { gift: 4200 } } };
@@ -83,4 +86,33 @@ for (const id of Object.keys(chassis)) {
     cases++;
   }
 }
-console.log("Race-only nitrous, grade ownership, swaps and", cases, "power cap fits passed.");
+
+// On the Airfield speed trap, the Unlimited engine hits its thermal limit
+// before the line. Check the mechanic's free alternative on the actual grid.
+const airfield = garage({
+  engine:8, turbo:6, gearbox:6, brakes:6, suspension:6, tyres:5, weight:3,
+  intake:2, clutch:2, differential:3, intercooler:3, manifold:3, fuel:3,
+  ecu:3, nitrous:2, launch:2, compressor:1,
+}, { engine:[0,7,8] });
+Object.assign(airfield.city, {
+  xp:52000, unlocked:7, records:{}, bosses:{5:true}, sportStart:true, series:{},
+});
+airfield.stats = (id, weather) => stats(airfield, id, weather);
+const engines = ["Stock", "Street", "Sport", "Pistons", "Forged", "Stroker", "Competition", "Pro modified", "Unlimited"];
+airfield.catalog = () => [["engine", "", "", engines, []]];
+const trap = eventsFor(airfield, 5, 2)[13];
+assert.equal(trap.mode, "trap");
+const before = structuredClone([airfield.S, airfield.city, airfield.build()]);
+const fullPower = forecast(airfield.stats("350z", trap.weather), trap);
+const [refit] = raceAdvice(airfield, trap);
+assert.deepEqual([airfield.S, airfield.city, airfield.build()], before);
+assert.equal(refit.part, "engine");
+assert.equal(refit.level, 7);
+assert.equal(refit.cost, 0);
+assert(refit.hp >= trap.minimum && refit.hp < airfield.stats().hp);
+assert(refit.chance > fullPower.chance && refit.risk < fullPower.risk);
+assert.match(refit.text, /Win chance .* → .*Failure risk .* → /);
+assert.deepEqual(raceAdvice(airfield, { ...trap, minimum:refit.hp + 1 }), []);
+airfield.build().owned.engine = [0,8];
+assert.deepEqual(raceAdvice(airfield, trap), []);
+console.log("Race-only nitrous, grade ownership, swaps, free engine advice and", cases, "power cap fits passed.");

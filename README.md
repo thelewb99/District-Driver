@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 39.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 40.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,7 +10,15 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=39&release=39&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=40&release=40&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 40 · Pick your next race
+
+- Choose from six free starters and 23 cars with at least 200 hp. The Escort XR3i, Celica T-Sport and MINI Cooper S stay in existing garages. Juno drives an Audi TT and Forge drives a BMW 330Ci.
+- Open the next race or championship round from the results. Check the power gap before visiting Tuning. Entry still needs a separate tap.
+- When a cooler engine you already own gives you better odds, the mechanic shows the change in win chance and breakdown risk. Optional recommendations leave a repair reserve for championships.
+- Short on cash? Deliver parts for £300 directly from the race card when eligible, or try a free race. The delivery pays once per career win while your balance is below £300.
+- Drag rivals get faster in smaller steps across the opening races. Their tunes depend on the car you started with, so the parts you fit still make a difference.
 
 ## Revline 39 · Race the field
 
@@ -26,7 +34,7 @@ The five-step introduction can be skipped. For a longer walk-through, open **Gui
 
 Check **Mechanic’s advice** for grip, handling, wear and performance when a race looks tough. Tap a recommendation to open the exact part. You can return to the same event and difficulty after fitting it. On the road, watch for changing conditions. Compare what you stand to lose by slowing down against the risk of pushing on.
 
-In **Drag**, the first three rivals have fixed tunes based on your model. Your upgrades keep their full advantage.
+In **Drag**, the opening rivals have fixed tunes based on your model. Everyone faces the same field from Nitro onwards. Your upgrades keep their full advantage.
 
 Choose **Normal**, **Hard** or **Driver** in Career and Drag. The first two Backstreets races are open to stock cars on Normal. Later race cards show how much power you need. Tap the shortfall to preview a suitable upgrade or refit a part you already own. Replay a win to earn more cash. Road tune has a power ceiling instead of a minimum.
 
@@ -99,7 +107,7 @@ See [body kit references](KIT_SOURCES.md) for the selected parts from each desig
 
 Swipe the car, tap a thumbnail or use the arrow keys to compare power, race weight, drive, gearbox, power per tonne and redline. [Browse the starter showroom](https://district-driver.onrender.com/?showroom=16) with an existing save.
 
-Pick one of nine free starters and keep **£1,800** for upgrades. You can test-drive each car first with £150,000 of temporary credit. **Exit test** returns you to the game without spending your career cash.
+Pick one of six free starters and keep **£1,800** for upgrades. You can test-drive each car first with £150,000 of temporary credit. **Exit test** returns you to the game without spending your career cash.
 
 Tap **Career → The Backstreets → Orchard Row** or use **Guide → Start with Orchard Row**. Check the route, entry fee, five opponents and your car’s condition. Your driver handles the launch, braking, steering and gears. Win different events to challenge each district champion. After all eight championships, the **Crown Tour** lets you defend your title in any order. Beat all eight challengers to collect £100,000 and start the next season. You also earn a woven carbon finish while eligible panels remain.
 
@@ -141,12 +149,12 @@ In **Garage → Tuning**, one induction choice controls which turbo, supercharge
 
 | Availability | Models |
 | --- | --- |
-| Free starter or later purchase | Nissan 350Z, Toyota Celica T-Sport, 2014 Chevrolet Camaro Z/28, 1965 Ford Mustang Coupé, Dodge Challenger SE, BMW 330Ci E46, Audi TT 2.0 TFSI, Ford Escort XR3i, MINI Cooper S F56 |
+| Free starter or later purchase | Nissan 350Z, 2014 Chevrolet Camaro Z/28, 1965 Ford Mustang Coupé, Dodge Challenger SE, BMW 330Ci E46, Audi TT 2.0 TFSI |
 | Later purchase | Chevrolet Corvette C6, Nissan Skyline GT-R R33, BMW M3 E92, Alpine A110, Aston Martin V8 Vantage N400 |
 | Revline 28 additions | Volkswagen Golf R, Audi RS 3 Sedan Performance, Audi RS 4 Avant, Lexus LC 500, Aston Martin V12 Vantage, BMW M3 Competition Touring, Jeep Grand Cherokee Trackhawk, Ram 1500 TRX, Ferrari F12berlinetta, Porsche 911 GT3 RS, Ferrari 812 Superfast, Lamborghini Temerario |
-| Retired from new games and the dealership | Honda CR-Z, Mercedes-Benz CLK 320, Peugeot 406 Coupé V6, Renault Laguna Coupé 2.0T, Peugeot RCZ THP 200, Citroën C2 1.4i, MGB GT, Jaguar XK8 |
+| Retired from new games and the dealership | Honda CR-Z, Mercedes-Benz CLK 320, Peugeot 406 Coupé V6, Renault Laguna Coupé 2.0T, Peugeot RCZ THP 200, Citroën C2 1.4i, MGB GT, Jaguar XK8, Toyota Celica T-Sport, Ford Escort XR3i, MINI Cooper S F56 |
 
-Already own a retired car? You can still drive and modify it. The 26 current models appear under **View all 26 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
+Already own a retired car? You can still drive and modify it. The 23 current models appear under **View all 23 cars**. In **Cars → My builds**, use **Buy another** on an eligible model to start a second stock car. Name and switch between up to 50 builds once you have enough parking. Each has its own paint, parts, wear, swaps and strip records.
 
 Win a championship again to unlock another prize car after a successful pink slip. A confirmed pink slip risks your active vehicle. Losing, quitting or reloading forfeits that build. The game protects your last car. Workshop staff earn for up to eight hours away. The separate courier job has no eight-hour limit. The market and auction opponents are simulated locally.
 
@@ -213,7 +221,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=39&release=39&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=40&release=40&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.
@@ -245,11 +253,11 @@ Use Node 22+, Python Playwright, NumPy and installed browser engines for regress
 
 Run `node tests/service.mjs` for service costs and wear, `node tests/setup_physics.mjs` for race outcomes, `python tests/service.py` for the phone controls and `python tests/wheel_fit.py --service` for tyre clearance.
 
-Run `python tests/car_previews.py` to check all 26 dealership previews, fitted parts, swaps and playback interruptions. Run `node tests/recordings.mjs` to check the complete catalogue, including legacy saves. To rebuild previews, place the originals listed in `tools/takes.json` in one directory and run `python tools/pack_takes.py SOURCE_DIR` with ffmpeg and NumPy installed.
+Run `python tests/car_previews.py` to check all 23 dealership previews, fitted parts, swaps and playback interruptions. Run `node tests/recordings.mjs` to check the complete catalogue, including legacy saves. To rebuild previews, place the originals listed in `tools/takes.json` in one directory and run `python tools/pack_takes.py SOURCE_DIR` with ffmpeg and NumPy installed.
 
 Run `node tests/street_builds.mjs` and `python tests/street_models.py` to check all six builds, on-track meshes, loading and entry refunds. Run `node tests/modes.mjs`, `node tests/garage_induction.mjs` and `node tests/crew_story.mjs` for race strategy, parts compatibility and gang rewards. Run `node tests/battle.mjs` for sponsor odds, ambient revs and sustained noise. Run `python tests/c2_arrival.py` for the parking sequence and `python tests/c2_ignition.py` for pops and flames. Run `python tests/race_controls.py` for six-driver grids, both cameras, race decisions and app switching. Run `python tests/audio_lifecycle.py` for audio focus, mute and cleanup. Run `python tests/part_sales.py` to check selling a fitted upgrade and a sponsor gift across reloads. Run `python tests/meet_gifts.py` to check ownership, previews and the isolated demo. Run `python tests/meet_audio.py` for the menu, crowd, siren and fine. Run `python tests/systems.py` for the live comparison and purchase flow. The stereo mix, all exhausts, powerplant behaviour and manual race voices, Career engines and fault warnings are covered by `tests/audio.py`, `tests/exhaust_audio.py`, `tests/engine_character.py` and `tests/race_audio.py`.
 
-Run `node tests/journey.mjs` for the nine starters and legacy C2 and XK8 builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
+Run `node tests/journey.mjs` for the six starters and legacy C2, XK8, Celica, MINI and Escort builds. Use `TOUR_SEASONS=12 node tests/journey.mjs` for a longer title defence test. For a browser playthrough with reloads, run `python3 tests/city.py`, then `ENGINE=webkit python3 tests/city.py` with WebKit installed. The first race uses the live controller. Pink slip checks use an unlocked test fixture.
 
 ## Credits and references
 

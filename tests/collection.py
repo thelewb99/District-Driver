@@ -36,8 +36,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
             p.screenshot(path=os.environ['CAPTURE']+'/'+name+'-'+engine+'.jpg',quality=93)
     p.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     p.goto(f'http://127.0.0.1:{srv.server_port}/?dev=1')
-    tap('[data-choice=celica]')
-    tap('[data-starter=celica]')
+    tap('[data-choice=tt]')
+    tap('[data-starter=tt]')
     ready()
     # Start from a tuned, coloured car in an upgraded garage.
     p.evaluate("""() => {
@@ -45,9 +45,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
       c.S.cash=20000;c.city.xp=180;
       c.S.paint.body='#891534';
       c.city.business.property=5;
-      c.city.fleet.celica.swap='k20';
-      c.city.fleet.celica.condition={brakes:71};
-      c.S.stripBests.celica={quarter:10.88};
+      c.city.fleet.tt.swap='k20';
+      c.city.fleet.tt.condition={brakes:71};
+      c.S.stripBests.tt={quarter:10.88};
       c.save()
     }""")
     builds()
@@ -59,14 +59,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     p.once('dialog',lambda d:d.accept())
     tap('[data-col=new]')
     assert len(state()['city']['parked'])==1
-    assert state()['cash']==20000-p.evaluate("ddCity.ctx.getCar('celica')[5]")
+    assert state()['cash']==20000-p.evaluate("ddCity.ctx.getCar('tt')[5]")
     assert p.locator('[data-chassis]').count()==2
     assert 'K20 sleeper' in p.locator('.coll-list').inner_text()
     assert not p.evaluate('document.documentElement.scrollWidth>innerWidth')
     shot('collection')
     tap('[data-chassis="2"] [data-col=drive]')
-    assert state()['paint']['body']!='#891534' and not state()['stripBests']['celica']
-    assert 'swap' not in state()['city']['fleet']['celica']
+    assert state()['paint']['body']!='#891534' and not state()['stripBests']['tt']
+    assert 'swap' not in state()['city']['fleet']['tt']
     # A damaged half-mile must not break the profile when a duplicate is
     # restored to the primary slot, or cost it its valid quarter-mile time.
     p.evaluate("""() => {
@@ -81,35 +81,35 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     assert p.locator('[data-chassis]').count()==1
     tap('[data-chassis="1"] [data-col=drive]')
     s=state()
-    assert s['paint']['body']=='#891534' and s['stripBests']['celica']=={'quarter':10.88}
-    assert s['city']['fleet']['celica']['condition']['brakes']==71
-    assert s['city']['fleet']['celica']['swap']=='k20'
+    assert s['paint']['body']=='#891534' and s['stripBests']['tt']=={'quarter':10.88}
+    assert s['city']['fleet']['tt']['condition']['brakes']==71
+    assert s['city']['fleet']['tt']['swap']=='k20'
     # Repairs lock a physical build. Clearing the order allows it to move again.
-    assert p.evaluate("""()=>{let c=ddCity.ctx;c.city.business.orders.celica={due:Date.now()+20000};
-        let ok=c.selectBuild(2);delete c.city.business.orders.celica;return !ok}""")
+    assert p.evaluate("""()=>{let c=ddCity.ctx;c.city.business.orders.tt={due:Date.now()+20000};
+        let ok=c.selectBuild(2);delete c.city.business.orders.tt;return !ok}""")
     p.evaluate("ddCity.go('market','sell')")
     p.once('dialog',lambda d:d.accept())
     tap('[data-trade=sell]')
     s=state()
-    assert s['carId']=='celica' and s['city']['fleet']['celica']['serial']==2
-    assert not s['city']['parked'] and 'swap' not in s['city']['fleet']['celica']
+    assert s['carId']=='tt' and s['city']['fleet']['tt']['serial']==2
+    assert not s['city']['parked'] and 'swap' not in s['city']['fleet']['tt']
     assert p.locator('[data-trade=sell]').first.is_disabled()
     tap('[data-tab=map]')
     p.wait_for_selector('[data-world-event]')
     # Win or buy 49 identical cars, then ensure capacity is enforced.
     assert p.evaluate("""()=>{
-       let c=ddCity.ctx;for(let i=0;i<49;i++) if(!c.add('celica')) return false;
-       c.save();return c.countCars()===50 && !c.add('celica') && c.space()===0;
+       let c=ddCity.ctx;for(let i=0;i<49;i++) if(!c.add('tt')) return false;
+       c.save();return c.countCars()===50 && !c.add('tt') && c.space()===0;
     }""")
     p.reload()
     ready()
     assert p.evaluate("new Set(ddCity.ctx.entries().map(x=>x.serial)).size")==50
     # Recover from a confirmed interrupted pink slip with same-model spares.
-    p.evaluate("""()=>{let c=ddCity.ctx;c.city.parked.splice(1);c.city.stake={id:'celica',event:'d0-12'};c.save()}""")
+    p.evaluate("""()=>{let c=ddCity.ctx;c.city.parked.splice(1);c.city.stake={id:'tt',event:'d0-12'};c.save()}""")
     p.reload()
     ready()
     assert p.evaluate("ddCity.ctx.countCars()")==1
-    assert state()['city']['losses']==1 and state()['city']['fleet']['celica']['serial']==3
+    assert state()['city']['losses']==1 and state()['city']['fleet']['tt']['serial']==3
     p.reload()
     ready()
     assert state()['city']['losses']==1 and not errors,errors
@@ -118,10 +118,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     # copy is being restored. Preserve the driving car and the pending order.
     spare, first, second = p.evaluate("""()=>{
         const c=ddCity.ctx, now=Date.now();
-        const spare=c.deliver('celica',null,{nickname:'Track spare'});
+        const spare=c.deliver('tt',null,{nickname:'Track spare'});
         const first=c.deliver('350z'), second=c.deliver('350z',null,{nickname:'Daily'});
-        c.city.fleet.celica.used={ticket:77, paid:1200, miles:74000};
-        c.city.business.orders.celica={ticket:77,stage:3,arrival:now+90000,due:now+120000};
+        c.city.fleet.tt.used={ticket:77, paid:1200, miles:74000};
+        c.city.business.orders.tt={ticket:77,stage:3,arrival:now+90000,due:now+120000};
         c.city.parked.find(row=>row.fleet.serial===second.serial).best={quarter:11.5};
         c.save();
         return [spare.serial,first.serial,second.serial];
@@ -149,9 +149,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     accept(spare)
     s=state()
     assert s['cash']==before['cash']+price and not sell(spare).count()
-    assert s['city']['business']['orders']['celica']['ticket']==77
-    assert s['city']['fleet']['celica']==before['city']['fleet']['celica']
-    assert s['builds']['celica']==before['builds']['celica']
+    assert s['city']['business']['orders']['tt']['ticket']==77
+    assert s['city']['fleet']['tt']==before['city']['fleet']['tt']
+    assert s['builds']['tt']==before['builds']['tt']
     assert p.locator('[data-bays]').inner_text()=='3 / 50 bays'
     # A changed offer needs a fresh confirmation. Selling the primary of an
     # inactive model promotes its other chassis with its own timing records.
@@ -162,7 +162,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     price=quote(first)
     accept(first)
     sold=state()
-    assert sold['cash']==s['cash']+price and sold['carId']=='celica'
+    assert sold['cash']==s['cash']+price and sold['carId']=='tt'
     assert sold['city']['fleet']['350z']['serial']==second
     assert sold['stripBests']['350z']=={'quarter':11.5}
     # A repeated sale must not sell the remaining chassis by model ID.
@@ -175,8 +175,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as srv, sync_playwright() as pw:
     accept(second)
     p.reload()
     ready()
-    assert state()['cash']==sold['cash']+price and list(state()['builds'])==['celica']
-    assert state()['city']['fleet']['celica']['serial']==3 and not errors,errors
+    assert state()['cash']==sold['cash']+price and list(state()['builds'])==['tt']
+    assert state()['city']['fleet']['tt']['serial']==3 and not errors,errors
     print(engine,'Passed independent builds, cancellation, selection, paint, timing, service, numbered sales, capacity and pink slip recovery')
     browser.close()
     srv.shutdown()

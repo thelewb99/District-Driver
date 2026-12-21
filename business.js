@@ -159,11 +159,12 @@ function state(ctx) {
       delete b.lots[key];
       continue;
     }
-    // An open bid can leave the rotation when twelve new models arrive.
-    // Reconstruct the previous lot before releasing its escrow exactly once.
-    if (!o && !b.fleet28 && !l.done && l.held && l.held === l.bid) {
-      const vehicles = ctx.vehicles.filter(v => !fleetSpecs[v[0]]);
-      const old = listings({vehicles, getCar: ctx.getCar, retired: ctx.retired}, l.end - 1, 'auction')
+    // A bid can leave rotation when models are added or retired. Check the
+    // original stock and price before refunding, then drop the stale lot.
+    const retiredBid = formerStarters.includes(l.o?.id) && ctx.retired?.has(l.o.id);
+    if (!o && (!b.fleet28 || retiredBid) && !l.done && l.held && l.held === l.bid) {
+      const vehicles = previousStock(ctx).filter(v => b.fleet28 || !fleetSpecs[v[0]]);
+      const old = listings({vehicles, getCar: ctx.getCar}, l.end - 1, 'auction')
         .find(item => item.uid === key);
       if (old && l.held <= buyout({o: old})) {
         ctx.S.cash += l.held;
@@ -203,8 +204,9 @@ export function barnList(ctx) {
   const b = state(ctx);
   // Completed discoveries keep their original car and heritage paint scheme.
   // Only unclaimed leads switch to the current line-up.
-  const classic = ctx.retired?.has('mgb') && !b.claimed.mgb ? 'celica' : 'mgb';
-  const ford = ctx.retired?.has('xk8') && !b.claimed.xk8 ? 'escort' : 'xk8';
+  const lead = (...ids) => ids.find(id => b.claimed[id]) || ids.find(id => !ctx.retired?.has(id));
+  const classic = lead('mgb', 'celica', 'tt');
+  const ford = lead('xk8', 'escort', 'mustang');
   return [classic, ford, 'r33', 'vantage'].map((id, i) => {
     const found = ctx.city.unlocked >= 2 * i && ctx.city.wins >= 2 * i + 2;
     const requirement = found && !b.claimed[id] ? marketLock(ctx, { id }) : '';
@@ -307,11 +309,23 @@ function order(ctx, t, kind, id) {
     ][r(31, 4)],
   };
 }
+// Unowned retired cars are absent from ctx.vehicles. Recover their catalogue
+// rows only to verify escrow, never to populate a live market.
+const formerStarters = ['celica', 'mini', 'escort'];
+function previousStock(ctx) {
+  const vehicles = ctx.vehicles.filter(v => !ctx.retired?.has(v[0]));
+  for (const id of formerStarters) {
+    if (!ctx.retired?.has(id)) continue;
+    const row = ctx.getCar(id);
+    if (row?.[0] === id) vehicles.push(row);
+  }
+  return vehicles;
+}
 // Recreate the previous five-minute rotation from trusted catalogue prices
 // when checking a bid carried by a pre-Escort save.
 const oldPrices = { mustang: 6500, camaro: 7200, mini: 4800, xk8: 7400 };
 function previousLot(ctx, key, time) {
-  const vehicles = ctx.vehicles.filter(v => v[0] !== 'escort' && !fleetSpecs[v[0]] && !ctx.retired.has(v[0]));
+  const vehicles = previousStock(ctx).filter(v => v[0] !== 'escort' && !fleetSpecs[v[0]]);
   vehicles.push(['xk8']);
   const getCar = id => {
     const row = ctx.getCar(id);

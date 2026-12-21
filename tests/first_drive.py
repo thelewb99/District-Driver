@@ -55,7 +55,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         tap("[data-tab=map]")
         for number in range(3):
             event = f"d0-{number}"
-            tap(f'[data-world-event="{event}"]')
+            if number == 1:
+                tap(f'[data-next="continue"][data-round="{event}"]')
+            else:
+                tap(f'[data-world-event="{event}"]')
             start = page.locator(".sw-event [data-world-start]")
             start.wait_for()
             trace(event, page.locator(".sw-grade").first.inner_text().replace("\n", " "),
@@ -79,7 +82,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
             trace(event, page.locator(".ct-results h1").inner_text(),
                   page.locator(".ct-payout").inner_text().replace("\n", " "), "cash", slip["cash"])
             assert slip["city"]["records"][event]["attempts"] == 1
-            if number < 2:
+            if number == 1:
                 tap("[data-next=map]")
         page.reload()
         page.wait_for_function("!!window.ddCity")
@@ -87,6 +90,27 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         for key in ("cash", "carId", "parts"):
             assert restored[key] == slip[key]
         assert restored["city"]["records"] == slip["city"]["records"]
+        # A separate fault fixture starts AFTER the genuine fresh playthrough.
+        # Break a driveshaft with too little cash to pay for it. No auto-grants.
+        page.evaluate("""() => {
+          const c = ddCity.ctx;
+          c.S.cash = 90;
+          c.city.fleet['350z'].condition.shafts = 0;
+          c.save();
+        }""")
+        tap("[data-tab=map]")
+        tap('[data-world-event="d0-0"]')
+        assert page.locator("[data-world-start]").is_disabled()
+        assert state()["cash"] == 90
+        tap("[data-delivery=help]")
+        assert state()["cash"] == 390
+        tap("[data-maintain=service]")
+        assert 0 < state()["cash"] < 390
+        tap(".sv-actions [data-return]")
+        assert page.locator("[data-world-start]").is_enabled()
+        assert page.locator("[data-delivery=help]").count() == 0
+        assert state()["city"]["records"] == restored["city"]["records"]
+        trace("Delivery, full repair and return to event", state()["cash"])
         assert not errors, errors
     except Exception:
         trace(errors, page.locator("body").inner_text()[:1100])

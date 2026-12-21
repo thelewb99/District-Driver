@@ -650,13 +650,13 @@ export function advance(d, dt = step) {
 // The ladder races fixed builds on the same physics as the player. No rubber-banding.
 const rivalTunes = [
   // Engine, tyres, gearbox, flow, reaction, clutch, weight, nitrous, launch, diff, intake, induction, extras
-  [2, 3, 1, 1, .275, 0, 0, 0, 0, 0, 0, 0], // Celica
-  [2, 3, 2, 6, .250, 1, 1, 0, 0, 1, 0, 0], // MINI
+  [5, 1, 1, 1, .275, 0, 0, 0, 0, 0, 0, 0], // TT
+  [2, 3, 1, 6, .250, 1, 1, 0, 0, 1, 0, 0], // Challenger
   [4, 3, 3, 4, .225, 1, 1, 0, 1, 1, 0, 0], // 330Ci
   [6, 4, 3, 2, .200, 1, 2, 0, 1, 1, 0, 0], // Mustang
   [4, 5, 4, 6, .190, 1, 2, 0, 1, 1, 0, 0], // 350Z
   [1, 5, 4, 4, .180, 2, 2, 0, 2, 2, 0, 0], // Z/28
-  [7, 5, 5, 1, .170, 2, 2, 1, 2, 2, 0, 0], // Challenger
+  [6, 5, 5, 2, .170, 2, 2, 1, 2, 2, 0, 0], // RS 3
   [6, 5, 5, 6, .160, 2, 3, 3, 2, 3, 2, 1], // M3
   [6, 5, 6, 6, .150, 3, 3, 3, 2, 3, 2, 0, { ecu: 3 }], // Skyline
   [3, 5, 6, 6, .140, 3, 2, 3, 2, 3, 2, 0, { ecu: 1 }], // Corvette
@@ -670,11 +670,12 @@ const rookieClasses = {
   celica: "sport", mini: "sport", tt: "sport", e46: "sport",
   camaro: "muscle",
 };
-// Engine, tyres and airflow. Everyone meets the same field from Torque.
+// Engine, tyres and airflow. Converge gradually by Nitro so slower
+// starters don't hit a sudden jump when they reach Torque.
 const starterRivals = {
-  street: [[0,0,0],[0,3,0],[2,2,2]],
-  sport: [[2,1,0],[0,3,5],[3,3,2]],
-  muscle: [[5,5,4],[6,5,6],[6,4,5]],
+  street: [[0,0,0],[0,2,3],[1,1,0],[3,1,0],[2,3,3],[6,1,4],[6,0,0]],
+  sport: [[3,0,1],[4,0,4],[3,3,2],[6,2,6],[4,5,4],[3,4,2],[6,4,0]],
+  muscle: [[6,5,3],[7,2,6],[6,5,6],[6,5,6],[8,4,0],[6,4,4]],
 };
 export function rivalBuild(tier, id, stockHp, level = "normal", playerId) {
   const [engine, tyres, gearbox, turbo, reaction, clutch, weight, nitrous,

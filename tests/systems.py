@@ -137,7 +137,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as srv, sync_playwright() as p
         ("camaro", 5, "ARH Z/28 Full System"),
         ("escort", 5, "Sportex S3"),
     ]:
-        if car != "mustang":
+        if car in {"mini", "escort"}:
+            # Legacy exhausts remain available through saved trial links.
+            assert not page.locator(f'#testcar option[value="{car}"]').count()
+            page.goto(base + f"/dist/meet/?car={car}&v=16")
+        elif car != "mustang":
             page.select_option("#testcar", car)
             page.wait_for_url(f"**/?car={car}*")
         tap("[data-sub=performance]")
