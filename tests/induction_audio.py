@@ -50,7 +50,12 @@ RENDER = """async id=>{
    }
    let high=0;
    for(let hz=1650;hz<=3160;hz+=5)high=Math.max(high,tone(hz));
-   return {up:edge(.81),down:edge(1.26),belt:tone(1160),high};
+   // Stock IHI HEMI blower: 2.36:1 drive x 3 male rotor lobes, dominant
+   // second harmonic is 944 Hz at 4000 crank rpm. Fitted generic blower
+   // has a 1160 Hz second order. Test the actual pressure order, not an
+   // arbitrary common frequency that would force every blower to sound alike.
+   const factoryHemi=spec.factoryBlower && ['trx','trackhawk'].includes(spec.voiceId);
+   return {up:edge(.81),down:edge(1.26),belt:tone(factoryHemi?944:1160),high};
  }
  const bare=await sample({}), panel=await sample({intake:1}), kit=await sample({intake:2});
  const sc=await sample({compressor:2}), turbo=await sample({compressor:1}),

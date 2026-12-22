@@ -1,5 +1,6 @@
-import { chassis, drivetrain } from "./physics.js";
+import { chassis, drivetrain, donorPower } from "./physics.js";
 import { compatibleParts } from "./custom.js";
+import { districtName } from "./progression.js";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const number = (v, fallback, lo, hi) => Number.isFinite(v) ? clamp(v, lo, hi) : fallback;
@@ -27,6 +28,18 @@ const donors = {
     note: "Early torque for hard launches and short straights.",
     ids: ["350z", "e46", "clk", "mustang", "camaro", "challenger", "m3", "r33", "xk8", "mgb", "vantage", "corvette",
       "trx", "trackhawk", "m3touring", "lc500", "rs4", "v12vantage", "f12", "812"],
+  },
+  red_eye: {
+    name: "6.2 HEMI Redeye", kg: 282, price: 28900,
+    curve: [0.51, 0.79, 0.96, 1, 0.97, 0.84],
+    note: "A higher-output supercharged HEMI with strong low-end torque; direct family upgrade with substantial fabrication costs.",
+    ids: ["trackhawk", "trx", "challenger"], district: 4,
+  },
+  hellephant: {
+    name: "7.0 Hellephant V8", kg: 258, price: 62500,
+    curve: [0.53, 0.81, 0.96, 1, 0.98, 0.87],
+    note: "A 426-cubic-inch supercharged crate V8. Massive early torque; the high price leaves less money for supporting parts.",
+    ids: ["trackhawk", "trx", "challenger"], district: 6,
   },
   s85: {
     name: "S85 V10", kg: 241, price: 28300,
@@ -161,7 +174,7 @@ function settleTyres(f, before, after, drive, event) {
     }
     return wheels;
   }
-  const front = drive === "AWD" ? raceSetup(f.setup, drive).split / 100 : drive === "FWD" ? 1 : 0;
+  const front = drive === "AWD" ? standardSetup.split / 100 : drive === "FWD" ? 1 : 0;
   const bias = clamp(.6 * (front - .5) - (event.mode === "drift" ? .28 : 0), -.55, .55);
   // Redistribute residual wear if a very worn wheel reaches the lower
   // limit. Only an actual simulation failure can leave a tyre at zero.
@@ -230,7 +243,7 @@ function assess(ctx, id, weather, f) {
   // on the dyno and in the garage stays at the build’s rated output.
   return {
     id, name: car[2], engine: donor?.name || "Factory " + d.spec.label,
-    spec: d.spec, swap, mods, drive: d.axle, weight, front, hp: d.hp, stockHp: car[4], torque,
+    spec: d.spec, swap, mods, drive: d.axle, weight, front, hp: d.hp, stockHp: donorPower[swap] || car[4], torque,
     curve, idle: d.spec.idle, redline, ratios: d.ratios.map(x => x / finalDrive),
     finalDrive, radius: d.radius, efficiency: d.efficiency,
     boost: d.peakBar, turbo: d.spec.turbo, blower: d.spec.blower,
@@ -244,10 +257,12 @@ function assess(ctx, id, weather, f) {
     braking: brakeRoad * massFactor * (1 + 0.028 * (mods.brakes || 0)) *
       (1 - 0.58 * Math.abs(front - 0.54)) * Math.sqrt(dryGrip * wetGrip),
     cooling: (1 + 0.058 * (mods.intercooler || 0)) * (1 - (ambient - 20) * 0.009),
+    engineReliability: 1 + .055*(mods.rods||0) + .075*(mods.block||0) +
+      .034*(mods.crank||0) + .022*(mods.valvetrain||0),
     ambient, weather, wearFactor: wear, reliability: 1 + (bonus.reliability || 0),
     condition: conditions(f), oil: health(f.oil), filter: health(f.filter),
     weakestTyre: Math.min(...Object.values(tyresFor(f))),
-    setup: raceSetup(f.setup, d.axle),
+    setup: { ...standardSetup },
   };
 }
 
@@ -353,9 +368,15 @@ function swaps(ctx) {
     const price = !donor || have.has(swap) ? 0 :
       donor.price + round((mounting + adapter + ecu) * fabrication);
     const next = assess(ctx, id, "dry", { ...f, swap });
+    // Previously bought donors remain available; new lower-power motors are
+    // only offered when their mass saving improves the power-to-weight ratio.
+    const notRecommended = donor && !have.has(swap) && next.hp < current.hp &&
+        next.hp / next.weight <= current.hp / current.weight * 1.035;
+    const locked = donor && !have.has(swap) && (ctx.city.unlocked || 0) < (donor.district || 0)
+      ? "Reach " + districtName(donor.district) : "";
     const stored = Object.keys(current.mods).filter(k => k !== "swap" && current.mods[k] && current.mods[k] !== next.mods[k]);
     options.set(key, {
-      key, swap, donor, next, price, stored,
+      key, swap, donor, next, price, stored, locked, notRecommended,
       donors: [...new Set([...have, swap])].filter(k => engineOf(id, k)),
     });
   }
@@ -387,7 +408,7 @@ export function workOrder(ctx, key, expectedPrice) {
     condition.tyres = tyreReading(tyreHealth);
   } else {
     const offer = swaps(ctx).get(key);
-    if (!offer) return false;
+    if (!offer || offer.locked) return false;
     price = offer.price;
     label = offer.next.engine;
     patch = { swap: offer.swap || null, donors: offer.donors };
@@ -442,7 +463,7 @@ export function swapsScreen(host, ctx) {
       const delta = s.hp - current.hp;
       return `<button class="swap-choice" data-swap="${item.key}" aria-haspopup="dialog">
         <span><b>${esc(title(s))}</b><small>${esc(description(s))}</small></span>
-        <span class="swap-price">${cost(item)} <i aria-hidden="true">›</i></span>
+        <span class="swap-price">${item.locked || cost(item)} <i aria-hidden="true">›</i></span>
         <span class="swap-change">${fmt(s.hp)} hp <em class="${delta > 0 ? "gain" : delta < 0 ? "loss" : ""}">${delta > 0 ? "+" : ""}${fmt(delta)} hp</em></span>
         <span class="swap-rpm">${fmt(s.redline)} rpm</span>
       </button>`;
@@ -461,8 +482,8 @@ export function swapsScreen(host, ctx) {
         </div>
       </section>
       <div class="ct-row"><h3>Compatible engines</h3><span class="ct-tag">Tap to compare</span></div>
-      <p>Prices include fitting. Keep your original engine and refit any engine you own for free.</p>
-      <div class="swap-list">${[...options.values()].map(choice).join("")}</div>
+      <p>Prices include fitting. Keep your original engine and refit any engine you own for free. New engine offers focus on meaningful power or power-to-weight upgrades.</p>
+      <div class="swap-list">${[...options.values()].filter(x=>!x.notRecommended).map(choice).join("") || "<p>Keep the fitted engine and invest in supporting parts.</p>"}</div>
       <dialog aria-labelledby="swap-review"></dialog>
     </main>`;
     dialog = host.querySelector("dialog");
@@ -487,8 +508,8 @@ export function swapsScreen(host, ctx) {
       <div class="ct-row"><b>${balance < 0 ? "Short by" : "Cash after fitting"}</b>
         <strong class="${balance < 0 ? "loss" : ""}">${money(Math.abs(balance))}</strong></div>
       <div class="swap-actions"><button class="secondary" data-swap-cancel>Cancel</button>
-        <button class="primary" data-order="${item.key}" ${balance < 0 ? "disabled" : ""}>
-          ${item.price ? "Fit · " + cost(item) : cost(item)}
+        <button class="primary" data-order="${item.key}" ${balance < 0 || item.locked ? "disabled" : ""}>
+          ${item.locked || (item.price ? "Fit · " + cost(item) : cost(item))}
         </button></div>`;
     dialog.showModal();
     dialog.scrollTop = 0;

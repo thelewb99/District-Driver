@@ -43,7 +43,13 @@ function drive(s, event, choice = "push", roll = .73, dt = .25) {
       assert(sim.act(action), event.mode + " should accept " + action);
     }
     const old = sim.progress, rival = sim.rival;
-    sim.step(dt);
+    // Drift needs deliberate player inputs. Drive every test by the same
+    // fixed human-scale control cadence, rather than auto-awarding points.
+    if (sim.drift) {
+      const d=sim.drift, a=Math.abs(d.angle);
+      sim.setDrift((d.zone || d.cue==="PREPARE") && (a<.49 || d.held && a<.66));
+    }
+    sim.step(sim.drift ? .045*sim.rate : dt);
     assert(sim.progress >= old && sim.progress <= 1);
     assert(sim.rival >= rival && sim.rival <= 1);
     assert.equal(sim.place, sim.racers[0].place);

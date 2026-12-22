@@ -2,7 +2,7 @@
 
 ## Play the portable edition
 
-Open **Revline 40.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
+Open **Revline 41.html** in a desktop browser. The game, music and cars are included. This copy uses a separate local career. Keep the file in the same location and use the same browser profile to return to that career.
 
 For an unsaved preview, select the **1965 Ford Mustang Coupé**, choose **Test drive** and open **Body → Spoiler → Classic ducktail**. Tap **×** to restore the fitted part or **Fit** to install the preview. Under **Body**, try a Circuit bumper with a Track splitter. **Exit test** leaves the test build behind.
 
@@ -10,7 +10,16 @@ To rebuild the portable file, run `python tools/portable.py` from the repository
 
 ## Hosted edition
 
-[Start a career](https://district-driver.onrender.com/?career=40&release=40&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+[Start a career](https://district-driver.onrender.com/?career=41&release=41&fresh=1) · [Try the 1965 Mustang at a meet](https://district-driver.onrender.com/meet/?car=mustang&sponsor=31) · [Release notes](CHANGELOG.md) · [Development checklist](DEVELOPMENT.md)
+
+## Revline 41 · Build, boost and slide
+
+- Reworked the race and C2 engine mix, with an independent timed limiter-pop cue, smoother ignition cuts, a deeper HEMI supercharger tone and distinct Redeye/Hellephant voices. Normal pops do not require a flame kit. Fixed the terminal breakdown warning.
+- The fitted Flame kit now has an on/off switch at C2. Enable it and hold revs at redline for automatic, substantially larger flames. Release the pedal or switch off to extinguish. Each paid burst still uses 10% of the tank.
+- The late Driver drag ladder uses faster fixed rival builds. A fully tuned factory-engine Trackhawk cannot sweep the final rounds; expensive swaps and precise shifting offer a path without a forced car restriction.
+- Added 18 progressively unlocked upgrades: three additional intake grades plus rods, crank, block, valvetrain and lightweight panels (three levels each). Internals support power or durability; carbon panels save weight. New Redeye and Hellephant engine donors suit the HEMI chassis.
+- Service now focuses on repairs and the race forecast. Fitted suspension, tyres and brakes determine handling, with no separate free ride-height, camber, tyre width or axle split screen. Existing parts, ownership and career records stay intact; temporary legal power and nitrous fits still work.
+- Drift events now have a Hold to drift control. Feather it to keep the sideways slide in the green angle zone, earn points through technique, and see countersteer and rear tyre smoke. Handling, tyres and differential matter more than peak power.
 
 ## Revline 40 · Pick your next race
 
@@ -71,7 +80,7 @@ Open **Drag** from the bottom menu. The parts list now uses the space above that
 
 - Rookie is open straight away. Each new rival requires the previous win and a minimum number of different Career events won. In order, the totals are 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15 and 18. Cleared rivals stay available for replays on older saves.
 - Beat the displayed time including your reaction. Faster builds and better launches make each opponent quicker over the same distance. The shift needle speeds up from 1.1× against Rookie to 2.93× against District King. The last four events run over half a mile.
-- On a restricted Career event, tap **Remove nitrous** or check the part list and power change under **Suggested setup**. Tap **Apply suggested setup** to use stock parts and lower grades you already own. **Undo** restores your normal setup straight away. The temporary changes carry through Service and end when you leave the event or finish the race. Wear and servicing still count.
+- On a restricted Career event, tap **Remove nitrous** or check the part list and power change under **Suggested legal fit**. Tap **Apply suggested fit** to use stock parts and lower grades you already own. **Undo** restores your normal setup straight away. The temporary changes carry through Service and end when you leave the event or finish the race. Wear and servicing still count.
 - If even the standard parts on your installed engine exceed the limit, open **My builds** to choose a different car.
 
 ## Revline 31 · Pre-race service
@@ -79,7 +88,7 @@ Open **Drag** from the bottom menu. The parts list now uses the space above that
 Select a race in **Career** and open **Service** before entering. The quote follows your selected build. You can still open the same controls from **Career → Car condition** between events.
 
 - **Maintenance** lets you renew the engine, clutch, driveshafts, radiator, oil, air filter or any one tyre. The price covers wear at the fitted grade. A full service includes everything listed. Broken running gear prevents entry. If you cannot afford a full service, a free patch brings broken parts back to 25%.
-- **Race setup** lets you preview the changes to this race’s time, trap speed or drift score, win chance and breakdown risk. Use **Apply setup** to keep your settings with this car for free. **Reset setup** previews the standard settings. Leaving without applying discards the edits.
+- **Service** reports estimated time, speed or drift score, win chance and breakdown risk using the fitted garage parts. Purchase suspension, brakes and tyres in Tuning for handling changes instead of using separate free race setup controls.
 - Try upright wheels for a short launch or more negative camber in dry bends. Lowering the car reduces drag, while more clearance helps on rough roads. Visual travel is limited by the body and fitted suspension. Extra rear width can improve dry rear-wheel traction but costs drag and wet grip. It preserves the current compound and tyre wear.
 - On AWD cars the first number is the percentage sent to the front axle. Try 60/40 in rain and 40/60 for a dry start. The driven wheels wear faster. One worn tyre can cause a puncture even when the average is healthy.
 
@@ -139,7 +148,7 @@ Second to fifth in an ordinary event earn 36%, 23%, 13% and 6% of the displayed 
 
 All six cars use the garage models. You race the car you have selected, including its fitted wheels, bodywork, exhaust, paint and finishes. Each rival has a separate build, even when you both drive the same model. The race clock waits for the entire grid. Open an event while connected to cache its cars for offline use. If a model fails to load, retry or go back to the event to recover your entry fee.
 
-Follow six cars round the streets from an angled camera. Tap the camera to cycle through **Follow**, **Wide** and **Close**. Two taps from Follow give you a closer look at your fitted car. Tap **Order** on the route map to pause and compare all six gaps. The camera compresses large gaps to keep the field in shot. The map and split times show actual progress. Drift rewards the highest score and Speed Trap rewards the highest speed at the line. Other events use finish order.
+Follow six cars round the streets from an angled camera. Tap the camera to cycle through **Follow**, **Wide** and **Close**. Two taps from Follow give you a closer look at your fitted car. Tap **Order** on the route map to pause and compare all six gaps. The camera compresses large gaps to keep the field in shot. The map and split times show actual progress. In Drift, hold and release the drift control to keep your slide in the green zone and earn points. Cars visibly slide, and technique matters more than horsepower. Speed Trap rewards the highest speed at the line. Other events use finish order.
 
 Your race position, lap and condition gauges update as you go. In Career, listen for tyre scrub in bends, passing cars, changing road and wind noise, spray in the wet and the crowd at the timing line. Your engine note changes as you lift off, shift and accelerate out of corners. Keep pushing, back off or retire. The reduced-power option turns down boost on forced-induction builds. A minor fault can be worth a stop if you have time in hand. A broken driveshaft or warped clutch ends your run. Check **Career → Car condition** for a service quote between races.
 
@@ -199,7 +208,7 @@ Menu music starts after an interaction. It fades out for engine previews, races 
 
 Beat a rival to get your first invitation to C2. Watch the front of your car on arrival, then see it pull into the middle bay. Rev or open the exhaust camera to skip the entrance. Reduced motion starts you parked. After that you’ll get another invitation every two to four wins. Join from the results or garage before the next launch.
 
-You can park and listen to the other cars, or blip the throttle with **Hold to rev** or Space. Lift off at higher revs for exhaust pops. For flames, buy and fit the **Flame kit** in **Garage → Tuning**. Tap **Flames** or press **F** for one burst. Hold for more. The exhaust camera shows the fitted outlets up close, even with audio or particles off. Your car needs a full tank before entering Career or Drag again. Tap **Refuel** in the garage, on the race card or in the Drag ladder. If you cannot afford fuel, the crew provides an emergency refill.
+You can park and listen to the other cars, or blip the throttle with **Hold to rev** or Space. Lift off at higher revs for exhaust pops. For flames, buy and fit the **Flame kit** in **Garage → Tuning**. Enable **Automatic redline flames** and hold the rev pedal at the limiter for bursts; release or switch off to extinguish. The exhaust camera shows the fitted outlets up close, even with audio or particles off. Your car needs a full tank before entering Career or Drag again. Tap **Refuel** in the garage, on the race card or in the Drag ladder. If you cannot afford fuel, the crew provides an emergency refill.
 
 Revving draws a crowd and earns up to 100 notoriety per visit. **Leave meet** saves that notoriety to your driver record. There is no ranking, prize money or race boost. A quiet visit earns no notoriety. More attention increases the chance that a sponsor notices your car. A modified build and your career notoriety help you get noticed sooner.
 
@@ -221,7 +230,7 @@ The [C2 1.4i](tools/c2.mjs) is an original three-door mesh with a 2.315 m wheelb
 
 ## Development
 
-Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=40&release=40&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
+Run `python3 -m http.server 8080` at the repository root and visit [the local career](http://localhost:8080/?career=41&release=41&fresh=1). Use `/meet-test.html?car=mustang&sponsor=31` for the underground meet and `/meet-test.html?car=350z&review=16` for isolated garage tests. Append `&dev=1` or open `/?dev=1` for renderer and error details in Settings. The game uses local modules and Web Audio without a runtime package manager.
 
 - `roster.js` separates starters and retired cars. `collection.js` tracks each build. `guide.js` controls tips and unlocks. `exhaust.js` holds the exhaust profiles and product links. `listen.js` runs the garage sound preview.
 - `city.js` connects the active garage to the map in `world.js` and the event simulation in `modes.js`. `street-route.js` supplies the corners and distances for the simulation, preview and minimap. `street-scene.js` and `street-cars.js` draw the streets and field. `race-view.js` handles timing, condition and decisions. `crew_story.js` manages the gang deals and messages. A development session exposes `window.ddCity` after a starter is selected with `?dev=1`.

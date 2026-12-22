@@ -126,7 +126,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert final["wheel"]!=first["wheel"]
     assert page.evaluate("stepC2(2)")["wheel"]==final["wheel"]
     assert page.evaluate("poses.every(p => p.inFrame.every(n=>Math.abs(n)<=1))")
-    assert not page.locator("#points, #noiseMeter, #sponsorChance, #flame").count()
+    assert not page.locator("#points, #noiseMeter, #sponsorChance, #flame, #flameKitToggle").count()
     page.locator("#leave").tap()
     page.wait_for_selector("#carview canvas")
     print(engine, "front approach, rotating wheels, two-second cut and wide parking passed",flush=True)

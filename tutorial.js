@@ -32,7 +32,7 @@ const reference = [
   ["Career", "event", ".sw-levels", "Win all three", "Start on Normal. Hard and Driver pay more. Win the same event on all three to unlock a carbon clutch in Tuning."],
   ["Career", "event", ".sw-match", "Check the opposition", "Check the horsepower target. Tap a shortfall to preview a part, or replay a win to earn more cash. You keep any parts removed to meet a limit."],
   ["Career", "event", "[data-advice]", "Visit Service", "Racing wears out your car. Pay to renew the clutch, change oil and filters or replace one tyre without losing upgrades."],
-  ["Career", "service", "[data-service-tab=setup]", "Tune for the road", "Set camber, ride height and rear tyre width for the event. On all-wheel-drive cars you can also shift power between axles."],
+  ["Career", "service", ".sv-forecast", "Check your fitted parts", "Suspension, tyres and brakes bought in Tuning affect handling. Service shows your current race forecast and keeps those parts fitted."],
   ["Career", "event", "[data-world-start]", "Manage the race", "All six cars drive themselves. Lift to cool the engine before a power cut. Push again when the stress drops. Repair faults when you can or retire."],
 
   ["Drag", "opponents", ".tabs [data-tab=opponents]", "Climb the ladder", "You control the launch and shifts here. Beat Rookie first. Later rivals also need wins in different Career events."],
@@ -49,7 +49,7 @@ const reference = [
   ["Driver", "phone", ".tabs [data-tab=profile]", "Your Driver hub", "Tap Driver to open this hub. Check Messages for deliveries and Rivals for conversations with district bosses."],
   ["Driver", "phone", "[data-pulse=messages]", "Read your messages", "New messages count towards the number on Driver. Opening Messages marks them as read."],
   ["Driver", "phone", "[data-pulse=invites]", "Check the weather", "Open Race invites to see available events. Check the conditions first so you can set the car up for rain or heat."],
-  ["Driver", "phone", "[data-pulse=meet]", "Join a C2 meet", "Use an invite before your next race. Rev for notoriety and sponsor attention. Avoid holding the limiter too long. Fit a flame kit in Tuning to fire bursts at C2."],
+  ["Driver", "phone", "[data-pulse=meet]", "Join a C2 meet", "Use an invite before your next race. Rev for notoriety and sponsor attention. Avoid holding the limiter too long. Fit a flame kit in Tuning, enable it at C2, then rev to redline for automatic bursts."],
   ["Driver", "phone", "[data-pulse=sponsors]", "Land a sponsor", "At 75 XP, pick a contract. Reach new districts and win all three difficulties to attract more sponsors."],
   ["Driver", "phone", "[data-pulse=shows]", "Enter a car show", "Shows open at 60 XP. Pick a class that suits your build. Collect trophies and cash, then visit Rewards for exclusive colours."],
   ["Driver", "phone", "[data-pulse=profile]", "Check your records", "Open Driver stats for Drag and C2 records. Check Career stats for street results or Badges for your next milestone."],

@@ -19,6 +19,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page = browser.new_page(viewport={"width": 375, "height": 667}, is_mobile=True, has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.evaluate("""async () => {
       const {raceScreen} = await import('./modes.js');
@@ -106,6 +107,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
               issues.push([mode, 'scene', bounds.toJSON()]);
             if (controls.length !== 3 || host.querySelector('.launchLights, [data-md=drive]'))
               issues.push([mode, 'incorrect controls']);
+            const drift=host.querySelector('[data-md=drift]');
+            if (!!drift !== (mode==='drift')) issues.push([mode,'incorrect drift control']);
+            if (drift) controls.push(drift);
             const dots=markers();
             if (dots.map(d=>d.id).sort().join()!=='0,1,2,3,4,5' ||
                 dots.map(d=>d.place).sort().join()!=='1,2,3,4,5,6')
@@ -123,6 +127,43 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         assert not issues, (engine, w, h, issues)
 
     page.set_viewport_size({"width":375,"height":667})
+    page.evaluate("""() => {
+      showRace('drift');
+      for (let i=0;i<220;i++) {
+        if (document.querySelector('dialog[open]')) choose('push');
+        if (['PREPARE','HOLD'].includes(document.querySelector('[data-read=driftCue]').textContent)) break;
+        advance(1);
+      }
+      if (!['PREPARE','HOLD'].includes(document.querySelector('[data-read=driftCue]').textContent))
+        throw Error('No bend cue');
+    }""")
+    drift = page.locator('[data-md=drift]')
+    if engine == "chromium":
+        # Real touchscreen events exercise browser pointer capture and release.
+        box = drift.bounding_box()
+        touch = page.context.new_cdp_session(page)
+        xy = {"x": box["x"]+box["width"]/2, "y": box["y"]+box["height"]/2}
+        touch.send("Input.dispatchTouchEvent", {"type":"touchStart", "touchPoints":[xy]})
+        assert drift.get_attribute("aria-pressed") == "true"
+        page.evaluate("advance(4)")
+        assert int(page.locator('[data-read=driftAngle]').inner_text().rstrip("°")) > 0
+        touch.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
+        assert drift.get_attribute("aria-pressed") == "false"
+        touch.send("Input.dispatchTouchEvent", {"type":"touchStart", "touchPoints":[xy]})
+        assert drift.get_attribute("aria-pressed") == "true"
+        touch.send("Input.dispatchTouchEvent", {"type":"touchCancel", "touchPoints":[]})
+        assert drift.get_attribute("aria-pressed") == "false"
+    # Keyboard also works; a pause cancels all captured inputs. Replaying
+    # this check via WebKit exercises the same simulation and release path.
+    page.keyboard.down('Space')
+    assert drift.get_attribute("aria-pressed") == "true"
+    page.evaluate("press('pause')")
+    assert drift.get_attribute("aria-pressed") == "false"
+    page.keyboard.up('Space')
+    page.evaluate("press('resume')")
+    assert drift.get_attribute("aria-pressed") == "false"
+    print("Drift input, angle, release, cancel and pause checks passed.")
+
     page.evaluate("""() => {
       // Check the six actual position tags painted on the street, separately
       // from the six SVG markers on the route inset.
@@ -225,3 +266,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert not errors, errors
     print(engine, "72 street layouts, six moving cars, race order, cameras, repair, low boost and retirement passed")
     browser.close()
+    server.shutdown()

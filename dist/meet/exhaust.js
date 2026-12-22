@@ -143,8 +143,8 @@ const supercharged = new Set(["trx", "trackhawk"]);
 // is shared by the parts catalogue, engine audio, power and cutaway view.
 export function inductionFor(id, mods = {}) {
   const factoryTurbo = ["k20", "jz"].includes(mods.swap) ||
-    (!["ls", "s85"].includes(mods.swap) && stockTurbo.has(id));
-  const factoryBlower = !mods.swap && supercharged.has(id);
+    (!["ls", "s85", "red_eye", "hellephant"].includes(mods.swap) && stockTurbo.has(id));
+  const factoryBlower = ["red_eye","hellephant"].includes(mods.swap) || (!mods.swap && supercharged.has(id));
   const blower = mods.compressor === 2 || (factoryBlower && !mods.compressor);
   const twins = !mods.compressor && (mods.swap === "jz" || (!mods.swap && factoryTwins.has(id)));
   return { factoryTurbo, factoryBlower, twins, blower, turbo: !blower && (mods.compressor === 1 || factoryTurbo) };

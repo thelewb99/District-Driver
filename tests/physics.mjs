@@ -130,7 +130,7 @@ assert(timeTrial("tt", built).spun);
 for (const [key, n] of tests)
   assert.notEqual(timeTrial("tt", { [key]: n }).half, base.half, key);
 const bots =
-  "tt challenger e46 mustang 350z camaro rs3 m3 r33 corvette alpine vantage".split(
+  "tt challenger e46 mustang 350z camaro rs3 m3 r33 trackhawk m3touring temerario".split(
     " ",
   );
 let prev = Infinity,

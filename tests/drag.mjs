@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { retired, starters } from "../roster.js";
+import { systems } from "../exhaust.js";
+import { headers } from "../headers.js";
 import { canRace, careerProgress, careerRequired, dragPrize, dragWins, recordDragWin, nextDrag, rivalTime } from "../drag.js";
 import { advance, drivetrain, ladderShiftTuning, launchGrade, rivalBuild, shift, shiftGrade, shiftTarget, showShiftFrame, stage, step } from "../physics.js";
 
@@ -27,8 +29,8 @@ for (let i = 0; i <= 18; ++i) {
 assert.equal(careerProgress({bosses: {0:true, 1:true}, records: {"d1-boss":{wins:4}}}), 2);
 for (let i=0;i<12;i++) assert(canRace({tier:12},i), "Existing ladder replay " + i);
 
-const rivals = ["tt","challenger","e46","mustang","350z","camaro","rs3","m3","r33","corvette","alpine","vantage"];
-const stock = [200,250,231,225,276,505,401,414,280,430,252,380];
+const rivals = ["tt","challenger","e46","mustang","350z","camaro","rs3","m3","r33","trackhawk","m3touring","temerario"];
+const stock = [200,250,231,225,276,505,401,414,280,707,503,907];
 // Both pages must show the same field and only invite current models to C2.
 assert.equal(new Set(rivals).size, 12);
 assert(rivals.every((id, i) => !retired.has(id) && stock[i] >= 200));
@@ -97,7 +99,7 @@ function playerTime(i, id, hp, mods, grade, reaction = .125, level = "driver") {
   return d.times[split] + reaction;
 }
 for (const [i, id] of rivals.entries()) {
-  const {mods} = rivalBuild(i, id, stock[i]);
+  const {mods} = rivalBuild(i, id, stock[i], "driver");
   const drive = grade => playerTime(i, id, stock[i], mods, grade);
   const clean = drive("green"), good = drive("amber"), bad = drive("red"), missed = drive("missed");
   assert(clean < targets[i] && missed > targets[i], "Timing matters for " + id);
@@ -116,6 +118,39 @@ assert(playerTime(0, "350z", 276, {}, "green") < targets[0]);
 assert(playerTime(0, "350z", 276, {}, "red") > targets[0]);
 assert(playerTime(0, "tt", 200, {}, "green", .125, "normal") < rookie("tt", "normal"));
 assert(playerTime(0, "tt", 200, {}, "green", .275, "driver") > rookie("tt", "driver"));
+
+// Regression for Lew's maxed Trackhawk sweep: simulate actual shifts and
+// all available legacy speed hardware, rather than an arbitrary HP gate.
+// A budget competition build is not a shortcut into the late Driver ladder;
+// a full race Jeep remains useful but cannot beat the two lightest fast
+// half-mile entries. More than one properly tuned AWD alternative can clear.
+const trackBuild = (id, compressor, engine) => {
+  const m = { engine, compressor, turbo:6, gearbox:6, tyres:5, clutch:3,
+    weight:3, nitrous:3, launch:2, differential:3, intake:2, ecu:3,
+    intercooler:3, fuel:3, suspension:7 };
+  m.system = systems(id,m).reduce((best,s,i,a)=>s.gain>a[best].gain?i:best,0);
+  m.manifold = headers(id,m).reduce((best,h,i,a)=>h.grade>a[best].grade?i:best,0);
+  return m;
+};
+for (const compressor of [1,2]) {
+  for (const engine of [6,7]) {
+    const m = trackBuild("trackhawk",compressor,engine);
+    assert(playerTime(8,"trackhawk",707,m,"green") > targets[8], "Budget or Pro Trackhawk no longer sweeps the Driver half-mile");
+  }
+  const maxed = trackBuild("trackhawk",compressor,8);
+  assert(playerTime(9,"trackhawk",707,maxed,"green") < targets[9], "An Unlimited Jeep can still compete");
+  for (const i of [10,11])
+    assert(playerTime(i,"trackhawk",707,maxed,"green") > targets[i], "Even the old full-spec Jeep loses late Driver " + i);
+}
+for (const [id,hp] of [["temerario",907],["m3touring",503],["r33",280],["rs3",401]]) {
+  const mods={...trackBuild(id,1,8),intake:5,carbonPanels:3,rods:3,block:3,crank:3,valvetrain:3};
+  assert(playerTime(11,id,hp,mods,"green") < targets[11], "Final Driver remains achievable in " + id);
+  assert(playerTime(11,id,hp,mods,"amber") > targets[11], "Final Driver demands precision in " + id);
+}
+// Releasing this tune never revokes a driver's old medal/prize history.
+const legacy = {tier:12,city:{dragLevels:{8:4,9:7,10:4,11:1}}};
+assert.deepEqual([8,9,10,11].map(i=>dragWins(legacy,i)),[4,7,4,1]);
+assert(dragPrize(legacy,9,2315,"driver").replay && canRace(legacy,11));
 
 // Verify actual perfect and near-miss grades at both edges of the visible
 // window. The blue band is 60% narrower throughout the ladder.
@@ -159,7 +194,7 @@ for (const [level, help] of [["normal",1],["hard",.5],["driver",0]]) {
 // leave at least one visible opportunity, even with an 80 ms frame.
 for (const fps of [12.5, 30, 60]) {
   for (const [i, id] of rivals.entries()) {
-    const {mods} = rivalBuild(i, id, stock[i]);
+    const {mods} = rivalBuild(i, id, stock[i], "driver");
     const d = drivetrain(id, stock[i], mods);
     const timing = ladderShiftTuning(i, "driver");
     const split = i < 8 ? "quarter" : "half";
@@ -204,7 +239,7 @@ for (const [id,hp] of Object.entries(entrants)) {
       last = time;
     }
   }
-  // A £1,060 starter build and a Good launch with amber shifts should
+  // A Ã‚Â£1,060 starter build and a Good launch with amber shifts should
   // reach Sidewinder on Normal without carrying the player past Torque.
   const parts = { engine:1, turbo:1, tyres:1, gearbox:1 };
   const good = i => playerTime(i,id,hp,parts,"amber",.275,"normal");

@@ -831,6 +831,9 @@ function build(config, base) {
   scene.add(rim);
   // Only these slots have a dark factory swatch. The same colour chosen
   // on a body-matched panel (e.g. an arch) is an explicit paint choice.
+  const panelGrade = config.mods?.carbonPanels || 0;
+  const structuralPanel = k => (k === "hood" && panelGrade >= 1) ||
+    (k === "roof" && panelGrade >= 2) || (k === "fenders" && panelGrade >= 3);
   function customPaint(slot) {
     return fin[slot] || (colors[slot] && !(colors[slot] === "#191f29" &&
       ["splitter", "diffuser", "spoiler", "exhaust"].includes(slot)));
@@ -872,6 +875,7 @@ function build(config, base) {
       lens: [0xb4c4d4, 0.28, 0.08],
       tread: [0x353638, 0.08, 0.68],
       ceramic: [0x41484e, 0.42, 0.57],
+      intakeCarbon: [0xeaeaea,.42,.29],
       bronze: [0xd89446, 0.76, 0.31],
       paper: [0xe6c791, 0, 0.8],
       filter: [0xba1837, 0.08, 0.68],
@@ -885,7 +889,8 @@ function build(config, base) {
       lamp: [0xcbd8e8, 0.75, 0.16],
       amber: [0xff6611, 0.25, 0.3],
     };
-    const carbon =
+    const structuralCarbon = structuralPanel(k);
+    const carbon = structuralCarbon ||
       (fittedBody && (k === "hood" || k === "roof") && usesFittedCarbon(id, k, config.mods)) ||
       (k === "roof" && m.roof) ||
       (k === "mirror" && m.mirrors === 2) ||
@@ -902,7 +907,7 @@ function build(config, base) {
       (k === "diffuser" && id === "vantage");
     const f =
       fin[k] ||
-      (carbon && !customPaint(k) && "Woven carbon") ||
+      (carbon && !customPaint(k) && (structuralCarbon && panelGrade===3 ? "Forged carbon" : "Woven carbon")) ||
       (k==="splitter" && colors.splitter==="#191f29" && "Satin") ||
       (!colors[k] && fin.body) ||
       "Gloss";
@@ -982,6 +987,7 @@ function build(config, base) {
       mat.emissive.set(color);
       mat.emissiveIntensity = night ? 1.6 : detailed ? 0.066 : 0.12;
     }
+    if (k === "intakeCarbon") mat.map = texture("Woven carbon");
     if (!fixed[k] && /carbon|Brushed/.test(f)) {
       mat.map = texture(f);
       if (!f.includes("Brushed")) mat.color.set(0xeaeaea);
@@ -1118,6 +1124,7 @@ function build(config, base) {
           (id === "mini" || id === "rcz") &&
           !colors.roof &&
           !fin.roof &&
+          !structuralPanel("roof") &&
           !m.roof
         )
           k = id === "mini" ? "porcelain" : "black";
@@ -1198,15 +1205,15 @@ function build(config, base) {
           }
         }
         const paintTrim = name === "paintable_trim" &&
-          (customPaint(k) || (k === "roof" && usesFittedCarbon(id, k, config.mods)));
+          (customPaint(k) || structuralPanel(k) || (k === "roof" && usesFittedCarbon(id, k, config.mods)));
         let mat = name === "paintable_trim" ? (paintTrim ? material(k) : original) :
           !original ||
-          k in colors ||
+          k in colors || structuralPanel(k) ||
           ["red", "lamp", "black", "chrome", "rubber"].includes(k)
             ? material(k)
             : original;
         if (original && ["seat", "trim", "interior"].includes(slot)) mat = original;
-        if (stripe && !m.livery && !colors[k] && !fin[k] &&
+        if (stripe && !m.livery && !colors[k] && !fin[k] && !structuralPanel(k) &&
             !(k === "hood" && m.hood) && !(k === "roof" && m.roof)) mat = material("stripe");
         if (stripe && k === "body" && !m.livery) mat = material("stripe");
         if (imported && original && (slot === "bulb" || slot === "tail")) {
@@ -2807,6 +2814,7 @@ function build(config, base) {
         rotors.push(wheel);
         const carrier = new T.Group();
         wheel.userData.carrier = carrier;
+        wheel.userData.front = a === 0;
         wheel.userData.halfWidth = half;
         carrier.position.set(
           cx + s * (close ? face + 0.014 : face - 0.096),
@@ -3691,12 +3699,28 @@ export async function streetModel(config) {
     length: model.length, width: model.width, height: model.height, radius: model.R, span,
     // The returned buffer belongs to the studio. Copy it before rendering
     // another driver, or before control returns to the garage.
-    render(angle, tilt, size, rotation = 0) {
+    render(angle, tilt, size, rotation = 0, steer = 0) {
       const orbit = angle - PI / 2;
       const radius = distance * Math.sqrt(1 - tilt * tilt);
       cam.position.set(radius * Math.sin(orbit), distance * tilt, radius * Math.cos(orbit));
       cam.lookAt(0, 0, 0);
-      for (const wheel of model.rotors) wheel.rotation.x = rotation;
+      for (const wheel of model.rotors) {
+        wheel.rotation.x = rotation;
+        if (!wheel.userData.front) continue;
+        // The race camera's clockwise screen angle is the inverse of the
+        // model's Y rotation. Countersteer only the actual front wheels.
+        const turn=-steer;
+        wheel.rotation.y=turn;
+        const carrier=wheel.userData.carrier;
+        if(carrier){
+          const base=carrier.userData.steeringBase ??= {
+            offset:carrier.position.x-wheel.position.x, yaw:carrier.rotation.y,
+          };
+          carrier.position.x=wheel.position.x+base.offset*Math.cos(turn);
+          carrier.position.z=wheel.position.z-base.offset*Math.sin(turn);
+          carrier.rotation.y=base.yaw+turn;
+        }
+      }
       sizeRenderer(size, size);
       renderer.render(model.scene, cam);
       return renderer.domElement;

@@ -29,6 +29,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.set_default_timeout(12000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("localStorage.setItem('revline.tutorial.v1', 'done')")
     page.goto(f"http://127.0.0.1:{server.server_port}/?dev=1")
 
     def tap(selector):
@@ -64,21 +65,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         assert before["cash"] - after["cash"] == due, key
         for field in ("parts", "owned", "partReceipts"):
             assert after[field] == before[field], (key, field)
-
-    def setup():
-        tap(".sw-event [data-advice]")
-        tap("[data-service-tab=setup]")
-        page.wait_for_selector(".ct-service .sv-forecast")
-
-    def select(key, value):
-        tap(f'[data-setup="{key}"][data-value="{value}"]')
-
-    def apply():
-        before = state()
-        tap("[data-apply-setup]")
-        assert state()["cash"] == before["cash"]
-        assert state()["parts"] == before["parts"]
-        page.wait_for_selector(".sw-event [data-world-start]")
 
     tap('[data-starter="350z"]')
     page.wait_for_function("!!window.ddCity")
@@ -129,67 +115,42 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     assert page.locator(".sw-event h2").inner_text() == title
     assert page.locator("[data-world-start]").is_enabled()
 
-    saved = fleet()
-    setup()
-    assert not page.locator("[data-setup=split]:visible").count()
-    select("rear", 20)
-    assert fleet().get("setup") == saved.get("setup")
-    tap(".ct-service [data-return]")
-    assert fleet() == saved, "Leaving without applying must discard the preview"
-    setup()
-    # A preview note appears even for a neutral change. Compare the actual
-    # predicted time, then check the event uses that same prediction.
-    forecast = page.locator(".sv-forecast b").first.inner_text()
-    for key, value in (("height", -10), ("camber", -2), ("rear", 20)):
-        select(key, value)
-    preview = page.locator(".sv-forecast b").first.inner_text()
-    assert preview != forecast
-    inspect("setup")
-    apply()
-    assert page.locator(".sw-event h2").inner_text() == title
-    assert preview in page.locator(".sw-event").inner_text()
-    tuned = fleet()["setup"]
-    assert [tuned[k] for k in ("height", "camber", "rear")] == [-10, -2, 20]
+    # A saved manual setup stays intact, but cannot be adjusted or used.
+    page.evaluate("""() => {
+      ddCity.ctx.city.fleet['350z'].setup = {height:-10,camber:-2,rear:20,split:50};
+      ddCity.ctx.save();
+    }""")
+    legacy = fleet()["setup"]
     tap(".sw-event [data-advice]")
+    assert page.locator(".sv-forecast").is_visible()
+    assert not page.locator("[data-service-tab=setup], [data-apply-setup], [data-setup]").count()
     pay("service")
     assert all(value == 100 for value in fleet()["condition"].values())
     assert all(value == 100 for value in fleet()["tyreHealth"].values())
-    assert fleet()["setup"] == tuned
+    assert fleet()["setup"] == legacy
+    tap(".ct-service [data-return]")
     page.reload()
     page.wait_for_function("!!window.ddCity")
-    assert page.evaluate("ddCity.ctx.stats().setup")["rear"] == 20
-    assert page.evaluate("ddCity.ctx.city.parked[0].fleet.setup?.rear || 0") == 0
+    assert page.evaluate("ddCity.ctx.stats().setup")["rear"] == 0
+    assert page.evaluate("ddCity.ctx.city.fleet['350z'].setup.rear") == 20
 
-    # An independent AWD car exposes front/rear power distribution.
     page.evaluate("""() => {
       const c = ddCity.ctx;
       if (!c.equip('r33')) throw Error("Could not equip the AWD fixture");
       c.save();
       c.firstRace();
     }""")
-    setup()
+    tap(".sw-event [data-advice]")
     for width, height in ((320, 568), (390, 844), (568, 320)):
         page.set_viewport_size({"width": width, "height": height})
-        # scroll_into_view_if_needed doesn't account for the sticky footer.
-        # Check the actual hit targets at each viewport, including rotation.
-        select("split", 40)
-        select("split", 60)
-        choice = page.locator('[data-setup=split][data-value="60"]')
-        choice.evaluate("button => button.scrollIntoView({block:'center'})")
-        assert choice.get_attribute("aria-pressed") == "true"
-        assert choice.evaluate("""button => {
-          const r = button.getBoundingClientRect();
-          return r.width >= 43 && r.height >= 43 &&
-            button.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
-        }""")
+        assert not page.locator("[data-setup]").count()
         inspect(f"awd-{width}")
     page.set_viewport_size({"width": 375, "height": 667})
-    apply()
-    assert fleet()["setup"]["split"] == 60
-    assert page.evaluate("ddCity.ctx.stats().setup.split") == 60
+    tap(".ct-service [data-return]")
+    assert page.evaluate("ddCity.ctx.stats().setup.split") == 50
 
     # Race through to the first decision. Even a partial run should leave
-    # service wear on this car alone and preserve the applied AWD split.
+    # service wear on this car alone and keep the fitted build intact.
     tap("[data-world-start]")
     page.wait_for_selector("dialog[open] [data-choice=push]", timeout=60000)
     tap("dialog[open] [data-md=retire]")
@@ -197,11 +158,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     page.wait_for_selector(".ct-results")
     used = fleet()
     assert used["oil"] < 100 and used["filter"] < 100
-    assert used["tyreHealth"]["fl"] < used["tyreHealth"]["rl"] < 100
-    assert used["setup"]["split"] == 60
-    assert state()["city"]["fleet"]["350z"]["setup"] == tuned
+    assert used["tyreHealth"]["fl"] < 100 and used["tyreHealth"]["rl"] < 100
+    assert page.evaluate("ddCity.ctx.stats().setup.split") == 50
+    assert state()["city"]["fleet"]["350z"]["setup"] == legacy
     assert state()["city"]["fleet"]["350z"]["oil"] == 100
     assert not errors, errors
-    print(engine, "Individual repairs, RWD and AWD setup, preview, reload, isolation and race wear passed")
+    print(engine, "Individual repairs, migration, no manual setup, reload, isolation and race wear passed")
     browser.close()
     server.shutdown()

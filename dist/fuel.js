@@ -21,6 +21,50 @@ export function flameControls(car, save) {
   };
 }
 
+// Session-local redline flame controller. Arming does not spend fuel:
+// each pulse is bought only while the driver is holding the limiter.
+// Dropping the throttle or disarming extinguishes immediately; charged
+// petrol is not refunded. Unused time from frame crossings is accounted for.
+export function automaticFlames({ hasKit = false, burnFlame, flameEmpty = () => false, onBurst = () => {} } = {}) {
+  const burstLength = .65, eps = 1e-9;
+  let enabled = false, remaining = 0;
+  return {
+    get enabled() { return enabled; },
+    get remaining() { return remaining; },
+    get available() { return hasKit && typeof burnFlame === "function" && (!flameEmpty() || remaining > eps); },
+    setEnabled(value) {
+      enabled = !!value && this.available;
+      if (!enabled) remaining = 0;
+      return enabled;
+    },
+    stop() { remaining = 0; if (flameEmpty()) enabled = false; },
+    advance(redlineTime, redlining) {
+      if (!redlining || !enabled || !hasKit || typeof burnFlame !== "function") {
+        this.stop();
+        return;
+      }
+      let dt = Math.max(0, Number.isFinite(redlineTime) ? redlineTime : 0);
+      // Each positive interval buys at most the necessary pulses; an exact
+      // boundary does not pre-charge the next one until throttle time resumes.
+      while (dt > eps) {
+        if (remaining <= eps) {
+          if (flameEmpty() || !burnFlame()) {
+            enabled = false;
+            remaining = 0;
+            break;
+          }
+          remaining = burstLength;
+          onBurst();
+        }
+        const used = Math.min(dt, remaining);
+        remaining -= used;
+        dt -= used;
+      }
+      if (remaining <= eps && flameEmpty()) this.stop();
+    },
+  };
+}
+
 // Entry requires a full tank. Normal revs and race fuel are covered by
 // the event. A driver unable to pay can still get back to the free races.
 export function fuelQuote(car) {

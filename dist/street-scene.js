@@ -26,6 +26,15 @@ function basis(p){
   const tx=cos(p.angle),ty=sin(p.angle);
   return {...p,tx,ty,nx:-ty,ny:tx};
 }
+// The body points into the bend, not down the velocity vector. Return a
+// front-wheel countersteer opposed to that signed body slip.
+export function slidePose(mode, turn, speed, actual, id=0){
+  if(mode!=="drift"||speed<11) return {slip:0,steer:0};
+  const slip=actual==null
+    ? Math.sign(turn)*clamp(abs(turn)*2.25,0,.61)*(1-.035*(id%4))
+    : clamp(actual,-1.04,1.04);
+  return {slip,steer:clamp(-slip*.78,-.52,.52)};
+}
 function rand(i){
   let x=Math.imul(i|0,1597334677);
   x=Math.imul(x^(x>>>16),2246822507);
@@ -110,6 +119,54 @@ export function streetScene(canvas, _state, e, sim, configs) {
   let w=0,h=0,scale,tilt,lift,co,si,ox,oy,focusY,zoom=0,close=0,camera="follow",clock=0;
   let angle=null,moved=null,look=0,closed=false,views=[],quality=1;
   const speed=new Map();
+  const smoke=[];
+  let smokeSerial=0;
+  function smokeUpdate(dt) {
+    if (e.mode!=="drift" || still || !dt) return;
+    for(let i=smoke.length-1;i>=0;i--){
+      const p=smoke[i];p.life+=dt;
+      if(p.life>1.18) smoke.splice(i,1);
+      else {p.x+=p.dx*dt;p.y+=p.dy*dt;}
+    }
+    for(const v of views){
+      const slip=v.pose?.slip||0;
+      if(abs(slip)<.23 || v.r.mph<14 || v.r.finished) continue;
+      v.smokeClock=(v.smokeClock||0)+dt;
+      if(v.smokeClock < .075) continue;
+      v.smokeClock=0;
+      const centre=shift(v.p,v.lateral);
+      const yaw=v.p.angle+slip;
+      const fx=cos(yaw),fy=sin(yaw),nx=-fy,ny=fx;
+      const rear=v.r.id===0 ? 1.35 : 1.25;
+      for (const side of sides){
+        const seed=++smokeSerial;
+        smoke.push({
+          x:centre.x-fx*rear+nx*side*.72,
+          y:centre.y-fy*rear+ny*side*.72,
+          dx:nx*(rand(seed+595)-.5)*1.65-v.p.tx*.47,
+          dy:ny*(rand(seed+607)-.5)*1.65-v.p.ty*.47,
+          life:0, opacity:.23+.19*abs(slip), radius:.63+rand(seed)*.38,
+        });
+      }
+    }
+    if(smoke.length>116)smoke.splice(0,smoke.length-116);
+  }
+  function drawSmoke(){
+    if(e.mode!=="drift"||still) return;
+    // Persistent puffs are anchored to the road, rather than glued to the
+    // screen or the car. Two rear patches merge as the cloud expands.
+    for(const p of smoke){
+      const q=project(p,.11+p.life*.54), rx=q.k*(p.radius+p.life*1.45), ry=rx*.69;
+      if(!visible(q,rx))continue;
+      c.save();c.translate(q.x,q.y);c.scale(rx,ry);
+      const g=c.createRadialGradient(0,0,0,0,0,1);
+      const a=p.opacity*(1-p.life/1.18);
+      g.addColorStop(0,'rgba(219,227,231,'+a.toFixed(3)+')');
+      g.addColorStop(.6,'rgba(196,211,218,'+(a*.56).toFixed(3)+')');
+      g.addColorStop(1,'rgba(191,209,215,0)');
+      c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    }
+  }
   let dirty=true;
   const ro=new ResizeObserver(()=>{dirty=true});
   ro.observe(canvas);
@@ -178,7 +235,10 @@ export function streetScene(canvas, _state, e, sim, configs) {
         if(cost<best){best=cost;desired=lane}
       }
       v.goal=desired;v.lane=mix(v.lane,desired,1-Math.exp(-dt*4.2));
-      v.apex=clamp(v.p.turn*2.2,-1.12,1.12)*spacing;
+      v.pose=slidePose(e.mode,v.p.turn,r.mph,id===0 ? sim.drift?.angle : null,id);
+      // The tail sweeps outward while the tyres keep travelling down the
+      // lane. Keep the visual displacement within the collision solver.
+      v.apex=clamp(v.p.turn*2.2,-1.12,1.12)*spacing-sin(v.pose.slip)*.74;
       v.lateral=clamp(v.lane+v.apex,-5.65,5.65);
       if(r.mph<(speed.get(id)??0))v.braking=clock+.19;
       speed.set(id,r.mph);
@@ -192,7 +252,8 @@ export function streetScene(canvas, _state, e, sim, configs) {
         const a=views[i],b=views[j],distance=abs(a.d-b.d);
         if(distance>10)continue;
         const bend=max(abs(a.p.turn),abs(b.p.turn));
-        const required=(2.45+.55*bend)*clamp((7.5+2.5*bend-distance)/2,0,1);
+        const slideWidth=e.mode==="drift" ? (abs(sin(a.pose.slip))+abs(sin(b.pose.slip)))*1.08 : 0;
+        const required=(2.45+.55*bend+slideWidth)*clamp((7.5+2.5*bend-distance)/2,0,1);
         const overlap=required-abs(a.lateral-b.lateral);
         if(overlap<.002)continue;
         const left=a.lateral<b.lateral?a:b, right=left===a?b:a;
@@ -473,8 +534,9 @@ export function streetScene(canvas, _state, e, sim, configs) {
     movingField(dt);setCamera(dt);
     const props=track();
     streetProps(props);
+    smokeUpdate(dt);drawSmoke();
     const entries=views.map(v=>({v,q:around(v.p,v.lateral),
-      yaw:v.p.angle+angle-(e.mode==='drift'?.36:0)*v.p.turn}))
+      yaw:v.p.angle+angle+(v.pose?.slip||0),steer:v.pose?.steer||0}))
       .filter(({q})=>visible(q,3.5*q.k)).sort((a,b)=>a.q.depth-b.q.depth);
     cars?.update(entries,tilt,close,sim.progress*total);
     for(const {v,q,yaw} of entries){
@@ -500,6 +562,6 @@ export function streetScene(canvas, _state, e, sim, configs) {
     if(close<.6)labels(entries);
   }
   return {draw,ready:cars?.ready,lane(id){return views[id]?.lateral ?? 0},camera(mode){camera=mode},close(){
-    closed=true;ro.disconnect();views=[];cars?.dispose();
+    closed=true;ro.disconnect();views=[];smoke.length=0;cars?.dispose();
   }};
 }

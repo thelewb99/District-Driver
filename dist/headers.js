@@ -109,7 +109,7 @@ const scales = {
   clk: .82, escort: .85,
   rs3: .90, rs4: 1.04, golfr: .86, m3touring: .94, temerario: .82,
   trx: 1.14, trackhawk: 1.06, lc500: .98, gt3rs: .88, v12vantage: 1.09,
-  f12: .93, "812": .84, k20: .9, jz: 1.08, ls: 1.16, s85: .91,
+  f12: .93, "812": .84, k20: .9, jz: 1.08, ls: 1.16, s85: .91, red_eye: 1.06, hellephant: 1.12,
 };
 // Two short, non-feedback paths colour the dry exhaust. Delay values in
 // milliseconds. Similar paths reinforce a narrower set of harmonics.

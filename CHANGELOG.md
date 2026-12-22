@@ -1,3 +1,12 @@
+## Revline 41 · Build, boost and slide
+
+- Reworked the race and C2 engine mix, with an independent timed limiter-pop cue, smoother ignition cuts, a deeper HEMI supercharger tone and distinct Redeye/Hellephant voices. Normal pops do not require a flame kit. Fixed the terminal breakdown warning.
+- The fitted Flame kit now has an on/off switch at C2. Enable it and hold revs at redline for automatic, substantially larger flames. Release the pedal or switch off to extinguish. Each paid burst still uses 10% of the tank.
+- The late Driver drag ladder uses faster fixed rival builds. A fully tuned factory-engine Trackhawk cannot sweep the final rounds; expensive swaps and precise shifting offer a path without a forced car restriction.
+- Added 18 progressively unlocked upgrades: three additional intake grades plus rods, crank, block, valvetrain and lightweight panels (three levels each). Internals support power or durability; carbon panels save weight. New Redeye and Hellephant engine donors suit the HEMI chassis.
+- Service now focuses on repairs and the race forecast. Fitted suspension, tyres and brakes determine handling, with no separate free ride-height, camber, tyre width or axle split screen. Existing parts, ownership and career records stay intact; temporary legal power and nitrous fits still work.
+- Drift events now have a Hold to drift control. Feather it to keep the sideways slide in the green angle zone, earn points through technique, and see countersteer and rear tyre smoke. Handling, tyres and differential matter more than peak power.
+
 ## Revline 40 · Pick your next race
 
 - Choose from six free starters and 23 cars with at least 200 hp. The Escort XR3i, Celica T-Sport and MINI Cooper S stay in existing garages. Juno drives an Audi TT and Forge drives a BMW 330Ci.

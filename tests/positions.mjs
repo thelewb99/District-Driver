@@ -47,18 +47,27 @@ for (const level of [0,1,2]) for (const district of [0,1,2,3,4]) {
     const s = stats(ctx,id,e.weather);
     if (s.hp < e.minimum || (e.cap && s.hp > e.cap)) continue;
     const counts = bins[e.mode] ??= [0,0,0,0,0,0];
-    for (let draw=0; draw<=20; draw++) {
+    const draws=e.mode==="drift"?100:20;
+    for (let draw=0; draw<=draws; draw++) {
       let first = true;
       const sim = simulation(s,e,()=> {
         if (!first) return .87;
         first = false;
-        return draw / 20;
+        return draw / draws;
       });
       const inspect = !checks.has(e.mode), views = [];
       for (let i=0; i<20000 && !sim.result; i++) {
         if (inspect) checkLive(sim, views);
         if (sim.issue) assert(sim.act("push"));
-        sim.step(inspect ? .1 : 1000);
+        if (sim.drift) {
+          // Vary actual control skill across these starts; a straight car
+          // should not win merely because its engine is powerful.
+          const d=sim.drift, angle=Math.abs(d.angle);
+          const participating=sim.elapsed%12 < draw/draws*12;
+          sim.setDrift(participating && (d.zone||d.cue==="PREPARE") &&
+            (angle<.49 || d.held&&angle<.66));
+        }
+        sim.step(inspect || sim.drift ? .1 : 1000);
       }
       checks.add(e.mode);
       const r = sim.result;

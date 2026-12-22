@@ -296,3 +296,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
     print(engine, "Career engines, ambience, mixer, interruptions, alerts, finish and mute passed")
     assert not errors, errors
     browser.close()
+    server.shutdown()

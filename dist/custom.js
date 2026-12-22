@@ -81,7 +81,18 @@ export function camberAngle(n, raceSetup) {
 }
 
 // Option indices and costs form part of the career save format. Append only.
+// New slots append without changing any prior part index or receipt.
 const hardware = [
+  ["rods", "Connecting rods", ["Factory conrods", "Uprated conrods", "Forged H-beam rods", "Billet competition rods"],
+   [0, 1900, 6800, 19200], .07],
+  ["crank", "Crankshaft", ["Factory crank", "Balanced crank assembly", "Forged crankshaft", "Billet stroker crank"],
+   [0, 2300, 8200, 24500], .04],
+  ["block", "Engine block & fasteners", ["Factory block", "High-tensile head studs", "Sleeved block & forged studs", "Closed-deck competition block"],
+   [0, 1600, 5600, 21000], .09],
+  ["valvetrain", "Valvetrain", ["Factory cams & springs", "Uprated valve springs", "Performance cams & retainers", "Race cams & titanium retainers"],
+   [0, 1700, 5900, 16800], .07],
+  ["carbonPanels", "Lightweight panels", ["Factory body panels", "Dry-carbon bonnet", "Dry-carbon bonnet & roof", "Forged-carbon competition panels"],
+   [0, 2200, 8400, 24000], .028],
   [
     "clutch",
     "Clutch",

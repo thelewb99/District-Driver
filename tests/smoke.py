@@ -52,8 +52,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server, 
     click("[data-part=intake]")
     panel = image("#carview")
     click('[data-cycle="-1"]')
-    assert "Cold air intake" in page.locator(".inspectbar").inner_text()
+    assert "Competition carbon ram-air" in page.locator(".inspectbar").inner_text()
     assert image("#carview") != panel
+    click("[data-part=carbonPanels]")
+    factory = image("#carview")
+    click('[data-cycle="1"]')
+    assert "Dry-carbon bonnet" in page.locator(".inspectbar").inner_text()
+    assert image("#carview") != factory
     click("[data-inspect]")
     assert page.locator(".views").is_visible()
     click("[data-sub=kits]")

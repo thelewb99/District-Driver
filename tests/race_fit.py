@@ -182,13 +182,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Quiet) as server, sync_playwright() a
         tap("[data-quick-fit]")
         prediction = forecast()
         tap("[data-advice]")
-        tap("[data-service-tab=setup]")
+        assert not page.locator("[data-service-tab=setup], [data-setup]").count()
         assert power() == adjusted
         assert page.locator(".sv-forecast b").first.inner_text() in prediction
-        tap(f'[data-setup=height][data-value="{-10 if no_gas else 10}"]')
-        preview = page.locator(".sv-forecast b").first.inner_text()
-        tap("[data-apply-setup]")
-        assert start.is_enabled() and preview in forecast()
+        tap(".ct-service [data-return]")
+        assert start.is_enabled() and prediction == forecast()
         assert inventory() == saved and page.evaluate("ddCity.ctx.S.cash") == cash
         start.tap()
         page.wait_for_selector('.md-screen[data-grid=ready]', timeout=60000)

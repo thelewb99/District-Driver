@@ -9,6 +9,7 @@ const internal = new Set([
   "interior",
   "intake",
   "engine",
+  "rods", "crank", "block", "valvetrain",
   "turbo",
   "gearbox",
   "weight",
@@ -58,6 +59,10 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
       compressor: [0.315, 0.248, -0.183, 0.61, 0.32, 1.035],
       intake: [0.329, 0.251, 0.16, 0.621, 0.25, 1.04],
       engine: [0, 0.2, 0, 1.18, 0.48, 0.91],
+      rods: [0, 0.2, 0, 1.18, 0.48, 0.91],
+      crank: [0, 0.2, 0, 1.18, 0.48, 0.91],
+      block: [0, 0.2, 0, 1.18, 0.48, 0.91],
+      valvetrain: [0, 0.2, 0, 1.18, 0.48, 0.91],
       turbo: [0.32, 0.251, -0.176, 0.582, 0.33, 1.02],
       suspension: [0, 0, 0, 0.98, 0.39, 0.18],
       gearbox: [0, 0, 0, 0.77, 0.35, 0.55],
@@ -86,6 +91,7 @@ export function cameraFor(k, { L, W, height, R, axles, flare, drop, skyline }) {
     exhaust: [0.39, 0.3, -L + 0.06, 0.56, 2.73, 0.13],
     skirts: [W, 0.26, 0, 1.37, 1.27, 0.12],
     spoiler: [0, top - 0.27, -L + 0.27, 1.23, 2.48, 0.28],
+    carbonPanels: [0, top - 0.25, L * 0.3, 2.68, 0.42, 0.87],
     hood: [0, 0.79, L * 0.65, 1.45, 0.32, 0.87],
     roof: [0, top, 0, 1.67, 1.47, 1.14],
     glass: [0, top - 0.19, 0, 1.98, 1.02, 0.44],
@@ -1265,6 +1271,24 @@ export function bench(scene, tools, config) {
       }
     }
   }
+  // Extra long-block hardware displays visibly in this illustrative bench.
+  if (m.block) {
+    part(m.block===3?"bronze":"anodised",0,-.064,0,wide+.048,.088,len*.91,.022);
+    for (const s of [-1,1]) for (let j=0;j<count;j++)
+      bore("chrome",s*wide*.47,.06,pos(j),.011,.11,"y",.011,6);
+  }
+  if (m.valvetrain) for (const s of vee ? [-1,1] : [1]) for (let j=0;j<count;j++) {
+    const x=s*span;
+    bore(m.valvetrain===3?"bronze":"chrome",x,.227,pos(j),.024,.026,"y",.024,12);
+  }
+  if (m.rods || m.crank) {
+    bore(m.crank===3?"bronze":"chrome",0,-.115,0,.023,len*.9,"z");
+    for (let j=0;j<count;j++) {
+      const z=pos(j);
+      bore(m.crank>=2?"anodised":"disc",0,-.115,z,.038,.037,"z");
+      if(m.rods) part(m.rods===3?"bronze":"chrome",wide*.41,-.054,z,.025,.129,.027,.006).rotation.z=.22;
+    }
+  }
   // Coolant reservoir and wiring occupy the free corner of the cutaway.
   block("ceramic", -0.581, 0.154, 0.27, 0.159, 0.174, 0.23, 0.025);
   block("black", -0.581, 0.246, 0.27, 0.17, 0.038, 0.241, 0.012);
@@ -1407,7 +1431,7 @@ export function bench(scene, tools, config) {
   for (let i = 0; i < 5; i++)
     cylinder("chrome", 0.343, 0.259, -0.072 + i * 0.031, 0.061, 0.009, "z");
   const f = m.intake || 0;
-  if (f === 2) {
+  if (f === 2 || f === 4) {
     cylinder("anodised", 0.343, 0.259, 0.116, 0.092, 0.066, "z");
     cylinder("red", 0.343, 0.259, 0.234, 0.132, 0.192, "z", 0.081);
     for (let j = 0; j < 48; j++) {
@@ -1435,6 +1459,21 @@ export function bench(scene, tools, config) {
     cylinder("chrome", 0.343, 0.259, 0.338, 0.139, 0.018, "z");
     cylinder("black", 0.343, 0.259, 0.35, 0.102, 0.013, "z");
     loop("chrome", 0.343, 0.259, 0.152, 0.088, 0.006, "z");
+    if (f===4) {
+      block("intakeCarbon", .343,.256,.02,.205,.167,.127,.026);
+      for (let side of [-1,1]) cylinder("chrome", .343+side*.067,.259,-.01,.041,.065,"z");
+    }
+  } else if (f>=3) {
+    block("intakeCarbon", .343,.222,.22,.397,.215,.32,.041);
+    block("intakeCarbon",.343,.336,.223,.386,.029,.312,.02);
+    cylinder("chrome",.343,.257,.369,.081,.055,"z");
+    cylinder("black",.343,.257,.398,.062,.029,"z");
+    for (const s of [-1,1]) for (const t of [-1,1])
+      block("chrome",.343+s*.174,.345,.22+t*.13,.019,.012,.019,.005);
+    if (f===5) {
+      block("intakeCarbon",.343,.24,.427,.33,.12,.115,.018);
+      block("black",.343,.24,.491,.29,.076,.012,.008);
+    }
   } else {
     block("black", 0.343, 0.214, 0.237, 0.425, 0.172, 0.348, 0.026);
     block(f ? "red" : "rubber", 0.343, 0.303, 0.237, 0.413, 0.041, 0.338);

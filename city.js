@@ -152,7 +152,7 @@ export function powerAdvice(ctx, minimum, cap = 0, entry = 0) {
   // Use the same catalogue, receipts, engine swap and crew prices as
   // the garage. Always prefer a free refit over spending the player's cash.
   for (const [key, title, group, labels, prices] of ctx.catalog(id)) {
-    if (!["engine", "compressor", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system"].includes(key)) continue;
+    if (!["engine", "compressor", "turbo", "ecu", "intake", "intercooler", "fuel", "manifold", "system", "crank", "valvetrain"].includes(key)) continue;
     for (let i = 1; i < labels.length; i++) {
       if (S.parts[key] === i) continue;
       const owned = S.owned?.[key]?.includes(i);
@@ -199,7 +199,7 @@ export function powerAdvice(ctx, minimum, cap = 0, entry = 0) {
 const adviceSlots = {
   tyres: "Grip", differential: "Grip", launch: "Grip",
   suspension: "Handling", brakes: "Handling", weight: "Handling",
-  clutch: "Handling", gearbox: "Handling", intercooler: "Reliability",
+  clutch: "Handling", gearbox: "Handling", intercooler: "Reliability", carbonPanels:"Handling", rods:"Reliability", block:"Reliability", crank:"Power", valvetrain:"Power",
   engine: "Power", compressor: "Power", turbo: "Power", intake: "Power", ecu: "Power",
 };
 const percent = value => Math.round(value * 100) + "%";
@@ -762,7 +762,7 @@ export function startCity(api) {
     }
     const notes = wear(ctx, e, r) || [];
     if (eventFit) {
-      notes.unshift("Race setup removed. Your garage parts are back on the car.");
+      notes.unshift("Temporary entry fit removed. Your garage parts are back on the car.");
       eventFit = null;
     }
     if (e.mode === "pink") {
@@ -901,7 +901,7 @@ export function startCity(api) {
    ${Number.isInteger(S.invite) ? '<button class="primary" data-next="meet">Join ' + escape(e.opponent) + " at C2</button>" : ""}
    <div class="ct-grid"><button class="primary" data-next="map">City map</button><button class="secondary" data-next="event">${(e.tour || e.mode === "pink") && r.win ? "View record" : e.boss ? "Championship" : "Race again"}</button></div>
    <section class="ct-card"><h3>Race analysis</h3>${list(r.details || [])}</section>
-   <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}${e.mode === "pink" && !r.win ? "" : '<button class="secondary" data-next="service">Service & race setup</button>'}</section></div>`;
+   <section class="ct-card"><h3>Mechanical report</h3>${list(notes)}${e.mode === "pink" && !r.win ? "" : '<button class="secondary" data-next="service">Service</button>'}</section></div>`;
     if (!r.win && e.mode !== "pink" && S.carId === car)
       showAdvice(el.querySelector(".ct-payout"), eventsFor(ctx, e.district, e.level).find(row => row.id === e.id));
     el.onclick = (ev) => {

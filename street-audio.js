@@ -32,13 +32,14 @@ function motors(ctx, bus, sim, stats, random) {
   const other = sim.racers[1];
   const spec = stats?.spec || engineSpec({ id: sim.racers[0].car, mods: stats?.mods });
   const rival = engineSpec({ id: other.car });
-  // Use the calibrated track voices with the extra asymmetric microphone
-  // texture from the showroom. Do not mix a second set of road sounds.
+  // Use the same authored pressure model as Drag/C2. The stationary
+  // showroom texture can use pitch-aligned donor recordings; layering it
+  // on moving race cars doubles their collector note and masks shifts.
   const config = {
     track: true, preview: true, noiseRandom: random,
     channels: { engine: 1, effects: .76, ambience: 0 },
   };
-  const main = createVoice(ctx, spec, random, { ...config, showroom: true, destination: fader });
+  const main = createVoice(ctx, spec, random, { ...config, destination: fader });
   const distance = ctx.createGain(), pan = ctx.createStereoPanner?.();
   distance.gain.value = 0;
   if (pan) distance.connect(pan).connect(fader);
@@ -172,16 +173,21 @@ function build(ctx, release, event, sim, stats) {
     if (spray) spray(1970 + 1390 * speed, wet * ambience * (.018 + .15 * speed));
     // A sliding tyre has unstable, narrow resonances. Release them on the
     // straight or when the driver eases off. Rain takes the edge off scrub.
-    const strain = effects * motion * load * (drifting ? 1.25 : .84) *
+    // Drifting is a driver-controlled slip angle, not constant tyre
+    // squeal just because the event happens to be a drift event.
+    const slip = drifting && sim.drift ? unit(Math.abs(sim.drift.angle || 0)/.48) : null;
+    const driftLoad = slip === null ? load : Math.max(.38*load, slip);
+    const strain = effects * motion * driftLoad * (drifting ? 1.25 : .84) *
+      (slip === null ? 1 : .18 + .82*slip) *
       (sim.pace === "safe" ? .56 : 1) * (1 - .5 * wet);
     const pitch = 634 + 268 * speed + 103 * load + 19 * Math.sin(t * 35) + 32 * Math.sin(metres * .46);
     set(tyres.gain, effects * motion);
-    const bend = Math.abs(turn);
+    const bend = slip === null ? Math.abs(turn) : Math.max(Math.abs(turn)*.4,slip);
     // Vary consecutive bends without touching the race's random state.
     const skid = drifting || braking > .62 || (lastSkid === "skid" && braking > .12)
       ? "scrub" : "skid";
-    if (!bending && bend > .18 && load > .52 && effects && motion && t > nextBend && clips[skid]) {
-      const volume = (drifting ? .39 : .21 + .11 * braking) * load * (sim.pace === "safe" ? .43 : 1);
+    if (!bending && bend > .18 && driftLoad > .52 && effects && motion && t > nextBend && clips[skid]) {
+      const volume = (drifting ? .39 : .21 + .11 * braking) * driftLoad * (sim.pace === "safe" ? .43 : 1);
       playTyres(skid, volume * (1 - .5 * wet), turn, .92 + speed * .16 + turn * .05);
       lastSkid = skid;
       nextBend = t + (skid === "scrub" ? 2.35 : 1.7);
@@ -231,10 +237,10 @@ function build(ctx, release, event, sim, stats) {
   // the decision opens. Keep the same context just until the tail clears.
   let alertEnd = 0;
   const tail = ms => Math.max(ms, (alertEnd - ctx.currentTime) * 1000 + 35);
-  function warning() {
+  function warning(terminal=false) {
     const volume = levels().effects;
-    if (closed || !volume || ctx.currentTime < alertEnd) return;
-    const start = ctx.currentTime + .008;
+    if (closed || !volume || (!terminal && ctx.currentTime < alertEnd)) return;
+    const start = Math.max(ctx.currentTime + .008, terminal ? alertEnd + .020 : 0);
     alertEnd = start + .425;
     for (const [at, hz] of [[start, 720], [start + .19, 540]]) {
       for (const [multiple, strength, duration] of [[1, .21, .235], [2.15, .057, .10]]) {
@@ -275,8 +281,13 @@ function build(ctx, release, event, sim, stats) {
       clearTimeout(timer);
       set(bus.gain, 0, .008);
       release();
-      if (ctx.state === "running") setTimeout(() => ctx.close().catch(() => {}), tail(58));
-      else ctx.close().catch(() => {});
+      const finish=()=>ctx.close().catch(()=>{});
+      if (ctx.state==="running") setTimeout(finish,tail(58));
+      else if (ctx.state!=="closed" && ctx.currentTime<alertEnd) {
+        const fallback=setTimeout(finish,1500);
+        ctx.resume().then(()=>{clearTimeout(fallback);setTimeout(finish,tail(58));})
+          .catch(()=>{clearTimeout(fallback);finish();});
+      } else finish();
     },
   };
 }

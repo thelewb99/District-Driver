@@ -46,6 +46,7 @@ with ThreadingHTTPServer(("127.0.0.1",0), Quiet) as server, sync_playwright() as
     page.evaluate("""() => {
       ddCity.ctx.S.cash=150000;
       ddCity.ctx.city.xp=500;
+      ddCity.ctx.city.unlocked=7;
       ddCity.ctx.city.gangs={active:"switchyard"};
       ddCity.ctx.save();
     }""")

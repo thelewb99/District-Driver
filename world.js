@@ -317,7 +317,7 @@ const descriptions = {
   mile: "Race a mile through the city from a standing start. Watch the cooling system.",
   time: "Set the fastest time. Carry speed through the corners to gain on the field.",
   endurance: "Six laps through the city. Check the gap before committing to a repair.",
-  drift: "Score the most points through the bends. A fast drift earns more points.",
+  drift: "Hold Drift approaching a bend, then release and feather to keep the angle in green. Timing and chassis setup decide your points; extra horsepower has only a small effect.",
   hill: "Beat the field on the climb. Protect your tyres through the hairpins.",
   circuit: "First to the flag wins. Watch tyre wear as the laps go by.",
   bracket: "Everyone starts together. Rivals run at a pace matched to your build. First across the line wins.",
@@ -1224,7 +1224,7 @@ function entryOptions(ctx, e, stats) {
     ? ctx.catalog(ctx.S.carId, fit.parts) : kit;
   const gas = fit.changes.length === 1 && fit.changes[0].key === "nitrous";
   const title = gas ? (fit.active ? "Nitrous removed" : "No nitrous allowed")
-    : (fit.active ? "Race setup applied" : "Suggested setup");
+    : (fit.active ? "Legal build applied" : "Suggested legal fit");
   const rows = fit.changes.map(({ key, from, to }) => {
     const row = kit.find(item => item[0] === key);
     const next = fitted.find(item => item[0] === key);
@@ -1236,7 +1236,7 @@ function entryOptions(ctx, e, stats) {
     <ul>${rows}</ul>
     <p>Free for this race only. Your garage build stays saved.</p>
     ${fit.active ? '<button class="secondary" data-undo-fit>Undo</button>'
-      : `<button class="primary" data-quick-fit>${gas ? "Remove nitrous" : "Apply suggested setup"}</button>`}
+      : `<button class="primary" data-quick-fit>${gas ? "Remove nitrous" : "Apply suggested fit"}</button>`}
     </section>`;
 }
 
@@ -1332,7 +1332,7 @@ export function eventScreen(host, ctx, incoming) {
  ${f.stress >= 1 ? '<p class="sw-warn"><strong>Overheating forecast</strong> · Flat out, you’ll hit a 74% power limit. Lift before the heat peaks, then push for the line.</p>' : ""}
  <button class="sw-service" data-advice aria-label="Service">
    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 5.5a6 6 0 0 1-7 7.7l-7.7 7.6a2.25 2.25 0 0 1-3.2-3.2l7.7-7.7A6 6 0 0 1 18.5 3l-4 4 2.5 2.5z"/></svg>
-   <span><strong>Service</strong><small>${condition} · Race setup</small></span><b>›</b>
+   <span><strong>Service</strong><small>${condition} · Maintenance</small></span><b>›</b>
  </button>
  <p>${record(c, e)}${classBest ? " · " + classes[classIndex] + " best " + Number(classBest).toFixed(3) + " s" : ""}</p>
  <p>${e.restriction || (e.minimum ? "Minimum " + fmt(e.minimum) + " hp" : "Open class")} · ${prizeRule}</p>

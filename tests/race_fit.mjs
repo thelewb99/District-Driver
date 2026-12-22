@@ -58,6 +58,10 @@ assert.equal(fit(garage(tuned, {}, "s85"), { cap: 276 }).hp, 276, "ignore incomp
 
 // Prefer one small adjustment when extra refits would gain at most 2 hp.
 // Slot order is not a power ranking for manifolds, exhausts or induction.
+const internals = { compressor: 0, crank: 3, valvetrain: 3 };
+const cappedInternals = fit(garage(internals, { crank:[0,1,2,3], valvetrain:[0,1,2,3] }), {cap:276});
+assert.equal(cappedInternals.hp,276);
+assert.deepEqual(new Set(cappedInternals.changes.map(c=>c.key)),new Set(["crank","valvetrain"]));
 const full = { engine: 3, turbo: 3, intake: 2, ecu: 3, system: 3, manifold: 4, fuel: 3, compressor: 2, intercooler: 3 };
 function allOwned(parts) {
   return Object.fromEntries(Object.entries(parts).map(([key, n]) =>

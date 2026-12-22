@@ -31,7 +31,7 @@ const fitted = structuredClone(c.S);
 const draft = {...standardSetup,camber:-2,height:-10,rear:20};
 assert(applySetup(c,draft));
 draft.height=0;
-assert.equal(stats(c).setup.height,-10);
+assert.deepEqual(stats(c).setup,standardSetup); // legacy saved setup no longer controls the car
 assert.deepEqual(c.S,fitted);
 const setup = f.setup;
 const originalPrice = quote("fl").price;
@@ -83,4 +83,4 @@ const repaired=owner({tyreHealth:{fl:30,fr:70,rl:90,rr:90}});
 finish(repaired,{tyres:78});
 assert.equal(stats(repaired).condition.tyres,78);
 assert.equal(stats(repaired).weakestTyre,62);
-console.log("Old saves, quotes, setup limits, free patch, pit stops, consumables and single-wheel wear passed.");
+console.log("Old saves, quotes, legacy setup isolation, free patch, pit stops, consumables and single-wheel wear passed.");

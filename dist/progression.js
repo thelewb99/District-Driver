@@ -24,6 +24,8 @@ const partDistricts = {
   engine:[0,0,0,0,1,1,2,3,5], turbo:[0,0,0,0,1,1,2],
   gearbox:[0,0,0,0,0,1,2], suspension:[0,0,0,0,0,1,1],
   compressor:[0,1,1],
+  intake:[0,0,0,1,3,5], rods:[0,1,3,5], crank:[0,1,3,5],
+  block:[0,1,3,6], valvetrain:[0,1,3,5], carbonPanels:[0,1,3,5],
   intercooler:[0,0,0,1], fuel:[0,0,0,1], ecu:[0,0,0,1],
 };
 // Each reward needs a different number of sweeps, including one in

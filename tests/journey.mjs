@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { retired, starters } from "../roster.js";
 import { migrateCity } from "../city.js";
 import { drivetrain } from "../physics.js";
-import { stats, wear, workOrder, applySetup } from "../engineering.js";
+import { stats, wear, workOrder } from "../engineering.js";
 import { eventsFor, settle, districts } from "../world.js";
 import { simulation, forecast } from "../modes.js";
 import { benefits } from "../business.js";
@@ -92,7 +92,13 @@ function journey(row) {
     const sim = simulation(s, e, rng);
     for (let n = 0; n < 8000 && !sim.result; n++) {
       if (sim.issue) sim.act(choice || manage(sim));
-      sim.step(.25);
+      // Competent touch control follows the actual slide angle and turn
+      // cue. It does not hold the drift button continuously or award points.
+      if (sim.drift) {
+        const d=sim.drift,a=Math.abs(d.angle);
+        sim.setDrift((d.zone||d.cue==="PREPARE") && (a<.49 || d.held&&a<.66));
+      }
+      sim.step(sim.drift ? .045*sim.rate : .25);
     }
     assert(sim.result, e.name + " did not finish");
     assert.equal(sim.result.standings.length, 6);
@@ -252,17 +258,10 @@ function journey(row) {
       assert(!e.locked);
       buy("service");
       prepare(districts[7], e);
-      // The Crown field runs a prepared chassis. Use the same free service
-      // controls available to the player and keep every purchase and retry.
-      const drive = ctx.stats().drive;
-      const wet = ["rain", "heavy", "snow"].includes(e.weather);
-      const launch = ["drag", "trap"].includes(e.mode);
-      assert(applySetup(ctx, {
-        camber: launch ? 0 : wet ? -1 : -2,
-        height: e.weather === "street" ? 20 : -20,
-        rear: drive === "RWD" && !wet && launch ? 40 : 0,
-        split: drive === "AWD" ? wet ? 70 : 30 : 50,
-      }));
+      // Manual camber/height/split controls have gone. Spend earned
+      // career income on actual workshop hardware for the prepared Crown field.
+      for (const [part,grade] of [["carbonPanels",3],["intake",5],["rods",3],
+        ["block",3],["crank",3],["valvetrain",3]]) fit(part,grade,e.fee+250);
       let won = false;
       for (let attempt = 0; attempt < 12 && !won; attempt++) { buy("service"); won = race(eventsFor(ctx, d.i)[14]); }
       assert(won, "Stalled in season " + season + " at " + e.name);

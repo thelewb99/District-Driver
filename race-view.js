@@ -65,7 +65,7 @@ function cockpit(e, sim) {
     <div class="md-distance"><i></i></div>
   </header>
   <div class="md-scene">
-    <canvas aria-label="Live street race with six cars"></canvas>
+    <canvas aria-label="${sim.drift ? "Live drift race with six cars" : "Live street race with six cars"}"></canvas>
     <div class="md-grid" role="status">
       <div class="md-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <strong>Preparing the grid</strong>
@@ -91,6 +91,11 @@ function cockpit(e, sim) {
     </div>
     <div class="md-health" aria-label="Car condition">${Object.entries(parts).map(([part, label]) =>
       `<div><span>${label}</span>${read(part)}<i></i></div>`).join("")}</div>
+    ${sim.drift ? `<div class="md-drift" aria-label="Drift angle and control">
+      <div class="md-drift-read"><strong data-read="driftCue">STRAIGHT</strong><span>Angle ${read("driftAngle")}</span></div>
+      <div class="md-drift-meter" aria-hidden="true"><i></i><em></em></div>
+      <button class="md-drift-hold" data-md="drift" aria-label="Hold to drift, release to straighten" aria-pressed="false">Hold to drift <span>Release in the green zone</span></button>
+    </div>` : ""}
     <div class="md-controls">
       <button data-md="safe">${icon("safe")}<span>${sim.boosted ? "Low boost" : "Ease off"}</span></button>
       <button data-md="full">${icon("full")}${read("fullLabel")}</button>
@@ -162,7 +167,7 @@ function radio(mode, e, sim) {
     <button data-md="confirm" class="md-danger">${pink ? "Forfeit my car" : "Retire now"}</button>`;
   if (mode === "pause") return `
     <small>Race paused · ${sim.rate}× playback</small><h2 id="md-dialog-title">${escape(e.name)}</h2>
-    <p id="md-description">The car drives itself. ${sim.boosted ? "Low boost" : "Easing off"} relieves stress and reduces failure risk at the cost of speed. Watch the gap to the car behind before lifting. ${pink ? "Retiring forfeits your car." : ""}</p>
+    <p id="md-description">${sim.drift ? "Hold Drift approaching a bend. Release and feather it to keep the angle in green; points reward controlled slides. The car follows the route. " : "The car drives itself. "}${sim.boosted ? "Low boost" : "Easing off"} relieves stress and reduces failure risk at the cost of speed. Watch the gap to the car behind before lifting. ${pink ? "Retiring forfeits your car." : ""}</p>
     <button data-md="resume">Resume race</button>${quit}`;
   const issue = sim.issue;
   const choices = issue.choices.filter(({ id }) => id !== "retire").map(({ id, label, hint, risk }) =>
@@ -198,6 +203,33 @@ export function raceScreen(host, ctx, e) {
   const fields = Object.fromEntries([...root.querySelectorAll("[data-read]")].map(el => [el.dataset.read, el]));
   const safe = find("[data-md=safe]"), full = find("[data-md=full]");
   const laps = sim.laps;
+  const driftButton = find("[data-md=drift]");
+  let driftPointer = null, driftKey = false;
+  function controlDrift(active) {
+    if (!driftButton || closed) return;
+    sim.setDrift(active && !paused && !driftButton.disabled);
+    driftButton.setAttribute("aria-pressed", String(sim.drift.held));
+  }
+  function releaseDrift() {
+    const pointer = driftPointer;
+    driftPointer = null;
+    driftKey = false;
+    if (pointer!==null && driftButton?.hasPointerCapture(pointer)) driftButton.releasePointerCapture(pointer);
+    controlDrift(false);
+  }
+  if (driftButton) {
+    driftButton.disabled=true;
+    driftButton.addEventListener("pointerdown", ev => {
+      if (ev.button!==0 || driftPointer!==null || paused || driftButton.disabled) return;
+      ev.preventDefault();
+      driftPointer=ev.pointerId;
+      driftButton.setPointerCapture(ev.pointerId);
+      controlDrift(true);
+    });
+    const release = ev => { if (ev.pointerId===driftPointer) releaseDrift(); };
+    for (const event of ["pointerup","pointercancel","lostpointercapture"]) driftButton.addEventListener(event,release);
+    driftButton.addEventListener("contextmenu", ev => ev.preventDefault());
+  }
   let cameraNotice = "", cameraUntil = 0;
   let scene, previous, raf, closed = false, paused = "", returnTo = "", notice = "", noticeUntil = 0;
   async function prepareGrid() {
@@ -267,6 +299,17 @@ export function raceScreen(host, ctx, e) {
     }
     const locked = !ready || sim.stop > 0;
     if (full.disabled !== locked) full.disabled = safe.disabled = locked;
+    if (driftButton) {
+      const d=sim.drift, degrees=Math.round(Math.abs(d.angle)*180/Math.PI);
+      set("driftAngle", degrees + "°");
+      set("driftCue", d.cue === "CONTROL" ? "GREEN · FEATHER" : d.cue);
+      const meter=find(".md-drift-meter");
+      meter.style.setProperty("--drift-angle", clamp(degrees/60)*100+"%");
+      meter.dataset.cue=d.zone && d.quality>.85 ? "green" : d.cue==="RELEASE" ? "red" : "idle";
+      if (driftButton.disabled !== locked) driftButton.disabled=locked;
+      if (locked && d.held) releaseDrift();
+      driftButton.setAttribute("aria-pressed", String(d.held));
+    }
     if (notice !== sim.notice) {
       notice = sim.notice;
       noticeUntil = secs + 3.5 * sim.rate;
@@ -280,6 +323,7 @@ export function raceScreen(host, ctx, e) {
   }
   function cleanup() {
     if (closed) return;
+    releaseDrift();
     closed = true;
     audio?.close();
     cancelAnimationFrame(raf);
@@ -289,10 +333,12 @@ export function raceScreen(host, ctx, e) {
     window.removeEventListener("pagehide", autoPause);
     document.removeEventListener("visibilitychange", hide);
     window.removeEventListener("keydown", keys);
+    window.removeEventListener("keyup", keyUp);
   }
   function pause(mode) {
     if (closed) return;
     if (mode === "retire") returnTo = paused;
+    releaseDrift();
     paused = mode;
     audio?.pause();
     cancelAnimationFrame(raf);
@@ -305,7 +351,7 @@ export function raceScreen(host, ctx, e) {
     if (closed) return;
     if (sim.result) {
       // Voluntary retirement can still carry an earlier, minor incident.
-      if (sim.result.dnf && sim.result.incident?.severity === 1) audio?.warning();
+      if (sim.result.dnf && sim.result.incident?.severity === 1) audio?.warning(true);
       cleanup();
       ctx.finish(sim.result);
       return;
@@ -377,9 +423,22 @@ export function raceScreen(host, ctx, e) {
     cancel();
   });
   function keys(ev) {
+    if (ev.code==="Space" && driftButton && !paused && !driftButton.disabled && !ev.repeat) {
+      ev.preventDefault();
+      driftKey=true;
+      controlDrift(true);
+      return;
+    }
     if (ev.code === "Escape" && !ev.repeat && !paused) {
       ev.preventDefault();
       pause("pause");
+    }
+  }
+  function keyUp(ev) {
+    if (ev.code==="Space" && driftKey) {
+      ev.preventDefault();
+      driftKey=false;
+      if (driftPointer===null) controlDrift(false);
     }
   }
   function autoPause() {
@@ -392,6 +451,7 @@ export function raceScreen(host, ctx, e) {
   window.addEventListener("pagehide", autoPause);
   document.addEventListener("visibilitychange", hide);
   window.addEventListener("keydown", keys);
+  window.addEventListener("keyup", keyUp);
   prepareGrid();
   return cleanup;
 }

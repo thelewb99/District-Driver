@@ -284,7 +284,7 @@ export const chassis = {
   ],
 };
 // Peak gauge pressures in bar for the factory turbo installations. The
-// shaft-speed fraction used for audio and torque stays in the 0–1 range.
+// shaft-speed fraction used for audio and torque stays in the 0ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“1 range.
 const turboPressure = Object.freeze({ golfr: 1.7, rs3: 1.6, rs4: 1.5, m3touring: 1.7, temerario: 2.5 });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const launchControl = Object.freeze({
@@ -343,7 +343,7 @@ export function showShiftFrame(previous, d, { greenHalf }) {
 }
 // These are stock donor ratings. A swap replaces the chassis engine before
 // upgrades or condition are applied, including during the garage preview.
-export const donorPower = Object.freeze({ k20: 315, jz: 385, ls: 472, s85: 525 });
+export const donorPower = Object.freeze({ k20: 315, jz: 385, ls: 472, s85: 525, red_eye: 797, hellephant: 1000 });
 export function ratedPower(id, stockHp, mods = {}) {
   const {
     engine = 0,
@@ -353,13 +353,15 @@ export function ratedPower(id, stockHp, mods = {}) {
     ecu = 0,
     intercooler = 0,
     fuel = 0,
-    compressor = 0,
+    compressor = 0, crank = 0, valvetrain = 0,
   } = mods;
   const spec = engineSpec({ id, mods });
   const gain =
     0.077 * Math.min(6, engine) +
     0.06 * turbo +
-    0.035 * intake +
+    ([0,.035,.07,.10,.13,.17][intake] || 0) +
+    ([0,.01,.02,.04][crank] || 0) +
+    ([0,.02,.04,.07][valvetrain] || 0) +
     // The rear trim used to be the only exhaust upgrade. Keep that
     // benefit on old builds without giving a second full exhaust bonus.
     (systemFor(id, mods.system, mods).gain || (mods.system === undefined || mods.legacyPipe === exhaust ? 0.012 * exhaust : 0)) +
@@ -395,7 +397,8 @@ export function drivetrain(id, stockHp, mods = {}) {
     kg * (1 - [0, 0.025, 0.07, 0.13][mods.weight || 0]) +
     75 +
     (mods.rimSize || 0) * 3 -
-    Math.min(8, (mods.wheels || 0) * 0.8);
+    Math.min(8, (mods.wheels || 0) * 0.8) -
+    ([0,14,26,48][mods.carbonPanels] || 0);
   let peak = 0;
   for (let i = 1; i <= 100; i++)
     peak = Math.max(peak, (torqueAt(curve, i / 100) * i) / 100);
@@ -658,10 +661,31 @@ const rivalTunes = [
   [1, 5, 4, 4, .180, 2, 2, 0, 2, 2, 0, 0], // Z/28
   [6, 5, 5, 2, .170, 2, 2, 1, 2, 2, 0, 0], // RS 3
   [6, 5, 5, 6, .160, 2, 3, 3, 2, 3, 2, 1], // M3
-  [6, 5, 6, 6, .150, 3, 3, 3, 2, 3, 2, 0, { ecu: 3 }], // Skyline
-  [3, 5, 6, 6, .140, 3, 2, 3, 2, 3, 2, 0, { ecu: 1 }], // Corvette
-  [6, 5, 6, 6, .130, 3, 3, 3, 2, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3 }], // Alpine
-  [7, 5, 6, 6, .120, 2, 2, 3, 2, 3, 2, 1], // Vantage
+  [6, 5, 6, 6, .150, 3, 3, 3, 2, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3, suspension: 7 }], // Skyline
+  [5, 5, 6, 6, .140, 3, 2, 3, 2, 3, 2, 2, { ecu: 1, fuel: 1, intercooler: 1, suspension: 7 }], // Trackhawk
+  [6, 5, 6, 6, .130, 3, 3, 3, 2, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3, suspension: 7 }], // M3 Touring
+  [5, 4, 4, 6, .120, 3, 1, 1, 1, 3, 2, 1, { ecu: 3, fuel: 3, intercooler: 3, suspension: 7 }], // Temerario
+];
+// Each difficulty gets an authored competition tune in the same car.
+// The race and the printed target still share identical physical builds;
+// the opponent never scales to the player's power or changes mid-race.
+const halfMileRivals = [
+  {
+    hard: {engine:7, weight:1, nitrous:1, turbo:3, ecu:1, gearbox:5, suspension:3},
+    driver: {engine:8, tyres:4, weight:2, gearbox:5, ecu:1, nitrous:1, launch:1, suspension:5}
+  },
+  {
+    hard: {engine:7, weight:2, nitrous:2, gearbox:5, ecu:2, fuel:3, intercooler:3},
+    driver: {engine:8, weight:3, ecu:3, fuel:3, intercooler:3}
+  },
+  {
+    hard: {engine:7},
+    driver: {engine:8, weight:3, ecu:3, nitrous:3, gearbox:6, intake:3, carbonPanels:2, rods:2, block:2, crank:2, valvetrain:2}
+  },
+  {
+    hard: {engine:6, tyres:5, weight:3, launch:2, nitrous:3, gearbox:6},
+    driver: {engine:8, tyres:5, weight:3, launch:2, nitrous:3, gearbox:6, intake:5, carbonPanels:3, rods:3, block:3, crank:3, valvetrain:3}
+  }
 ];
 // Group opening rivals by the player's factory car, never by fitted parts.
 // Each bracket is a fixed rival build. Tuning your car keeps its full gain.
@@ -683,11 +707,12 @@ export function rivalBuild(tier, id, stockHp, level = "normal", playerId) {
   const group = rookieClasses[playerId];
   const [motor, grip, flow] = starterRivals[group]?.[tier] || [engine, tyres, turbo];
   const d = drivetrain(id, stockHp, { engine:motor, tyres:grip, gearbox, turbo:flow, clutch,
-    weight, nitrous, launch, differential, intake, compressor, ...extras });
+    weight, nitrous, launch, differential, intake, compressor, ...extras, ...halfMileRivals[tier-8]?.[level] });
   stage(d, 4);
   // Keep each rival's physical build intact. Their launch and clutch
   // speed vary by difficulty in both the target calculation and live race.
-  d.reaction = reaction + (level === "driver" ? 0 : level === "hard" ? .15 : .42);
+  d.reaction = level === "driver" && tier >= 8 ? [.075,.125,.075,.050][tier-8]
+    : reaction + (level === "driver" ? 0 : level === "hard" ? .15 : .42);
   d.shiftDelay += level === "driver" ? 0 : level === "hard" ? .10 : .24;
   if (tier === 0 && group === "street" && level !== "driver") {
     d.reaction += level === "normal" ? .20 : .12;

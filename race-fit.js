@@ -3,7 +3,7 @@ import { ratedPower } from "./physics.js";
 
 // The exhaust system affects power. The tailpipe is cosmetic and stays put.
 // Resolve induction first because it also changes cooling and exhaust gains.
-const slots = ["compressor", "engine", "turbo", "intake", "ecu", "intercooler", "fuel", "manifold", "system"];
+const slots = ["compressor", "engine", "turbo", "intake", "crank", "valvetrain", "ecu", "intercooler", "fuel", "manifold", "system"];
 
 export function suggestFit(ctx, e, id = ctx.S.carId) {
   if (!e.noNitrous && !e.cap) return null;

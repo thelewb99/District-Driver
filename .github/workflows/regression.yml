@@ -2,7 +2,7 @@ name: Revline checks
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/revline40, development/revline39, development/revline38, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
+    branches: [main, development/revline41, development/revline40, development/revline39, development/revline38, development/revline37, development/revline34, development/studio12, development/city13, development/finish14]
   pull_request:
     branches: [main]
 permissions:
@@ -42,7 +42,7 @@ jobs:
           git diff --exit-code -- dist
           case "$GROUP" in
             simulation)
-              for test in physics drag shift-pickup race_fit setup_physics audi_launch audi_grid coachwork cosmetics business world phone engineering modes incidents positions adaptive battle fuel dyno hub exhaust balance journey economy; do
+              for test in physics drag shift-pickup race_fit setup_physics service drift upgrades c2_flames audi_launch audi_grid coachwork cosmetics business world phone engineering modes incidents positions adaptive battle fuel dyno hub exhaust balance journey economy; do
                 node tests/$test.mjs
               done
               ROUTE=advice node tests/economy.mjs
@@ -51,10 +51,10 @@ jobs:
               ROUTE=rush node tests/economy.mjs
               exit 0 ;;
             opening) tests="first_drive" ;;
-            meets) tests="fuel meet_career c2_arrival meet_audio meet_gifts part_sales" ;;
-            garage) tests="tutorial notifications courier audio exhaust_audio device dealership smoke graphics collection" ;;
-            racing) tests="race_audio race_career race_fit crown" ;;
-            career) tests="city guide systems phone_flow" ;;
+            meets) tests="fuel meet_career c2_arrival c2_ignition meet_audio meet_gifts part_sales" ;;
+            garage) tests="tutorial notifications courier audio exhaust_audio device dealership smoke graphics collection upgrades_ui garage_induction" ;;
+            racing) tests="race_audio race_controls race_career race_fit crown" ;;
+            career) tests="city guide systems phone_flow service" ;;
           esac
           for test in $tests; do
             python tests/$test.py

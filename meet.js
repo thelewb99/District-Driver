@@ -2,6 +2,7 @@ import { interest, sponsorTicket, pickGift, rivalDriver, sponsorOutcome, complai
 import { settings } from "./settings.js";
 import { resaleValue } from "./career.js";
 import { engineSpec, motor, meetAudio } from "./engine.js";
+import { automaticFlames } from "./fuel.js";
 export function styleScore(car, stock) {
   const parts = Object.keys(stock.parts).filter(
     (k) => car.parts[k] !== stock.parts[k],
@@ -42,10 +43,11 @@ export function startMeet({
       c2: true,
       rivals: rivals.map(r => r.spec),
     });
-  // Pops on a lift are still audible. Only a paid burst lights the pipes.
+  // Normal limiter/lift pops are independent of this optional paid show kit.
+  // Each visit starts disarmed so a normal rev never spends petrol.
   const hasKit = flameKit && typeof burnFlame === "function" && !spec.electric;
-  const burstLength = .65;
-  let flameInput = null, burstLeft = 0, flameTimer;
+  const flames = automaticFlames({hasKit, burnFlame, flameEmpty,
+    onBurst: () => { if (!muted) sound.flame(); }});
   if (options.sound && !document.hidden) sound.resume();
   let pts = 0,
     fans = 0,
@@ -85,52 +87,41 @@ export function startMeet({
    <div class="c2Tach" aria-hidden="true"><i></i></div>
    <div class="c2Pedals">
      <button disabled class="primary" id="rev" aria-label="Rev engine" aria-pressed="false" aria-keyshortcuts="Space">HOLD TO REV</button>
-     ${hasKit ? `<button disabled id="flame" aria-label="Hold for flames" aria-pressed="false" aria-keyshortcuts="F">
-       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path fill-rule="evenodd" d="M13 1c1 5-5 8-5 12-1-1-2-3-1-5-7 7-3 15 5 15s12-9 5-16c0 3-1 4-2 5 2-5 0-9-2-11ZM12 20c-3 0-4-3-2-5l1 1 2-4c0 3 4 5 1 7-1 1-1 1-2 1Z"/></svg>
-       <span>FLAMES</span></button>` : ""}
    </div>
+   ${hasKit ? `<label class="c2FlameToggle" for="flameKitToggle">
+     <span><b>Flame kit</b><small id="flameStatus">Off · automatic at redline when enabled</small></span>
+     <input id="flameKitToggle" type="checkbox" role="switch" aria-label="Automatic redline flames" aria-describedby="flameStatus" disabled>
+   </label>` : ""}
  </div>
  <div class="meetActions"><button id="viewGift" hidden>View gift</button><button class="secondary" id="leave">Leave meet</button></div></div></section>`;
   const $ = (s) => host.querySelector(s),
     btn = $("#rev"),
     rpm = $("#rpm"),
     tach = $(".c2Tach i"),
-    flame = $("#flame");
+    flame = $("#flameKitToggle");
   const cam = $("#tailcam"), back = $("#leave"), view = $("#viewGift");
-  function stopFlames(key) {
-    if (!flame || key !== flameInput) return;
-    clearTimeout(flameTimer);
-    flameInput = null;
-    flame.setAttribute("aria-pressed","false");
+  function showFlameState() {
+    if (!flame) return;
+    if (flame.checked !== flames.enabled) flame.checked = flames.enabled;
+    const disabled = !ready || ending || closed || raid >= 0 || !flames.available;
+    if (flame.disabled !== disabled) flame.disabled = disabled;
+    const label = !flames.available ? "Refuel in the garage" :
+      flames.enabled ? "On · automatic at redline · 10% fuel per burst" :
+      "Off · automatic at redline when enabled";
+    const status = $("#flameStatus");
+    if (status.textContent !== label) status.textContent = label;
   }
-  function dryTank() {
-    stopFlames(flameInput);
-    flame.disabled = true;
-    flame.querySelector("span").textContent = "REFUEL";
-    flame.setAttribute("aria-label","Refuel in the garage to use flames");
-  }
-  function ignite(overrun = 0) {
-    if (!burnFlame()) {
-      dryTank();
-      return false;
+  if (flame) flame.onchange = () => {
+    if (!ready || ending || closed || raid >= 0 || document.hidden || paused) {
+      return showFlameState();
     }
-    burstLeft = burstLength - overrun;
-    if (!muted) sound.flame();
-    if (flameEmpty()) dryTank();
-    return true;
-  }
-  function light(key) {
-    if (!flame || flame.disabled || !ready || ending || closed || raid>=0 ||
-        flameInput !== null || document.hidden) return;
-    if (paused) resume();
+    // Settle the previous frame first, so switching off can never spend
+    // fuel in the following frame and switching on doesn't charge at idle.
+    const enable = flame.checked;
     tick(performance.now());
-    if (raid>=0) return;
-    skipEntry = true;
-    if (!muted) sound.resume();
-    flameInput = key;
-    flame.setAttribute("aria-pressed","true");
-    if (burstLeft <= 0) ignite();
-  }
+    if (raid < 0) flames.setEnabled(enable);
+    showFlameState();
+  };
   const screen = $("canvas");
   function describeView() {
     const label = raid >= 0 ? "Meet shut down by police" :
@@ -160,10 +151,7 @@ export function startMeet({
     lastDrive = now;
     $("#arrival")?.remove();
     btn.disabled = cam.disabled = false;
-    if (flame) {
-      if (flameEmpty()) dryTank();
-      else flame.disabled = false;
-    }
+    showFlameState();
   }
 
   // Save this visit exactly once, before showing any free part.
@@ -187,7 +175,8 @@ export function startMeet({
     panel.classList.add("showingGift");
     story.hidden = false;
     back.hidden = true;
-    burstLeft = 0;
+    flames.setEnabled(false);
+    showFlameState();
     for (const [i, rival] of rivals.entries()) {
       rival.drive.reset();
       if (!muted) sound.rival(i, rival.drive, false, 0);
@@ -232,8 +221,8 @@ export function startMeet({
     rear = false;
     drive.reset();
     showRPM();
-    stopFlames(flameInput);
-    burstLeft = 0;
+    flames.setEnabled(false);
+    showFlameState();
     panel.classList.add("showingGift","busted");
     panel.querySelector("h2").textContent="Meet shut down";
     story.hidden=false;
@@ -263,18 +252,13 @@ export function startMeet({
     // Split a crossing frame between cooling and redline exposure.
     const cool = !redlining ? dt : before >= redlineFraction ? 0
       : dt * (redlineFraction - before) / (drive.rev - before);
-    // A lit flame kit also makes noise. Count overlapping noise only once.
-    const hot = Math.min(dt, burstLeft);
-    burstLeft -= hot;
-    noise = complaintLevel(noise, hot, true);
+    // Automatic plumes happen only during a genuine held redline.
+    // The kit therefore overlaps the existing limiter noise, never doubles it.
+    noise = complaintLevel(noise, cool, false);
+    noise = complaintLevel(noise, dt - cool, true);
     if (noise >= complaintLimit) return bust();
-    // Preserve the fraction of a frame after a burst ends. Otherwise a
-    // 30 Hz device would use less fuel than a 60 Hz device for the same hold.
-    const relit = flameInput !== null && burstLeft <= 1e-9 && ignite(dt - hot);
-    const quiet = relit ? 0 : Math.max(0, cool - hot);
-    noise = complaintLevel(noise, quiet, false);
-    noise = complaintLevel(noise, dt - hot - quiet, true);
-    if (noise >= complaintLimit) return bust();
+    flames.advance(Math.max(0, dt - cool), redlining);
+    showFlameState();
     if (pressed && attention < ceiling) {
       // The crowd reacts to throttle and load. No timing window or rev count.
       attention = Math.min(ceiling, attention + interest(dt, motion) * (1 + style / 235));
@@ -301,6 +285,8 @@ export function startMeet({
     if (raid>=0) return;
     clearTimeout(blipTimer);
     input = null;
+    flames.stop();
+    showFlameState();
     btn.setAttribute("aria-pressed", "false");
     btn.textContent = "HOLD TO REV";
     if (!interrupted && !paused && !document.hidden) {
@@ -316,11 +302,8 @@ export function startMeet({
   }
   function down(e) {
     if (ending || raid >= 0) return;
-    if (flame && (e.code === "KeyF" || (e.target === flame && (e.key === "Enter" || e.code === "Space")))) {
-      e.preventDefault();
-      if (!e.repeat) light(e.code);
-      return;
-    }
+    // A focused checkbox must toggle normally, never engage the throttle.
+    if (flame && e.target === flame) return;
     if (
       (e.code !== "Space" && !(e.key === "Enter" && e.target === btn)) ||
       (e.target.closest?.("button") && e.target !== btn)
@@ -330,7 +313,6 @@ export function startMeet({
     if (!e.repeat) hold(e.code);
   }
   function up(e) {
-    stopFlames(e.code);
     release(e.code);
   }
   btn.onpointerdown = (e) => {
@@ -348,31 +330,18 @@ export function startMeet({
     hold("blip");
     blipTimer = setTimeout(() => release("blip"), 370);
   };
-  if (flame) {
-    flame.onpointerdown = e => {
-      if (e.button !== 0 || flameInput !== null || flame.disabled) return;
-      e.preventDefault();
-      flame.setPointerCapture(e.pointerId);
-      light(e.pointerId);
-    };
-    flame.onpointerup = flame.onpointercancel = flame.onlostpointercapture = e => stopFlames(e.pointerId);
-    flame.oncontextmenu = e => e.preventDefault();
-    flame.onclick = e => {
-      if (e.detail !== 0 || flameInput !== null) return;
-      light("tap");
-      flameTimer = setTimeout(() => stopFlames("tap"), 250);
-    };
-  }
   function cancel() {
-    stopFlames(flameInput);
     release(input, true);
+    flames.stop();
+    showFlameState();
   }
   function pause() {
     if (closed || paused) return;
     paused = true;
     cancelAnimationFrame(raf);
     cancel();
-    burstLeft = 0;
+    flames.stop();
+    showFlameState();
     drive.reset();
     showRPM();
     sound.pause();
@@ -451,10 +420,10 @@ export function startMeet({
       } else if (ready) tick(now);
       if (!muted && raid < 0) sound.audience(fans, attention/ceiling, drive.rev, !ready || ending);
       const rev = drive.rev;
-      // This plume is part of the paid kit even with particles or audio
-      // turned off. Fade smoothly at the tail of each metered burst.
-      const flash = Math.min(1, burstLeft * 4) *
-        (reduced ? .9 : .94 + .06 * Math.sin(elapsed * 31));
+      // An amplified flash (>1) is exclusive to the paid, enabled kit.
+      // No visual tail remains after release. This is still shown when muted.
+      const flash = 2 * Math.min(1, flames.remaining * 4) *
+        (reduced ? .95 : .94 + .06 * Math.sin(elapsed * 31));
       describeView();
       stage.draw(
         elapsed,

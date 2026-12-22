@@ -106,6 +106,7 @@ function note(ctx, out, at, hz, target, duration, volume, type = "sine") {
   gain.gain.exponentialRampToValueAtTime(0.00001, at + duration);
   osc.connect(gain);
   gain.connect(out);
+  osc.onended = () => { osc.disconnect(); gain.disconnect(); };
   osc.start(at);
   osc.stop(at + duration + 0.005);
 }
@@ -242,7 +243,24 @@ const powerplants = {
   jz: ["I6", 3, 790, 7200, 0.965, 147, "turbo"],
   ls: ["V8", 6.2, 725, 6600, 0.94, 91],
   s85: ["V10", 5, 910, 8250, 0.83, 201],
+  red_eye: ["V8", 6.2, 735, 6500, 0.94, 96, "supercharged"],
+  hellephant: ["V8", 7, 710, 6500, 1.03, 84, "supercharged"],
 };
+// Original procedural pressure variants of the real HEMI family, not
+// source recordings. Fixed receiver resonance and displacement differentiate
+// the crate motor and Redeye from the stock Jeep/Ram calibration.
+const hemiSwaps = Object.freeze({
+  red_eye: Object.freeze({
+    ...FLEET.trackhawk, engine:"6.2 HEMI Redeye", idleRpm:735, inGameMaxRpm:6500,
+    exhaustResonances:[[105,.84,.64],[216,.91,.42],[455,.85,.29]],
+    intakeResonances:[[308,.91,.29],[648,.87,.25]], pulseWidthMs:2.72, roughness:.24,
+  }),
+  hellephant: Object.freeze({
+    ...FLEET.trackhawk, engine:"7.0 Hellephant HEMI", displacementL:7,
+    idleRpm:710, inGameMaxRpm:6500, exhaustResonances:[[91,.83,.67],[194,.90,.43],[395,.84,.26]],
+    intakeResonances:[[274,.89,.31],[586,.84,.25]],pulseWidthMs:3.08,lowEnd:.93,roughness:.28,
+  }),
+});
 export function engineSpec({
   id,
   mods = {},
@@ -262,6 +280,11 @@ export function engineSpec({
     engine = mods.engine || 0,
     fuel = mods.turbo || 0,
     tune = clamp(engine / 6);
+  // Preserve the original filter/airbox/CAI levels. The additional fitted
+  // carbon, large-bore and competition intakes have distinct acoustic levels.
+  const intakeGrade=Math.max(0,Math.min(5,Math.round(Number(mods.intake)||0)));
+  const intakeLevel=[0,.5,1,1.16,1.30,1.46][intakeGrade];
+  const intakeExtra=Math.max(0,intakeLevel-1);
   const installed = { ...mods, swap };
   const resolved = inductionFor(id, installed);
   const blower = !electric && resolved.blower;
@@ -308,7 +331,7 @@ export function engineSpec({
     turbine: turbo && system.name === "Turbo-back" ? 1.44 : 1,
     turboSize: turbo ? clamp(Math.max(fuel >= 4 ? (fuel - 2)/4 : 0,
         mods.compressor === 1 ? .45 : 0, donor ? .35 : 0)) : 0,
-    airflow: clamp(Math.max((mods.intake || 0)/2, fuel >= 4 && !blower ? .62 : fuel === 1 ? .22 : 0)),
+    airflow: clamp(Math.max(intakeLevel, fuel >= 4 && !blower ? .62 : fuel === 1 ? .22 : 0)),
     turbo,
     blower,
     factoryBlower: resolved.factoryBlower,
@@ -316,7 +339,8 @@ export function engineSpec({
     pipe,
     tune,
     overrun,
-    intake: (mods.intake || 0) / 2,
+    intake: intakeLevel,
+    intakeExtra,
     boost: turbo
       ? Math.max(
           0.5 + (0.5 * fuel) / 6,
@@ -406,6 +430,8 @@ const acoustics = {
   lc500: [738, 0.13, 0.64, 0.86],
   golfr: [742, 0.119, 1, 0.77],
   trackhawk: [570, 0.172, 0.47, 1.23],
+  red_eye: [612,0.168,0.47,1.19],
+  hellephant: [526,0.183,0.42,1.31],
   f12: [1035, 0.11, 0.78, 0.79],
   "812": [1150, 0.098, 0.81, 0.73],
   v12vantage: [681, 0.143, 0.55, 0.93],
@@ -461,6 +487,8 @@ const heads = {
   lc500: [0.113, 1070, 5.8, 0.075],
   golfr: [0.053, 669, 5.6, 0.091],
   trackhawk: [0.14, 577, 5.1, 0.122],
+  red_eye: [0.14,605,5.4,0.126],
+  hellephant: [0.161,505,5.6,0.142],
   f12: [0.084, 1460, 6.3, 0.061],
   "812": [0.058, 1710, 6.8, 0.048],
   v12vantage: [0.124, 846, 5.5, 0.08],
@@ -761,7 +789,7 @@ function c2Burst(spec, rev, limiter, random, fire) {
   const count = limiter ? 1 :
     1 + Math.floor(load * (1.18 + 2 * tune + .27 * random()));
   const strength = (.34 + .33 * load + .33 * tune) *
-    (.93 + .07 * clamp(spec.litres / 4)) * (limiter ? .79 : 1);
+    (.93 + .07 * clamp(spec.litres / 4)) * (limiter ? .96 : 1);
   let delay = limiter ? .008 : .024 + .015 * random();
   for (let i = 0; i < count; i++) {
     const size = strength * (.9 + .1 * random()) / (1 + .34 * i);
@@ -882,7 +910,7 @@ export function createVoice(
   };
   const timbre = acoustics[spec.voiceId] ?? [690, 0.132, 0.58, 1];
   const [resonance, , , roughness, liftRPM] = timbre;
-  const fleetProfile = !spec.electric && Object.hasOwn(FLEET,spec.voiceId) ? FLEET[spec.voiceId] : null;
+  const fleetProfile = !spec.electric && (Object.hasOwn(FLEET,spec.voiceId) ? FLEET[spec.voiceId] : Object.hasOwn(hemiSwaps,spec.voiceId) ? hemiSwaps[spec.voiceId] : null) || null;
   const originalVq = spec.voiceId === "350z" && !!fleetProfile;
   const head = ((originalVq || (track && spec.voiceId==="350z"))
     ? [0.15,1060,4.7,0.103] : heads[spec.voiceId]) ?? [
@@ -1148,13 +1176,21 @@ export function createVoice(
   // A belt-driven blower follows shaft speed, a turbo follows gas flow.
   const rotor = spec.blower && ctx.createOscillator();
   const whine = rotor && ctx.createGain();
+  // The stock 6.2 HEMI uses a 2.36:1 IHI twin-screw drive with a
+  // three-lobe male rotor. Its approximate first pressure order is
+  // 7.08 per crank revolution. Higher harmonics are audible via the inlet.
+  // A fitted blower uses an illustrative order, not a measured OEM clip.
+  const hemiBlower = spec.factoryBlower && ["trx", "trackhawk", "red_eye", "hellephant"].includes(spec.voiceId);
+  const blowerOrder = hemiBlower ? 7.08/60 : .145;
+  const blowerGrainFilter = rotor && filter("bandpass", 1000, 2.15);
+  const blowerGrain = rotor && run(noise(1.08), engine, blowerGrainFilter);
   if (rotor) {
-    // Belt-driven rotors and their meshing gears track crank speed.
-    // Keep the fundamental dominant, with a lighter upper pair.
-    const mesh = track && spec.voiceId!=="350z" ? clamp(spec.litres/7) : .5;
+    // The second harmonic is prominent but the rotor is not a pure sine:
+    // a softer, lower pressure order and textured air fill the gear whine.
+    const harmonics = hemiBlower ? [0,.68,1,.35,.10] : [0,.60,1,.31,.09];
     rotor.setPeriodicWave(ctx.createPeriodicWave(
-      new Float32Array(4), new Float32Array([0,1,.17+.12*mesh,.114-.064*mesh])));
-    rotor.frequency.value = spec.idle * 0.29;
+      new Float32Array(harmonics.length), new Float32Array(harmonics)));
+    rotor.frequency.value = spec.idle * blowerOrder;
     whine.gain.value = 0;
     rotor.connect(whine);
     whine.connect(engine);
@@ -1208,6 +1244,7 @@ export function createVoice(
     s.connect(f);
     f.connect(g);
     g.connect(output);
+    s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect(); };
     s.start(at);
   }
   // Use short, unpitched pressure/shift-linkage impulses, not a chirp.
@@ -1242,7 +1279,7 @@ export function createVoice(
     src.start(at);
   }
   function playerShiftCue(t, rev, cut) {
-    const open = clamp(spec.airflow);
+    const open = clamp(spec.airflow) + .55*(spec.intakeExtra||0);
     // Dog/linkage bite reads through small phone speakers, with a softer
     // lower second impact as the next gear takes up underneath the air.
     const biteHz = 620 + 260 * rev + 125 * cylinderSize;
@@ -1294,17 +1331,19 @@ export function createVoice(
       (.73 + .27 * sound.crackle) * (spec.turbo ? .86 : 1);
     const bark = 254 + spec.tone * 1.46;
     const level = size * (.87 + .27 * spec.pipe);
-    shot(pop, at, level * 2.6, edge, 1.04, 1.54 + .28 * random(), crack);
-    shot(pop, at + .002, level * 3.6, bark, 2.7, .83 + .2 * random());
-    note(ctx, engine, at + .003, spec.tone * 1.34, spec.tone * .55,
-      .084 + .059 * size, level * (.58 + .22 * cylinderSize));
+    // Fast pressure front, followed by differently coloured expanding gas.
+    // Use noise transients for both: the old pitched note rang like a synth.
+    shot(pop, at, level * 2.95, edge, 1.04, 1.54 + .28 * random(), crack);
+    shot(pop, at + .002, level * 3.35, bark, 2.7, .77 + .19 * random());
+    shot(pop, at + .009, level * (.70 + .24 * cylinderSize),
+      154 + spec.tone*.62, 1.39, .52 + .12 * random());
     flash(delay, size);
   }
   // A filtered airbox transient, independent of ECU crackles and the
   // turbo bypass valve. Naturally aspirated engines also inhale on shifts.
   function shiftAir(t, rev, phase) {
     if (spec.electric) return;
-    const size = spec.airflow, airSpeed = .43+.57*rev;
+    const size = spec.airflow + .48*(spec.intakeExtra||0), airSpeed = .43+.57*rev;
     const gulp = phase === "takeup";
     const blip = phase === "blip";
     // Stock airboxes are audible, too. NA uses a short, lower runner gulp;
@@ -1400,6 +1439,8 @@ export function createVoice(
   }
   let lastCut = -1,
     wasCut = false,
+    c2Redline = false,
+    nextC2Pop = -1,
     releaseLimiter;
   let gear = 0,
     previousRev = 0,
@@ -1568,7 +1609,7 @@ export function createVoice(
     const shiftDip = clutchOut ? Math.exp(-(t-shiftStarted)/.023) : 0;
     // The unloaded exhaust still carries the spinning engine. Avoid making
     // a throttle cut sound as if the ignition or sound source switched off.
-    const load = firingCut ? .13 : clutchOut ? .77-.14*shiftDip : .23 + .77*throttle;
+    const load = firingCut ? (c2 ? .31 : track ? .28 : .13) : clutchOut ? .77-.14*shiftDip : .23 + .77*throttle;
     const attack = sound.attack * throttle * Math.exp(-(t - tipIn) / (0.053 * spec.rise));
     const coast = (1 - throttle) * rev * Math.exp(-(t - release) / 0.27);
     const torque = (track && !staged) || dyno ? 1.16 : .97;
@@ -1604,7 +1645,7 @@ export function createVoice(
     const catchTime=crankStart<0?2:t-crankStart;
     const catchUp=catchTime<.76 && rev<.17 ?
       (1-.71*Math.exp(-catchTime*13)+.29*Math.sin(catchTime*5.6)*Math.exp(-catchTime*3.3)) : 1;
-    const speed=rpm*catchUp*(1+flutter+deviation*(1-rev*.65)-.024*Math.sin(Math.PI*phase));
+    const speed=rpm*catchUp*(1+flutter+deviation*(1-rev*.65)-(track ? .009 : .024)*Math.sin(Math.PI*phase));
     const highCam = liftRPM ? clamp((rpm - liftRPM) / 360) * pedal : 0;
     if (recorded) {
       recorded.update(speed,rev,load,working,t);
@@ -1639,7 +1680,7 @@ export function createVoice(
         pipeTrim *
         (1 + spec.pipe * 0.59 + spec.manifold * 0.14) *
         (firingCut
-          ? 0.17
+          ? (c2 ? .48 : track ? .43 : .17)
           : clutchOut
             ? .97-.13*shiftDip
             : 1 + attack * 0.26 + coast * 0.18 - 0.53 * rev * (1 - throttle)) *
@@ -1691,14 +1732,21 @@ export function createVoice(
       );
     target(airFilter.frequency, (track && spec.voiceId!=="350z" ? 260 + .32*resonance : 450) + rev * 2100);
     const broadAir=fleetProfile ? .004+rev*(.028+.065*spec.intake) : .013+rev*.103;
-    target(air.gain,broadAir*(1+spec.airflow*.84)*load*(1+.18*braking));
+    target(air.gain,broadAir*(1+spec.airflow*.84+.38*(spec.intakeExtra||0))*load*(1+.18*braking));
     if (rotor) {
       // The blower is belt-driven, so it winds down and back up with the
       // crank through a shift even when the throttle momentarily lifts.
-      target(rotor.frequency, speed * .29, track ? .008 : .013);
-      const mesh = track ? (.067 + .105*load + .034*spec.airflow) * rev
-        : (.18+.82*load)*rev*(.111+.026*spec.airflow);
-      target(whine.gain, mesh * (1+variation), track ? .019 : .028);
+      const shaftHz = Math.max(34, speed * blowerOrder);
+      target(rotor.frequency, shaftHz, track ? .008 : .013);
+      const underLoad = track ? .052 + .158 * load : .035 + .137 * load;
+      const open = spec.airflow + .72*(spec.intakeExtra||0);
+      const mesh = underLoad * Math.pow(rev,.88) * (1+.33*open) *
+        (hemiBlower ? 1.16 : 1);
+      target(whine.gain, mesh * (1+variation), track ? .017 : .026);
+      // A broad turbulent component follows the shaft and gas flow, and
+      // disappears on coast rather than leaving an electric-sounding ring.
+      target(blowerGrainFilter.frequency, Math.max(290, shaftHz*2.36), .035);
+      target(blowerGrain.gain, mesh*(.13+.19*load+.10*open), .046);
     }
     if (spool) {
       // Free revs build less boost than a loaded pull. A larger wheel
@@ -1725,11 +1773,19 @@ export function createVoice(
         : .021 + .012*spec.pipe + .042*spec.turboSize + .008*spec.airflow;
       target(whistle.gain, drive * whistleLevel * (1+variation), lag);
     }
-    if (c2 && !silent && firingCut && !wasCut && pedal > 0 && t - lastCut > .36) {
-      c2Burst(spec, rev, true, random, meetIgnition);
-      lastCut = t;
+    // The 51 ms cut may fall between sampled display frames. In C2 arm
+    // on the actual tachometer reaching limiter, stay armed throughout
+    // the bounce, and emit one bounded combustion event per cadence.
+    // Never catch up missed shots in a frozen/backgrounded frame.
+    if (c2) {
+      if (silent || spec.electric || pedal < .55 || rev < .91) c2Redline = false;
+      else if (rev >= .975 || (cut && rev >= .94)) c2Redline = true;
+      if (c2Redline && t >= nextC2Pop) {
+        c2Burst(spec, rev, true, random, meetIgnition);
+        const tune = clamp(.7*spec.overrun+.3*spec.pipe);
+        nextC2Pop = t + (.215 + .095*random()) * (1-.18*tune);
+      }
     } else if (
-      !c2 &&
       !silent &&
       firingCut &&
       !wasCut &&
@@ -1807,6 +1863,9 @@ export function createVoice(
   // Use the car's existing collector tone, exhaust and engine mixer channel.
   function flame() {
     if (!c2 || spec.electric) return;
+    // The installed kit has its own richer burst, but avoid a coincident
+    // ordinary limiter click burying that pressure front.
+    nextC2Pop = Math.max(nextC2Pop, ctx.currentTime + .20);
     meetIgnition(0, .98);
     meetIgnition(.095, .64);
     meetIgnition(.23, .46);
@@ -1887,7 +1946,7 @@ export function meetAudio(spec, options = {}) {
     releaseMusic;
   // A muted meet may have no AudioContext at all. Keep visual ignition
   // timing on the animation clock without waking or creating an audio graph.
-  let mutedCut = false, lastMutedCut = -1, lastMutedLift = -1;
+  let mutedRedline = false, nextMutedPop = -1, lastMutedLift = -1;
   const visualBurst = (rev, limiter) =>
     c2Burst(spec, rev, limiter, Math.random, options.flash ?? (() => {}));
   function startVoices() {
@@ -1954,14 +2013,15 @@ export function meetAudio(spec, options = {}) {
     update(...args) {
       if (options.c2 && !closed && !busted) {
         const [, rev, pressed, cut, silent] = args;
-        if ((paused || !voice || silent) && cut && !mutedCut && pressed) {
+        if (!pressed || rev < .91 || spec.electric) mutedRedline = false;
+        else if (rev >= .975 || (cut && rev >= .94)) mutedRedline = true;
+        if ((paused || !voice || silent) && mutedRedline) {
           const now = performance.now() / 1000;
-          if (now - lastMutedCut > .36) {
+          if (now >= nextMutedPop) {
             visualBurst(rev, true);
-            lastMutedCut = now;
+            nextMutedPop = now + .27;
           }
         }
-        mutedCut = cut;
       }
       if (!paused && !busted) voice?.update(...args);
     },

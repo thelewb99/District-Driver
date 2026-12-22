@@ -14,7 +14,7 @@ for (const id of Object.keys(chassis)) {
     assert.equal(ratedPower(id, 200, {swap}), base);
     for (const compressor of [0, 1, 2]) {
       const turbo = compressor === 1 || (!compressor && original);
-      const stockBlower = !swap && ["trx", "trackhawk"].includes(id);
+      const stockBlower = ["red_eye","hellephant"].includes(swap) || (!swap && ["trx", "trackhawk"].includes(id));
       const blower = compressor === 2 || (stockBlower && !compressor);
       for (let grade = 0; grade <= 6; grade++) {
         const raw = { swap, turbo: grade, compressor, ecu: 3, system: 4,

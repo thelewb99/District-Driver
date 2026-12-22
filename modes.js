@@ -134,8 +134,12 @@ function vehicle(s, health) {
     acceleration: 9.81 * drive * grip,
     brake: 9 * (s.braking || 1) * Math.sqrt(grip),
     turn: (grip * (s.handling || 1)) ** .32,
-    slide: (s.drive === "RWD" ? 1.1 : 1) * (s.compound === "drift" ? 1.13 : 1)
-      * (1 + .025 * (s.mods?.differential || 0)) * (power / mass * 6) ** .21,
+    // Chassis and limited slip matter far more than peak engine power.
+    slide: (s.drive === "RWD" ? 1.1 : s.drive === "FWD" ? .88 : 1)
+      * (s.compound === "drift" ? 1.13 : 1)
+      * (1 + .025 * (s.mods?.differential || 0))
+      * clamp(s.handling || 1,.65,2) ** .32
+      * (1 + .07 * Math.tanh((power / mass - .24) * 4)),
     watts: power * 745.7 * (s.efficiency || .86),
     drag: .6125 * (s.aero || .65),
     shiftDelay: (s.shiftDelay || .26) + (100 - health.clutch) * .001,
@@ -159,7 +163,7 @@ function playerCar(s, health, prep) {
   car.acceleration *= prep.launch * response * (1 - .06 * shaft ** 2);
   car.brake *= prep.brake;
   car.turn *= prep.turn;
-  car.slide *= prep.slide * power ** .21;
+  car.slide *= prep.slide * (.94 + .06 * power);
   car.drag *= prep.drag;
   const top = car.vMax * Math.cbrt(power / prep.drag);
   car.vMax = Math.min(top, Math.max(car.vMax, car.shifts.at(-1)));
@@ -218,8 +222,8 @@ function trajectory(road, car, power, start) {
     const dt = 2 * ds / (v + nextV) + shiftLoss;
     if (spraying) gas = Math.max(0, gas - dt);
     if (mode === "drift")
-      score += ds * Math.abs(turns[i]) * 5.5 * car.slide * Math.sqrt(power)
-        * clamp((nextV + v) / 42, .45, 1.4);
+      score += ds * Math.abs(turns[i]) * 5.5 * car.slide * (.94 + .06 * power)
+        * (.86 + .14 * clamp((nextV + v) / 42, .5, 1.25));
     t += dt;
     x = nextX;
     v = nextV;
@@ -330,7 +334,7 @@ function riskAt(s, e, health, prep, relieved = 0) {
   const wear = clamp((82 - worst) / 75);
   const reliability = Math.max(.7, s.reliability || 1);
   // Cooling on a previous leg reduces load, never pre-existing damage.
-  const load = (.105 * tune + .055 * power + .05 * heat + .07 * long) * (1 - .68 * relieved) / cooling;
+  const load = ((.105 * tune + .055 * power) / Math.max(1,s.engineReliability || 1) + .05 * heat + .07 * long) * (1 - .68 * relieved) / cooling;
   return worst <= 0 ? 1 : clamp((.88 * wear ** 1.7 + load + prep.oilRisk) / reliability, 0, .96);
 }
 
@@ -406,7 +410,7 @@ function seedField(stats, e, road, unit, best, variation, field, estimate) {
   // Compress a mismatch smoothly without erasing gains from building a
   // faster car. Newcomers have two free opportunities to learn the controls.
   const edge = (e.mode === "bracket" ? .17 : .34) * Math.tanh(gap / (spread * 1.65));
-  const tuning = Math.tanh(Math.log(stats.hp / (e.minimum || e.hp))) * .12;
+  const tuning = Math.tanh(Math.log(stats.hp / (e.minimum || e.hp))) * (unit === "pts" ? .02 : .12);
   const strength = (rank-1) * .018 + form * .077;
   const margin = [ .43, .12, -.15 ][level] + edge + tuning - strength
     - (e.boss || e.tour || e.mode === "pink" ? .065 : 0);
@@ -558,7 +562,7 @@ function consumption(s, e, road, prep) {
     clutch: factor * (.7 + .58 * torqueLoad) / (1 + .16 * (upgrades.clutch || 0)),
     shaft: factor * (.46 + .48 * torqueLoad) / (1 + .08 * (upgrades.differential || 0)) * prep.shaftWear,
     tyres: factor * tyreWear * (e.mode === "drift" ? 2.7 : road.laps > 1 ? 1.75 : 1.1) * prep.tyreWear,
-    engine: factor * (.45 + .29 * boost + .12 * torqueLoad) * prep.engineWear,
+    engine: factor * (.45 + .29 * boost + .12 * torqueLoad) * prep.engineWear / Math.max(1,s.engineReliability || 1),
     cooling: factor * (.55 + .41 * boost) / Math.max(.6, s.cooling || 1),
   };
 }
@@ -609,6 +613,59 @@ export function simulation(stats, event, rng = Math.random) {
   };
   let path = match.player;
   let point = path[0];
+  // The trajectory contains the route's available drift points. Only a
+  // player's actual grip/slide control earns those points; rivals keep their
+  // own fixed pace and points. Steering is assisted to keep one thumb free.
+  const drift = road.mode === "drift" ? {
+    held: false, angle: 0, score: 0, quality: 0, cue: "STRAIGHT", zone: false,
+  } : null;
+  if (drift) {
+    sim.drift = drift;
+    sim.setDrift = held => {
+      drift.held = !!held && !sim.issue && !sim.result && !sim.stop;
+      return drift.held;
+    };
+  }
+  function curveAt(x) {
+    return road.turns[Math.max(0,Math.min(road.count,Math.round(x/road.dx)))];
+  }
+  function driftCue(p) {
+    const turn = curveAt(p.x);
+    // Look ahead 14m so the driver can set the slide before the apex.
+    const ahead = curveAt(p.x + 14);
+    drift.zone = Math.abs(turn) > .045 && p.v > 5;
+    const angle = Math.abs(drift.angle);
+    drift.cue = !drift.zone
+      ? Math.abs(ahead) > .045 && p.v > 5 ? "PREPARE" : "STRAIGHT"
+      : angle > .70 ? "RELEASE" : angle < .35 ? "HOLD" : angle > .59 ? "RELEASE" : "CONTROL";
+    return drift.zone ? turn : ahead;
+  }
+  function advanceDrift(from, to) {
+    // Fixed small increments make the slide feel the same across mobile
+    // frame rates and accelerated playback. Never score while stationary.
+    let t = from, previous = sample(path, "t", t);
+    while(t < to - 1e-9) {
+      const next = Math.min(to, t + .035 * sim.rate);
+      const dt = (next - t) / sim.rate;
+      const p = sample(path, "t", next);
+      const direction = driftCue(p);
+      const target = drift.held && Math.abs(direction) > .045 && p.v > 5
+        ? Math.sign(direction) * 1.04 : 0;
+      // A longer button hold increases angle; lifting arrests the slide.
+      // Better handling/differential grip lets the driver catch it sooner.
+      const catchRate = clamp(2.65 * us.turn, 2.2, 3.6);
+      drift.angle += (target-drift.angle)*(1-Math.exp(-dt*(drift.held ? 2.6 : catchRate)));
+      const a=Math.abs(drift.angle), aligned=Math.sign(drift.angle)===Math.sign(curveAt(p.x));
+      const clean=aligned&&drift.zone ? clamp((a-.17)/.20)*clamp((.97-a)/.27) : 0;
+      drift.quality = clean;
+      const earned = Math.max(0,p.score-previous.score);
+      // Safe driving still gets a little credit; deliberate slides in the
+      // 21–40 degree zone beat a car that simply holds the button or has more hp.
+      drift.score += earned * (.19 + 1.16 * clean);
+      t=next;previous=p;
+    }
+    driftCue(previous);
+  }
   let leg = 0;
   let warningNow = null, exposure = null, incident = null;
   let reduced = 0, pitTime = 0;
@@ -663,7 +720,7 @@ export function simulation(stats, event, rng = Math.random) {
       driver.turn = road.turns[Math.round(road.count * driver.progress)];
       driver.finished = driver.progress === 1;
       driver.time = p.t;
-      driver.value = metric(sim.unit, p);
+      driver.value = id===0 && drift ? drift.score : metric(sim.unit, p);
     }
     // Provisional drift and trap rankings use live points and speed.
     // Keep the physical positions on the road independent of that order.
@@ -682,6 +739,7 @@ export function simulation(stats, event, rng = Math.random) {
   function update() {
     const previousGas = point.gas;
     point = dashboard(sim, path, us, road);
+    if (drift) { sim.score = Math.round(drift.score); driftCue(point); }
     positions(dashboard(sim, rivalTrace, them, road, true));
     sim.stop = pitTime ? Math.max(0, path[0].t - sim.elapsed) : 0;
     sim.spraying = point.gas < previousGas;
@@ -690,7 +748,8 @@ export function simulation(stats, event, rng = Math.random) {
 
   function finish(reason, dnf = false) {
     if (sim.result) return;
-    const value = sim.unit === "pts" ? point.score : sim.unit === "mph" ? point.v * MPH : sim.elapsed;
+    if (drift) drift.held=false;
+    const value = drift ? drift.score : sim.unit === "pts" ? point.score : sim.unit === "mph" ? point.v * MPH : sim.elapsed;
     // Rivals keep driving to their own finish times, even if the player
     // retires or crosses the line before them. Trap and drift use their
     // own discipline metric, with time breaking a tie between rivals.
@@ -773,6 +832,7 @@ export function simulation(stats, event, rng = Math.random) {
   }
 
   function prompt() {
+    if (drift) drift.held=false;
     const fullRisk = flatRisk();
     const alert = warning(stats, event, health, leg, repairedParts, rng, fullRisk, warningNow?.key);
     const { key, mechanical, copy } = alert;
@@ -790,7 +850,12 @@ export function simulation(stats, event, rng = Math.random) {
     if (repair) plans.repair = plan(1, repair[1], work);
     // Estimate the actual time, score or trap speed through this section.
     // A stop includes the time in the pits and getting back up to speed.
-    const estimate = id => metric(sim.unit, sample(plans[id], "x", end * road.total));
+    const estimate = id => {
+      const finish = sample(plans[id], "x", end * road.total);
+      // Drift estimates include only the points already earned plus the
+      // remaining potential with a competent angle. Actual control is live.
+      return drift ? drift.score + Math.max(0,finish.score-point.score) : metric(sim.unit,finish);
+    };
     const baseline = estimate("push");
     const change = id => {
       const delta = estimate(id) - baseline;
@@ -925,7 +990,9 @@ export function simulation(stats, event, rng = Math.random) {
         broken = key;
       }
     }
-    sim.elapsed = broken ? sample(path, "x", (old + distance) * road.total).t : t;
+    const nextTime = broken ? sample(path, "x", (old + distance) * road.total).t : t;
+    if (drift) advanceDrift(sim.elapsed,nextTime);
+    sim.elapsed = nextTime;
     update();
     heatUp(distance, safe);
     if (safe) reduced += distance;

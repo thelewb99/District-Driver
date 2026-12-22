@@ -472,3 +472,25 @@
   .md-modal button { gap: 7px; font-size: 14px; }
   .md-modal button em { margin-top: 2px; font-size: 12px; }
 }
+
+
+/* Drift uses the same cockpit but reserves one full-width thumb control.
+   Two rows stay legible in portrait; short screens place the gauge beside it. */
+.md-drift {
+  display:grid; grid-template-columns:1fr 1fr; gap:5px 10px;
+  align-items:center; margin:0 0 8px;
+}
+.md-drift-read {grid-column:1; display:flex; gap:5px; flex-wrap:wrap; justify-content:space-between; font-size:11px; color:#c1c6d8;}
+.md-drift-read strong {color:#fff;font-size:11px;}
+.md-drift-meter {grid-column:1; position:relative; height:8px; border-radius:4px; background:#414452; overflow:hidden;}
+.md-drift-meter i {position:absolute;left:35%;right:33%;height:100%;background:#46dba5;}
+.md-drift-meter em {position:absolute;left:calc(var(--drift-angle,0%) - 2px);width:4px;height:100%;border-radius:2px;background:#fff;box-shadow:0 0 4px #fff;}
+.md-drift-meter[data-cue=red] em {background:#ff5f73;box-shadow:0 0 6px #ff5f73;}
+.md-drift-meter[data-cue=green] em {background:#e2fff5;}
+.md-screen button.md-drift-hold {
+  grid-column:2;grid-row:1/3;min-height:50px;display:flex;flex-direction:column;gap:2px;
+  font-size:15px; background:#243e49;border-color:#55d7ba;touch-action:none;
+}
+.md-drift-hold span{font-weight:500;font-size:10px;color:#c9e1e8;}
+.md-screen button.md-drift-hold[aria-pressed=true]{background:#0b6958;box-shadow:inset 0 2px #6ee8c0;}
+@media(max-height:700px) {.md-drift {margin-bottom:6px;gap:4px 8px;} .md-screen button.md-drift-hold{min-height:44px;}}

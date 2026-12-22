@@ -1,8 +1,8 @@
 """Run python tools/portable.py [output.html] at the repository root."""
 import base64, re, json, sys
 from pathlib import Path
-output=Path(sys.argv[1] if len(sys.argv)>1 else 'Revline 40.html')
-if output.suffix.lower() != '.html' or output.resolve() in [p.resolve() for p in Path('.').glob('*.html') if p.name!='Revline 40.html']:
+output=Path(sys.argv[1] if len(sys.argv)>1 else 'Revline 41.html')
+if output.suffix.lower() != '.html' or output.resolve() in [p.resolve() for p in Path('.').glob('*.html') if p.name!='Revline 41.html']:
     raise ValueError('Choose a separate HTML file for the portable build')
 def encode(path):
     return base64.b64encode(path.read_bytes()).decode('ascii')
@@ -51,7 +51,7 @@ html=read('index.html')
 html=re.sub(r'<link rel="(apple-touch-icon|manifest)"[^>]*>', '', html)
 html=sub(html,'href="icon.svg"','href="data:image/svg+xml;base64,'+encode(Path('icon.svg'))+'"')
 html=re.sub(r'<link rel="stylesheet" href="\./(\w+.css)\?dd=\d+">',style,html)
-html=sub(html,'location.assign("./?career=40")','location.assign("?career=40")')
+html=sub(html,'location.assign("./?career=41")','location.assign("?career=41")')
 # A file: page has no trusted origin for a multiplayer connection.
 start=html.index('        function enterFriends(){')
 end=html.index('        function enterMeet(){',start)

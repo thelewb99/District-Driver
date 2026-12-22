@@ -421,13 +421,16 @@ export function tailFX(body, tips = [], reduced = false) {
       camera.position.set(1.68, .71, rearZ - 2.05);
       camera.lookAt(.1, .48, rearZ);
     }
+    // Ordinary exhaust flashes stay 0–1. C2's paid kit alone sends a
+    // stronger 1–2 pulse, stretching and broadening the same fitted plume.
     const level = Math.sqrt(Math.max(0, Math.min(1, flash)));
+    const kit = Math.max(0, Math.min(1, flash - 1));
     for (const { i, radius, jet, sheets, mouth, wash } of effects) {
       jet.visible = mouth.visible = wash.visible = level > .08;
       if (!jet.visible) continue;
       const phase = reduced ? 0 : 43 * time + 2.2 * i;
-      const width = radius * (5.6 + 2 * level);
-      const length = (.1 + level * .63) * (1 + .12 * Math.sin(phase));
+      const width = radius * (5.6 + 2 * level) * (1 + .45 * kit);
+      const length = (.1 + level * .63) * (1 + 1.5 * kit) * (1 + .12 * Math.sin(phase));
       jet.scale.set(width, width, length);
       jet.rotation.x = reduced ? .05 : .055 + .048 * Math.cos(phase * 1.3);
       jet.rotation.z = reduced ? 0 : .3 * Math.sin(phase * 1.73);
@@ -435,6 +438,7 @@ export function tailFX(body, tips = [], reduced = false) {
       for (const plume of sheets) plume.material.opacity = gain;
       mouth.scale.setScalar(width * (rear ? 1.1 : 1.65));
       mouth.material.opacity = gain;
+      wash.scale.set(1.1 * (1 + .4 * kit), 1.44 * (1 + .7 * kit), 1);
       wash.material.opacity = .73 * gain;
     }
   };

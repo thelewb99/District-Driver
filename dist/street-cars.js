@@ -5,7 +5,7 @@ const separation = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const startingAngle = -Math.PI / 2 - .235;
 
-function renderView(slot, angle, tilt, size, rotation = 0) {
+function renderView(slot, angle, tilt, size, rotation = 0, steer = 0) {
   const { model, views } = slot;
   // Reuse the least recently used buffer. The studio render target itself
   // must be copied immediately since it also serves the five other cars.
@@ -13,8 +13,8 @@ function renderView(slot, angle, tilt, size, rotation = 0) {
   if (image.width !== size || image.height !== size) image.width = image.height = size;
   const context = image.getContext("2d");
   context.clearRect(0, 0, size, size);
-  context.drawImage(model.render(angle, tilt, size, rotation), 0, 0);
-  const view = { angle, tilt, rotation, image };
+  context.drawImage(model.render(angle, tilt, size, rotation, steer), 0, 0);
+  const view = { angle, tilt, rotation, steer, image };
   views.unshift(view);
   slot.current = view;
 }
@@ -59,7 +59,7 @@ export function streetCars(configs) {
   // 3D render per displayed frame, including on software-rendered devices.
   function update(entries, tilt, close, distance) {
     let target, worst = 1;
-    for (const { v, yaw } of entries) {
+    for (const { v, yaw, steer: slipSteer=0 } of entries) {
       const id = v.r.id, slot = slots[id];
       const detail = id === 0 && close > .6;
       const size = detail ? 448 : close > .65 ? 320 : 192;
@@ -68,11 +68,14 @@ export function streetCars(configs) {
       // every tick. The other cameras see only a few pixels of each tyre.
       const step = Math.PI * 2 / 11;
       const rotation = detail ? Math.round(distance / slot.model.radius / step) * step : 0;
+      // Cache a handful of actual countersteered front-wheel poses.
+      const steer = Math.round(slipSteer/.10)*.10;
       let best = Infinity, index = 0;
       for (let j = 0; j < slot.views.length; j++) {
         const view = slot.views[j];
         const error = Math.abs(separation(yaw, view.angle)) / (detail ? .042 : .089)
           + Math.abs(tilt - view.tilt) * (detail ? 24 : 13)
+          + Math.abs(steer - view.steer) * (detail ? 11 : 6)
           + (view.image.width < size ? 3 : 0)
           + (detail && Math.abs(separation(rotation, view.rotation)) > .01 ? .74 : 0);
         if (error < best) { best = error; index = j; }
@@ -82,10 +85,10 @@ export function streetCars(configs) {
       const priority = best * (id === 0 ? 1.5 : 1);
       if (priority > worst) {
         worst = priority;
-        target = { slot, yaw, size, rotation };
+        target = { slot, yaw, size, rotation, steer };
       }
     }
-    if (target) renderView(target.slot, target.yaw, tilt, target.size, target.rotation);
+    if (target) renderView(target.slot, target.yaw, tilt, target.size, target.rotation, target.steer);
   }
   function draw(ctx, id, opts) {
     drawModel(ctx, slots[id], opts);

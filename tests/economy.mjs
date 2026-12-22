@@ -139,7 +139,13 @@ function play(id) {
     const sim = simulation(s, e, random);
     for (let frame = 0; !sim.result && frame < 8000; frame++) {
       if (sim.issue) sim.act(manage(sim));
-      sim.step(.25);
+      // Competent touch control follows the actual slide angle and turn
+      // cue. It does not hold the drift button continuously or award points.
+      if (sim.drift) {
+        const d=sim.drift,a=Math.abs(d.angle);
+        sim.setDrift((d.zone||d.cue==="PREPARE") && (a<.49 || d.held&&a<.66));
+      }
+      sim.step(sim.drift ? .045*sim.rate : .25);
     }
     assert(sim.result, e.id + " did not finish");
     if (!sim.result.win) ledger.losses++;
@@ -212,6 +218,13 @@ function play(id) {
     install("compressor", 1);
     install("intercooler", 3);
     if (!e.noNitrous && n >= 3) install("nitrous", 2);
+    // High output isn't always faster on a championship: use the live
+    // mechanic's free, lower-power recommendation when it improves safety.
+    if (e.boss) {
+      const advice = career.raceAdvice(ctx,e).find(x=>x.cost===0 && x.part==="engine" &&
+        S.owned.engine.includes(x.level) && x.level<S.parts.engine);
+      if (advice) fit("engine",advice.level,reserve);
+    }
   }
 
   // If the next event is unaffordable, try a fresh Hard clear, then

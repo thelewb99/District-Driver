@@ -754,16 +754,19 @@ button.primary,
 #app .basement #rev {
   flex:1;min-width:0;min-height:60px;margin:0;padding:12px 6px;font-size:16px;
 }
-#app #flame {
-  display:flex;align-items:center;justify-content:center;gap:5px;
-  padding:8px 10px;min-width:34%;border-radius:12px;
-  font-size:13px;font-weight:800;letter-spacing:.015em;
-  border:1px solid #e2763a;background:#392018;color:#ffb37e;
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+#app .c2FlameToggle {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;min-height:44px;padding:8px 12px;border:1px solid #704327;
+  border-radius:12px;background:#2a211d;color:#ffb37e;cursor:pointer;
 }
-#app #flame svg {pointer-events:none;flex:none}
-#app #flame[aria-pressed=true] {color:#301506;background:#ffae60;box-shadow:0 0 20px #ff843b4f}
-#app #flame:disabled {color:#bbb9c2;border-color:#524f59;background:#292832}
+#app .c2FlameToggle b,#app .c2FlameToggle small {display:block}
+#app .c2FlameToggle small {color:var(--muted);font-size:11px;line-height:1.25}
+#app .c2FlameToggle:has(input:checked) {border-color:#e2763a;background:#392018}
+#app .c2FlameToggle input {
+  flex:none;appearance:auto;-webkit-appearance:checkbox;accent-color:#ff9f51;
+  width:24px;height:24px;margin:0;cursor:pointer;
+}
+#app .c2FlameToggle:has(input:disabled) {opacity:.62;cursor:default}
 @media(max-height:730px),(orientation:landscape) and (max-height:560px) {
   #app .meetBody {padding:8px}
   #app .meetActions {margin-top:7px}
